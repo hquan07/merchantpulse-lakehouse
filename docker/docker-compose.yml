@@ -155,7 +155,12 @@ services:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-        mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD &&
+        attempt=0
+        until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do
+          attempt=$$((attempt + 1))
+          if [ $$attempt -ge 10 ]; then exit 1; fi
+          sleep 2
+        done
         mc mb --ignore-existing local/${MINIO_WAREHOUSE_BUCKET} &&
         mc mb --ignore-existing local/${MINIO_LANDING_BUCKET} &&
         echo 'bucket sẵn sàng'
@@ -223,7 +228,7 @@ services:
     mem_limit: 2200m
     shm_size: 1g
     healthcheck:
-      test: ["CMD-SHELL", "echo 'SELECT 1 FROM DUAL;' | sqlplus -S ${ORACLE_USER}/${ORACLE_APP_PASSWORD}@//localhost:1521/${ORACLE_SERVICE} | grep -q 1"]
+      test: ["CMD-SHELL", "printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nSELECT 1 FROM DUAL;\nEXIT 0;\n' | sqlplus -L -S ${ORACLE_USER}/${ORACLE_APP_PASSWORD}@//localhost:1521/${ORACLE_SERVICE} >/dev/null"]
       interval: 30s
       timeout: 20s
       retries: 12
@@ -234,6 +239,16 @@ services:
   # sftp — nguồn file đối soát (D2). File do `data_generator sim-day` ghi vào
   # data_generator/out/sftp; user bị chroot nên đường dẫn trong SFTP là /upload/<file>.
   # ---------------------------------------------------------------------------
+  sftp-data-init:
+    image: alpine:3.20
+    profiles: [batch]
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown 50000:0 /sftp && chmod 2770 /sftp"]
+    volumes:
+      - sftp-data:/sftp
+    restart: "no"
+
   sftp:
     build:
       context: ./tz
@@ -242,13 +257,16 @@ services:
     image: merchant-sftp:alpine
     profiles: [batch]
     hostname: sftp
-    command: ["${SFTP_USER}:${SFTP_PASSWORD}:1001:100:upload"]
+    command: ["${SFTP_USER}:${SFTP_PASSWORD}:50000:0:upload"]
     environment:
       <<: *tz
     ports:
       - "${SFTP_PORT:-2222}:22"
     volumes:
-      - ../data_generator/out/sftp:/home/${SFTP_USER}/upload
+      - sftp-data:/home/${SFTP_USER}/upload
+    depends_on:
+      sftp-data-init:
+        condition: service_completed_successfully
     mem_limit: 64m
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 22"]
@@ -372,6 +390,7 @@ services:
       PII_HASH_SALT: ${PII_HASH_SALT}
     volumes:
       - ..:/opt/project
+      - sftp-data:/opt/project/data_generator/out/sftp
       - ../airflow/dags:/opt/airflow/dags
       - ../airflow/plugins:/opt/airflow/plugins
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -494,7 +513,6 @@ services:
 
 networks:
   merchant_net:
-    name: merchant_net
 
 volumes:
   postgres-data:
@@ -503,3 +521,4 @@ volumes:
   oracle-data:
   airflow-logs:
   trino-data:
+  sftp-data:
