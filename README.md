@@ -1,2 +1,60 @@
-# merchantpulse-lakehouse
-Nền tảng lakehouse giả lập cho dữ liệu thanh toán merchant, hỗ trợ batch hiện có và mở rộng CDC/streaming từ PostgreSQL.
+# MerchantPulse Lakehouse — Phase 1 Batch
+
+Lakehouse batch cho nghiệp vụ thanh toán merchant của ngân hàng: từ ba hệ thống nguồn tới báo cáo doanh thu,
+xếp hạng, khu vực, đối soát POS và Merchant 360.
+
+## Giá trị nghiệp vụ
+
+| Câu hỏi | Bảng Gold | Truy vấn mẫu |
+|---|---|---|
+| Doanh thu, số giao dịch, tỷ lệ hoàn theo ngày/tuần/tháng | `rpt_store_daily`, `rpt_store_period`, `rpt_merchant_period` | `sql/trino/01` |
+| Thứ hạng merchant trong cùng ngành | `rpt_merchant_rank_mcc` | `02` |
+| Khu vực tăng trưởng nhanh (tỉnh, quận, chi nhánh) | `rpt_region_period` | `03` |
+| Merchant nên được mời vay, mở tiết kiệm, lắp POS, và lý do | `mart_merchant_360` | `04` |
+| Lịch sử thay đổi; báo cáo quá khứ không bị kéo theo thuộc tính mới | `silver.dim_*` (SCD2) | `05`, `06` |
+| Giao dịch POS lệch giữa Core và Switch | `rpt_pos_recon_daily` | `07` |
+
+## Kiến trúc
+
+```
+source_simulate_dag ─► core (Postgres) · mdm (Oracle) · switch (SFTP) ─► cờ source.*
+                                     │ job Bronze tự kiểm nguồn đang đứng đúng cob_dt
+                                     ▼
+        Bronze (Iceberg, theo cob_dt) ─► Silver (6 dim SCD2, 2 dim SCD1, 3 fact) ─► Gold (7 bảng) ─► Trino
+```
+
+Người dùng BI truy vấn view trong schema `lakehouse.serving` ([ddl/trino/serving_views.sql](ddl/trino/serving_views.sql)).
+
+Bài toán nghiệp vụ, đầu vào, đầu ra: [docs/business_overview.md](docs/business_overview.md).
+Kiến trúc và công nghệ: [docs/architecture.md](docs/architecture.md).
+
+## Chạy nhanh
+
+```bash
+cd docker
+cp .env.example .env  # lần đầu; thay placeholder trước khi khởi động
+docker compose --profile lakehouse --profile batch build spark-master airflow-webserver
+docker compose --profile lakehouse --profile batch up -d   # service source-seed tự sinh nguồn 2026-01-01 → 2026-11-30
+docker logs -f source-seed                                  # lần đầu vài phút, kết thúc Exited (0)
+```
+
+Phần còn lại làm trên giao diện Airflow (http://localhost:8084) và kiểm tra bằng SQL trong DBeaver:
+trigger `ops_create_tables_dag` (tạo bảng), nạp master ngày cắt 2026-11-30 (Trigger DAG w/ config, Logical date `2026-12-01 12:00`),
+nạp lịch sử giao dịch (`history_load_dag` tới 2026-11-20, rồi backfill catchup 10 ngày cuối), rồi chạy từng ngày từ 2026-12-01.
+
+Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+|---|---|
+| `code_etl/` | `run_job.py`, base job theo loại, YAML mỗi bảng, `templates/` |
+| `airflow/` | DAG theo tầng và plugin dùng chung |
+| `data_generator/` | Đóng vai hệ thống nguồn, tất định theo (seed, ngày) |
+| `ddl/` | DDL nguồn, ops và Iceberg |
+
+## Giới hạn đã biết
+
+- Dữ liệu là giả lập. Master ở nguồn bị ghi đè mỗi ngày nên Bronze master không nạp lại được ngày cũ.
+- Không có framework data quality: không tự phát hiện bảng rỗng, trùng khóa hay lộ PII.
+- Phase 1 chỉ batch; không có streaming.

@@ -1,0 +1,31 @@
+# Bronze switch_settlement — tiền Switch thực trả merchant theo ngày, nhận qua file SFTP (D2).
+# Airflow (bronze_switch_dag) đã chép file từ SFTP về landing trước khi job này chạy.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/switch/settlement.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_switch_settlement  # = <target.schema>_<target.table>
+  type: ingestion_file            # đọc file CSV có header/trailer (bronze/base_job/ingestion_file.py)
+  description: >                  # hiện ở mô tả DAG
+    Tiền thực trả merchant theo ngày (gross, fee MDR, net) — dùng cho Merchant 360 (D2). Kiểm header/trailer
+    trước khi ghi.
+
+source:
+  # Đường dẫn file ở landing; {{ cob_dt }} được thay bằng ngày dữ liệu
+  path: s3a://landing/sftp/settlement/dt={{ cob_dt }}/settlement_*.csv
+  source_code: settlement         # header phải là H|settlement|YYYYMMDD
+  sum_column: gross               # trailer T|<số dòng>|<tổng gross>
+  columns:                        # cột của file theo đúng thứ tự
+    - {name: merchant_id, type: string}
+    - {name: settle_date, type: date}
+    - {name: gross, type: 'decimal(18,2)'}     # tổng tiền giao dịch
+    - {name: fee, type: 'decimal(18,2)'}       # phí MDR ngân hàng thu
+    - {name: net, type: 'decimal(18,2)'}       # tiền thực trả = gross - fee
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: switch_settlement        # DDL: ddl/lakehouse/bronze/switch_settlement.sql
+  grain: "1 dòng / (merchant, ngày thanh toán)"
+
+load:
+  strategy: file                  # đọc file của đúng ngày cob_dt

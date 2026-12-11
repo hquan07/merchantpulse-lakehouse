@@ -1,0 +1,37 @@
+# MẪU Bronze từ DB nguồn qua JDBC (Postgres core, Oracle).
+# Cách dùng: chép vào code_etl/bronze/<core|mdm>/<bảng>.yml, thay mọi chỗ <...>, rồi:
+#   1. viết DDL ddl/lakehouse/bronze/<nguồn>_<bảng>.sql (cột as-is + cob_dt, _ingested_at, _source; partition cob_dt)
+#   2. trigger ops_create_tables_dag để tạo bảng
+#   3. chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/<core|mdm>/<bảng>.yml --cob_dt <ngày>
+#   4. DAG bronze_<nguồn>_dag tự có TaskGroup mới (quét mọi YAML trong thư mục), không phải sửa DAG.
+
+job:
+  name: bronze_<nguồn>_<bảng>     # BẮT BUỘC = <target.schema>_<target.table> (yaml_loader kiểm tra)
+  type: ingestion_jdbc            # base job: code_etl/bronze/base_job/ingestion_jdbc.py
+  description: >                  # bảng này là gì, lấy từ đâu, vì sao chọn strategy này
+    <Mô tả>.
+
+source:
+  system: postgres_core           # postgres_core | oracle — chọn chuỗi kết nối (biến môi trường CORE_*, ORACLE_*)
+  # Tùy chọn cho bảng lớn: chia nhiều luồng đọc song song theo khoảng giá trị một cột số/ngày
+  # jdbc_partition: {partition_column: <cột>, lower_bound: <min>, upper_bound: <max>, num_partitions: 4}
+
+target:
+  catalog: lakehouse              # luôn là lakehouse
+  schema: bronze                  # tầng
+  table: <nguồn>_<bảng>           # tiền tố theo hệ thống nghiệp vụ: core_ | mdm_ (D18)
+  grain: "1 dòng / (<khóa>, cob_dt)"   # một dòng là gì; ghi cả vào COMMENT của DDL
+
+load:
+  # full_snapshot: lấy toàn bảng mỗi ngày — cho bảng master nguồn ghi đè (chỉ giữ trạng thái hiện tại, D20)
+  # incremental:   chỉ lấy dòng mới trong ngày — cho bảng append-only (giao dịch); SQL phải tự lọc cửa sổ ngày
+  strategy: full_snapshot
+
+# SQL chạy NGAY Ở DB NGUỒN, viết theo cú pháp của DB đó (không phải Spark SQL); Oracle: không có dấu ; cuối câu.
+# Liệt kê cột rõ ràng (không SELECT *), cùng thứ tự với DDL Bronze.
+# incremental: lọc theo cột thời điểm GHI vào nguồn (created_at), không theo thời điểm nghiệp vụ, trong
+#   [cob_dt, cob_dt_next) giờ VN, ví dụ (Postgres):
+#   WHERE created_at >= ('{{ cob_dt }}'::timestamp AT TIME ZONE '{{ biz_tz }}')
+#     AND created_at <  ('{{ cob_dt_next }}'::timestamp AT TIME ZONE '{{ biz_tz }}')
+sql: |
+  SELECT <cột> FROM <schema>.<bảng>

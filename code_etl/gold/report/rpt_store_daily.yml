@@ -1,0 +1,97 @@
+# Gold rpt_store_daily — doanh thu, giao dịch, hoàn tiền theo cửa hàng × ngày giao dịch (Q1).
+# Nền của mọi báo cáo Gold khác; thuộc tính khu vực/ngành là AS-WAS (đã gắn sẵn ở fact).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs gold/report/rpt_store_daily.yml --cob_dt 2026-12-01
+
+job:
+  name: gold_rpt_store_daily      # = <target.schema>_<target.table>
+  type: gold_sql                  # base job Gold: chạy SQL, ghi đè các partition có trong kết quả
+  description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
+    Doanh thu, giao dịch, hoàn tiền theo cửa hàng và ngày giao dịch (Q1, nền cho mọi báo cáo khác).
+    AS-WAS: mcc, chi nhánh, quận, tỉnh lấy từ fact đã join point-in-time. Tính lại cửa sổ
+    [cob_dt - lookback_days, cob_dt] vì giao dịch cuối ngày tới ở cob_dt + 1. Hoàn tiền tính vào ngày hoàn (D1).
+
+source:
+  # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
+  tables: [silver.fact_payment_txn]
+
+target:
+  catalog: lakehouse
+  schema: gold
+  table: rpt_store_daily          # DDL: ddl/lakehouse/gold/rpt_store_daily.sql
+  grain: "1 dòng / (cửa hàng, ngày giao dịch)"
+
+params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
+  lookback_days: 1                # tính lại ngày giao dịch trong [cob_dt - lookback_days, cob_dt]: GD 23h tới Core ở cob_dt+1
+
+# SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
+# Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
+sql: |
+  -- f: giao dịch trong cửa sổ lookback, đã có thuộc tính as-was từ fact
+  WITH f AS (
+      SELECT txn_id, txn_date, txn_hour, merchant_id, store_id, channel, txn_type, status, amount,
+             store_mcc_code, merchant_mcc_code, store_branch_code, store_district_code, store_province_code
+      FROM lakehouse.silver.fact_payment_txn
+      WHERE txn_date BETWEEN date_sub(DATE '{{ cob_dt }}', {{ lookback_days }}) AND DATE '{{ cob_dt }}'
+  ),
+  -- daily: gộp theo (ngày, cửa hàng); bộ lọc KPI là macro (docs_giang_vien/kpi_dictionary.md)
+  daily AS (
+      SELECT txn_date,
+             store_id,
+             max(merchant_id)         AS merchant_id,
+             max(store_mcc_code)      AS mcc_code,
+             max(merchant_mcc_code)   AS merchant_mcc_code,
+             max(store_branch_code)   AS branch_code,
+             max(store_district_code) AS district_code,
+             max(store_province_code) AS province_code,
+             CAST(coalesce(sum(CASE WHEN {{ revenue_filter }} THEN amount END), 0) AS DECIMAL(18,2)) AS revenue,
+             sum(CASE WHEN {{ revenue_filter }} THEN 1 ELSE 0 END) AS txn_count,
+             sum(CASE WHEN {{ failed_filter }} THEN 1 ELSE 0 END)  AS failed_txn_count,
+             CAST(coalesce(sum(CASE WHEN {{ refund_filter }} THEN amount END), 0) AS DECIMAL(18,2)) AS refund_amount,
+             sum(CASE WHEN {{ refund_filter }} THEN 1 ELSE 0 END)  AS refund_count,
+             sum(CASE WHEN {{ revenue_filter }} AND channel = 'POS' THEN 1 ELSE 0 END) AS pos_txn_count,
+             sum(CASE WHEN {{ revenue_filter }} AND channel = 'QR' THEN 1 ELSE 0 END)  AS qr_txn_count
+      FROM f
+      GROUP BY txn_date, store_id
+  ),
+  -- hourly, peak: giờ có nhiều GD thành công nhất trong ngày (đầu vào gợi ý lắp thêm POS)
+  hourly AS (
+      SELECT txn_date, store_id, txn_hour, count(*) AS c
+      FROM f
+      WHERE {{ revenue_filter }}
+      GROUP BY txn_date, store_id, txn_hour
+  ),
+  peak AS (
+      SELECT txn_date, store_id, txn_hour AS peak_hour, c AS peak_hour_txn_count
+      FROM (
+          SELECT txn_date, store_id, txn_hour, c,
+                 row_number() OVER (PARTITION BY txn_date, store_id ORDER BY c DESC, txn_hour ASC) AS rn
+          FROM hourly
+      ) r
+      WHERE rn = 1
+  )
+  -- kết quả: các tỷ lệ NULL khi mẫu số = 0
+  SELECT d.txn_date,
+         d.store_id,
+         d.merchant_id,
+         d.mcc_code,
+         d.merchant_mcc_code,
+         d.branch_code,
+         d.district_code,
+         d.province_code,
+         d.revenue,
+         d.txn_count,
+         d.failed_txn_count,
+         d.refund_amount,
+         d.refund_count,
+         CAST(d.revenue - d.refund_amount AS DECIMAL(18,2))                          AS net_revenue,
+         CAST(CASE WHEN d.txn_count > 0 THEN d.revenue / d.txn_count END AS DECIMAL(18,2)) AS avg_ticket,
+         CASE WHEN d.txn_count + d.failed_txn_count > 0
+              THEN CAST(d.txn_count AS DOUBLE) / (d.txn_count + d.failed_txn_count) END     AS success_rate,
+         CASE WHEN d.revenue > 0 THEN CAST(d.refund_amount AS DOUBLE) / d.revenue END      AS refund_rate,
+         d.pos_txn_count,
+         d.qr_txn_count,
+         p.peak_hour,
+         coalesce(p.peak_hour_txn_count, 0)                                          AS peak_hour_txn_count,
+         DATE '{{ cob_dt }}'                                                         AS cob_dt
+  FROM daily d
+  LEFT JOIN peak p ON p.txn_date = d.txn_date AND p.store_id = d.store_id

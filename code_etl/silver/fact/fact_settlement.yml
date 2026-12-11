@@ -1,0 +1,24 @@
+# Silver fact_settlement — tiền Switch thực trả merchant theo ngày (gross, phí MDR, net).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/fact/fact_settlement.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_fact_settlement    # = <target.schema>_<target.table>
+  type: fact_merge                # base job fact: MERGE theo merge_keys
+  description: >                  # hiện ở mô tả DAG
+    Tiền thực trả merchant theo ngày từ file settlement của Switch (D2): gross, phí MDR, net.
+
+source:
+  tables: [bronze.switch_settlement]   # DAG chờ cờ S của bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: fact_settlement          # DDL: ddl/lakehouse/silver/fact_settlement.sql, partition months(settle_date)
+  grain: "1 dòng / (merchant, ngày thanh toán)"
+  merge_keys: [merchant_id, settle_date]   # khóa nghiệp vụ; settle_date cũng là cột partition
+
+# SQL Spark: file settlement của ngày cob_dt. Cột trả về khớp DDL fact.
+sql: |
+  SELECT merchant_id, settle_date, gross, fee, net, cob_dt
+  FROM lakehouse.bronze.switch_settlement
+  WHERE cob_dt = DATE '{{ cob_dt }}'

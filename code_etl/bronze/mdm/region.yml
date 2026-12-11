@@ -1,0 +1,24 @@
+# Bronze MERCHANT_REF.REGION (Oracle) — danh mục tỉnh/thành.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/mdm/region.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_mdm_region         # = <target.schema>_<target.table>
+  type: ingestion_jdbc            # đọc DB nguồn qua JDBC (bronze/base_job/ingestion_jdbc.py)
+  description: >                  # hiện ở mô tả DAG
+    Danh mục tỉnh/thành từ Oracle, snapshot đầy đủ mỗi ngày.
+
+source:
+  system: oracle                  # DB nguồn: postgres_core | oracle (schema MERCHANT_REF)
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: mdm_region               # DDL: ddl/lakehouse/bronze/mdm_region.sql
+  grain: "1 dòng / (tỉnh-thành, cob_dt)"
+
+load:
+  strategy: full_snapshot         # danh mục nhỏ, chỉ giữ trạng thái hiện tại (D20): lấy toàn bảng mỗi ngày
+
+# SQL chạy ở ORACLE (không có dấu ; cuối câu). Oracle trả tên cột chữ HOA; job đổi về chữ thường trước khi ghi.
+sql: |
+  SELECT REGION_CODE, REGION_NAME, AREA FROM REGION

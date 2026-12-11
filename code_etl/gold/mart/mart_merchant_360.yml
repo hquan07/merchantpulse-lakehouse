@@ -1,0 +1,261 @@
+# Gold mart_merchant_360 — hồ sơ 360 độ của merchant + cờ gợi ý sản phẩm (Q4, D6).
+# Snapshot ngày: một dòng / merchant / cob_dt. Thuộc tính AS-IS (version hiện hành của dim).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs gold/mart/mart_merchant_360.yml --cob_dt 2026-12-01
+
+job:
+  name: gold_mart_merchant_360    # = <target.schema>_<target.table>
+  type: gold_sql                  # base job Gold: chạy SQL, ghi đè các partition có trong kết quả
+  description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
+    Merchant 360 cho tư vấn sản phẩm (Q4, D6). AS-IS: thuộc tính hiện tại (dim_merchant, dim_store is_current),
+    tỉnh theo chi nhánh quản lý (D17). Cờ gợi ý theo luật, ngưỡng ở params, mỗi cờ có cột reason.
+    PII chỉ đi ra qua macro mask/hash (D5).
+
+source:
+  # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
+  tables: [gold.rpt_store_daily, silver.fact_settlement, silver.dim_merchant, silver.dim_store, silver.dim_branch,
+           silver.dim_mcc, silver.dim_merchant_product, silver.dim_account]
+
+target:
+  catalog: lakehouse
+  schema: gold
+  table: mart_merchant_360        # DDL: ddl/lakehouse/gold/mart_merchant_360.sql
+  grain: "1 dòng / (merchant, cob_dt)"
+
+params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
+  size_small_min: 20000000        # size_tier: doanh thu 30 ngày (VND) từ mức này là SMALL, dưới là MICRO
+  size_medium_min: 60000000       # từ mức này là MEDIUM
+  size_large_min: 200000000       # từ mức này là LARGE
+  loan_min_growth: 0.10           # rec_working_capital_loan: growth_15d tối thiểu (0.10 = 10%)
+  loan_max_cv: 0.5                #   và cv_30d tối đa (dòng tiền đủ ổn định)
+  loan_min_active_days: 20        #   và số ngày có giao dịch trong 30 ngày tối thiểu
+  savings_min_settlement_percentile: 0.8  # rec_savings: tiền thực nhận 30 ngày thuộc top 20% cùng MCC
+  savings_max_cv: 0.3             #   và cv_30d tối đa
+  pos_min_peak_percentile: 0.9    # rec_additional_pos: có cửa hàng thuộc top 10% số GD giờ cao điểm cùng MCC
+  pos_qr_only_min_revenue: 20000000  #   hoặc cửa hàng chỉ nhận QR có doanh thu 30 ngày (VND) từ mức này
+
+# SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
+# Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
+sql: |
+  -- days: đủ cho cửa sổ 30 ngày và cho cùng kỳ tháng trước (MTD)
+  WITH days AS (
+      SELECT explode(sequence(least(date_sub(DATE '{{ cob_dt }}', 29),
+                                    add_months(trunc(DATE '{{ cob_dt }}', 'MM'), -1)),
+                              DATE '{{ cob_dt }}')) AS d
+  ),
+  -- m: merchant hiện hành (as-is); còn PII, chỉ ra kết quả qua macro mask/hash
+  m AS (
+      SELECT merchant_id, merchant_name, owner_name, owner_phone, mcc_code, branch_code, status, onboard_date
+      FROM lakehouse.silver.dim_merchant
+      WHERE is_current = true
+  ),
+  -- sd: doanh thu ngày của cửa hàng trong khoảng của days
+  sd AS (
+      SELECT merchant_id, store_id, txn_date, revenue, txn_count, pos_txn_count, peak_hour_txn_count
+      FROM lakehouse.gold.rpt_store_daily
+      WHERE txn_date BETWEEN (SELECT min(d) FROM days) AND DATE '{{ cob_dt }}'
+  ),
+  -- daily: doanh thu ngày của merchant
+  daily AS (
+      SELECT merchant_id, txn_date, sum(revenue) AS revenue, sum(txn_count) AS txn_count
+      FROM sd
+      GROUP BY merchant_id, txn_date
+  ),
+  -- series: đủ mọi ngày cho mọi merchant, ngày không giao dịch = 0 (cv_30d tính cả ngày 0)
+  series AS (
+      SELECT m.merchant_id, days.d,
+             coalesce(daily.revenue, 0)   AS revenue,
+             coalesce(daily.txn_count, 0) AS txn_count
+      FROM m
+      CROSS JOIN days
+      LEFT JOIN daily ON daily.merchant_id = m.merchant_id AND daily.txn_date = days.d
+  ),
+  -- stats: chỉ số 30 ngày, hai nửa 15 ngày, MTD và cùng kỳ tháng trước
+  stats AS (
+      SELECT merchant_id,
+             CASE WHEN avg(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) THEN CAST(revenue AS DOUBLE) END) > 0
+                  THEN stddev_pop(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) THEN CAST(revenue AS DOUBLE) END)
+                       / avg(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) THEN CAST(revenue AS DOUBLE) END)
+             END AS cv_30d,
+             sum(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) AND revenue = 0 THEN 1 ELSE 0 END)   AS zero_days_30d,
+             sum(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) AND txn_count > 0 THEN 1 ELSE 0 END) AS active_days_30d,
+             sum(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) THEN revenue ELSE 0 END)   AS revenue_30d,
+             sum(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 30) THEN txn_count ELSE 0 END) AS txn_count_30d,
+             sum(CASE WHEN d > date_sub(DATE '{{ cob_dt }}', 15) THEN revenue ELSE 0 END)   AS revenue_15d,
+             sum(CASE WHEN d <= date_sub(DATE '{{ cob_dt }}', 15)
+                       AND d > date_sub(DATE '{{ cob_dt }}', 30) THEN revenue ELSE 0 END)   AS revenue_15d_prev,
+             sum(CASE WHEN d >= trunc(DATE '{{ cob_dt }}', 'MM') THEN revenue ELSE 0 END)   AS revenue_mtd,
+             sum(CASE WHEN d >= add_months(trunc(DATE '{{ cob_dt }}', 'MM'), -1)
+                       AND d <= least(date_add(add_months(trunc(DATE '{{ cob_dt }}', 'MM'), -1),
+                                               datediff(DATE '{{ cob_dt }}', trunc(DATE '{{ cob_dt }}', 'MM'))),
+                                      date_sub(trunc(DATE '{{ cob_dt }}', 'MM'), 1))
+                      THEN revenue ELSE 0 END) AS revenue_mtd_same
+      FROM series
+      GROUP BY merchant_id
+  ),
+  -- store_30d: doanh thu, số GD POS, số GD giờ cao điểm 30 ngày của từng cửa hàng
+  store_30d AS (
+      SELECT merchant_id, store_id,
+             sum(revenue)             AS revenue_30d,
+             sum(pos_txn_count)       AS pos_txn_30d,
+             sum(peak_hour_txn_count) AS peak_txn_30d
+      FROM sd
+      WHERE txn_date > date_sub(DATE '{{ cob_dt }}', 30)
+      GROUP BY merchant_id, store_id
+  ),
+  -- store_cur: cửa hàng hiện hành (as-is)
+  store_cur AS (
+      SELECT store_id, merchant_id, mcc_code, status
+      FROM lakehouse.silver.dim_store
+      WHERE is_current = true
+  ),
+  -- store_ranked: hạng phần trăm số GD giờ cao điểm trong cùng MCC
+  store_ranked AS (
+      SELECT c.merchant_id, c.store_id,
+             coalesce(a.revenue_30d, 0) AS revenue_30d,
+             coalesce(a.pos_txn_30d, 0) AS pos_txn_30d,
+             percent_rank() OVER (PARTITION BY c.mcc_code ORDER BY coalesce(a.peak_txn_30d, 0)) AS peak_pr
+      FROM store_cur c
+      LEFT JOIN store_30d a ON a.store_id = c.store_id AND a.merchant_id = c.merchant_id
+      WHERE c.status = 'ACTIVE'
+  ),
+  -- stores: đếm cửa hàng của merchant, gồm cửa hàng đông giờ cao điểm và cửa hàng chỉ QR
+  stores AS (
+      SELECT merchant_id,
+             count(*) AS active_store_count,
+             sum(CASE WHEN pos_txn_30d > 0 THEN 1 ELSE 0 END) AS pos_store_count,
+             sum(CASE WHEN peak_pr >= {{ pos_min_peak_percentile }} THEN 1 ELSE 0 END) AS peak_store_count,
+             sum(CASE WHEN pos_txn_30d = 0 AND revenue_30d >= {{ pos_qr_only_min_revenue }} THEN 1 ELSE 0 END)
+                 AS qr_only_store_count
+      FROM store_ranked
+      GROUP BY merchant_id
+  ),
+  -- settle: tiền thực nhận và phí 30 ngày
+  settle AS (
+      SELECT merchant_id, sum(net) AS net_settlement_30d, sum(fee) AS fee_30d
+      FROM lakehouse.silver.fact_settlement
+      WHERE settle_date > date_sub(DATE '{{ cob_dt }}', 30) AND settle_date <= DATE '{{ cob_dt }}'
+      GROUP BY merchant_id
+  ),
+  -- prod: sản phẩm ngân hàng đang dùng (version hiện hành)
+  prod AS (
+      SELECT merchant_id,
+             bool_or(product_code = 'WORKING_CAPITAL_LOAN' AND status = 'ACTIVE') AS has_loan,
+             bool_or(product_code = 'SAVINGS' AND status = 'ACTIVE')              AS has_savings,
+             bool_or(product_code = 'POS_TERMINAL' AND status = 'ACTIVE')         AS has_pos
+      FROM lakehouse.silver.dim_merchant_product
+      WHERE is_current
+      GROUP BY merchant_id
+  ),
+  -- acct: số tài khoản đang hoạt động
+  acct AS (
+      SELECT merchant_id, count(*) AS active_account_count
+      FROM lakehouse.silver.dim_account
+      WHERE is_current AND status = 'ACTIVE'
+      GROUP BY merchant_id
+  ),
+  -- base: ghép mọi chỉ số; tỉnh theo chi nhánh quản lý (D17); settle_pr = hạng phần trăm tiền thực nhận trong MCC
+  base AS (
+      SELECT m.merchant_id, m.merchant_name, m.owner_name, m.owner_phone, m.mcc_code, m.branch_code, m.status,
+             m.onboard_date,
+             mc.mcc_name,
+             mc.mcc_group,
+             br.region_code                      AS province_code,
+             s.revenue_30d, s.txn_count_30d, s.revenue_15d, s.revenue_15d_prev, s.revenue_mtd,
+             CASE WHEN s.revenue_15d_prev > 0
+                  THEN CAST(s.revenue_15d - s.revenue_15d_prev AS DOUBLE) / s.revenue_15d_prev END AS growth_15d,
+             CASE WHEN s.revenue_mtd_same > 0
+                  THEN CAST(s.revenue_mtd - s.revenue_mtd_same AS DOUBLE) / s.revenue_mtd_same END AS growth_mtd,
+             s.cv_30d, s.zero_days_30d, s.active_days_30d,
+             coalesce(st.active_store_count, 0)  AS active_store_count,
+             coalesce(st.pos_store_count, 0)     AS pos_store_count,
+             coalesce(st.peak_store_count, 0)    AS peak_store_count,
+             coalesce(st.qr_only_store_count, 0) AS qr_only_store_count,
+             coalesce(se.net_settlement_30d, 0)  AS net_settlement_30d,
+             coalesce(se.fee_30d, 0)             AS fee_30d,
+             coalesce(p.has_loan, false)         AS has_loan,
+             coalesce(p.has_savings, false)      AS has_savings,
+             coalesce(p.has_pos, false)          AS has_pos,
+             coalesce(a.active_account_count, 0) AS active_account_count,
+             percent_rank() OVER (PARTITION BY m.mcc_code ORDER BY coalesce(se.net_settlement_30d, 0)) AS settle_pr
+      FROM m
+      JOIN stats s ON s.merchant_id = m.merchant_id
+      LEFT JOIN lakehouse.silver.dim_mcc mc ON mc.mcc_code = m.mcc_code AND mc.is_current
+      LEFT JOIN lakehouse.silver.dim_branch br ON br.branch_code = m.branch_code AND br.is_current
+      LEFT JOIN stores st ON st.merchant_id = m.merchant_id
+      LEFT JOIN settle se ON se.merchant_id = m.merchant_id
+      LEFT JOIN prod p ON p.merchant_id = m.merchant_id
+      LEFT JOIN acct a ON a.merchant_id = m.merchant_id
+  ),
+  -- flagged: ba cờ gợi ý theo luật (D6), ngưỡng ở params
+  flagged AS (
+      SELECT base.*,
+             coalesce(status = 'ACTIVE' AND NOT has_loan AND growth_15d >= {{ loan_min_growth }}
+                      AND cv_30d <= {{ loan_max_cv }}
+                      AND active_days_30d >= {{ loan_min_active_days }}, false) AS f_loan,
+             coalesce(status = 'ACTIVE' AND NOT has_savings AND net_settlement_30d > 0
+                      AND settle_pr >= {{ savings_min_settlement_percentile }}
+                      AND cv_30d <= {{ savings_max_cv }}, false) AS f_savings,
+             coalesce(status = 'ACTIVE' AND (peak_store_count > 0 OR qr_only_store_count > 0), false) AS f_pos
+      FROM base
+  )
+  -- kết quả: PII chỉ qua mask_name, mask_phone, owner_key; mỗi cờ có cột lý do
+  SELECT DATE '{{ cob_dt }}'                                      AS cob_dt,
+         merchant_id,
+         merchant_name,
+         {{ mask_name(owner_name) }}                              AS owner_name_masked,
+         {{ mask_phone(owner_phone) }}                            AS owner_phone_masked,
+         {{ owner_key(owner_phone) }}                             AS owner_key,
+         mcc_code,
+         mcc_name,
+         mcc_group,
+         branch_code,
+         province_code,
+         status,
+         onboard_date,
+         datediff(DATE '{{ cob_dt }}', onboard_date)              AS tenure_days,
+         CAST(revenue_30d AS DECIMAL(18,2))                       AS revenue_30d,
+         CAST(txn_count_30d AS BIGINT)                            AS txn_count_30d,
+         CAST(CASE WHEN txn_count_30d > 0 THEN revenue_30d / txn_count_30d END AS DECIMAL(18,2)) AS avg_ticket_30d,
+         CAST(active_store_count AS INT)                          AS active_store_count,
+         CAST(pos_store_count AS INT)                             AS pos_store_count,
+         CASE
+             WHEN revenue_30d >= {{ size_large_min }}  THEN 'LARGE'
+             WHEN revenue_30d >= {{ size_medium_min }} THEN 'MEDIUM'
+             WHEN revenue_30d >= {{ size_small_min }}  THEN 'SMALL'
+             ELSE 'MICRO'
+         END                                                      AS size_tier,
+         CAST(revenue_15d AS DECIMAL(18,2))                       AS revenue_15d,
+         CAST(revenue_15d_prev AS DECIMAL(18,2))                  AS revenue_15d_prev,
+         growth_15d,
+         CAST(revenue_mtd AS DECIMAL(18,2))                       AS revenue_mtd,
+         growth_mtd,
+         cv_30d,
+         CAST(zero_days_30d AS INT)                               AS zero_days_30d,
+         CAST(active_days_30d AS INT)                             AS active_days_30d,
+         CAST(net_settlement_30d AS DECIMAL(18,2))                AS net_settlement_30d,
+         CAST(fee_30d AS DECIMAL(18,2))                           AS fee_30d,
+         has_loan                                                 AS has_working_capital_loan,
+         has_savings,
+         has_pos                                                  AS has_pos_terminal,
+         CAST(active_account_count AS INT)                        AS active_account_count,
+         f_loan                                                   AS rec_working_capital_loan,
+         CASE WHEN f_loan THEN concat(
+             'Tăng trưởng 15 ngày ', CAST(round(growth_15d * 100, 1) AS STRING),
+             '%, hệ số biến thiên ', CAST(round(cv_30d, 2) AS STRING),
+             ', ', CAST(active_days_30d AS STRING), ' ngày có giao dịch, chưa có khoản vay') END
+             AS rec_working_capital_loan_reason,
+         f_savings                                                AS rec_savings,
+         CASE WHEN f_savings THEN concat(
+             'Tiền thực nhận 30 ngày ', CAST(round(net_settlement_30d / 1000000, 1) AS STRING),
+             ' triệu, cao hơn ', CAST(round(settle_pr * 100) AS STRING),
+             '% merchant cùng ngành, hệ số biến thiên ', CAST(round(cv_30d, 2) AS STRING),
+             ', chưa có tiết kiệm') END
+             AS rec_savings_reason,
+         f_pos                                                    AS rec_additional_pos,
+         CASE WHEN f_pos THEN concat_ws('; ',
+             CASE WHEN peak_store_count > 0 THEN concat(
+                 CAST(peak_store_count AS STRING), ' cửa hàng thuộc nhóm đông giờ cao điểm nhất ngành') END,
+             CASE WHEN qr_only_store_count > 0 THEN concat(
+                 CAST(qr_only_store_count AS STRING), ' cửa hàng doanh thu cao nhưng chỉ nhận QR') END) END
+             AS rec_additional_pos_reason
+  FROM flagged

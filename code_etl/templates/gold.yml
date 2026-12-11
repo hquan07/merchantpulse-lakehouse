@@ -1,0 +1,35 @@
+# MẪU Gold: báo cáo/mart tính bằng SQL, ghi đè các partition có trong kết quả (gold/base_job/gold_job.py).
+# Quy tắc: chỉ đọc Silver/Gold; CTE có tên, mỗi cột một dòng, không SELECT *; PII chỉ qua macro
+# {{ mask_name(cột) }}, {{ mask_phone(cột) }}, {{ owner_key(cột) }}; KPI dùng macro {{ revenue_filter }}...
+# Cách dùng: chép vào code_etl/gold/<report|mart>/<tên>.yml, viết DDL (partition theo cột kỳ/ngày), chạy tay
+# run_job, rồi tạo DAG theo code_etl/templates/airflow_dag.py.
+
+job:
+  name: gold_<rpt|mart>_<tên>     # = <target.schema>_<target.table>
+  type: gold_sql                  # base job: code_etl/gold/base_job/gold_job.py
+  description: >                  # ghi rõ as-was (thuộc tính tại ngày giao dịch) hay as-is (hiện hành)
+    <Trả lời câu hỏi nào>. Thuộc tính lịch sử: <as-was | as-is>.
+
+source:
+  tables: [silver.<bảng>]         # mọi bảng SQL đọc; DAG chờ cờ S của từng bảng
+
+target:
+  catalog: lakehouse
+  schema: gold
+  table: <rpt|mart>_<tên>
+  grain: "1 dòng / (...)"
+
+params:                           # biến riêng, dùng trong SQL dạng {{ tên }}; ngưỡng nghiệp vụ đặt ở đây
+  lookback_days: 1                # báo cáo kỳ: tính lại các kỳ chứa ngày trong [cob_dt - lookback_days, cob_dt]
+
+# SQL Spark. Báo cáo theo kỳ dùng `WITH {{ periods_cte }}, ...` (bảng periods), không tự viết logic kỳ.
+sql: |
+  -- <tên CTE>: <làm gì>
+  WITH src AS (
+      SELECT <cột>
+      FROM lakehouse.silver.<bảng>
+      WHERE <ngày> BETWEEN date_sub(DATE '{{ cob_dt }}', {{ lookback_days }}) AND DATE '{{ cob_dt }}'
+  )
+  SELECT <cột>,
+         DATE '{{ cob_dt }}' AS cob_dt
+  FROM src

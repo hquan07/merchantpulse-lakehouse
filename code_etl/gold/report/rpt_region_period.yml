@@ -1,0 +1,128 @@
+# Gold rpt_region_period — doanh thu và tăng trưởng theo tỉnh / quận / chi nhánh, theo kỳ (Q3, D11).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs gold/report/rpt_region_period.yml --cob_dt 2026-12-01
+
+job:
+  name: gold_rpt_region_period    # = <target.schema>_<target.table>
+  type: gold_sql                  # base job Gold: chạy SQL, ghi đè các partition có trong kết quả
+  description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
+    Doanh thu và tăng trưởng theo tỉnh, quận, chi nhánh quản lý (Q3, D11) cho kỳ D/W/M period-to-date.
+    AS-WAS: khu vực của cửa hàng tại thời điểm giao dịch, nên cửa hàng chuyển chi nhánh không kéo doanh thu
+    cũ sang chi nhánh mới. is_fast_growing = đủ tăng trưởng tối thiểu, đủ nền cùng kỳ và nằm trong top
+    growth_rank của cùng cấp và kỳ.
+
+source:
+  # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
+  tables: [gold.rpt_store_daily, silver.dim_region, silver.dim_district, silver.dim_branch]
+
+target:
+  catalog: lakehouse
+  schema: gold
+  table: rpt_region_period        # DDL: ddl/lakehouse/gold/rpt_region_period.sql
+  grain: "1 dòng / (cấp địa lý, mã, loại kỳ, ngày đầu kỳ)"
+
+params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
+  lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại
+  fast_growth_min_pct: 0.15       # is_fast_growing: tăng trưởng so cùng kỳ tối thiểu (0.15 = 15%)
+  fast_growth_min_base: 50000000  # doanh thu cùng kỳ tối thiểu (VND), tránh khu vực nền nhỏ tăng % ảo
+  fast_growth_top_n: 10           # chỉ top N theo growth_rank trong cùng cấp địa lý và kỳ
+
+# SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
+# Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
+sql: |
+  -- periods: các kỳ D/W/M cần tính lại, kèm kỳ liền trước và cùng kỳ (PERIODS_CTE trong definitions.py)
+  WITH {{ periods_cte }},
+  -- s: mỗi dòng (ngày, cửa hàng) nhân thành 3 dòng, một cho mỗi cấp địa lý; mã khu vực as-was
+  s AS (
+      SELECT g.geo_level, g.geo_code, d.txn_date, d.store_id, d.merchant_id, d.revenue, d.txn_count
+      FROM lakehouse.gold.rpt_store_daily d
+      LATERAL VIEW stack(
+          3,
+          'PROVINCE', d.province_code,
+          'DISTRICT', d.district_code,
+          'BRANCH',   d.branch_code
+      ) g AS geo_level, geo_code
+      WHERE d.txn_date >= date_sub(DATE '{{ cob_dt }}', 70) AND d.txn_date <= DATE '{{ cob_dt }}'
+        AND g.geo_code IS NOT NULL
+  ),
+  -- cur, prev, same: như báo cáo kỳ, gộp theo (cấp, mã khu vực)
+  cur AS (
+      SELECT p.period_type, p.period_start, p.period_end, s.geo_level, s.geo_code,
+             sum(s.revenue)   AS revenue,
+             sum(s.txn_count) AS txn_count,
+             count(DISTINCT CASE WHEN s.revenue > 0 THEN s.merchant_id END) AS merchant_count,
+             count(DISTINCT CASE WHEN s.revenue > 0 THEN s.store_id END)    AS store_count
+      FROM periods p
+      JOIN s ON s.txn_date BETWEEN p.period_start AND p.period_end
+      GROUP BY p.period_type, p.period_start, p.period_end, s.geo_level, s.geo_code
+  ),
+  prev AS (
+      SELECT p.period_type, p.period_start, s.geo_level, s.geo_code, sum(s.revenue) AS prev_revenue
+      FROM periods p
+      JOIN s ON s.txn_date BETWEEN p.prev_start AND p.prev_end
+      GROUP BY p.period_type, p.period_start, s.geo_level, s.geo_code
+  ),
+  same AS (
+      SELECT p.period_type, p.period_start, s.geo_level, s.geo_code, sum(s.revenue) AS same_revenue
+      FROM periods p
+      JOIN s ON s.txn_date BETWEEN p.same_start AND p.same_end
+      GROUP BY p.period_type, p.period_start, s.geo_level, s.geo_code
+  ),
+  -- grown: growth_pct so cùng kỳ, NULL khi cùng kỳ = 0
+  grown AS (
+      SELECT c.period_type, c.period_start, c.period_end, c.geo_level, c.geo_code,
+             c.revenue, c.txn_count, c.merchant_count, c.store_count,
+             pv.prev_revenue, sm.same_revenue,
+             CASE WHEN sm.same_revenue > 0
+                  THEN CAST(c.revenue - sm.same_revenue AS DOUBLE) / sm.same_revenue END AS growth_pct
+      FROM cur c
+      LEFT JOIN prev pv
+        ON pv.period_type = c.period_type AND pv.period_start = c.period_start
+       AND pv.geo_level = c.geo_level AND pv.geo_code = c.geo_code
+      LEFT JOIN same sm
+        ON sm.period_type = c.period_type AND sm.period_start = c.period_start
+       AND sm.geo_level = c.geo_level AND sm.geo_code = c.geo_code
+  ),
+  -- ranked: hạng tăng trưởng trong cùng (kỳ, cấp địa lý)
+  ranked AS (
+      SELECT grown.*,
+             CASE WHEN growth_pct IS NOT NULL
+                  THEN rank() OVER (PARTITION BY period_type, period_start, geo_level
+                                    ORDER BY growth_pct DESC NULLS LAST) END AS growth_rank
+      FROM grown
+  ),
+  -- geo: tên khu vực (nhãn hiện hành) và tỉnh của từng mã
+  geo AS (
+      SELECT 'PROVINCE' AS geo_level, region_code AS geo_code, region_name AS geo_name, region_code
+      FROM lakehouse.silver.dim_region
+      UNION ALL
+      SELECT 'DISTRICT', district_code, district_name, region_code
+      FROM lakehouse.silver.dim_district
+      UNION ALL
+      SELECT 'BRANCH', branch_code, branch_name, region_code
+      FROM lakehouse.silver.dim_branch
+      WHERE is_current
+  )
+  -- kết quả + cờ is_fast_growing (ngưỡng ở params)
+  SELECT r.period_type,
+         r.period_start,
+         r.period_end,
+         r.geo_level,
+         r.geo_code,
+         g.geo_name,
+         g.region_code                            AS province_code,
+         pr.area,
+         CAST(r.revenue AS DECIMAL(18,2))         AS revenue,
+         r.txn_count,
+         CAST(r.merchant_count AS BIGINT)         AS merchant_count,
+         CAST(r.store_count AS BIGINT)            AS store_count,
+         CAST(r.prev_revenue AS DECIMAL(18,2))    AS prev_period_revenue,
+         CAST(r.same_revenue AS DECIMAL(18,2))    AS same_period_prev_revenue,
+         r.growth_pct,
+         CAST(r.growth_rank AS INT)               AS growth_rank,
+         coalesce(r.growth_pct >= {{ fast_growth_min_pct }}
+                  AND r.same_revenue >= {{ fast_growth_min_base }}
+                  AND r.growth_rank <= {{ fast_growth_top_n }}, false) AS is_fast_growing,
+         DATE '{{ cob_dt }}'                      AS cob_dt
+  FROM ranked r
+  LEFT JOIN geo g ON g.geo_level = r.geo_level AND g.geo_code = r.geo_code
+  LEFT JOIN lakehouse.silver.dim_region pr ON pr.region_code = g.region_code

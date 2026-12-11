@@ -1,0 +1,17 @@
+[project]
+name = "merchant-lakehouse-batch"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[tool.ruff]
+src = [".", "airflow/plugins"]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# DTZ cấm datetime.now()/date.today() trần: mọi thời điểm phải mang múi giờ nghiệp vụ
+select = ["E", "F", "W", "I", "B", "UP", "DTZ"]
+
+[tool.ruff.lint.isort]
+# thư mục ./airflow chỉ chứa dags/plugins; gói airflow là thư viện ngoài
+known-third-party = ["airflow"]

@@ -1,0 +1,32 @@
+# Silver dim_account — tài khoản nhận tiền của merchant, SCD2 (D19).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/dim/dim_account.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_dim_account        # = <target.schema>_<target.table>
+  type: scd_type2                 # base job SCD2 (silver/base_job/scd_type2.py)
+  description: >                  # hiện ở mô tả DAG
+    Tài khoản nhận tiền của merchant, SCD2 (D19): lịch sử trạng thái và ngân hàng của tài khoản.
+    Merchant 360 đọc bản hiện hành.
+
+source:
+  tables: [bronze.core_account]   # DAG chờ cờ S của bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_account              # DDL: ddl/lakehouse/silver/dim_account.sql
+  grain: "1 dòng / (tài khoản, version SCD2)"
+
+business_key: [account_id]
+
+scd:
+  tracked_columns: [account_no, bank_code, status]         # đổi → version mới
+  untracked_columns: [merchant_id, opened_date, updated_at] # lưu theo version, không tự sinh version
+  first_effective_from_column: opened_date                  # version đầu từ LEAST(opened_date, cob_dt)
+  bronze_table: bronze.core_account                         # nguồn phát lại khi --rebuild
+
+# SQL Spark: snapshot Bronze của ngày cob_dt.
+sql: |
+  SELECT account_id, merchant_id, account_no, bank_code, status, opened_date, updated_at
+  FROM lakehouse.bronze.core_account
+  WHERE cob_dt = DATE '{{ cob_dt }}'

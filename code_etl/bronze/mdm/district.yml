@@ -1,0 +1,24 @@
+# Bronze MERCHANT_REF.DISTRICT (Oracle) — danh mục quận/huyện.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/mdm/district.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_mdm_district       # = <target.schema>_<target.table>
+  type: ingestion_jdbc            # đọc DB nguồn qua JDBC (bronze/base_job/ingestion_jdbc.py)
+  description: >                  # hiện ở mô tả DAG
+    Danh mục quận/huyện từ Oracle (D11), snapshot đầy đủ mỗi ngày; cấp thấp nhất của phân tích khu vực.
+
+source:
+  system: oracle                  # DB nguồn: postgres_core | oracle (schema MERCHANT_REF)
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: mdm_district             # DDL: ddl/lakehouse/bronze/mdm_district.sql
+  grain: "1 dòng / (quận-huyện, cob_dt)"
+
+load:
+  strategy: full_snapshot         # danh mục nhỏ, chỉ giữ trạng thái hiện tại (D20): lấy toàn bảng mỗi ngày
+
+# SQL chạy ở ORACLE (không có dấu ; cuối câu). Oracle trả tên cột chữ HOA; job đổi về chữ thường trước khi ghi.
+sql: |
+  SELECT DISTRICT_CODE, DISTRICT_NAME, REGION_CODE FROM DISTRICT

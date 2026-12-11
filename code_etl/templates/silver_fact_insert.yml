@@ -1,0 +1,31 @@
+# MẪU fact: ghi đè trọn partition (thuật toán: silver/base_job/fact_insert.py, D24).
+# Dùng khi mỗi run tính lại TOÀN BỘ dòng của các partition nó chạm tới (vd đối soát cả ngày cob_dt - 1).
+# Một partition được nhiều cob_dt ghi dần (giao dịch đến trễ) → dùng silver_fact.yml (MERGE), không dùng mẫu này.
+# Cách dùng: chép vào code_etl/silver/fact/fact_<tên>.yml, thay <...>, viết DDL (partition days(<ngày nghiệp vụ>)),
+# chạy tay run_job, rồi tạo DAG theo code_etl/templates/airflow_dag.py.
+
+job:
+  name: silver_fact_<tên>         # = <target.schema>_<target.table>
+  type: fact_insert               # base job: code_etl/silver/base_job/fact_insert.py
+  description: >
+    <Fact gì>; mỗi run tính lại trọn partition <ngày nghiệp vụ> = <ngày nào so với cob_dt>.
+
+source:
+  tables: [bronze.<bảng>]         # DAG chờ cờ S của các bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: fact_<tên>
+  grain: "1 dòng / <khóa nghiệp vụ>"
+  # Không có merge_keys: overwritePartitions thay trọn mọi partition có dòng trong kết quả.
+
+# SQL Spark. Cột trả về phải khớp DDL. Phải lấy ĐỦ dữ liệu của partition được tính: thiếu dòng nào thì dòng đó
+# bị xóa khỏi bảng. Kết quả rỗng thì không partition nào bị thay (job log cảnh báo).
+sql: |
+  SELECT <cột>,
+         {{ biz_date(t.event_time) }} AS <ngày nghiệp vụ>,
+         DATE '{{ cob_dt }}'          AS cob_dt
+  FROM lakehouse.bronze.<bảng> t
+  WHERE t.cob_dt IN (DATE '{{ cob_dt_prev }}', DATE '{{ cob_dt }}')
+    AND {{ biz_date(t.event_time) }} = DATE '{{ cob_dt_prev }}'

@@ -1,0 +1,26 @@
+# Bronze core.account — snapshot cuối ngày của tài khoản nhận tiền của merchant ở Postgres core.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/core/account.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_core_account       # = <target.schema>_<target.table>
+  type: ingestion_jdbc            # đọc DB nguồn qua JDBC (bronze/base_job/ingestion_jdbc.py)
+  description: >                  # hiện ở mô tả DAG
+    Snapshot cuối ngày của core.account. Nguồn chỉ giữ trạng thái hiện tại (D20) nên chỉ nạp được
+    ngày mà nguồn đang đứng; lịch sử nằm ở Bronze theo cob_dt.
+
+source:
+  system: postgres_core           # DB nguồn: postgres_core | oracle
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: core_account             # DDL: ddl/lakehouse/bronze/core_account.sql
+  grain: "1 dòng / (tài khoản, cob_dt)"
+
+load:
+  strategy: full_snapshot         # lấy toàn bảng mỗi ngày
+
+# SQL chạy ở Postgres core; cột phải khớp DDL Bronze (trừ cob_dt, _ingested_at, _source do job thêm).
+sql: |
+  SELECT account_id, merchant_id, account_no, bank_code, status, opened_date, updated_at
+  FROM core.account

@@ -1,0 +1,57 @@
+# Silver fact_pos_recon — đối soát từng giao dịch POS giữa Core và Switch (D16).
+# Run cob_dt đối soát giao dịch của ngày cob_dt - 1: giao dịch cuối ngày D có thể tới Core sau nửa đêm, nên chờ
+# thêm một ngày để Bronze có đủ cả hai phía.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/fact/fact_pos_recon.yml --cob_dt 2026-12-02
+
+job:
+  name: silver_fact_pos_recon     # = <target.schema>_<target.table>
+  type: fact_insert               # base job fact: ghi đè trọn partition txn_date = cob_dt - 1 (D24)
+  description: >                  # hiện ở mô tả DAG
+    Đối soát giao dịch POS thành công giữa Core và Switch theo txn_id (D16): run cob_dt đối soát
+    txn_date = cob_dt - 1, vì giao dịch cuối ngày có thể tới Core sau nửa đêm (nằm ở partition cob_dt).
+
+source:
+  tables: [bronze.core_payment_txn, bronze.switch_pos]   # DAG chờ cờ S của cả hai phía cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: fact_pos_recon           # DDL: ddl/lakehouse/silver/fact_pos_recon.sql, partition days(txn_date)
+  grain: "1 dòng / txn_id POS"
+  # Không có merge_keys: SQL trả về TOÀN BỘ đối soát của một ngày, overwritePartitions thay trọn partition đó,
+  # nên chạy lại sau khi nguồn sửa thì dòng không còn lệch cũng biến mất (MERGE sẽ để sót lại).
+
+# SQL Spark. {{ cob_dt_prev }} = cob_dt - 1 = ngày giao dịch được đối soát.
+#   recon_status: MATCHED | MISSING_IN_CORE | MISSING_IN_SWITCH | AMOUNT_MISMATCH
+sql: |
+  -- Phía Core: POS thành công của ngày cob_dt - 1; đọc Bronze hai ngày vì giao dịch 23h có thể nằm ở cob_dt
+  WITH core AS (
+      SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date
+      FROM lakehouse.bronze.core_payment_txn
+      WHERE cob_dt IN (DATE '{{ cob_dt_prev }}', DATE '{{ cob_dt }}')
+        AND channel = 'POS'
+        AND {{ revenue_filter }}
+        AND {{ biz_date(event_time) }} = DATE '{{ cob_dt_prev }}'
+  ),
+  -- Phía Switch: file pos_switch của ngày cob_dt - 1
+  switch_txn AS (
+      SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date
+      FROM lakehouse.bronze.switch_pos
+      WHERE cob_dt = DATE '{{ cob_dt_prev }}'
+  )
+  -- FULL OUTER JOIN: giữ giao dịch chỉ có ở một phía để biết bên nào thiếu
+  SELECT coalesce(c.txn_id, s.txn_id)           AS txn_id,
+         coalesce(c.txn_date, s.txn_date)       AS txn_date,
+         coalesce(c.merchant_id, s.merchant_id) AS merchant_id,
+         coalesce(c.store_id, s.store_id)       AS store_id,
+         c.amount                               AS core_amount,
+         s.amount                               AS switch_amount,
+         CASE
+             WHEN c.txn_id IS NULL THEN 'MISSING_IN_CORE'
+             WHEN s.txn_id IS NULL THEN 'MISSING_IN_SWITCH'
+             WHEN c.amount <> s.amount THEN 'AMOUNT_MISMATCH'
+             ELSE 'MATCHED'
+         END                                    AS recon_status,
+         DATE '{{ cob_dt }}'                    AS cob_dt
+  FROM core c
+  FULL OUTER JOIN switch_txn s ON c.txn_id = s.txn_id

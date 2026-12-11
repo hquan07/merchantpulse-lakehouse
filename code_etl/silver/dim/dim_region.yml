@@ -1,0 +1,26 @@
+# Silver dim_region — danh mục tỉnh/thành, SCD1: ghi đè, KHÔNG giữ lịch sử.
+# Thuật toán SCD1: code_etl/silver/base_job/scd_type1.py.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/dim/dim_region.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_dim_region         # = <target.schema>_<target.table>
+  type: scd_type1                 # base job SCD1: MERGE theo khóa, đổi thì ghi đè
+  description: >                  # hiện ở mô tả DAG
+    Danh mục tỉnh/thành, SCD1 (ghi đè, không giữ lịch sử).
+
+source:
+  tables: [bronze.mdm_region]     # DAG chờ cờ S của bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_region               # DDL: ddl/lakehouse/silver/dim_region.sql (thêm row_hash, _updated_at)
+  grain: "1 dòng / tỉnh-thành"
+
+business_key: [region_code]       # khóa MERGE; mọi cột còn lại đều được so (qua row_hash) và ghi đè khi đổi
+
+# SQL Spark: snapshot Bronze của ngày cob_dt. Cột trả về phải khớp DDL (trừ row_hash, _updated_at do job thêm).
+sql: |
+  SELECT region_code, region_name, area
+  FROM lakehouse.bronze.mdm_region
+  WHERE cob_dt = DATE '{{ cob_dt }}'

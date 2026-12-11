@@ -1,0 +1,27 @@
+# MẪU dim SCD1: ghi đè thuộc tính, KHÔNG giữ lịch sử (danh mục mà báo cáo chỉ cần nhãn hiện hành).
+# Cách dùng: chép vào code_etl/silver/dim/dim_<tên>.yml, thay <...>, rồi
+#   1. DDL ddl/lakehouse/silver/dim_<tên>.sql: các cột của SQL + row_hash STRING, _updated_at TIMESTAMP
+#   2. chạy tay run_job, rồi tạo DAG theo code_etl/templates/airflow_dag.py
+
+job:
+  name: silver_dim_<tên>          # = <target.schema>_<target.table>
+  type: scd_type1                 # base job: code_etl/silver/base_job/scd_type1.py
+  description: >
+    <Danh mục gì>, SCD1.
+
+source:
+  tables: [bronze.<bảng>]         # bảng lakehouse đọc → DAG sinh sensor chờ cờ S của từng bảng
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_<tên>
+  grain: "1 dòng / <khóa>"
+
+business_key: [<khóa>]           # khóa MERGE; mọi cột còn lại được so qua row_hash và ghi đè khi đổi
+
+# SQL Spark đọc Bronze đúng cob_dt. Cột trả về = cột DDL trừ row_hash, _updated_at.
+sql: |
+  SELECT <cột>
+  FROM lakehouse.bronze.<bảng>
+  WHERE cob_dt = DATE '{{ cob_dt }}'
