@@ -23,6 +23,19 @@ class Contracts(unittest.TestCase):
         self.assertIn("DATE '2026-11-01'",scope)
         self.assertIn("DATE '2026-12-01'",scope)
         self.assertNotIn("DATE '2026-10-01'",scope)
+    def test_bounded_window_refuses_large_or_reversed_ranges(self):
+        from code_etl.ops.batch_window import bounded_days
+        with self.assertRaises(ValueError):bounded_days(date(2026,11,1),date(2026,11,30))
+        with self.assertRaises(ValueError):bounded_days(date(2026,11,30),date(2026,11,29))
+        self.assertEqual(len(bounded_days(date(2026,11,29),date(2026,11,30))),2)
+
+    def test_decimal_comparison_preserves_keys(self):
+        from decimal import Decimal
+        from code_etl.ops.validate_batch import norm
+        self.assertEqual(norm(Decimal('0')),norm('0.00'))
+        self.assertEqual(norm(Decimal('1000.00')),norm('1000.00'))
+        self.assertEqual(norm('0001'),'0001')
+
     def test_missing_salt_refused(self):
         with patch.dict(os.environ,{},clear=True):
             with self.assertRaises(RuntimeError):render_sql('{{ owner_key(owner_phone) }}')

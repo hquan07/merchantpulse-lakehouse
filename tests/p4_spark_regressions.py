@@ -55,7 +55,12 @@ try:
  lines=spark.createDataFrame([('H|settlement|20261130','fixture'),('merchant_id,gross','fixture'),('M1,broken','fixture'),('T|1|0.00','fixture')],['value','_source_file'])
  try:IngestionFileJob._parse_body(lines,[{'name':'merchant_id','type':'string'},{'name':'gross','type':'decimal(18,2)'}]);raise AssertionError('Malformed accepted')
  except SftpContractError:pass
- print('PASS duplicate keys and malformed SFTP rejected')
+ try:require_unique(spark.sql('SELECT cast(NULL AS int) k'),['k'],t);raise AssertionError('Null key accepted')
+ except DataQualityError:pass
+ print('PASS duplicate/null keys and malformed SFTP rejected')
+ from code_etl.shared.business.pii import mask_name,mask_phone
+ masked=spark.sql('SELECT '+mask_name("'Quan'")+' n, '+mask_phone("'0912345678'")+' p').first()
+ assert masked.n=='Q**' and masked.p=='091****678'
  salt=os.environ['PII_HASH_SALT']
  q=spark.sql("SELECT pii_owner_key('0912345678') a,pii_owner_key('+84912345678') b")
  assert salt not in q._jdf.queryExecution().toString()

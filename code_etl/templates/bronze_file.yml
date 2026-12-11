@@ -1,3 +1,5 @@
+business_key: [txn_id]
+
 # MẪU Bronze từ file SFTP (đã được bronze_switch_dag chép về landing s3a://landing/sftp/<loại>/dt=<cob_dt>/).
 # File bắt buộc có header `H|<source_code>|<yyyymmdd>`, dòng tên cột, dữ liệu, trailer `T|<số dòng>|<tổng tiền>`.
 # Cách dùng: chép vào code_etl/bronze/switch/<bảng>.yml, thay <...>, viết DDL, thêm <loại> vào FILE_TYPES của

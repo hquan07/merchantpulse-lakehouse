@@ -39,3 +39,6 @@ data_generator/out/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local batch validation artifacts
+artifacts/

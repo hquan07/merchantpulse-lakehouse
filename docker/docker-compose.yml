@@ -18,10 +18,10 @@
 #   spark-master          512m     batch     8080, 7077
 #   spark-worker         1800m     batch     8081
 #   airflow-webserver     800m     batch     8084
-#   airflow-scheduler    1500m     batch     (driver Spark chạy trong task, client mode)
+#   airflow-scheduler    2000m     batch     (driver Spark chạy trong task, client mode)
 #   trino                1200m     batch     8085
 #   ----------------------------------------------------
-#   lakehouse + batch ≈ 9,5GB (trần, không phải mức dùng thực). Khi backfill nặng có thể `stop trino`.
+#   lakehouse + batch ≈ 10GB (trần, không phải mức dùng thực). Khi backfill nặng có thể `stop trino`.
 #   data-generator 1g (profile tools: chạy rồi thoát); airflow-init, source-seed (1g) chạy rồi thoát.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
 #
@@ -426,7 +426,7 @@ services:
     depends_on:
       airflow-init:
         condition: service_completed_successfully
-    mem_limit: 1500m
+    mem_limit: 2000m
     healthcheck:
       test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname airflow-scheduler"]
       interval: 180s

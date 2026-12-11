@@ -15,8 +15,9 @@ PHONE_REGEX = "([+]?84|0)[0-9]{9}"
 def mask_name(col: str) -> str:
     """Giữ từ đầu, các từ sau chỉ giữ chữ cái đầu + '**'."""
     return (
-        f"concat_ws(' ', split({col}, ' ')[0], "
-        f"array_join(transform(slice(split({col}, ' '), 2, 20), x -> concat(substr(x, 1, 1), '**')), ' '))"
+        f"CASE WHEN {col} IS NULL THEN NULL WHEN size(split(trim({col}), ' ')) = 1 "
+        f"THEN concat(substr({col}, 1, 1), '**') ELSE concat_ws(' ', split({col}, ' ')[0], "
+        f"array_join(transform(slice(split({col}, ' '), 2, 20), x -> concat(substr(x, 1, 1), '**')), ' ')) END"
     )
 
 

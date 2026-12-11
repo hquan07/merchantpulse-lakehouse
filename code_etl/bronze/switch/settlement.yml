@@ -21,7 +21,7 @@ source:
     - {name: settle_date, type: date}
     - {name: gross, type: 'decimal(18,2)'}     # tổng tiền giao dịch
     - {name: fee, type: 'decimal(18,2)'}       # phí MDR ngân hàng thu
-    - {name: net, type: 'decimal(18,2)'}       # tiền thực trả = gross - fee
+    - {name: net, type: 'decimal(18,2)'}       # tiền thực trả = gross - fee - refund
 
 target:
   catalog: lakehouse
