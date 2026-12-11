@@ -28,6 +28,7 @@ Muốn dựng lại lịch sử: `--rebuild` xóa dim rồi phát lại mọi ng
 from __future__ import annotations
 
 import sys
+from code_etl.shared.spark.quality import require_unique, DataQualityError
 from dataclasses import dataclass
 from datetime import date
 
@@ -161,8 +162,15 @@ class ScdType2Job(BaseJob):
         n_source = source.count()
         if n_source == 0:
             raise EmptySourceError(f"{self.target}: nguồn rỗng tại cob_dt={cob_dt}")
+        require_unique(source, columns.keys, self.target)
         source.createOrReplaceTempView(SOURCE_VIEW)
 
+        join = " AND ".join(f"s.{k} = t.{k}" for k in columns.keys)
+        if self.spark.sql(f"SELECT 1 FROM {SOURCE_VIEW} s JOIN {self.target} t ON {join} "
+                          f"WHERE t.is_current AND s.row_hash <> t.row_hash "
+                          f"AND t.effective_from >= DATE '{cob_dt}' LIMIT 1").count():
+            raise DataQualityError(f"{self.target}: changed snapshot on existing SCD2 effective day; "
+                                   "use the original immutable Bronze snapshot")
         # Bước 2: một câu MERGE = một commit Iceberg
         self.spark.sql(build_merge_sql(self.target, columns, cob_dt))
         source.unpersist()

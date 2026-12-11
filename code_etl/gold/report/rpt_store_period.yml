@@ -14,6 +14,7 @@ source:
   tables: [gold.rpt_store_daily]
 
 target:
+  overwrite_scope: periods
   catalog: lakehouse
   schema: gold
   table: rpt_store_period         # DDL: ddl/lakehouse/gold/rpt_store_period.sql

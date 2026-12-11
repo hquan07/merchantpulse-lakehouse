@@ -53,6 +53,8 @@ class IngestionFileJob(BaseJob):
             .withColumn("_source", F.lit("sftp"))
         ).cache()
 
+        from code_etl.shared.spark.quality import require_unique
+        require_unique(df, self.config['business_key'], self.target)
         # Bước 4: trailer
         t_count, t_sum = self._check_trailer(lines, df, path, sum_column=source.get("sum_column"))
 
@@ -100,7 +102,14 @@ class IngestionFileJob(BaseJob):
             & ~F.col("value").startswith(TRAILER_PREFIX)
             & (F.col("value") != column_line)
         )
-        parts = F.split(F.col("value"), ",")
+        if lines.filter(F.col('value') == column_line).count() != 1:
+            raise SftpContractError('Expected exactly one CSV column header')
+        parts = F.split(F.col("value"), ",", -1)
+        invalid = F.size(parts) != len(columns)
+        for i, c in enumerate(columns):
+            invalid = invalid | (F.length(parts.getItem(i)) == 0) | parts.getItem(i).cast(c['type']).isNull()
+        if body.filter(invalid).limit(1).count():
+            raise SftpContractError('Malformed CSV row, missing field or invalid typed value')
         return body.select(
             *[parts.getItem(i).cast(c["type"]).alias(c["name"]) for i, c in enumerate(columns)],
             F.col("_source_file"),

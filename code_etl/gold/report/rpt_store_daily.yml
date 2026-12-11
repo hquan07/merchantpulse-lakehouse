@@ -15,6 +15,7 @@ source:
   tables: [silver.fact_payment_txn]
 
 target:
+  overwrite_scope: daily
   catalog: lakehouse
   schema: gold
   table: rpt_store_daily          # DDL: ddl/lakehouse/gold/rpt_store_daily.sql

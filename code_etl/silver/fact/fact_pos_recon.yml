@@ -11,9 +11,13 @@ job:
     txn_date = cob_dt - 1, vì giao dịch cuối ngày có thể tới Core sau nửa đêm (nằm ở partition cob_dt).
 
 source:
+  date_offsets:
+    bronze.core_payment_txn: [-1, 0]
+    bronze.switch_pos: [-1]
   tables: [bronze.core_payment_txn, bronze.switch_pos]   # DAG chờ cờ S của cả hai phía cùng cob_dt
 
 target:
+  overwrite_scope: previous_day
   catalog: lakehouse
   schema: silver
   table: fact_pos_recon           # DDL: ddl/lakehouse/silver/fact_pos_recon.sql, partition days(txn_date)

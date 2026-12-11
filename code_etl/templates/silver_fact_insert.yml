@@ -14,6 +14,7 @@ source:
   tables: [bronze.<bảng>]         # DAG chờ cờ S của các bảng này cùng cob_dt
 
 target:
+  overwrite_scope: previous_day
   catalog: lakehouse
   schema: silver
   table: fact_<tên>

@@ -47,7 +47,13 @@ def fetch_to_landing(cob_dt: str, timeout_s: int = 300, poll_s: int = 10) -> lis
     s3 = _s3()
     bucket = os.environ.get("MINIO_LANDING_BUCKET", "landing")
     done: list[str] = []
-    pending = list(FILE_TYPES)
+    pending = []
+    for ftype in FILE_TYPES:
+        key = f"sftp/{ftype}/dt={cob_dt}/{ftype}_{compact}.csv"
+        if _exists(s3, bucket, key):
+            done.append(key)
+        else:
+            pending.append(ftype)
     deadline = time.time() + timeout_s
 
     while pending:

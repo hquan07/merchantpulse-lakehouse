@@ -13,6 +13,7 @@ source:
   tables: [silver.fact_pos_recon]
 
 target:
+  overwrite_scope: previous_day
   catalog: lakehouse
   schema: gold
   table: rpt_pos_recon_daily      # DDL: ddl/lakehouse/gold/rpt_pos_recon_daily.sql

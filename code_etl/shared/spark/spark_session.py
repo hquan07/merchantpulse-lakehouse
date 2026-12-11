@@ -8,10 +8,13 @@ from pyspark.sql import SparkSession
 
 
 def get_spark(app_name: str) -> SparkSession:
-    return (
+    from code_etl.shared.business.pii import register_owner_key
+    spark = (
         SparkSession.builder.appName(app_name)
         # Che giá trị nhạy cảm trong tab Environment / log của Spark UI
         .config("spark.redaction.regex", "(?i)secret|password|token|pii_hash_salt")
         .config("spark.sql.redaction.string.regex", "(?i)pii_hash_salt|password=[^&\\s]+")
         .getOrCreate()
     )
+    register_owner_key(spark)
+    return spark

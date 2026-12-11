@@ -16,6 +16,7 @@ source:
            silver.dim_mcc, silver.dim_merchant_product, silver.dim_account]
 
 target:
+  overwrite_scope: snapshot
   catalog: lakehouse
   schema: gold
   table: mart_merchant_360        # DDL: ddl/lakehouse/gold/mart_merchant_360.sql

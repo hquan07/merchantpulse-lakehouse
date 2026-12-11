@@ -2,6 +2,8 @@
 # Airflow (bronze_switch_dag) đã chép file từ SFTP về landing trước khi job này chạy.
 # Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/switch/settlement.yml --cob_dt 2026-12-01
 
+business_key: [merchant_id, settle_date]
+
 job:
   name: bronze_switch_settlement  # = <target.schema>_<target.table>
   type: ingestion_file            # đọc file CSV có header/trailer (bronze/base_job/ingestion_file.py)

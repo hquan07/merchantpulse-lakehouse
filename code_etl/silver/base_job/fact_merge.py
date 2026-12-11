@@ -16,6 +16,7 @@ Join dim SCD2 point-in-time (viết trong SQL của YAML):
 from __future__ import annotations
 
 import sys
+from code_etl.shared.spark.quality import require_unique, DataQualityError
 
 from code_etl.shared.spark.base_job import BaseJob
 
@@ -41,6 +42,7 @@ class FactMergeJob(BaseJob):
         # Bước 1: nguồn (cache để count() và MERGE không tính SQL hai lần)
         source = self.read_sql().cache()
         n_source = source.count()
+        require_unique(source, merge_keys, self.target)
         source.createOrReplaceTempView(SOURCE_VIEW)
 
         # Bước 2: MERGE

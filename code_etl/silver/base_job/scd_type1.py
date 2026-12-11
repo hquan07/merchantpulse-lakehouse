@@ -12,6 +12,7 @@ Dòng bị xóa ở nguồn KHÔNG bị xóa ở đây: danh mục không xóa c
 from __future__ import annotations
 
 import sys
+from code_etl.shared.spark.quality import require_unique, DataQualityError
 
 from pyspark.sql import DataFrame
 
@@ -42,6 +43,7 @@ class ScdType1Job(BaseJob):
         n_source = source.count()
         if n_source == 0:
             raise EmptySourceError(f"{self.target}: nguồn rỗng tại cob_dt={self.ctx.cob_dt}")
+        require_unique(source, keys, self.target)
         source.createOrReplaceTempView(SOURCE_VIEW)
 
         # Bước 2: MERGE

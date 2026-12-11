@@ -1,8 +1,7 @@
 """PII (D5): hàm mask/hash — MỘT nơi duy nhất. SQL Gold chỉ được select cột qua macro này.
 
 Macro trả về *biểu thức Spark SQL* (chuỗi), được `sql_renderer` thay vào `{{ mask_name(owner_name) }}`.
-Salt không bao giờ nằm trong chuỗi SQL: dùng `${env:PII_HASH_SALT}` để Spark đọc biến môi trường
-của driver lúc parse, nên salt không xuất hiện trong YAML, log hay tab SQL của Spark UI.
+Salt chỉ nằm trong closure của UDF pii_owner_key; không nội suy vào SQL hoặc Catalyst plan.
 """
 from __future__ import annotations
 
@@ -30,7 +29,24 @@ def owner_key(col: str) -> str:
     """Khóa ẩn danh ổn định để join/đếm: sha2(SĐT chuẩn hóa || salt)."""
     if not os.environ.get("PII_HASH_SALT"):
         raise RuntimeError("Thiếu biến môi trường PII_HASH_SALT — không được hash PII không salt")
-    return f"sha2(concat(regexp_replace({col}, '[^0-9]', ''), '${{env:PII_HASH_SALT}}'), 256)"
+    return f"pii_owner_key({col})"
 
 
 MACROS = {"mask_name": mask_name, "mask_phone": mask_phone, "owner_key": owner_key}
+
+
+def register_owner_key(spark):
+    import hashlib
+    import re
+    from pyspark.sql.types import StringType
+    salt = os.environ.get('PII_HASH_SALT')
+    if not salt:
+        return  # Non-PII jobs do not require a salt; owner_key() refuses a missing salt.
+    def hash_phone(phone):
+        if phone is None:
+            return None
+        digits = re.sub('[^0-9]', '', phone)
+        if digits.startswith('84'):
+            digits = '0' + digits[2:]
+        return hashlib.sha256((digits + salt).encode()).hexdigest()
+    spark.udf.register('pii_owner_key', hash_phone, StringType())

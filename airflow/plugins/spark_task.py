@@ -17,7 +17,7 @@ from common import COB_DT, PROJECT
 # spark.ui.enabled=false vì mỗi spark-submit là một JVM ngắn, mở UI chỉ tốn
 # cổng và RAM. Bảng nặng ghi đè qua tham số `conf` của build_table_dag.
 SPARK_CONF = {
-    "spark.driver.memory": "768m",
+    "spark.driver.memory": "512m",
     "spark.executor.memory": "1g",
     "spark.executor.cores": "1",
     "spark.ui.enabled": "false",
