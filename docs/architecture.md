@@ -36,6 +36,8 @@ Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
 
 ## 2. Công nghệ và lý do chọn
 
+Môi trường phát triển local trong PyCharm dùng Python 3.11; `pyproject.toml` đặt Python 3.11 làm mức tối thiểu và Ruff kiểm tra theo cú pháp Python 3.11. Python trong container là cấu hình riêng: image Airflow hiện dùng Python 3.12. Hai môi trường chưa được đồng bộ; cần xác nhận tương thích provider và Python của Spark driver/executor trước khi dựng toàn stack.
+
 | Công nghệ | Phiên bản | Vai trò | Vì sao |
 |---|---|---|---|
 | Postgres (`postgres-core`) | 15 | Nguồn giao dịch `core` | Nguồn OLTP phổ biến; JDBC; `timestamptz` giữ đúng thời điểm khi qua Spark |

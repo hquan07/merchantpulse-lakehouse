@@ -1,12 +1,12 @@
 [project]
 name = "merchant-lakehouse-batch"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.ruff]
 src = [".", "airflow/plugins"]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 # DTZ cấm datetime.now()/date.today() trần: mọi thời điểm phải mang múi giờ nghiệp vụ
