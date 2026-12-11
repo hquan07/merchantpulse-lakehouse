@@ -29,3 +29,19 @@ thực tế, không xóa các lần lỗi. Cấu hình cuối: scheduler 2000m, 
 JVM ngắn chạy tuần tự. Chưa nghiệm chứng backfill dài hoặc CI trên Git host/clone sạch.
 
 Đường chạy, giới hạn, dependency nhánh và xử lý lỗi: [runbook P4](../../runbooks/p4_batch.md).
+
+
+## Chốt kỳ 30/11 cho P5
+
+Đợt chốt kỳ dùng 01/10–30/11/2026. Snapshot master và cả ba cờ nguồn vẫn ở 30/11.
+Ngày cuối nhận 55 giao dịch đã có trong PostgreSQL qua nửa đêm 01/12. Phần này chỉ
+đóng ngày giao dịch 30/11. Nguồn giữ 3.976.919 giao dịch, tổng 1.457.648.385.000 VND
+và 668 file SFTP.
+
+| Bằng chứng | Kết quả |
+|---|---|
+| [sealed_november.json](sealed_november.json) | 24 kiểm tra qua, gồm độ phủ D/W/M/30D, nguồn, settlement, POS, KPI theo từng nhóm, rank kỳ trước và Merchant 360 |
+| [unrefreshed_gold_probe.json](unrefreshed_gold_probe.json) | Cổng trả về false trên dữ liệu Gold chưa refresh dù 4 kỳ đều đủ coverage |
+| [scd2_jdbc_integration.txt](scd2_jdbc_integration.txt) | PostgreSQL fixture → JDBC → Bronze → SCD2 → fact PIT → Gold. Hai version và ba fact sau retry. |
+| [sealed_november_retry.json](sealed_november_retry.json) | 25 kiểm tra qua, 10 fingerprint nghiệp vụ không đổi khi replay qua biên tháng và cutoff |
+| [sealed_november_runtime.json](sealed_november_runtime.json) | Số tổng hợp cuối tại nguồn, 55 giao dịch tail, tháng 11 Gold, DAG paused và Spark idle |

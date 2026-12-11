@@ -66,7 +66,7 @@ khóa ghép, partition rỗng và giữ partition bên cạnh, SFTP sai kiểu v
 
 ## Chạy P4 trên dữ liệu đang có
 
-**Đường chạy đã kiểm chứng là `batch_window_dag`.** Không bật history load 324 ngày hoặc
+**Với một cửa sổ daily hoặc retry ngắn, dùng `batch_window_dag`.** Với replay phục vụ chốt kỳ, xem mục nghiệm chứng trước P5 ở cuối runbook. Không bật history load 324 ngày hoặc
 các DAG catchup cũ để tiếp tục P4 trên stack hiện tại. Chúng vẫn được giữ để tham khảo,
 chưa được nghiệm chứng cho cả lịch sử; chạy các bảng Gold theo tầng cho toàn dải có thể
 khác thứ tự từng ngày của đường chạy P4.
@@ -184,7 +184,7 @@ Gold dùng ngày giao dịch, nên không so trực tiếp tổng Gold với t�
 
 Ngày 28 và 29 khớp nguồn đầy đủ tới từng store; cả ba ngày khớp Silver đã nạp.
 Nguồn/file settlement 30/11 có gross 5.339.832.000 VND: 21.220.000 VND PAYMENT của ngày 30
-chưa được batch lấy vì created_at sang 01/12. Không sinh ngày nguồn mới để ép ngày cuối thành complete.
+chưa được batch lấy vì created_at sang 01/12. Lượt nghiệm chứng cửa sổ nhỏ giữ 30/11 ở trạng thái provisional. Lượt chốt kỳ bên dưới đọc phần tail đã có sẵn trong nguồn.
 Settlement 3 ngày khớp gross, phí và net sau refund tới từng merchant/ngày.
 
 POS đối soát ngày giao dịch 28–29/11: 8.352 MATCHED, 7 MISSING_IN_SWITCH,
@@ -220,3 +220,64 @@ password/secret/salt đang dùng. `docker/.env` vẫn ignored và không đượ
 Các nhánh local là chuỗi dependency `feature/p4-01-batch-correctness` (`517d237`) →
 `feature/p4-02-quality-reconciliation` (`cfe6baa`) → `feature/p4-03-batch-validation`.
 Không push hoặc merge main/develop; refs bảo vệ và remote heads cuối đợt được lưu trong runtime evidence.
+
+## Nghiệm chứng kỳ đã chốt trước P5
+
+Kỳ demo được chọn là tháng 11/2026. Nạp 01/10–30/11/2026 để có 30 ngày Merchant 360,
+tuần/tháng hiện tại và kỳ trước. Snapshot dim nguồn là 30/11. Thuộc tính gắn cho dữ liệu
+trước snapshot dùng version ban đầu đang có, vì nguồn đã thay thế các snapshot cũ.
+Bài tích hợp fixture kiểm chứng cách giữ lịch sử từ lúc bắt đầu nhận snapshot liên tiếp.
+
+1. Giữ các DAG batch khác paused rồi chạy `history_chunk.py` tuần tự, tối đa 7 ngày mỗi chặng.
+   Job đọc PostgreSQL và file SFTP đã có, kiểm từng header, trailer, kiểu và khóa trước khi ghi.
+   Kiểm cờ và tài nguyên sau mỗi chặng. Chỉ chặng cuối thêm `--cutoff-tail` khi ba nguồn vẫn
+   đứng tại cutoff đã seed. Cờ `ops.sealed_cutoff_tail` phân biệt đoạn đóng ngày với ingestion ngày tiếp theo.
+
+   ```bash
+   docker compose -f docker/docker-compose.yml exec -T -w /opt/project airflow-scheduler \
+     /opt/spark/bin/spark-submit --master spark://spark-master:7077 --driver-memory 512m \
+     --conf spark.ui.enabled=false --conf spark.sql.codegen.cache.maxEntries=16 \
+     /opt/project/code_etl/ops/history_chunk.py \
+     --start 2026-10-01 --end 2026-10-07 --snapshot 2026-11-30
+   ```
+
+2. Sau khi nạp đủ daily Gold, chạy `refresh_periods.py` theo thứ tự lịch từ 01/10 đến 30/11,
+   chia theo tuần ISO. Chặng đầu là 01–04/10, chặng tiếp theo 05–11/10. Chặng 30/11
+   dùng `--mart`. Mỗi chặng cập nhật báo cáo D/W/M và rank sau khi tổng doanh thu đã có.
+   Sau khi chạy lại một chặng Gold cũ, tính lại các chặng Gold phía sau có kỳ hiện tại hoặc
+   kỳ so sánh bị ảnh hưởng. Chờ cổng nghiệm chứng trước khi dùng các view cho P5.
+
+   ```bash
+   docker compose -f docker/docker-compose.yml exec -T -w /opt/project airflow-scheduler \
+     /opt/spark/bin/spark-submit --master spark://spark-master:7077 --driver-memory 512m \
+     --conf spark.ui.enabled=false --conf spark.sql.codegen.cache.maxEntries=16 \
+     /opt/project/code_etl/ops/refresh_periods.py --start 2026-11-30 --end 2026-11-30 --mart
+   ```
+
+3. Chạy cổng nghiệm chứng. Mã thoát 0 và `passed=true` yêu cầu có đủ coverage D/W/M/30D,
+   cờ của từng ngày, và các phép đối chiếu nguồn, KPI theo grain, ranking, Merchant 360, PII.
+   Khi lặp lại chặng lịch sử, lưu báo cáo ra file mới với `--previous` trỏ đến báo cáo đã qua.
+
+   ```bash
+   docker compose -f docker/docker-compose.yml exec -T -w /opt/project airflow-scheduler \
+     python -m code_etl.ops.acceptance --as-of 2026-11-30 \
+     --output /opt/project/artifacts/p4/acceptance.json
+   ```
+
+Nếu phiên chạy dừng, đọc bước báo lỗi, khởi động lại dịch vụ cần thiết rồi chạy lại cùng chặng.
+Giữ các ngày chặng và ngày đóng kỳ cố định khi đối chiếu fingerprint. Các commit Iceberg diễn ra
+theo bảng. Trino phục vụ ổn định sau khi refresh và gate cùng hoàn tất.
+
+Bài SCD2 tích hợp dùng PostgreSQL fixture trong container tạm với tmpfs và catalog Iceberg
+namespace riêng. `tests/p4_scd2_integration.py` đọc host `P4_FIXTURE_SOURCE` có tiền tố
+`mp-p4-fixture-` và chạy JDBC ingest thật trên hai snapshot liên tiếp, rồi retry snapshot thứ hai.
+`master` của nguồn nghiệp vụ hiện tại không tiến ngày trong bài kiểm tra.
+
+
+Cổng 30/11 qua 24 kiểm tra. Có 920.894 giao dịch trong 61 ngày, tổng 339.567.408.000 VND.
+POS 30/11 có 3.339 matched, 5 thiếu phía core, 3 thiếu phía switch và 4 lệch tiền.
+Merchant 360 có 2.776 merchant, gồm 199 cờ khuyến nghị khoản vay, 105 tiết kiệm và 1.135 POS.
+Đây là số liệu fixture nguồn giả lập. Kết quả và bước chạy lại nằm trong thư mục bằng chứng P4.
+Replay 29/10–04/11 và 26–30/11 kèm cutoff tail, rồi refresh Gold qua ngày 30/11,
+qua 25 kiểm tra. Cả 10 fingerprint nghiệp vụ Silver/Gold giữ nguyên. Cấu hình Compose
+và 6 unit test hợp đồng cũng đã qua. Cổng chốt kỳ chỉ áp dụng cho phạm vi ngày được đối chiếu.

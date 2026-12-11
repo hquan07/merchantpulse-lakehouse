@@ -161,6 +161,26 @@ Chi tiết phân loại đã có/thiếu/cần sửa, dependency Gitflow, vận 
 [docs/evidence/p4](evidence/p4/README.md). Các feature P4 xếp chồng trên P3/hạ tầng;
 chưa push hoặc merge main/develop. Kết thúc với DAG window paused, không còn Spark app/DagRun chạy.
 
+### Phạm vi chốt P4 trước P5 (12/12/2026)
+
+Chọn ngày báo cáo 30/11/2026, dùng dữ liệu giao dịch 01/10–30/11 làm hai tháng đối chiếu.
+Replay từ nguồn hiện có theo từng chặng tối đa 7 ngày, khớp 920.894 giao dịch với tổng
+339.567.408.000 VND. Ngày 30/11 được chốt bằng 55 giao dịch vốn đã ghi vào PostgreSQL
+sang 01/12, giới hạn theo ngày giao dịch. Đây là phần dữ liệu đến trễ của cutoff, không phải
+ingestion đầy đủ 01/12. Mốc cả ba nguồn vẫn là 30/11.
+
+Cổng chốt P4 kiểm đủ dữ liệu D/W/M/30D và kỳ so sánh, đối chiếu theo grain của từng báo cáo,
+rank kỳ trước và biến động hạng, tăng trưởng vùng, Merchant 360, settlement, POS và PII.
+Bài SCD2 dùng nguồn PostgreSQL và namespace Iceberg cô lập, qua JDBC → Bronze → Silver → Gold
+khi đổi MCC/chi nhánh và khi retry. Các giao dịch đến muộn vẫn lấy version theo ngày giao dịch.
+
+Cổng chốt kỳ qua 24 kiểm tra. Replay chặng qua biên tháng và chặng cutoff qua 25 kiểm tra,
+giữ nguyên 10 fingerprint nghiệp vụ của Silver/Gold. Cửa sổ phục vụ demo P5 đã có phạm vi xác định. Với dữ liệu trước snapshot master 30/11,
+các báo cáo dùng version ban đầu còn lưu được. Bằng chứng nhiều phiên bản từ fixture chỉ xác nhận
+hành vi từ ngày bắt đầu nhận snapshot liên tiếp. Nạp toàn bộ 334 ngày và dựng từ clone sạch
+không thuộc lần chốt kỳ này. Xem [runbook](runbooks/p4_batch.md) và
+[bằng chứng P4](evidence/p4/README.md).
+
 ### Gitflow và quy trình triển khai
 
 Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Remote origin hiện ở GitHub; quy trình dưới đây vẫn tách CI khỏi thao tác deploy. Đợt P4 này kiểm tra local/runtime, chưa chạy CI trên Git host.

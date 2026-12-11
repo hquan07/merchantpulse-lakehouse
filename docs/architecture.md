@@ -11,7 +11,7 @@ Tài liệu này mô tả hệ thống được dựng thế nào và vì sao ch
 `cob_dt=2026-11-30` qua Bronze → hai dim merchant/store → payment fact → `gold.rpt_store_daily` → Trino,
 đối chiếu count/sum và chạy lại không trùng. Xem [bằng chứng và runbook P3](runbooks/p3_batch_demo.md).
 P4 bổ sung đường chạy batch có giới hạn và gate đối chiếu ba nguồn; xem [runbook P4](runbooks/p4_batch.md).
-Nghiệm chứng dùng cửa sổ nhỏ, không suy ra lịch sử 334 ngày hoặc KPI 30 ngày đã đầy đủ.
+Nghiệm chứng ban đầu dùng cửa sổ nhỏ. Đợt chốt kỳ mở phạm vi giao dịch 01/10–30/11 và dùng cổng riêng cho dữ liệu phục vụ P5 tại 30/11. Phạm vi này có đủ dữ liệu Merchant 360 30 ngày và kỳ so sánh tháng 10.
 
 Pipeline batch kiểu **medallion** (Bronze → Silver → Gold) trên lakehouse: dữ liệu nằm ở object storage dưới dạng bảng
 Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
@@ -164,7 +164,7 @@ cần khoảng 11GB theo trần Compose; nên cấp ít nhất 12GB. Spark chạ
 - **Master ở nguồn bị ghi đè mỗi ngày**, nên Bronze master chỉ nạp được ngày nguồn đang đứng; lịch sử thay đổi nằm ở Bronze và dim SCD2.
 - **Data quality trong repo**: guard khóa/null trước MERGE, kiểm shape/kiểu/header/trailer SFTP,
   kiểm SCD2 và gate nguồn/chi tiết/Gold/PII/serving với JSON checksum. Chưa tích hợp framework bên ngoài.
-- **Phạm vi dữ liệu**: cửa sổ P4 nhỏ; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
+- **Phạm vi dữ liệu**: kỳ P4 được chốt tại 30/11 với hai tháng lịch sử; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
   cutoff không thể tái dựng từ nguồn hiện tại. Không có transaction chung cho các bảng khi refresh.
 - **Một node**: Spark và Trino tranh nhau RAM; giữ Trino healthy cho batch_window/gate, dùng JVM ngắn và không tăng song song.
 - P4 chỉ hoàn thiện batch. Dashboard thuộc Giai đoạn 5, nghiệm thu/release baseline Giai đoạn 6, CDC/streaming từ Giai đoạn 7 trở đi.

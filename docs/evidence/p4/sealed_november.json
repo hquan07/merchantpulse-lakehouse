@@ -1,0 +1,88 @@
+{
+  "as_of": "2026-11-30",
+  "history_start": "2026-10-01",
+  "event_days": 61,
+  "transactions": 920894,
+  "amount": "339567408000.00",
+  "merchant_360": {
+    "merchants": 2776,
+    "loan": 199,
+    "savings": 105,
+    "pos": 1135
+  },
+  "fingerprints": {
+    "silver.fact_payment_txn": [
+      920963,
+      "E03CE56233768F06"
+    ],
+    "silver.fact_pos_recon": [
+      205779,
+      "4DF89E1616A193AC"
+    ],
+    "silver.fact_settlement": [
+      114588,
+      "DD81603714B28892"
+    ],
+    "gold.rpt_store_daily": [
+      288622,
+      "C7192B3977D96D42"
+    ],
+    "gold.rpt_store_period": [
+      362185,
+      "7F118CFEA75048C5"
+    ],
+    "gold.rpt_merchant_period": [
+      139029,
+      "6B65196B1A575376"
+    ],
+    "gold.rpt_region_period": [
+      9636,
+      "9C0F046B6124D474"
+    ],
+    "gold.rpt_merchant_rank_mcc": [
+      139029,
+      "609C0AF91FDA7378"
+    ],
+    "gold.rpt_pos_recon_daily": [
+      66283,
+      "AF87DE7437EE94C5"
+    ],
+    "gold.mart_merchant_360": [
+      2776,
+      "6A379284026F30D5"
+    ]
+  },
+  "coverage": {
+    "D": true,
+    "W": true,
+    "30D": true,
+    "M": true
+  },
+  "violations": {
+    "daily_ingestion_flags": 0,
+    "sealed_cutoff_tail": 0,
+    "pos_window_flags": 0,
+    "source_to_fact_by_event_day": 0,
+    "fact_unique": 0,
+    "daily_gold_by_store": 0,
+    "settlement_by_merchant_day": 0,
+    "pos_gold_by_merchant_day_status": 0,
+    "pos_core_switch_by_transaction": 0,
+    "daily_net_and_channels": 0,
+    "published_daily_weekly_monthly_keys": 0,
+    "serving_coverage": 0,
+    "v_store_sales_period_entity_growth": 0,
+    "v_merchant_sales_period_entity_growth": 0,
+    "v_region_sales_period_entity_growth": 0,
+    "region_growth_rank_and_threshold": 0,
+    "mcc_rank_previous_and_change": 0,
+    "merchant_360_daily_series": 0,
+    "merchant_360_settlement_and_mtd": 0,
+    "merchant_360_fifteen_day_growth": 0,
+    "merchant_360_recommendation_rules": 0,
+    "recommendations_have_reasons": 0,
+    "pii_contract": 0,
+    "closing_date_dim_attributes": 0
+  },
+  "passed": true
+}

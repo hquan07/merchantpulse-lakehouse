@@ -1,0 +1,20 @@
+{
+  "as_of": "2026-11-30",
+  "coverage": {
+    "30D": true,
+    "M": true,
+    "D": true,
+    "W": true
+  },
+  "source_to_fact_by_event_day_violations": 0,
+  "failed_checks_while_gold_was_refreshing": {
+    "v_store_sales_period_entity_growth": 22129,
+    "v_merchant_sales_period_entity_growth": 7970,
+    "v_region_sales_period_entity_growth": 666,
+    "mcc_rank_previous_and_change": 8572,
+    "merchant_360_daily_series": 4158,
+    "merchant_360_settlement_and_mtd": 4312,
+    "merchant_360_recommendation_rules": 1510
+  },
+  "passed": false
+}
