@@ -7,6 +7,11 @@ Tài liệu này mô tả hệ thống được dựng thế nào và vì sao ch
 
 ## 1. Tổng quan
 
+**Mốc đã kiểm chứng:** Giai đoạn 3 ngày 2026-12-11 chạy thành công một batch PostgreSQL tại
+`cob_dt=2026-11-30` qua Bronze → hai dim merchant/store → payment fact → `gold.rpt_store_daily` → Trino,
+đối chiếu count/sum và chạy lại không trùng. Xem [bằng chứng và runbook P3](runbooks/p3_batch_demo.md).
+Các khả năng batch đầy đủ mô tả dưới đây còn cần nghiệm thu ở các giai đoạn sau.
+
 Pipeline batch kiểu **medallion** (Bronze → Silver → Gold) trên lakehouse: dữ liệu nằm ở object storage dưới dạng bảng
 Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
 

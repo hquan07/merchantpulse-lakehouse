@@ -128,6 +128,17 @@ Có thể điều chỉnh cấu trúc sau khi xác nhận generator và ETL có 
 | 8. CDC tới Iceberg và hợp nhất phân tích | Spark Structured Streaming đọc Kafka, ghi Bronze CDC append-only; chọn cutover rồi MERGE giao dịch mới vào Silver fact | Restart/replay không mất hoặc nhân đôi event; Gold/dashboard chỉ nhận dữ liệu mới sau khi có cơ chế cập nhật Gold |
 | 9. Hoàn thiện demo streaming | Runbook start/stop/replay, quan sát lag/WAL/checkpoint, sơ đồ, dữ liệu demo và hướng dẫn reset an toàn | Có thể dựng batch/dashboard baseline hoặc bật thêm streaming từ README và truy vết một giao dịch |
 
+### Trạng thái nghiệm thu Giai đoạn 3 (2026-12-11)
+
+Đã đạt slice PostgreSQL → Bronze → Silver dim/fact → `gold.rpt_store_daily` → Trino cho
+`cob_dt=2026-11-30`, sử dụng seed generator có sẵn. PostgreSQL, Bronze và Silver khớp 14.950 giao dịch,
+tổng amount 5.572.508.000,00 VND. Chạy lại Bronze, hai dim, fact và Gold không tăng duplicate hoặc đổi count/sum.
+Chi tiết kết quả, giới hạn cửa sổ ngày và hướng dẫn chạy lại: [runbook P3](runbooks/p3_batch_demo.md).
+
+Nhánh `feature/3-batch-vertical-slice` dựa trên `cdc1c79` của feature hạ tầng vì develop còn thiếu
+`4e99bbb`, `cdc1c79` tại thời điểm tạo nhánh. Commit sửa driver RAM merchant dim: `587e193`.
+Chưa merge vào develop/main. Các nghiệp vụ và mở rộng Giai đoạn 4 trở đi vẫn chưa được nghiệm thu.
+
 ### Gitflow và quy trình triển khai
 
 Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Git host chưa được chọn, nên quy trình dưới đây không phụ thuộc một nền tảng CI cụ thể.

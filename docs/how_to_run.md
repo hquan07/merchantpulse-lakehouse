@@ -5,6 +5,11 @@ Chỉ có vài lệnh `docker` (dựng container; dữ liệu nguồn tự sinh 
 bằng câu SQL trong DBeaver.
 Khái niệm nền (cob_dt, cờ, sensor): [architecture.md](architecture.md).
 
+**Phạm vi đã nghiệm thu hiện tại:** Giai đoạn 3, một batch `cob_dt=2026-11-30` từ PostgreSQL tới
+`gold.rpt_store_daily` và Trino. Xem [kết quả nghiệm thu và cách chạy lại demo P3](runbooks/p3_batch_demo.md).
+Các bước lịch sử, Oracle/SFTP và toàn bộ 7 Gold bên dưới là hướng dẫn phạm vi batch đầy đủ, chưa được nghiệm thu trong P3.
+Port trong các bảng là mặc định; cấu hình local hiện tại có thể đổi qua `docker/.env` (xem `docker compose ps`).
+
 ## Thuật ngữ dùng trong tài liệu
 
 | Thuật ngữ | Nghĩa |
