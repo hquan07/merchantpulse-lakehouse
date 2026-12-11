@@ -15,6 +15,8 @@ def date_params(cob_dt: date) -> dict[str, str]:
     one = timedelta(days=1)
     return {
         "cob_dt": cob_dt.isoformat(),
+        "cob_dt_start": cob_dt.isoformat(),
+        "cob_dt_prev_start": (cob_dt - one).isoformat(),
         "cob_dt_next": (cob_dt + one).isoformat(),
         "cob_dt_prev": (cob_dt - one).isoformat(),
         "cob_dt_compact": f"{cob_dt:%Y%m%d}",

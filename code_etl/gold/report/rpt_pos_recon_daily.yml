@@ -31,7 +31,7 @@ sql: |
          CAST(coalesce(sum(core_amount), 0) AS DECIMAL(18,2))           AS core_amount,
          CAST(coalesce(sum(switch_amount), 0) AS DECIMAL(18,2))         AS switch_amount,
          CAST(coalesce(sum(core_amount), 0) - coalesce(sum(switch_amount), 0) AS DECIMAL(18,2)) AS diff_amount,
-         DATE '{{ cob_dt }}'                                            AS cob_dt
+         date_add(txn_date, 1) AS cob_dt
   FROM lakehouse.silver.fact_pos_recon
-  WHERE cob_dt = DATE '{{ cob_dt }}'
+  WHERE txn_date BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
   GROUP BY txn_date, merchant_id, recon_status

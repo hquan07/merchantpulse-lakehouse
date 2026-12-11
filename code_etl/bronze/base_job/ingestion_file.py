@@ -64,6 +64,92 @@ class IngestionFileJob(BaseJob):
         self.log.info("Đã ghi %d dòng vào %s (trailer khớp: %s dòng, tổng %s)", n_rows, self.target, t_count, t_sum)
         return n_rows
 
+    def run_range(self, days) -> int:
+        """Validate each landing file independently before one bounded partition commit."""
+        from pyspark.sql import functions as F
+
+        from code_etl.shared.spark.quality import require_unique
+
+        source = self.config["source"]
+        columns = source["columns"]
+        paths = [self.render(source["path"], day) for day in days]
+        lines = (
+            self.spark.read.text(paths)
+            .withColumn("_source_file", F.input_file_name())
+            .withColumn("cob_dt", F.to_date(F.regexp_extract("_source_file", r"/dt=([^/]+)/", 1)))
+        ).cache()
+        data = None
+        try:
+            column_line = ",".join(c["name"] for c in columns)
+            value = F.col("value")
+            header = value.startswith(HEADER_PREFIX)
+            trailer = value.startswith(TRAILER_PREFIX)
+            column_header = value == column_line
+            file_checks = lines.groupBy("cob_dt", "_source_file").agg(
+                F.count(F.when(header, 1)).alias("header_count"),
+                F.max(F.when(header, value)).alias("header"),
+                F.count(F.when(trailer, 1)).alias("trailer_count"),
+                F.max(F.when(trailer, value)).alias("trailer"),
+                F.count(F.when(column_header, 1)).alias("column_count"),
+            ).collect()
+            expected = {}
+            for row in file_checks:
+                day = row.cob_dt
+                if (
+                    day not in days or day in expected
+                    or (row.header_count, row.trailer_count, row.column_count) != (1, 1, 1)
+                    or row.header != f"H|{source['source_code']}|{day:%Y%m%d}"
+                ):
+                    raise SftpContractError(f"{self.target}: invalid file envelope for {day}")
+                try:
+                    _, count, amount = row.trailer.split("|")
+                    expected[day] = (int(count), Decimal(amount))
+                except (ValueError, ArithmeticError) as exc:
+                    raise SftpContractError(f"{self.target}: invalid trailer for {day}") from exc
+            if set(expected) != set(days):
+                raise SftpContractError(f"{self.target}: missing daily landing files")
+
+            body = lines.filter(~header & ~trailer & ~column_header)
+            parts = F.split(value, ",", -1)
+            typed = [parts.getItem(i).cast(c["type"]).alias(c["name"]) for i, c in enumerate(columns)]
+            data = body.select(
+                *typed, "_source_file", "cob_dt", F.size(parts).alias("_field_count")
+            ).cache()
+            invalid = F.col("_field_count") != len(columns)
+            for column in columns:
+                field = F.col(column["name"])
+                invalid = invalid | field.isNull()
+                if column["type"] == "string":
+                    invalid = invalid | (F.length(field) == 0)
+            if data.filter(invalid).limit(1).count():
+                raise SftpContractError(f"{self.target}: malformed daily file body")
+            require_unique(data, ["cob_dt", *self.config["business_key"]], self.target)
+            sum_column = source.get("sum_column")
+            amount = F.sum(sum_column) if sum_column else F.lit(None)
+            actual = {
+                row.cob_dt: (row.row_count, row.amount)
+                for row in data.groupBy("cob_dt").agg(
+                    F.count("*").alias("row_count"), amount.alias("amount")
+                ).collect()
+            }
+            for day, (count, total) in expected.items():
+                got_count, got_total = actual.get(day, (0, Decimal(0)))
+                if got_count != count or (sum_column and got_total != total):
+                    raise SftpContractError(f"{self.target}: trailer mismatch for {day}")
+
+            (
+                data.drop("_field_count")
+                .withColumn("_ingested_at", F.current_timestamp())
+                .withColumn("_source", F.lit("sftp"))
+                .writeTo(self.target)
+                .overwrite(F.col("cob_dt").between(days[0], days[-1]))
+            )
+            return sum(count for count, _ in expected.values())
+        finally:
+            if data is not None:
+                data.unpersist()
+            lines.unpersist()
+
     def _read_lines(self, path: str) -> DataFrame:
         """Đọc file dạng text: cột `value` là nội dung dòng, `_source_file` là tên file (để truy vết)."""
         from pyspark.sql import functions as F

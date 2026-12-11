@@ -32,16 +32,16 @@ sql: |
   WITH core AS (
       SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date
       FROM lakehouse.bronze.core_payment_txn
-      WHERE cob_dt IN (DATE '{{ cob_dt_prev }}', DATE '{{ cob_dt }}')
+      WHERE cob_dt BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt }}'
         AND channel = 'POS'
         AND {{ revenue_filter }}
-        AND {{ biz_date(event_time) }} = DATE '{{ cob_dt_prev }}'
+        AND {{ biz_date(event_time) }} BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
   ),
   -- Phía Switch: file pos_switch của ngày cob_dt - 1
   switch_txn AS (
       SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date
       FROM lakehouse.bronze.switch_pos
-      WHERE cob_dt = DATE '{{ cob_dt_prev }}'
+      WHERE cob_dt BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
   )
   -- FULL OUTER JOIN: giữ giao dịch chỉ có ở một phía để biết bên nào thiếu
   SELECT coalesce(c.txn_id, s.txn_id)           AS txn_id,
@@ -56,6 +56,6 @@ sql: |
              WHEN c.amount <> s.amount THEN 'AMOUNT_MISMATCH'
              ELSE 'MATCHED'
          END                                    AS recon_status,
-         DATE '{{ cob_dt }}'                    AS cob_dt
+         date_add(coalesce(c.txn_date, s.txn_date), 1) AS cob_dt
   FROM core c
   FULL OUTER JOIN switch_txn s ON c.txn_id = s.txn_id

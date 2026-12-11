@@ -5,6 +5,7 @@ from datetime import date
 from unittest.mock import patch
 from code_etl.shared.utils.yaml_loader import load_job_specs, topo_sort
 from code_etl.shared.utils.sql_renderer import render_sql
+from code_etl.shared.utils.dates import date_params
 from code_etl.shared.spark.overwrite import scope_predicate
 
 class Contracts(unittest.TestCase):
@@ -13,8 +14,8 @@ class Contracts(unittest.TestCase):
             for spec in topo_sort(load_job_specs('bronze,silver,gold')):
                 for key in ['sql']:
                     if key in spec.raw:
-                        sql = render_sql(spec.raw[key], {'cob_dt':'2026-11-30','cob_dt_prev':'2026-11-29',
-                            'cob_dt_next':'2026-12-01','cob_dt_compact':'20261130',**spec.raw.get('params',{})})
+                        sql = render_sql(spec.raw[key], {**date_params(date(2026, 11, 30)),
+                                                         **spec.raw.get('params', {})})
                         self.assertNotIn('test-only-salt', sql)
                         self.assertNotIn('${env:', sql)
     def test_partition_boundary(self):
