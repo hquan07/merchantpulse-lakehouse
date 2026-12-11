@@ -10,7 +10,8 @@ Tài liệu này mô tả hệ thống được dựng thế nào và vì sao ch
 **Mốc đã kiểm chứng:** Giai đoạn 3 ngày 2026-12-11 chạy thành công một batch PostgreSQL tại
 `cob_dt=2026-11-30` qua Bronze → hai dim merchant/store → payment fact → `gold.rpt_store_daily` → Trino,
 đối chiếu count/sum và chạy lại không trùng. Xem [bằng chứng và runbook P3](runbooks/p3_batch_demo.md).
-Các khả năng batch đầy đủ mô tả dưới đây còn cần nghiệm thu ở các giai đoạn sau.
+P4 bổ sung đường chạy batch có giới hạn và gate đối chiếu ba nguồn; xem [runbook P4](runbooks/p4_batch.md).
+Nghiệm chứng dùng cửa sổ nhỏ, không suy ra lịch sử 334 ngày hoặc KPI 30 ngày đã đầy đủ.
 
 Pipeline batch kiểu **medallion** (Bronze → Silver → Gold) trên lakehouse: dữ liệu nằm ở object storage dưới dạng bảng
 Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
@@ -66,7 +67,7 @@ Thư viện Python chính: PyYAML (đọc cấu hình job), psycopg2 (bảng c�
 | **Bronze** | Nguyên trạng nguồn + `cob_dt`, `_ingested_at`, `_source`. Partition theo `cob_dt` | `overwrite(cob_dt = X)` | Chỉ thay đúng phần `cob_dt`, kể cả khi nguồn hôm nay rỗng |
 | **Silver dim** | SCD2: mỗi thay đổi thuộc tính là một version `[effective_from, effective_to)`. SCD1: ghi đè | Một câu `MERGE` | So `row_hash`; chạy lại cùng ngày không sinh version mới |
 | **Silver fact** | Giao dịch, đối soát POS, settlement, gắn sẵn thuộc tính dim tại ngày giao dịch | `MERGE` theo khóa nghiệp vụ (`fact_payment_txn`, `fact_settlement`); `fact_pos_recon` ghi đè trọn partition | Cùng khóa thì cập nhật, hoặc tính lại trọn partition: không nhân đôi; giao dịch đến trễ vẫn vào đúng ngày |
-| **Gold** | Báo cáo theo ngày, tuần, tháng; Merchant 360 | `overwritePartitions()` | Tính lại trọn partition từ Silver/Gold nên kết quả giống hệt |
+| **Gold** | Báo cáo theo ngày, tuần, tháng; Merchant 360 | `overwrite(predicate)` theo scope YAML | Tính lại đúng partition, kể cả kết quả rỗng; không giữ dòng cũ |
 
 Gold chỉ đọc Silver/Gold, không đọc Bronze. PII chỉ ra khỏi Silver qua macro che (mục 6).
 
@@ -78,14 +79,14 @@ Gold chỉ đọc Silver/Gold, không đọc Bronze. PII chỉ ra khỏi Silver 
 dẫn xuất từ nó. Trong Airflow, `cob_dt` lấy từ `data_interval_start` đổi sang giờ VN: run theo lịch 01:00 ngày D xử lý
 `cob_dt = D − 1`. Không dùng `{{ ds }}` vì là ngày UTC. Trigger tay: `--conf '{"cob_dt":"YYYY-MM-DD"}'`.
 
-### DAG (28 DAG)
+### DAG (30 DAG)
 
 | Nhóm | DAG | Cách dựng |
 |---|---|---|
 | Bronze (3) | `bronze_core_dag`, `bronze_mdm_dag`, `bronze_switch_dag` | **1 DAG mỗi nguồn**, mỗi bảng một TaskGroup độc lập `start_flag → ingest → end_flag` |
 | Silver (11) | 8 `silver_dim_*_dag`, 3 `silver_fact_*_dag` | **1 DAG mỗi bảng**: `check_source → start_flag → spark_<bảng> → end_flag` |
 | Gold (7) | 6 `gold_rpt_*_dag`, `gold_mart_merchant_360_dag` | như Silver |
-| Backfill (4) | `backfill_{core,switch,silver,gold}_dag` | `catchup=True`, nạp giao dịch lịch sử từng ngày |
+| Backfill (6) | `backfill_{core,switch,silver,gold}_dag`, `history_load_dag`, `batch_window_dag` | P4 dùng window thủ công ≤7 ngày, có boundary, lock, JVM ngắn và gate nguồn; các đường dài cũ chưa nghiệm chứng toàn dải |
 | Vận hành (3) | `ops_create_tables_dag`, `ops_iceberg_maintenance_dag`, `source_simulate_dag` | tạo bảng, dọn file Iceberg, giả lập nguồn |
 
 Lịch (giờ VN): Bronze 01:00 → Silver dim 02:00 → Silver fact 02:30 → Gold 03:00 – 03:30. Lịch chỉ là mốc thức dậy; thứ tự thật
@@ -134,10 +135,10 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 | Chạy lại không đổi kết quả (idempotency) | Mỗi tầng ghi bằng cách thay đúng phần của mình (overwrite theo `cob_dt`, `MERGE`, `overwritePartitions`) | `shared/spark/iceberg_utils.py`, `*/base_job/` |
 | Giao dịch đến trễ | Bronze lọc theo `created_at` (lúc vào hệ thống) chứ không theo `event_time`; fact `MERGE` theo `txn_id`, partition theo `txn_date` | `bronze/core/payment_txn.yml`, `fact_merge.py` |
 | Lịch sử thuộc tính (SCD2) | Một câu `MERGE` với "staged union": dòng đổi vào nguồn hai lần, lần 1 đóng version cũ, lần 2 chèn version mới. Một commit nên fail giữa chừng không để lại 2 bản `is_current` | `silver/base_job/scd_type2.py` |
-| Chạy lùi ngày làm hỏng lịch sử | SCD2 chỉ chạy tiến: `cob_dt < max(effective_from)` thì `ForwardOnlyError`; dựng lại bằng `--rebuild` | `scd_type2.py` |
+| Chạy lùi ngày làm hỏng lịch sử | SCD2 chỉ chạy tiến: `cob_dt < max(effective_from)` thì `ForwardOnlyError`; chặn thêm snapshot đổi cùng ngày; không dùng `--rebuild` trên dữ liệu đang vận hành | `scd_type2.py` |
 | Báo cáo quá khứ bị kéo theo thuộc tính mới | Fact join dim **tại ngày giao dịch** (`txn_date >= effective_from AND txn_date < effective_to`), không join `is_current`. Chỉ Merchant 360 dùng thuộc tính hiện tại | `silver/fact/fact_payment_txn.yml`, `gold/` |
 | Version đầu của một key không join được giao dịch cũ | `effective_from = LEAST(open_date, cob_dt)` | `scd_type2.py` |
-| Lộ PII | Che tên, SĐT và băm `owner_key` bằng macro `{{ mask_name }}`, `{{ mask_phone }}`, `{{ owner_key }}`; salt đọc từ biến môi trường, không vào YAML hay log | `shared/business/pii.py` |
+| Lộ PII | Che tên, SĐT và băm `owner_key` bằng macro `{{ mask_name }}`, `{{ mask_phone }}`, `{{ owner_key }}`; salt đọc từ biến môi trường vào UDF closure, không vào SQL literal/plan, YAML hoặc log | `shared/business/pii.py` |
 | SQL sót biến | `render_sql` báo lỗi nếu còn `{{ ... }}` chưa thay, thay vì chạy SQL sai | `shared/utils/sql_renderer.py` |
 | Định nghĩa KPI lệch nhau giữa các báo cáo | Bộ lọc doanh thu, hoàn tiền, kỳ báo cáo định nghĩa một lần, dùng qua macro | `shared/business/definitions.py` |
 | Bí mật | Mật khẩu DB, salt, khóa MinIO chỉ nằm trong biến môi trường của container, không qua `application_args` | `airflow/plugins/spark_task.py` |
@@ -147,21 +148,23 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 
 Một file `docker/docker-compose.yml`, mạng `merchant_net`, ba profile: `lakehouse` (postgres, postgres-core, minio, mc, iceberg-rest), `batch`
 (oracle, sftp, spark, airflow, trino), `tools` (data-generator). Ngân sách RAM nằm ở đầu file compose; profile `lakehouse + batch`
-cần khoảng 9,5GB, nên Docker Desktop cần ≥ 10GB. Spark chạy một ứng dụng một lúc (`spark_pool` 1 slot).
+cần khoảng 11GB theo trần Compose; nên cấp ít nhất 12GB. Spark chạy một ứng dụng một lúc (`spark_pool` 1 slot). P4 tăng trần scheduler lên 2000m và Trino lên 1800m sau các lỗi tài nguyên đã quan sát, heap Trino vẫn 768m. Không tăng độ song song.
 
 | Giao diện | Địa chỉ |
 |---|---|
 | Airflow | http://localhost:8084 |
 | Trino | http://localhost:8085 |
-| Spark master | http://localhost:8080 |
-| MinIO console | http://localhost:9001 |
+| Spark master | http://localhost:18080 |
+| MinIO console | http://localhost:19001 |
 
 ## 8. Giới hạn và đánh đổi
 
 - **Chi phí khởi động JVM**: mỗi bảng một `spark-submit` (khoảng 29 lần mỗi ngày) đúng khuôn khóa học nhưng chậm khi nạp lịch sử.
   Vì thế có đường nạp nhanh `run_job.py --end_dt --write_flags`: một SparkSession lặp nhiều ngày.
 - **Master ở nguồn bị ghi đè mỗi ngày**, nên Bronze master chỉ nạp được ngày nguồn đang đứng; lịch sử thay đổi nằm ở Bronze và dim SCD2.
-- **Không có framework data quality**: không tự phát hiện bảng rỗng, trùng khóa hay lộ PII. Giữ lại kiểm header/trailer file switch,
-  kiểm nguồn đứng đúng ngày, và SCD2 chỉ chạy tiến.
-- **Một node**: Spark và Trino tranh nhau RAM; khi nạp nặng có thể tắt Trino.
-- Phase 1 chỉ batch. Streaming (Kafka, CDC, Grafana) thuộc Phase 2.
+- **Data quality trong repo**: guard khóa/null trước MERGE, kiểm shape/kiểu/header/trailer SFTP,
+  kiểm SCD2 và gate nguồn/chi tiết/Gold/PII/serving với JSON checksum. Chưa tích hợp framework bên ngoài.
+- **Phạm vi dữ liệu**: cửa sổ P4 nhỏ; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
+  cutoff không thể tái dựng từ nguồn hiện tại. Không có transaction chung cho các bảng khi refresh.
+- **Một node**: Spark và Trino tranh nhau RAM; giữ Trino healthy cho batch_window/gate, dùng JVM ngắn và không tăng song song.
+- P4 chỉ hoàn thiện batch. Dashboard thuộc Giai đoạn 5, nghiệm thu/release baseline Giai đoạn 6, CDC/streaming từ Giai đoạn 7 trở đi.

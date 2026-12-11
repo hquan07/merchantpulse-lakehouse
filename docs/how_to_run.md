@@ -1,5 +1,11 @@
 # Cách chạy: bản đồ từng bước
 
+> **Tiếp tục P4 với dữ liệu đang có:** dùng [runbook P4](runbooks/p4_batch.md) và `batch_window_dag`.
+> Các bước seed/history/catchup bên dưới là đường dựng ban đầu và kỳ vọng thiết kế, chưa phải bằng chứng
+> toàn bộ lịch sử đã chạy. Không seed, xóa file nguồn, rebuild dim hoặc xóa volume khi tiếp tục dự án.
+> Port hiệu lực lấy từ `docker/.env`; stack hiện tại dùng ops 5543, Spark UI 18080, MinIO 19000/19001.
+
+
 Đích đến: cả **7 bảng Gold có dữ liệu** và truy vấn được qua Trino, với lịch sử từ 2026-01-01 tới ngày cắt 2026-11-30, rồi tiếp tục từng ngày từ 2026-12-01.
 Chỉ có vài lệnh `docker` (dựng container; dữ liệu nguồn tự sinh khi dựng). Phần còn lại làm trên giao diện Airflow và kiểm tra dữ liệu
 bằng câu SQL trong DBeaver.
@@ -44,7 +50,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 | Cần có | Ghi chú |
 |---|---|
-| Docker Desktop, khuyến nghị cấp ≥ 10GB RAM | Cứ chạy trước với cấu hình hiện có; chỉ nâng khi gặp dấu hiệu thiếu RAM ở mục "Khi nào cần nâng RAM Docker" bên dưới |
+| Docker Desktop, khuyến nghị cấp ≥ 12GB RAM | Cứ chạy trước với cấu hình hiện có; chỉ nâng khi gặp dấu hiệu thiếu RAM ở mục "Khi nào cần nâng RAM Docker" bên dưới |
 | Cấu hình local | Trước lần chạy đầu, tạo `docker/.env` từ `docker/.env.example`, thay placeholder và không commit tệp `.env` local |
 | Git Bash | Các lệnh `bash`, `<` trong tài liệu này chạy trong Git Bash, không chạy trong PowerShell |
 | DBeaver | Kiểm tra dữ liệu bằng SQL |
@@ -54,7 +60,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 ### Khi nào cần nâng RAM Docker
 
-Profile `lakehouse + batch` có tổng giới hạn RAM khoảng 9,5GB (bảng ở đầu `docker/docker-compose.yml`), nên khuyến nghị Docker được cấp từ 10GB; máy cần tối thiểu 16GB RAM vật lý. Không cần kiểm tra trước: cứ làm tiếp các bước bên dưới. Chỉ nâng RAM khi thấy một trong các dấu hiệu sau (thường ở `history_load_dag`):
+Profile `lakehouse + batch` có tổng giới hạn RAM khoảng 11GB (bảng ở đầu `docker/docker-compose.yml`), nên khuyến nghị Docker được cấp từ 12GB; máy cần tối thiểu 16GB RAM vật lý. Kiểm tra RAM/swap và các workload đang chạy trước khi tiếp tục. Chỉ nâng RAM khi thấy một trong các dấu hiệu sau (thường ở `history_load_dag`):
 
 - Container bị tắt đột ngột (`docker ps -a` báo `Exited (137)`).
 - Tiến trình đứng từng đợt vài phút, hoặc Airflow đánh fail task đang chạy là zombie.
@@ -65,14 +71,14 @@ Cách nâng (Windows, WSL2):
 
    ```ini
    [wsl2]
-   memory=10GB
+   memory=12GB
    swap=4GB
    ```
 
 2. Chạy `docker compose down` trong thư mục `docker/` (giữ dữ liệu, **không** dùng `-v`), rồi `wsl --shutdown` trong PowerShell.
 3. Mở lại Docker Desktop, đợi báo Running, rồi `docker compose up -d` trong thư mục `docker/`. Dữ liệu cũ còn nguyên trong volume. Xác nhận bằng `docker info --format '{{.MemTotal}}'`, kết quả khoảng `10737418240` trở lên.
 
-Docker Desktop dùng backend Hyper-V thì không có `.wslconfig`: vào Settings → Resources → Memory, kéo lên 10GB rồi Apply & Restart. Nếu không nâng được, đóng bớt trình duyệt và ứng dụng nặng, hoặc `docker compose stop trino` khi nạp lịch sử.
+Docker Desktop dùng backend Hyper-V thì không có `.wslconfig`: vào Settings → Resources → Memory, kéo lên 12GB rồi Apply & Restart. Nếu không nâng được, đóng bớt trình duyệt và ứng dụng nặng, giữ Trino healthy khi dùng batch_window_dag; không dừng Trino giữa window/gate.
 
 ## 1. Build và dựng container
 
@@ -93,10 +99,10 @@ docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây
 |---|---|
 | Airflow | http://localhost:8084 (tài khoản `AIRFLOW_ADMIN_*` trong `.env`) |
 | Trino | http://localhost:8085 |
-| Spark master | http://localhost:8080 |
-| MinIO console | http://localhost:9001 |
+| Spark master | http://localhost:18080 |
+| MinIO console | http://localhost:19001 |
 | Postgres nguồn `core_db` | `localhost:5434`, schema `core` |
-| Postgres ops/airflow | `localhost:5433` |
+| Postgres ops/airflow | `localhost:5543` |
 | Oracle | `localhost:1521`, service `XEPDB1` |
 
 **Kết nối DBeaver tới Trino** (dùng cho mọi bước kiểm tra dữ liệu): tạo kết nối loại *Trino*, Host `localhost`, Port `8085`, Database/Catalog `lakehouse`, Username tùy ý (vd `trino`), không mật khẩu. Mỗi cửa sổ SQL nên chạy trước một lần:
@@ -105,7 +111,7 @@ docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây
 SET TIME ZONE 'Asia/Ho_Chi_Minh';
 ```
 
-**Kết nối DBeaver tới Postgres ops** (để xem bảng cờ `ops.flag_job_etl` ở bước 5, 6 và 9): loại *PostgreSQL*, Host `localhost`, Port `5433`, Database `postgres`, Username và Password là `OPS_PG_USER` / `OPS_PG_PASSWORD` trong `docker/.env`.
+**Kết nối DBeaver tới Postgres ops** (để xem bảng cờ `ops.flag_job_etl` ở bước 5, 6 và 9): loại *PostgreSQL*, Host `localhost`, Port `5433`, Database theo `OPS_PG_DB` (hiện tại `ops`), Username và Password là `OPS_PG_USER` / `OPS_PG_PASSWORD` trong `docker/.env`.
 
 ## 2. Tạo bảng Iceberg
 
@@ -141,9 +147,9 @@ Quy mô theo cấu hình mặc định (`python -m data_generator.cli expected`,
 
 Log của `source-seed` in thống kê từng đầu tháng và ngày cắt để đối chiếu với Bronze sau này. Mô phỏng 334 ngày mất khoảng 1,5 phút; thời gian ghi vào Postgres và SFTP chưa đo.
 
-Seed chạy trong một transaction: hỏng giữa chừng thì `core` vẫn rỗng, chạy lại `docker compose up -d` là được. Nguồn đã có dữ liệu khác (ví dụ seed từ cấu hình ngày cũ) thì `source-seed` từ chối và không tự xóa; làm lại từ đầu bằng `docker compose down -v` (Phụ lục A).
+Seed chạy trong một transaction: hỏng giữa chừng thì `core` vẫn rỗng, chạy lại `docker compose up -d` là được. Nguồn đã có dữ liệu khác (ví dụ seed từ cấu hình ngày cũ) thì `source-seed` từ chối và không tự xóa; giữ nguyên dữ liệu, xác minh dải ngày và cấu hình trước khi xử lý; không reset stack để sửa lỗi này.
 
-Thư mục `data_generator/out/sftp` trên máy là nơi sinh file SFTP. File còn lại từ lần seed trước bị ghi đè khi cùng tên; muốn sạch thì xóa nội dung thư mục này trước khi `up`.
+Thư mục `data_generator/out/sftp` trên máy là nơi sinh file SFTP. Với stack đã seed, giữ nguyên file và volume hiện tại; không xóa hoặc ghi đè chúng để chạy P4.
 
 ## Đọc trước khi làm tiếp: daily, history load và backfill
 
@@ -496,11 +502,9 @@ Tắt service, **giữ** dữ liệu (lần `up` sau chạy tiếp trên dữ li
 docker compose down
 ```
 
-Tắt service và **xóa hết volume** (Postgres, Oracle, MinIO, Trino, log Airflow). Lần `up` sau bắt đầu từ dữ liệu rỗng, làm lại từ bước 1:
-
-```bash
-docker compose down -v
-```
+Không dùng reset/xóa volume để xử lý lỗi trên stack hiện tại. Giữ nguyên nguồn, landing,
+Bronze và lịch sử dim; sửa nguyên nhân rồi retry cùng window theo runbook P4.
+Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạn 6, chưa thực hiện trong P4.
 
 ## Phụ lục B. Sự cố thường gặp
 
@@ -511,10 +515,10 @@ docker compose down -v
 | Bronze master fail "Nguồn không đứng ở cob_dt" | Ngày chạy khác ngày nguồn đang đứng; xem cờ `source.*` trong `ops.flag_job_etl` hoặc chạy lại 9a |
 | `sim_day` fail ngay, không retry, lỗi "Nguồn từ chối sinh dữ liệu. …" | Thông báo ghi ngày yêu cầu, ngày nguồn đang đứng và cách xử lý. Bốn trường hợp: nguồn đang rỗng (`source-seed` chưa chạy xong hoặc lỗi, xem bước 3); ngày nhảy cóc hoặc lùi (chỉ sinh được ngày đang đứng hoặc ngày kế tiếp); lần sinh trước còn dở (sinh lại ngày đó); Bronze ngày D chưa xong (đủ 11 bảng Bronze của ngày D phải có cờ `S` mới sinh được D+1; với ngày cắt 2026-11-30 là sau bước 4) |
 | `source-seed` thoát với mã 137 hoặc không in "Đã seed 334 ngày" | Hết RAM (giới hạn 1g trong `docker-compose.yml`) hoặc seed lỗi: xem `docker compose logs source-seed`. Seed chạy trong một transaction nên chạy lại được; nếu hết RAM thì tăng `mem_limit` của `source-seed` |
-| `source-seed` báo "Nguồn hoặc cờ source.* đã có dữ liệu khác" | Nguồn còn dữ liệu của lần seed với dải ngày khác: `docker compose down -v` rồi làm lại từ bước 1 |
+| `source-seed` báo "Nguồn hoặc cờ source.* đã có dữ liệu khác" | Giữ nguyên dữ liệu; kiểm cấu hình seed và cờ nguồn. Không reset/seed lại trên stack hiện tại |
 | `history_load_dag` kẹt ở `wait_silver_dim_*_cutoff` | Chưa có cờ `S` của dim ở ngày 11-30: làm xong bước 4 |
 | `history_load_dag` fail ở `fetch_switch_files` | Thiếu file SFTP của một ngày trong dải: lỗi ghi tên ngày thiếu. Kiểm tra `source-seed` đã `Exited (0)`, rồi Clear task |
-| Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Nâng RAM Docker ≥ 10GB (mục "Nâng RAM Docker" ở "Chuẩn bị máy"), có thể `docker compose stop trino` khi nạp lịch sử, rồi Clear task fail để chạy lại |
+| Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Nâng RAM Docker ≥ 12GB (mục "Nâng RAM Docker" ở "Chuẩn bị máy"), giữ một Spark app và JVM ngắn; Trino phải healthy cho window/gate. Sửa tài nguyên rồi Clear task fail |
 | `history_load_dag` fail giữa chừng ở một tầng | Clear task đó (kèm downstream) để chạy lại cả dải của tầng; idempotent nên kết quả không đổi |
 | `bronze_switch_dag` kẹt ở `wait_files` | Chưa có file SFTP của ngày đó: chạy `source_simulate_dag` (hoặc bước 3) trước |
 | Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |

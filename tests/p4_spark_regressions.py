@@ -66,5 +66,25 @@ try:
  assert salt not in q._jdf.queryExecution().toString()
  v=q.first();assert v.a==v.b and len(v.a)==64
  print('PASS normalized salted hash and no salt in query plan')
+ # Positive growth with known prior periods, independent of incomplete production coverage.
+ from code_etl.shared.spark.base_job import BaseJob
+ spark.sql("""SELECT cast(d AS date) txn_date,'S_TEST' store_id,'M_TEST' merchant_id,
+     '5812' mcc_code,'5812' merchant_mcc_code,'B_TEST' branch_code,
+     'D_TEST' district_code,'P_TEST' province_code,cast(v AS decimal(18,2)) revenue,
+     cast(1 AS bigint) txn_count,cast(0 AS bigint) failed_txn_count,
+     cast(0 AS decimal(18,2)) refund_amount,cast(0 AS bigint) refund_count
+     FROM VALUES ('2026-10-01',100),('2026-10-31',900),('2026-11-01',200),
+                 ('2026-11-23',300),('2026-11-29',400),('2026-11-30',500) x(d,v)""").createOrReplaceTempView('fixture_daily')
+ for cfg in ['gold/report/rpt_store_period.yml','gold/report/rpt_merchant_period.yml']:
+     original=load_job_spec(cfg)
+     spec=replace(original,raw={**original.raw,'sql':original.raw['sql'].replace('lakehouse.gold.rpt_store_daily','fixture_daily')})
+     results=BaseJob(spec,JobContext(spark,d2,False,'p4-fixture')).read_sql().collect()
+     values={(row.period_type,str(row.period_start)):row for row in results}
+     month=values[('M','2026-11-01')]
+     assert month.revenue==1400 and month.prev_period_revenue==1000 and month.same_period_prev_revenue==100
+     assert abs(month.growth_pct-13)<1e-9
+     assert abs(values[('D','2026-11-30')].growth_pct-0.25)<1e-9
+     assert abs(values[('W','2026-11-30')].growth_pct-2/3)<1e-9
+ print('PASS store/merchant D-W-M growth, MTD versus same-length prior period')
  print('FIXTURE_NAMESPACE',ns,'suffix',suffix)
 finally:spark.stop()

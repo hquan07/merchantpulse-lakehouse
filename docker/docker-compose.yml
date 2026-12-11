@@ -19,9 +19,9 @@
 #   spark-worker         1800m     batch     8081
 #   airflow-webserver     800m     batch     8084
 #   airflow-scheduler    2000m     batch     (driver Spark chạy trong task, client mode)
-#   trino                1200m     batch     8085
+#   trino                1800m     batch     8085
 #   ----------------------------------------------------
-#   lakehouse + batch ≈ 10GB (trần, không phải mức dùng thực). Khi backfill nặng có thể `stop trino`.
+#   lakehouse + batch ≈ 11GB (trần, không phải mức dùng thực). Trino cần healthy cho batch_window/gate; không dừng giữa window.
 #   data-generator 1g (profile tools: chạy rồi thoát); airflow-init, source-seed (1g) chạy rồi thoát.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
 #
@@ -478,7 +478,7 @@ services:
       - ./trino/catalog:/etc/trino/catalog
       - ../sql:/opt/project/sql:ro
       - trino-data:/data/trino
-    mem_limit: 1200m
+    mem_limit: 1800m
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
       interval: 15s

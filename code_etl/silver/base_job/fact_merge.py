@@ -16,7 +16,7 @@ Join dim SCD2 point-in-time (viết trong SQL của YAML):
 from __future__ import annotations
 
 import sys
-from code_etl.shared.spark.quality import require_unique, DataQualityError
+from code_etl.shared.spark.quality import require_unique
 
 from code_etl.shared.spark.base_job import BaseJob
 

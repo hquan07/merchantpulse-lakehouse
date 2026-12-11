@@ -139,9 +139,31 @@ Nhánh `feature/3-batch-vertical-slice` dựa trên `cdc1c79` của feature hạ
 `4e99bbb`, `cdc1c79` tại thời điểm tạo nhánh. Commit sửa driver RAM merchant dim: `587e193`.
 Chưa merge vào develop/main. Các nghiệp vụ và mở rộng Giai đoạn 4 trở đi vẫn chưa được nghiệm thu.
 
+### Trạng thái triển khai Giai đoạn 4 (11–12/12/2026)
+
+Đã hoàn thiện đường chạy batch có giới hạn `batch_window_dag`: Oracle/SFTP, 6 dim SCD2,
+refund/settlement/POS, masking, data quality và đối chiếu, Gold/serving. Nghiệm chứng trên
+`start=2026-11-29`, `end=2026-11-30`, thêm ingestion boundary 28/11: nguồn/Bronze/Silver
+khớp 51.949 giao dịch, amount 19.167.894.000 VND. Lượt đầu qua 86 gate; rerun cùng window
+qua 89 gate; backfill cũ riêng 29/11 qua 85 gate, tự giữ mốc Gold 30/11. Cả 29 fingerprint
+nghiệp vụ không đổi ở hai bài chạy lại; 3 DagRun success. Nguồn vẫn 3.976.919 giao dịch và
+668 file SFTP, không seed/sim-day/rebuild hoặc xóa volume.
+
+Đây là nghiệm chứng **cửa sổ nhỏ**, chưa phải nghiệm thu toàn lịch sử 334 ngày. Gold 28–29/11
+khớp nguồn đầy đủ; 30/11 còn provisional vì chưa ingest 01/12. SCD2 thay đổi đa ngày và tăng
+trưởng D/W/M có fixture riêng; nguồn master vẫn đứng 30/11, không giả định đã tái dựng các
+thay đổi trước snapshot. `serving.v_batch_coverage` công bố kỳ chưa đủ dữ liệu. Chưa mở rộng
+backfill dài trên máy đầy swap. Dashboard (Giai đoạn 5), nghiệm thu/release (6) và CDC (7+)
+chưa triển khai.
+
+Chi tiết phân loại đã có/thiếu/cần sửa, dependency Gitflow, vận hành và giới hạn:
+[runbook P4](runbooks/p4_batch.md). Bằng chứng máy đọc được và metadata thực tế:
+[docs/evidence/p4](evidence/p4/README.md). Các feature P4 xếp chồng trên P3/hạ tầng;
+chưa push hoặc merge main/develop. Kết thúc với DAG window paused, không còn Spark app/DagRun chạy.
+
 ### Gitflow và quy trình triển khai
 
-Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Git host chưa được chọn, nên quy trình dưới đây không phụ thuộc một nền tảng CI cụ thể.
+Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Remote origin hiện ở GitHub; quy trình dưới đây vẫn tách CI khỏi thao tác deploy. Đợt P4 này kiểm tra local/runtime, chưa chạy CI trên Git host.
 
 | Nhánh | Tạo từ | Mục đích | Merge vào |
 |---|---|---|---|

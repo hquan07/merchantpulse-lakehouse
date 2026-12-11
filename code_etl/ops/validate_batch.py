@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
-import io
 import json
 import os
 from collections import defaultdict
@@ -18,6 +17,10 @@ from code_etl.shared.utils.yaml_loader import load_job_specs
 class Trino:
     def __init__(self):
         self.session=requests.Session()
+        from requests.adapters import HTTPAdapter
+        from urllib3.util.retry import Retry
+        self.session.mount('http://',HTTPAdapter(max_retries=Retry(total=3,connect=3,read=3,
+            backoff_factor=1,allowed_methods=['GET'],status_forcelist=[502,503,504])))
         self.session.headers.update({'X-Trino-User':'p4-quality','X-Trino-Time-Zone':'Asia/Ho_Chi_Minh'})
     def query(self,sql):
         page=self.session.post('http://trino:8080/v1/statement',data=sql.encode(),timeout=60)
@@ -49,6 +52,15 @@ def install_serving_views():
     print('Serving views installed')
 
 def run_validation(start,end,snapshot,output=None,previous=None):
+    if output:
+        output_path=Path(output)
+        if previous and Path(previous).resolve()==output_path.resolve():
+            raise ValueError('Previous report and output must be different paths')
+        output_path.parent.mkdir(parents=True,exist_ok=True)
+        if output_path.exists():
+            stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
+            output_path.rename(output_path.with_name(output_path.stem+'.'+stamp+'.json'))
+        output_path.write_text(json.dumps({'passed':False,'status':'running','checks':[]})+'\n')
     start,end,snapshot=map(date.fromisoformat,(start,end,snapshot))
     if not start<=end<=snapshot:raise ValueError('Expected start <= end <= snapshot')
     from code_etl.shared.ops import flags
@@ -63,6 +75,7 @@ def run_validation(start,end,snapshot,output=None,previous=None):
     import psycopg2
     with closing(psycopg2.connect(host=os.environ['CORE_HOST'],dbname=os.environ['CORE_DB'],
             user=os.environ['CORE_USER'],password=os.environ['CORE_PASSWORD'])) as core:
+        core.set_session(readonly=True)
         def pg(sql):
             with core.cursor() as cur:cur.execute(sql);return cur.fetchall()
         where=f"created_at >= (TIMESTAMP '{boundary}' AT TIME ZONE 'Asia/Ho_Chi_Minh') AND created_at < (TIMESTAMP '{end+timedelta(days=1)}' AT TIME ZONE 'Asia/Ho_Chi_Minh')"

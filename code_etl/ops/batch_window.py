@@ -60,6 +60,8 @@ def main(argv=None):
             f"AND period_end>DATE '{a.end}'")})
         if any(d>a.snapshot for d in restore_dates):
             raise ValueError('Existing Gold is newer than the selected dimension snapshot')
+        import logging
+        logging.getLogger('batch_window').info('Preserving Gold watermarks: %s', restore_dates)
         mart_latest=tr.query('SELECT cast(max(cob_dt) AS varchar) FROM lakehouse.gold.mart_merchant_360')[0][0]
         fetch_range_to_landing(str(boundary),str(a.end))
         import subprocess
