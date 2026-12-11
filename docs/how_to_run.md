@@ -26,7 +26,7 @@ Khái niệm nền (cob_dt, cờ, sensor): [architecture.md](architecture.md).
 |---|---|---|---|
 | 1 | Build image, dựng container | `docker compose` | Mọi service `healthy` |
 | 2 | Tạo bảng Iceberg | `ops_create_tables_dag`, DBeaver | 11 + 11 + 7 bảng |
-| 3 | Kiểm tra dữ liệu nguồn tới ngày cắt (tự sinh ở bước 1) | `docker logs source-seed` | Nguồn có giao dịch 2026-01-01 → 2026-11-30 |
+| 3 | Kiểm tra dữ liệu nguồn tới ngày cắt (tự sinh ở bước 1) | `docker compose logs source-seed` | Nguồn có giao dịch 2026-01-01 → 2026-11-30 |
 | 4 | Chạy DAG hằng ngày cho ngày cắt: Bronze (core, mdm, switch) + 8 Silver dim | DAG hằng ngày, Trigger with config | 11 Bronze + 8 dim có dữ liệu |
 | 5 | History load: giao dịch 01-01 → 11-20 | `history_load_dag` | Fact và Gold đủ 324 ngày |
 | 6 | Backfill catchup: 11-21 → 11-30 (10 ngày) | 4 DAG `backfill_*` | Fact và Gold đủ 334 ngày |
@@ -122,7 +122,7 @@ GROUP BY 1 ORDER BY 1;
 Đây là dữ liệu ban đầu của dự án, có sẵn ở hệ thống nguồn ngay khi `docker compose up`: giao dịch và 2 file SFTP mỗi ngày từ 2026-01-01 tới **ngày cắt 2026-11-30** (334 ngày); master (merchant, store, account, danh mục) là trạng thái cuối ngày cắt. Không cần chạy lệnh sinh dữ liệu, chỉ cần kiểm tra dữ liệu đã sẵn sàng:
 
 ```bash
-docker logs -f source-seed     # đợi dòng "Đã seed 334 ngày (2026-01-01 → 2026-11-30) và 668 file SFTP" (lần đầu) hoặc "... bỏ qua" (các lần sau)
+docker compose logs -f source-seed     # đợi dòng "Đã seed 334 ngày (2026-01-01 → 2026-11-30) và 668 file SFTP" (lần đầu) hoặc "... bỏ qua" (các lần sau)
 ```
 
 Quy mô theo cấu hình mặc định (`python -m data_generator.cli expected`, không chạm database):
@@ -412,7 +412,7 @@ Mở và chạy các truy vấn nghiệp vụ `sql/trino/01_…` đến `07_…`
 Tạo schema `lakehouse.serving`, chạy từ thư mục gốc dự án trong Git Bash; chạy lại được:
 
 ```bash
-docker exec -i trino trino < ddl/trino/serving_views.sql
+docker compose exec -T trino trino < ddl/trino/serving_views.sql
 ```
 
 Trong DBeaver mở `lakehouse` → `serving` rồi `SELECT`, ví dụ `SELECT * FROM lakehouse.serving.v_merchant_recommendation LIMIT 20`.
@@ -505,15 +505,15 @@ docker compose down -v
 | Silver dim đứng yên, không gì chạy | Có run `scheduled__*` chiếm `max_active_runs=2`: xóa nó trên UI (bước 4) |
 | Bronze master fail "Nguồn không đứng ở cob_dt" | Ngày chạy khác ngày nguồn đang đứng; xem cờ `source.*` trong `ops.flag_job_etl` hoặc chạy lại 9a |
 | `sim_day` fail ngay, không retry, lỗi "Nguồn từ chối sinh dữ liệu. …" | Thông báo ghi ngày yêu cầu, ngày nguồn đang đứng và cách xử lý. Bốn trường hợp: nguồn đang rỗng (`source-seed` chưa chạy xong hoặc lỗi, xem bước 3); ngày nhảy cóc hoặc lùi (chỉ sinh được ngày đang đứng hoặc ngày kế tiếp); lần sinh trước còn dở (sinh lại ngày đó); Bronze ngày D chưa xong (đủ 11 bảng Bronze của ngày D phải có cờ `S` mới sinh được D+1; với ngày cắt 2026-11-30 là sau bước 4) |
-| `source-seed` thoát với mã 137 hoặc không in "Đã seed 334 ngày" | Hết RAM (giới hạn 1g trong `docker-compose.yml`) hoặc seed lỗi: xem `docker logs source-seed`. Seed chạy trong một transaction nên chạy lại được; nếu hết RAM thì tăng `mem_limit` của `source-seed` |
+| `source-seed` thoát với mã 137 hoặc không in "Đã seed 334 ngày" | Hết RAM (giới hạn 1g trong `docker-compose.yml`) hoặc seed lỗi: xem `docker compose logs source-seed`. Seed chạy trong một transaction nên chạy lại được; nếu hết RAM thì tăng `mem_limit` của `source-seed` |
 | `source-seed` báo "Nguồn hoặc cờ source.* đã có dữ liệu khác" | Nguồn còn dữ liệu của lần seed với dải ngày khác: `docker compose down -v` rồi làm lại từ bước 1 |
 | `history_load_dag` kẹt ở `wait_silver_dim_*_cutoff` | Chưa có cờ `S` của dim ở ngày 11-30: làm xong bước 4 |
 | `history_load_dag` fail ở `fetch_switch_files` | Thiếu file SFTP của một ngày trong dải: lỗi ghi tên ngày thiếu. Kiểm tra `source-seed` đã `Exited (0)`, rồi Clear task |
 | Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Nâng RAM Docker ≥ 10GB (mục "Nâng RAM Docker" ở "Chuẩn bị máy"), có thể `docker compose stop trino` khi nạp lịch sử, rồi Clear task fail để chạy lại |
 | `history_load_dag` fail giữa chừng ở một tầng | Clear task đó (kèm downstream) để chạy lại cả dải của tầng; idempotent nên kết quả không đổi |
 | `bronze_switch_dag` kẹt ở `wait_files` | Chưa có file SFTP của ngày đó: chạy `source_simulate_dag` (hoặc bước 3) trước |
-| Sửa plugin nhưng UI vẫn DAG cũ | `docker restart airflow-scheduler airflow-webserver`, rồi `docker exec airflow-scheduler airflow dags reserialize` |
-| Sửa `code_etl/shared/ops/` mà task Python (`sim_day`) vẫn chạy code cũ | Plugin nạp module này khi scheduler khởi động và LocalExecutor fork task từ scheduler: `docker restart airflow-scheduler`. Task spark-submit không bị, vì chạy tiến trình mới |
+| Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |
+| Sửa `code_etl/shared/ops/` mà task Python (`sim_day`) vẫn chạy code cũ | Plugin nạp module này khi scheduler khởi động và LocalExecutor fork task từ scheduler: `docker compose restart airflow-scheduler`. Task spark-submit không bị, vì chạy tiến trình mới |
 | Task đứng yên sau khi dừng backfill | Task mồ côi còn giữ slot `spark_pool`: trên UI chọn task đó → **Clear** |
 | Mất kết nối metadata DB khi bật nhiều DAG | Bật ít DAG một lúc, từng tầng một, không bật đồng thời nhiều DAG backfill |
 | `^M: bad interpreter` | File bị CRLF; dự án dùng LF (`.gitattributes`) |

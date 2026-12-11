@@ -23,12 +23,12 @@
 #   ----------------------------------------------------
 #   lakehouse + batch ≈ 9,5GB (trần, không phải mức dùng thực). Khi backfill nặng có thể `stop trino`.
 #   data-generator 1g (profile tools: chạy rồi thoát); airflow-init, source-seed (1g) chạy rồi thoát.
-#   Tắt stack Docker khác trước khi chạy (trùng port và tên container).
+#   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
 #
 # DDL mount thẳng từ ../ddl (nguồn duy nhất, không copy). Múi giờ: biến TZ trong .env.
 # =============================================================================
 
-name: merchant_batch
+name: merchantpulse_lakehouse
 
 x-tz: &tz
   TZ: ${TZ}
@@ -56,7 +56,6 @@ services:
   postgres:
     image: postgres:15-alpine
     profiles: [lakehouse]
-    container_name: postgres
     hostname: postgres
     command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
     environment:
@@ -90,7 +89,6 @@ services:
   postgres-core:
     image: postgres:15-alpine
     profiles: [lakehouse]
-    container_name: postgres-core
     hostname: postgres-core
     command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
     environment:
@@ -122,7 +120,6 @@ services:
         BASE_IMAGE: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     image: merchant-minio:2026-08-04
     profiles: [lakehouse]
-    container_name: minio
     hostname: minio
     environment:
       <<: *tz
@@ -149,7 +146,6 @@ services:
         BASE_IMAGE: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
     image: merchant-mc:2026-09-16
     profiles: [lakehouse]
-    container_name: mc-init
     environment:
       <<: *tz
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -172,7 +168,6 @@ services:
   iceberg-rest:
     image: tabulario/iceberg-rest:1.6.0
     profiles: [lakehouse]
-    container_name: iceberg-rest
     hostname: iceberg-rest
     environment:
       <<: [*tz, *minio-env]
@@ -214,7 +209,6 @@ services:
     image: gvenzl/oracle-xe:21-slim
     platform: linux/amd64
     profiles: [batch]
-    container_name: oracle
     hostname: oracle
     environment:
       <<: *tz
@@ -247,7 +241,6 @@ services:
         BASE_IMAGE: atmoz/sftp:alpine
     image: merchant-sftp:alpine
     profiles: [batch]
-    container_name: sftp
     hostname: sftp
     command: ["${SFTP_USER}:${SFTP_PASSWORD}:1001:100:upload"]
     environment:
@@ -270,9 +263,8 @@ services:
   spark-master:
     build:
       context: ./spark
-    image: merchant-spark:3.5.0
+    image: merchant-spark:3.5.0-py311
     profiles: [batch]
-    container_name: spark-master
     hostname: spark-master
     environment:
       <<: [*tz, *minio-env]
@@ -293,14 +285,14 @@ services:
     networks: [merchant_net]
 
   spark-worker:
-    image: merchant-spark:3.5.0
+    image: merchant-spark:3.5.0-py311
     profiles: [batch]
-    container_name: spark-worker
     hostname: spark-worker
     environment:
       <<: [*tz, *minio-env]
       SPARK_WORKER_MEMORY: 1500m
       SPARK_WORKER_CORES: 2
+      PYSPARK_PYTHON: /usr/local/bin/python3.11
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
               "--webui-port", "8081", "spark://spark-master:7077"]
     volumes:
@@ -327,9 +319,8 @@ services:
   airflow-init: &airflow-common
     build:
       context: ./airflow
-    image: merchant-airflow:2.10.0
+    image: merchant-airflow:2.10.0-py311
     profiles: [batch]
-    container_name: airflow-init
     entrypoint: /bin/bash
     command:
       - -c
@@ -349,6 +340,8 @@ services:
     environment: &airflow-env
       <<: [*tz, *minio-env, *source-env]
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      PYSPARK_PYTHON: /usr/local/bin/python3.11
+      PYSPARK_DRIVER_PYTHON: /usr/local/bin/python3.11
       AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY}
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
@@ -391,7 +384,6 @@ services:
 
   airflow-webserver:
     <<: *airflow-common
-    container_name: airflow-webserver
     entrypoint: []
     command: ["airflow", "webserver"]
     ports:
@@ -409,7 +401,6 @@ services:
 
   airflow-scheduler:
     <<: *airflow-common
-    container_name: airflow-scheduler
     hostname: airflow-scheduler
     entrypoint: []
     command: ["airflow", "scheduler"]
@@ -427,11 +418,10 @@ services:
   # ---------------------------------------------------------------------------
   # source-seed — dựng lịch sử nguồn tới ngày cắt (D22) mỗi lần `up`, chạy rồi thoát.
   # Nguồn đã seed (kể cả đã sim-day qua ngày cắt) thì bỏ qua sau vài giây. Lần đầu mất vài phút (334 ngày, khoảng 4 triệu giao dịch):
-  # theo dõi bằng `docker logs -f source-seed`. Không service nào chờ nó, seed hỏng không chặn Airflow.
+  # theo dõi bằng `docker compose logs -f source-seed`. Không service nào chờ nó, seed hỏng không chặn Airflow.
   # ---------------------------------------------------------------------------
   source-seed:
     <<: *airflow-common
-    container_name: source-seed
     entrypoint: []
     command: ["python", "-m", "data_generator.cli", "seed-history"]
     working_dir: /opt/project
@@ -457,7 +447,6 @@ services:
         BASE_IMAGE: trinodb/trino:481
     image: merchant-trino:481
     profiles: [batch]
-    container_name: trino
     hostname: trino
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -489,7 +478,7 @@ services:
   data-generator:
     build:
       context: ./generator
-    image: merchant-generator:1
+    image: merchant-generator:1-py311
     profiles: [tools]
     entrypoint: []
     command: ["python", "-m", "data_generator.cli", "expected"]

@@ -36,7 +36,7 @@ Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
 
 ## 2. Công nghệ và lý do chọn
 
-Môi trường phát triển local trong PyCharm dùng Python 3.11; `pyproject.toml` đặt Python 3.11 làm mức tối thiểu và Ruff kiểm tra theo cú pháp Python 3.11. Python trong container là cấu hình riêng: image Airflow hiện dùng Python 3.12. Hai môi trường chưa được đồng bộ; cần xác nhận tương thích provider và Python của Spark driver/executor trước khi dựng toàn stack.
+Python 3.11 là baseline cho venv PyCharm, generator, Airflow và Spark driver/executor. Image Airflow được pin tag Python 3.11; Spark image bổ sung Python 3.11 và đặt `PYSPARK_PYTHON`/`PYSPARK_DRIVER_PYTHON` rõ ràng để driver và executors dùng cùng minor version. `pyproject.toml` giới hạn project ở Python 3.11.
 
 | Công nghệ | Phiên bản | Vai trò | Vì sao |
 |---|---|---|---|
@@ -46,8 +46,8 @@ Môi trường phát triển local trong PyCharm dùng Python 3.11; `pyproject.t
 | MinIO | `pgsty/minio` | Object storage tương thích S3 | Chạy trên laptop; một bucket `lakehouse` cho bảng, một bucket `landing` cho file nhận về |
 | Apache Iceberg | 1.4.3 (format v2) | Table format | `MERGE`/`DELETE` có ACID (một câu lệnh = một commit), partition ẩn kiểu `days(txn_date)`, snapshot để dọn bằng maintenance |
 | Iceberg REST catalog | `tabulario/iceberg-rest` 1.6.0, backend JDBC | Danh mục bảng | Spark và Trino dùng chung một catalog; backend JDBC (Postgres) để bảng không mất khi restart container |
-| Apache Spark | 3.5.0 (standalone: 1 master, 1 worker 2 core) | Công cụ ETL | `spark.sql` chạy `MERGE INTO` trên Iceberg; JDBC đọc nguồn; mọi logic bằng SQL/DataFrame, không dùng Python UDF |
-| Apache Airflow | 2.10.0, Python 3.12 | Điều phối | `SparkSubmitOperator`, `SqlSensor`, `SFTPSensor`; dựng DAG từ YAML |
+| Apache Spark | 3.5.0, Python 3.11, Java 11 (standalone: 1 master, 1 worker 2 core) | Công cụ ETL | `spark.sql` chạy `MERGE INTO` trên Iceberg; JDBC đọc nguồn; mọi logic bằng SQL/DataFrame, không dùng Python UDF |
+| Apache Airflow | 2.10.0, Python 3.11 | Điều phối | `SparkSubmitOperator`, `SqlSensor`, `SFTPSensor`; dựng DAG từ YAML |
 | Trino | 481 | Truy vấn, phục vụ BI | Đọc Iceberg qua cùng catalog; truy vấn tương tác bằng SQL mà không phải dựng job Spark cho mỗi câu hỏi |
 | Postgres (`postgres`) | 15 | Metadata Airflow, catalog Iceberg, bảng cờ `ops` | Gom ba việc vào một instance để tiết kiệm RAM |
 | Docker Compose | profile `lakehouse`, `batch`, `tools` | Dựng toàn bộ trên một máy | Mỗi service có `mem_limit`, `healthcheck` và `depends_on: service_healthy` |

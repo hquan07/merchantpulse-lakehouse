@@ -35,7 +35,7 @@ cd docker
 cp .env.example .env  # lần đầu; thay placeholder trước khi khởi động
 docker compose --profile lakehouse --profile batch build spark-master airflow-webserver
 docker compose --profile lakehouse --profile batch up -d   # service source-seed tự sinh nguồn 2026-01-01 → 2026-11-30
-docker logs -f source-seed                                  # lần đầu vài phút, kết thúc Exited (0)
+docker compose logs -f source-seed                                  # lần đầu vài phút, kết thúc Exited (0)
 ```
 
 Phần còn lại làm trên giao diện Airflow (http://localhost:8084) và kiểm tra bằng SQL trong DBeaver:
