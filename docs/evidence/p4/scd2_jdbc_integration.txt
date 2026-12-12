@@ -1,0 +1,3 @@
+PASS JDBC source snapshot change -> Bronze -> merchant/store SCD2 -> PIT fact -> Gold
+PASS Late previous-day payment retained old MCC/branch; second-day replay left two versions and three facts
+FIXTURE_NAMESPACE lakehouse.p4_pit_278050a4d5

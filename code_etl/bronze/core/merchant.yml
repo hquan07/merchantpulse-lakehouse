@@ -1,0 +1,28 @@
+# Bronze core.merchant — snapshot cuối ngày của bảng merchant ở Postgres core.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/core/merchant.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_core_merchant      # tên job, luôn = <target.schema>_<target.table>, duy nhất toàn repo
+  type: ingestion_jdbc            # base job đọc DB nguồn qua JDBC: code_etl/bronze/base_job/ingestion_jdbc.py
+  description: >                  # nghiệp vụ + vì sao nạp như vậy; hiện ở mô tả DAG trên Airflow
+    Snapshot cuối ngày của core.merchant. Nguồn chỉ giữ trạng thái hiện tại (D20) nên chỉ nạp được
+    ngày mà nguồn đang đứng; lịch sử nằm ở Bronze theo cob_dt.
+
+source:
+  system: postgres_core           # DB nguồn: postgres_core | oracle (host, user, mật khẩu lấy từ biến môi trường)
+
+target:
+  catalog: lakehouse              # catalog Iceberg
+  schema: bronze                  # tầng: bronze | silver | gold
+  table: core_merchant            # bảng đích; DDL ở ddl/lakehouse/bronze/core_merchant.sql
+  grain: "1 dòng / (merchant, cob_dt)"   # một dòng của bảng đích là gì
+
+load:
+  strategy: full_snapshot         # full_snapshot: lấy TOÀN BẢNG mỗi ngày | incremental: chỉ dòng mới trong ngày
+
+# SQL chạy NGAY Ở DB NGUỒN (cú pháp Postgres), không phải Spark SQL. Cột cob_dt, _ingested_at, _source được
+# job thêm vào sau; danh sách cột phải khớp DDL Bronze (unit test test_yaml_loader kiểm tra).
+sql: |
+  SELECT merchant_id, merchant_name, owner_name, owner_phone, tax_code,
+         mcc_code, branch_code, status, onboard_date, updated_at
+  FROM core.merchant

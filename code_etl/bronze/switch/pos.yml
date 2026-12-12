@@ -1,0 +1,34 @@
+# Bronze switch_pos — giao dịch POS phía Switch (chuyển mạch), nhận qua file SFTP (D2).
+# Airflow (bronze_switch_dag) đã chép file từ SFTP về landing trước khi job này chạy.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/switch/pos.yml --cob_dt 2026-12-01
+
+business_key: [txn_id]
+
+job:
+  name: bronze_switch_pos         # = <target.schema>_<target.table>
+  type: ingestion_file            # đọc file CSV có header/trailer: code_etl/bronze/base_job/ingestion_file.py
+  description: >                  # hiện ở mô tả DAG
+    Giao dịch POS phía switch (D2), đọc từ landing bất biến s3a://landing/sftp/pos_switch/dt=<cob_dt>/. Kiểm
+    header/trailer (số dòng + tổng tiền) trước khi ghi; thiếu file thì fail rõ ràng.
+
+source:
+  # Đường dẫn file ở landing; {{ cob_dt }} được thay bằng ngày dữ liệu, * khớp pos_switch_YYYYMMDD.csv
+  path: s3a://landing/sftp/pos_switch/dt={{ cob_dt }}/pos_switch_*.csv
+  source_code: pos_switch         # mã nguồn phải trùng phần giữa của header: H|pos_switch|YYYYMMDD
+  sum_column: amount              # cột tiền cộng lại để so với tổng ở trailer: T|<số dòng>|<tổng amount>
+  columns:                        # cột của file THEO ĐÚNG THỨ TỰ trong file; kiểu dùng tên kiểu Spark SQL
+    - {name: txn_id, type: string}
+    - {name: merchant_id, type: string}
+    - {name: store_id, type: string}
+    - {name: amount, type: 'decimal(18,2)'}    # tiền luôn decimal(18,2), không dùng float
+    - {name: event_time, type: timestamp}      # file ghi ISO-8601 có offset +07:00
+    - {name: switch_ref, type: string}
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: switch_pos               # DDL: ddl/lakehouse/bronze/switch_pos.sql
+  grain: "1 dòng / giao dịch POS phía switch"
+
+load:
+  strategy: file                  # job file chỉ có một strategy: đọc file của đúng ngày cob_dt

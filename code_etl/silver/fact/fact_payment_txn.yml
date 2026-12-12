@@ -1,0 +1,59 @@
+# Silver fact_payment_txn — giao dịch thanh toán, gắn sẵn thuộc tính AS-WAS của cửa hàng và merchant.
+# Thuật toán: code_etl/silver/base_job/fact_merge.py (MERGE theo txn_id).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/fact/fact_payment_txn.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_fact_payment_txn   # = <target.schema>_<target.table>
+  type: fact_merge                # base job fact: MERGE theo merge_keys (chạy lại không nhân đôi)
+  description: >                  # hiện ở mô tả DAG
+    Giao dịch thanh toán (D1). Thuộc tính cửa hàng và merchant là AS-WAS tại ngày giao dịch (point-in-time
+    join dim SCD2). Không khớp dim thì vẫn giữ dòng, thuộc tính NULL.
+
+source:
+  # DAG chờ cờ S của CẢ BA bảng cùng cob_dt: dim phải cập nhật xong ngày cob_dt trước khi gắn thuộc tính
+  tables: [bronze.core_payment_txn, silver.dim_store, silver.dim_merchant]
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: fact_payment_txn         # DDL: ddl/lakehouse/silver/fact_payment_txn.sql, partition days(txn_date)
+  grain: "1 dòng / txn_id"
+  # Khóa MERGE: txn_id là khóa nghiệp vụ; thêm txn_date (cột partition) để Iceberg chỉ quét partition liên quan
+  merge_keys: [txn_id, txn_date]
+
+# SQL Spark. Cột trả về phải khớp DDL fact (MERGE dùng UPDATE SET * / INSERT *, ghép theo tên cột).
+#   {{ biz_date(t.event_time) }} = ngày giờ VN của thời điểm giao dịch (shared/utils/sql_renderer.py).
+#   Point-in-time: version dim có hiệu lực tại ngày giao dịch, tức effective_from <= txn_date < effective_to.
+#   KHÔNG join is_current: cửa hàng đổi chi nhánh hôm nay không được kéo giao dịch cũ sang chi nhánh mới.
+sql: |
+  SELECT t.txn_id,
+         {{ biz_date(t.event_time) }} AS txn_date,
+         hour(t.event_time)           AS txn_hour,
+         t.merchant_id,
+         t.store_id,
+         t.channel,
+         t.txn_type,
+         t.status,
+         t.amount,
+         t.original_txn_id,
+         t.terminal_id,
+         t.event_time,
+         t.created_at,
+         -- thuộc tính as-was: lấy từ version dim có hiệu lực tại ngày giao dịch
+         s.mcc_code                   AS store_mcc_code,
+         s.branch_code                AS store_branch_code,
+         s.province_code              AS store_province_code,
+         s.district_code              AS store_district_code,
+         m.mcc_code                   AS merchant_mcc_code,
+         t.cob_dt
+  FROM lakehouse.bronze.core_payment_txn t
+  LEFT JOIN lakehouse.silver.dim_store s
+    ON  s.store_id = t.store_id
+    AND {{ biz_date(t.event_time) }} >= s.effective_from
+    AND {{ biz_date(t.event_time) }} <  s.effective_to
+  LEFT JOIN lakehouse.silver.dim_merchant m
+    ON  m.merchant_id = t.merchant_id
+    AND {{ biz_date(t.event_time) }} >= m.effective_from
+    AND {{ biz_date(t.event_time) }} <  m.effective_to
+  -- chỉ phần Bronze nạp ở cob_dt (gồm cả giao dịch ngày trước tới trễ)
+  WHERE t.cob_dt BETWEEN DATE '{{ cob_dt_start }}' AND DATE '{{ cob_dt }}'

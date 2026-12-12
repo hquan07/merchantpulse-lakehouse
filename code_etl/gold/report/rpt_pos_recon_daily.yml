@@ -1,0 +1,37 @@
+# Gold rpt_pos_recon_daily — tổng hợp đối soát POS Core ↔ Switch theo ngày, merchant, trạng thái (Q6).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs gold/report/rpt_pos_recon_daily.yml --cob_dt 2026-12-01
+
+job:
+  name: gold_rpt_pos_recon_daily  # = <target.schema>_<target.table>
+  type: gold_sql                  # base job Gold: chạy SQL, ghi đè các partition có trong kết quả
+  description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
+    Tổng hợp đối soát POS giữa Core và Switch theo ngày giao dịch, merchant, trạng thái (Q6, D2, D16).
+    Run cob_dt tổng hợp giao dịch của ngày cob_dt - 1.
+
+source:
+  # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
+  tables: [silver.fact_pos_recon]
+
+target:
+  overwrite_scope: previous_day
+  catalog: lakehouse
+  schema: gold
+  table: rpt_pos_recon_daily      # DDL: ddl/lakehouse/gold/rpt_pos_recon_daily.sql
+  grain: "1 dòng / (ngày giao dịch, merchant, trạng thái đối soát)"
+
+# SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
+# Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
+sql: |
+  -- gộp phần fact_pos_recon do run cob_dt ghi (giao dịch ngày cob_dt - 1);
+  -- diff_amount = tiền Core - tiền Switch
+  SELECT txn_date,
+         merchant_id,
+         recon_status,
+         count(*)                                                       AS txn_count,
+         CAST(coalesce(sum(core_amount), 0) AS DECIMAL(18,2))           AS core_amount,
+         CAST(coalesce(sum(switch_amount), 0) AS DECIMAL(18,2))         AS switch_amount,
+         CAST(coalesce(sum(core_amount), 0) - coalesce(sum(switch_amount), 0) AS DECIMAL(18,2)) AS diff_amount,
+         date_add(txn_date, 1) AS cob_dt
+  FROM lakehouse.silver.fact_pos_recon
+  WHERE txn_date BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
+  GROUP BY txn_date, merchant_id, recon_status

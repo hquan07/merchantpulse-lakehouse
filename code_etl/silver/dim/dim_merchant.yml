@@ -1,0 +1,38 @@
+# Silver dim_merchant — dim merchant SCD2: lịch sử ngành (MCC), chi nhánh quản lý, trạng thái, tên, chủ hộ.
+# Thuật toán SCD2: code_etl/silver/base_job/scd_type2.py. Dim này còn chứa PII (owner_*), chỉ được ra Gold qua
+# macro mask/hash (D5).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/dim/dim_merchant.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_dim_merchant       # = <target.schema>_<target.table>
+  type: scd_type2                 # base job SCD2
+  description: >                  # hiện ở mô tả DAG
+    Dim merchant SCD2 độ hạt ngày (D12): lịch sử MCC, chi nhánh quản lý, trạng thái, tên và chủ merchant.
+    Fact join point-in-time để báo cáo as-was.
+
+source:
+  tables: [bronze.core_merchant]  # DAG chờ cờ S của bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_merchant             # DDL: ddl/lakehouse/silver/dim_merchant.sql
+  grain: "1 dòng / (merchant, version SCD2)"
+
+business_key: [merchant_id]       # khóa nghiệp vụ
+
+scd:
+  # đổi một trong các cột này → version mới
+  tracked_columns: [mcc_code, branch_code, status, merchant_name, owner_name, owner_phone]
+  # lưu theo version, đổi riêng thì không sinh version
+  untracked_columns: [tax_code, onboard_date]
+  # version đầu có hiệu lực từ LEAST(onboard_date, cob_dt) (D12)
+  first_effective_from_column: onboard_date
+  bronze_table: bronze.core_merchant   # nguồn phát lại khi --rebuild
+
+# SQL Spark: snapshot Bronze của ngày cob_dt; trả đủ cột business_key + tracked + untracked.
+sql: |
+  SELECT merchant_id, merchant_name, owner_name, owner_phone, tax_code,
+         mcc_code, branch_code, status, onboard_date
+  FROM lakehouse.bronze.core_merchant
+  WHERE cob_dt = DATE '{{ cob_dt }}'

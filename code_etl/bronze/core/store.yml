@@ -1,0 +1,27 @@
+# Bronze core.store — snapshot cuối ngày của bảng cửa hàng ở Postgres core.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/core/store.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_core_store         # = <target.schema>_<target.table>
+  type: ingestion_jdbc            # đọc DB nguồn qua JDBC (bronze/base_job/ingestion_jdbc.py)
+  description: >                  # hiện ở mô tả DAG
+    Snapshot cuối ngày của core.store. Nguồn chỉ giữ trạng thái hiện tại (D20) nên chỉ nạp được
+    ngày mà nguồn đang đứng; lịch sử nằm ở Bronze theo cob_dt.
+
+source:
+  system: postgres_core           # DB nguồn: postgres_core | oracle
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: core_store               # DDL: ddl/lakehouse/bronze/core_store.sql
+  grain: "1 dòng / (store, cob_dt)"
+
+load:
+  strategy: full_snapshot         # lấy toàn bảng: nguồn bị ghi đè mỗi ngày nên Bronze là nơi giữ lịch sử
+
+# SQL chạy ở Postgres core; cột phải khớp DDL Bronze (trừ cob_dt, _ingested_at, _source do job thêm).
+sql: |
+  SELECT store_id, merchant_id, store_name, address, district_code,
+         province_code, mcc_code, branch_code, status, open_date, updated_at
+  FROM core.store

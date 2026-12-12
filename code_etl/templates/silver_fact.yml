@@ -1,0 +1,37 @@
+# MẪU fact: MERGE theo khóa nghiệp vụ, partition theo ngày nghiệp vụ (thuật toán: silver/base_job/fact_merge.py).
+# Dùng mẫu này khi một partition được nhiều cob_dt ghi dần (giao dịch đến trễ). Mỗi run tính lại TRỌN partition
+# thì dùng silver_fact_insert.yml (D24).
+# Cách dùng: chép vào code_etl/silver/fact/fact_<tên>.yml, thay <...>, viết DDL (partition days(<ngày nghiệp vụ>)),
+# chạy tay run_job, rồi tạo DAG theo code_etl/templates/airflow_dag.py.
+
+job:
+  name: silver_fact_<tên>         # = <target.schema>_<target.table>
+  type: fact_merge                # base job: code_etl/silver/base_job/fact_merge.py
+  description: >
+    <Fact gì>, thuộc tính dim là as-was tại ngày nghiệp vụ.
+
+source:
+  tables: [bronze.<bảng>, silver.dim_<tên>]   # có dim SCD2 thì khai cả dim: fact chỉ chạy khi dim xong cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: fact_<tên>
+  grain: "1 dòng / <khóa nghiệp vụ>"
+  merge_keys: [<khóa>, <cột partition>]       # khóa nghiệp vụ + cột partition (để MERGE chỉ quét partition liên quan)
+
+# SQL Spark. Cột trả về phải khớp DDL (MERGE ghép cột theo tên).
+# Join dim SCD2 theo thời điểm (point-in-time), KHÔNG join is_current:
+#   ngày nghiệp vụ >= d.effective_from AND ngày nghiệp vụ < d.effective_to
+# Ngày nghiệp vụ của timestamp luôn qua macro {{ biz_date(cột) }} (giờ VN).
+sql: |
+  SELECT <cột>,
+         {{ biz_date(t.event_time) }} AS <ngày nghiệp vụ>,
+         d.<thuộc tính dim>,
+         t.cob_dt
+  FROM lakehouse.bronze.<bảng> t
+  LEFT JOIN lakehouse.silver.dim_<tên> d
+    ON  d.<khóa> = t.<khóa>
+    AND {{ biz_date(t.event_time) }} >= d.effective_from
+    AND {{ biz_date(t.event_time) }} <  d.effective_to
+  WHERE t.cob_dt = DATE '{{ cob_dt }}'

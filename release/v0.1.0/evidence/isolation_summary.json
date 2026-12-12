@@ -1,0 +1,40 @@
+{
+  "name": "mp_p6_clean_20261212",
+  "volumes": {
+    "airflow-logs": {
+      "name": "mp_p6_clean_20261212_airflow-logs"
+    },
+    "minio-data": {
+      "name": "mp_p6_clean_20261212_minio-data"
+    },
+    "oracle-data": {
+      "name": "mp_p6_clean_20261212_oracle-data"
+    },
+    "postgres-core-data": {
+      "name": "mp_p6_clean_20261212_postgres-core-data"
+    },
+    "postgres-data": {
+      "name": "mp_p6_clean_20261212_postgres-data"
+    },
+    "sftp-data": {
+      "name": "mp_p6_clean_20261212_sftp-data"
+    },
+    "trino-data": {
+      "name": "mp_p6_clean_20261212_trino-data"
+    }
+  },
+  "networks": {
+    "default": {
+      "name": "mp_p6_clean_20261212_default",
+      "ipam": {}
+    },
+    "merchant_net": {
+      "name": "mp_p6_clean_20261212_merchant_net",
+      "ipam": {}
+    }
+  },
+  "candidate": "b81d15cd7c1c32c1b2bebb719b0429ace94042c7",
+  "fresh_build_no_cache": true,
+  "config_and_source_data_copied": false,
+  "ports_loopback": true
+}

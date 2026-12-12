@@ -1,0 +1,34 @@
+# Silver dim_merchant_product — sản phẩm ngân hàng merchant đang dùng, SCD2 (D19).
+# Khóa gồm HAI cột: một merchant có nhiều sản phẩm, mỗi (merchant, sản phẩm) có lịch sử riêng.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/dim/dim_merchant_product.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_dim_merchant_product   # = <target.schema>_<target.table>
+  type: scd_type2                     # base job SCD2 (silver/base_job/scd_type2.py)
+  description: >                      # hiện ở mô tả DAG
+    Sản phẩm ngân hàng merchant đang dùng, SCD2 (D19): lịch sử mở, đóng, mở lại sản phẩm.
+    Merchant 360 đọc bản hiện hành làm đầu vào cờ gợi ý (D6).
+
+source:
+  tables: [bronze.mdm_merchant_product]   # DAG chờ cờ S của bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_merchant_product         # DDL: ddl/lakehouse/silver/dim_merchant_product.sql
+  grain: "1 dòng / (merchant, sản phẩm, version SCD2)"
+
+business_key: [merchant_id, product_code]   # khóa ghép: MERGE so khớp theo cả hai cột
+
+scd:
+  tracked_columns: [status, start_date]     # đóng/mở lại sản phẩm → version mới
+  untracked_columns: [updated_at]           # lưu theo version, không tự sinh version
+  first_effective_from_column: start_date   # version đầu từ LEAST(start_date, cob_dt)
+  bronze_table: bronze.mdm_merchant_product # nguồn phát lại khi --rebuild
+
+# SQL Spark: snapshot Bronze của ngày cob_dt. START_DATE ở Oracle là DATE có giờ (Spark đọc thành timestamp),
+# nên CAST về DATE.
+sql: |
+  SELECT merchant_id, product_code, status, CAST(start_date AS DATE) AS start_date, updated_at
+  FROM lakehouse.bronze.mdm_merchant_product
+  WHERE cob_dt = DATE '{{ cob_dt }}'

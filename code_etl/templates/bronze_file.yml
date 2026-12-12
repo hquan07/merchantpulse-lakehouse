@@ -1,0 +1,29 @@
+business_key: [txn_id]
+
+# MẪU Bronze từ file SFTP (đã được bronze_switch_dag chép về landing s3a://landing/sftp/<loại>/dt=<cob_dt>/).
+# File bắt buộc có header `H|<source_code>|<yyyymmdd>`, dòng tên cột, dữ liệu, trailer `T|<số dòng>|<tổng tiền>`.
+# Cách dùng: chép vào code_etl/bronze/switch/<bảng>.yml, thay <...>, viết DDL, thêm <loại> vào FILE_TYPES của
+# airflow/plugins/sftp_fetch.py để Airflow tải file về landing.
+
+job:
+  name: bronze_switch_<bảng>      # = <target.schema>_<target.table>
+  type: ingestion_file            # base job: code_etl/bronze/base_job/ingestion_file.py
+  description: >                  # file gì, ai gửi, dùng cho báo cáo nào
+    <Mô tả>.
+
+source:
+  path: s3a://landing/sftp/<loại>/dt={{ cob_dt }}/<loại>_*.csv   # {{ cob_dt }} được thay bằng ngày dữ liệu
+  source_code: <loại>             # phải trùng phần giữa của header H|<loại>|YYYYMMDD
+  sum_column: <cột tiền>          # cột được cộng để so với tổng ở trailer; bỏ khóa này nếu file không có tiền
+  columns:                        # cột THEO ĐÚNG THỨ TỰ trong file; type là kiểu Spark SQL
+    - {name: <cột>, type: string}
+    - {name: <cột tiền>, type: 'decimal(18,2)'}   # tiền luôn decimal(18,2)
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: switch_<bảng>
+  grain: "1 dòng / <khóa>"
+
+load:
+  strategy: file                  # job file chỉ có strategy này

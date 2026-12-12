@@ -1,0 +1,34 @@
+# Bronze core.payment_txn — giao dịch thanh toán (append-only, D1), nạp TĂNG DẦN theo ngày ghi vào nguồn.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/core/payment_txn.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_core_payment_txn   # = <target.schema>_<target.table>
+  type: ingestion_jdbc            # đọc DB nguồn qua JDBC (bronze/base_job/ingestion_jdbc.py)
+  description: >                  # hiện ở mô tả DAG
+    Incremental theo created_at trong [cob_dt, cob_dt+1) giờ VN, KHÔNG theo ngày giao dịch: giao dịch lúc 23h
+    ghi vào core sau nửa đêm có event_time ngày D nhưng created_at ngày D+1, và phải được kéo vào ngày nó thực
+    sự xuất hiện ở nguồn.
+
+source:
+  system: postgres_core           # DB nguồn: postgres_core | oracle
+  # Bảng rất lớn có thể chia nhiều luồng đọc song song (tùy chọn, ở đây chưa cần):
+  # jdbc_partition: {partition_column: <cột số/ngày>, lower_bound: ..., upper_bound: ..., num_partitions: 4}
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: core_payment_txn         # DDL: ddl/lakehouse/bronze/core_payment_txn.sql
+  grain: "1 dòng / giao dịch (txn_id)"
+
+load:
+  strategy: incremental           # chỉ lấy dòng MỚI ghi vào nguồn trong ngày cob_dt (bảng append-only)
+
+# SQL chạy ở Postgres core. Cửa sổ một ngày [cob_dt, cob_dt_next) tính theo nửa đêm GIỜ VN:
+#   '{{ cob_dt }}'::timestamp AT TIME ZONE '{{ biz_tz }}' = 00:00 ngày cob_dt giờ VN, dạng timestamptz.
+# {{ cob_dt }}, {{ cob_dt_next }} là biến ngày; {{ biz_tz }} = Asia/Ho_Chi_Minh (shared/business/definitions.py).
+sql: |
+  SELECT txn_id, merchant_id, store_id, channel, txn_type, status, amount, currency,
+         original_txn_id, terminal_id, event_time, created_at
+  FROM core.payment_txn
+  WHERE created_at >= ('{{ cob_dt_start }}'::timestamp AT TIME ZONE '{{ biz_tz }}')
+    AND created_at <  ('{{ cob_dt_next }}'::timestamp AT TIME ZONE '{{ biz_tz }}')

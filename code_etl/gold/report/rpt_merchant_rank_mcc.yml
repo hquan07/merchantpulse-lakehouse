@@ -1,0 +1,84 @@
+# Gold rpt_merchant_rank_mcc — merchant đứng thứ mấy trong cùng ngành MCC, so với kỳ trước (Q2).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs gold/report/rpt_merchant_rank_mcc.yml --cob_dt 2026-12-01
+
+job:
+  name: gold_rpt_merchant_rank_mcc  # = <target.schema>_<target.table>
+  type: gold_sql                  # base job Gold: chạy SQL, ghi đè các partition có trong kết quả
+  description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
+    Xếp hạng merchant theo doanh thu trong cùng ngành (Q2). AS-WAS: MCC của merchant tại ngày cuối có giao dịch
+    trong kỳ. RANK() nên hòa cùng hạng; percentile = 1 - (rank - 1) / n. Merchant doanh thu 0 vẫn có dòng,
+    rank NULL, không tính vào n. prev_rank là hạng kỳ liền trước, rank_change dương là lên hạng.
+    Chỉ tính lại các kỳ mà rpt_merchant_period vừa ghi trong cùng cob_dt.
+
+source:
+  # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
+  tables: [gold.rpt_merchant_period, silver.dim_mcc]
+
+target:
+  overwrite_scope: periods
+  catalog: lakehouse
+  schema: gold
+  table: rpt_merchant_rank_mcc    # DDL: ddl/lakehouse/gold/rpt_merchant_rank_mcc.sql
+  grain: "1 dòng / (merchant, loại kỳ, ngày đầu kỳ)"
+
+# SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
+# Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
+sql: |
+  -- cur: các kỳ rpt_merchant_period vừa ghi ở cob_dt này; prev_start = ngày đầu kỳ liền trước
+  WITH cur AS (
+      SELECT period_type, period_start, mcc_code, merchant_id, revenue, growth_pct,
+             CASE period_type
+                 WHEN 'D' THEN date_sub(period_start, 1)
+                 WHEN 'W' THEN date_sub(period_start, 7)
+                 ELSE add_months(period_start, -1)
+             END AS prev_start
+      FROM lakehouse.gold.rpt_merchant_period
+      WHERE cob_dt = DATE '{{ cob_dt }}' AND mcc_code IS NOT NULL
+  ),
+  -- cur_ranked: RANK trong cùng (kỳ, MCC), chỉ merchant có doanh thu; n = số merchant được xếp
+  cur_ranked AS (
+      SELECT period_type, period_start, merchant_id,
+             rank() OVER (PARTITION BY period_type, period_start, mcc_code ORDER BY revenue DESC) AS rnk,
+             count(*) OVER (PARTITION BY period_type, period_start, mcc_code)                     AS n
+      FROM cur
+      WHERE revenue > 0
+  ),
+  -- prev_ranked: hạng ở kỳ liền trước, để tính rank_change
+  prev_ranked AS (
+      SELECT p.period_type, p.period_start, p.merchant_id,
+             rank() OVER (PARTITION BY p.period_type, p.period_start, p.mcc_code ORDER BY p.revenue DESC) AS rnk
+      FROM lakehouse.gold.rpt_merchant_period p
+      LEFT SEMI JOIN (SELECT DISTINCT period_type, prev_start FROM cur) k
+        ON k.period_type = p.period_type AND k.prev_start = p.period_start
+      WHERE p.revenue > 0 AND p.mcc_code IS NOT NULL
+  ),
+  -- mcc_size: số merchant có doanh thu trong ngành và kỳ
+  mcc_size AS (
+      SELECT period_type, period_start, mcc_code, count(*) AS merchants_in_mcc
+      FROM cur
+      WHERE revenue > 0
+      GROUP BY period_type, period_start, mcc_code
+  )
+  -- kết quả: merchant doanh thu 0 vẫn có dòng, rank NULL; mcc_name là nhãn hiện hành
+  SELECT c.period_type,
+         c.period_start,
+         c.mcc_code,
+         m.mcc_name,
+         c.merchant_id,
+         c.revenue,
+         c.growth_pct,
+         CAST(r.rnk AS INT)                                      AS rank,
+         1.0 - (r.rnk - 1) / CAST(r.n AS DOUBLE)                 AS percentile,
+         CAST(coalesce(s.merchants_in_mcc, 0) AS BIGINT)         AS merchants_in_mcc,
+         CAST(pr.rnk AS INT)                                     AS prev_rank,
+         CAST(pr.rnk - r.rnk AS INT)                             AS rank_change,
+         DATE '{{ cob_dt }}'                                     AS cob_dt
+  FROM cur c
+  LEFT JOIN cur_ranked r
+    ON r.period_type = c.period_type AND r.period_start = c.period_start AND r.merchant_id = c.merchant_id
+  LEFT JOIN prev_ranked pr
+    ON pr.period_type = c.period_type AND pr.period_start = c.prev_start AND pr.merchant_id = c.merchant_id
+  LEFT JOIN mcc_size s
+    ON s.period_type = c.period_type AND s.period_start = c.period_start AND s.mcc_code = c.mcc_code
+  LEFT JOIN lakehouse.silver.dim_mcc m
+    ON m.mcc_code = c.mcc_code AND m.is_current

@@ -1,0 +1,38 @@
+# MẪU dim SCD2: giữ lịch sử, mỗi lần đổi cột tracked sinh một version (thuật toán: silver/base_job/scd_type2.py).
+# Cách dùng: chép vào code_etl/silver/dim/dim_<tên>.yml, thay <...>, rồi
+#   1. DDL ddl/lakehouse/silver/dim_<tên>.sql: cột business_key + tracked + untracked, thêm
+#      effective_from DATE, effective_to DATE, is_current BOOLEAN, row_hash STRING, _updated_at TIMESTAMP;
+#      KHÔNG partition (dim nhỏ, và is_current bị UPDATE)
+#   2. chạy tay run_job, rồi tạo DAG theo code_etl/templates/airflow_dag.py với depends_on_past=True
+
+job:
+  name: silver_dim_<tên>          # = <target.schema>_<target.table>
+  type: scd_type2                 # base job: code_etl/silver/base_job/scd_type2.py
+  description: >
+    <Dim gì>, SCD2: lịch sử của <cột theo dõi>.
+
+source:
+  tables: [bronze.<bảng>]         # DAG sinh sensor chờ cờ S của từng bảng
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_<tên>
+  grain: "1 dòng / (<khóa>, version SCD2)"
+
+business_key: [<khóa>]           # khóa nghiệp vụ; nhiều cột được (vd [merchant_id, product_code])
+
+scd:
+  tracked_columns: [<cột>]        # đổi giá trị → đóng version cũ (effective_to = cob_dt), mở version mới từ cob_dt
+  untracked_columns: [<cột>]      # lưu theo version nhưng đổi riêng chúng thì không sinh version; không có thì []
+  # Cột ngày làm effective_from của version ĐẦU TIÊN (= LEAST(cột này, cob_dt), D12), để giao dịch trước ngày
+  # nạp đầu vẫn join được. TÙY CHỌN: nguồn không có ngày mở thì bỏ dòng này, version đầu bắt đầu từ
+  # HISTORY_START_DATE = 2026-01-01 (ngày đầu dữ liệu lịch sử, shared/business/definitions.py).
+  first_effective_from_column: <cột ngày mở>
+  bronze_table: bronze.<bảng>     # bảng Bronze phát lại theo từng cob_dt khi chạy --rebuild
+
+# SQL Spark đọc snapshot Bronze đúng cob_dt; phải trả đủ business_key + tracked + untracked (+ cột ngày mở nếu có).
+sql: |
+  SELECT <cột>
+  FROM lakehouse.bronze.<bảng>
+  WHERE cob_dt = DATE '{{ cob_dt }}'

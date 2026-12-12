@@ -1,0 +1,100 @@
+# Gold rpt_store_period — báo cáo cửa hàng theo kỳ ngày / tuần ISO / tháng, period-to-date (Q1, D7, D15).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs gold/report/rpt_store_period.yml --cob_dt 2026-12-01
+
+job:
+  name: gold_rpt_store_period     # = <target.schema>_<target.table>
+  type: gold_sql                  # base job Gold: chạy SQL, ghi đè các partition có trong kết quả
+  description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
+    Báo cáo cửa hàng theo ngày, tuần ISO, tháng (D7, D15), period-to-date tại cob_dt. AS-WAS: chi nhánh,
+    quận, tỉnh, MCC lấy tại ngày cuối có giao dịch trong kỳ. growth_pct so với cùng kỳ (cùng số ngày từ đầu
+    kỳ trước); prev_period_revenue là trọn kỳ liền trước. Chỉ có dòng cho cửa hàng có giao dịch trong kỳ.
+
+source:
+  # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
+  tables: [gold.rpt_store_daily]
+
+target:
+  overwrite_scope: periods
+  catalog: lakehouse
+  schema: gold
+  table: rpt_store_period         # DDL: ddl/lakehouse/gold/rpt_store_period.sql
+  grain: "1 dòng / (cửa hàng, loại kỳ, ngày đầu kỳ)"
+
+params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
+  lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại
+
+# SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
+# Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
+sql: |
+  -- periods: các kỳ D/W/M cần tính lại, kèm kỳ liền trước và cùng kỳ (PERIODS_CTE trong definitions.py)
+  WITH {{ periods_cte }},
+  -- d: doanh thu ngày của cửa hàng; 70 ngày phủ đủ tháng trước của kỳ sớm nhất
+  d AS (
+      SELECT store_id, txn_date, merchant_id, mcc_code, branch_code, district_code, province_code,
+             revenue, txn_count, failed_txn_count, refund_amount, refund_count
+      FROM lakehouse.gold.rpt_store_daily
+      WHERE txn_date >= date_sub(DATE '{{ cob_dt }}', 70) AND txn_date <= DATE '{{ cob_dt }}'
+  ),
+  -- cur: số liệu kỳ này; thuộc tính as-was lấy tại ngày cuối có giao dịch trong kỳ (max_by)
+  cur AS (
+      SELECT p.period_type, p.period_start, p.period_end, d.store_id,
+             max_by(d.merchant_id, d.txn_date)   AS merchant_id,
+             max_by(d.mcc_code, d.txn_date)      AS mcc_code,
+             max_by(d.branch_code, d.txn_date)   AS branch_code,
+             max_by(d.district_code, d.txn_date) AS district_code,
+             max_by(d.province_code, d.txn_date) AS province_code,
+             sum(d.revenue)                      AS revenue,
+             sum(d.txn_count)                    AS txn_count,
+             sum(d.failed_txn_count)             AS failed_txn_count,
+             sum(d.refund_amount)                AS refund_amount,
+             sum(d.refund_count)                 AS refund_count,
+             count(DISTINCT CASE WHEN d.txn_count > 0 THEN d.txn_date END) AS active_days
+      FROM periods p
+      JOIN d ON d.txn_date BETWEEN p.period_start AND p.period_end
+      GROUP BY p.period_type, p.period_start, p.period_end, d.store_id
+  ),
+  -- prev: doanh thu trọn kỳ liền trước
+  prev AS (
+      SELECT p.period_type, p.period_start, d.store_id, sum(d.revenue) AS prev_revenue
+      FROM periods p
+      JOIN d ON d.txn_date BETWEEN p.prev_start AND p.prev_end
+      GROUP BY p.period_type, p.period_start, d.store_id
+  ),
+  -- same: doanh thu cùng kỳ (cùng số ngày từ đầu kỳ trước), mẫu số của growth_pct
+  same AS (
+      SELECT p.period_type, p.period_start, d.store_id, sum(d.revenue) AS same_revenue
+      FROM periods p
+      JOIN d ON d.txn_date BETWEEN p.same_start AND p.same_end
+      GROUP BY p.period_type, p.period_start, d.store_id
+  )
+  -- kết quả: một dòng / (cửa hàng, kỳ)
+  SELECT c.period_type,
+         c.period_start,
+         c.period_end,
+         c.store_id,
+         c.merchant_id,
+         c.mcc_code,
+         c.branch_code,
+         c.district_code,
+         c.province_code,
+         CAST(c.revenue AS DECIMAL(18,2))                                              AS revenue,
+         c.txn_count,
+         c.failed_txn_count,
+         CAST(c.refund_amount AS DECIMAL(18,2))                                        AS refund_amount,
+         c.refund_count,
+         CAST(c.revenue - c.refund_amount AS DECIMAL(18,2))                            AS net_revenue,
+         CAST(CASE WHEN c.txn_count > 0 THEN c.revenue / c.txn_count END AS DECIMAL(18,2)) AS avg_ticket,
+         CASE WHEN c.revenue > 0 THEN CAST(c.refund_amount AS DOUBLE) / c.revenue END  AS refund_rate,
+         CASE WHEN c.txn_count + c.failed_txn_count > 0
+              THEN CAST(c.txn_count AS DOUBLE) / (c.txn_count + c.failed_txn_count) END AS success_rate,
+         CAST(c.active_days AS INT)                                                    AS active_days,
+         CAST(pv.prev_revenue AS DECIMAL(18,2))                                        AS prev_period_revenue,
+         CAST(sm.same_revenue AS DECIMAL(18,2))                                        AS same_period_prev_revenue,
+         CASE WHEN sm.same_revenue > 0
+              THEN CAST(c.revenue - sm.same_revenue AS DOUBLE) / sm.same_revenue END   AS growth_pct,
+         DATE '{{ cob_dt }}'                                                           AS cob_dt
+  FROM cur c
+  LEFT JOIN prev pv
+    ON pv.period_type = c.period_type AND pv.period_start = c.period_start AND pv.store_id = c.store_id
+  LEFT JOIN same sm
+    ON sm.period_type = c.period_type AND sm.period_start = c.period_start AND sm.store_id = c.store_id

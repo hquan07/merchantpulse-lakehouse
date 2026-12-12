@@ -1,0 +1,288 @@
+{
+  "dag_runs": [
+    {
+      "run_id": "manual__p4_window_first_20261129_30",
+      "state": "success",
+      "start_date": "2026-12-11 23:40:32.923264+07:00",
+      "end_date": "2026-12-11 23:41:28.735208+07:00"
+    },
+    {
+      "run_id": "manual__p4_window_rerun_20261129_30",
+      "state": "success",
+      "start_date": "2026-12-11 23:42:26.331707+07:00",
+      "end_date": "2026-12-11 23:53:24.245511+07:00"
+    },
+    {
+      "run_id": "manual__p4_old_window_20261129",
+      "state": "success",
+      "start_date": "2026-12-11 23:55:13.274612+07:00",
+      "end_date": "2026-12-12 00:04:48.043103+07:00"
+    }
+  ],
+  "task_instances": [
+    {
+      "run_id": "manual__p4_old_window_20261129",
+      "task_id": "batch",
+      "state": "success",
+      "try_number": 1
+    },
+    {
+      "run_id": "manual__p4_old_window_20261129",
+      "task_id": "quality",
+      "state": "success",
+      "try_number": 1
+    },
+    {
+      "run_id": "manual__p4_old_window_20261129",
+      "task_id": "serving",
+      "state": "success",
+      "try_number": 1
+    },
+    {
+      "run_id": "manual__p4_window_first_20261129_30",
+      "task_id": "batch",
+      "state": "success",
+      "try_number": 3
+    },
+    {
+      "run_id": "manual__p4_window_first_20261129_30",
+      "task_id": "quality",
+      "state": "success",
+      "try_number": 3
+    },
+    {
+      "run_id": "manual__p4_window_first_20261129_30",
+      "task_id": "serving",
+      "state": "success",
+      "try_number": 1
+    },
+    {
+      "run_id": "manual__p4_window_rerun_20261129_30",
+      "task_id": "batch",
+      "state": "success",
+      "try_number": 1
+    },
+    {
+      "run_id": "manual__p4_window_rerun_20261129_30",
+      "task_id": "quality",
+      "state": "success",
+      "try_number": 1
+    },
+    {
+      "run_id": "manual__p4_window_rerun_20261129_30",
+      "task_id": "serving",
+      "state": "success",
+      "try_number": 1
+    }
+  ],
+  "window_dag_paused": true,
+  "active_dag_runs": 0,
+  "spark_pool_slots": 1,
+  "active_spark_apps": 0,
+  "source_flags": [
+    [
+      "core",
+      "2026-11-30",
+      "S"
+    ],
+    [
+      "mdm",
+      "2026-11-30",
+      "S"
+    ],
+    [
+      "switch",
+      "2026-11-30",
+      "S"
+    ]
+  ],
+  "old_window_gold_success_flags": [
+    [
+      "gold",
+      "mart_merchant_360",
+      "2026-11-30"
+    ],
+    [
+      "gold",
+      "rpt_merchant_period",
+      "2026-11-29"
+    ],
+    [
+      "gold",
+      "rpt_merchant_period",
+      "2026-11-30"
+    ],
+    [
+      "gold",
+      "rpt_merchant_rank_mcc",
+      "2026-11-29"
+    ],
+    [
+      "gold",
+      "rpt_merchant_rank_mcc",
+      "2026-11-30"
+    ],
+    [
+      "gold",
+      "rpt_pos_recon_daily",
+      "2026-11-29"
+    ],
+    [
+      "gold",
+      "rpt_pos_recon_daily",
+      "2026-11-30"
+    ],
+    [
+      "gold",
+      "rpt_region_period",
+      "2026-11-29"
+    ],
+    [
+      "gold",
+      "rpt_region_period",
+      "2026-11-30"
+    ],
+    [
+      "gold",
+      "rpt_store_daily",
+      "2026-11-29"
+    ],
+    [
+      "gold",
+      "rpt_store_daily",
+      "2026-11-30"
+    ],
+    [
+      "gold",
+      "rpt_store_period",
+      "2026-11-29"
+    ],
+    [
+      "gold",
+      "rpt_store_period",
+      "2026-11-30"
+    ]
+  ],
+  "observed_at_utc": "2026-12-11T17:07:29.915920+00:00",
+  "containers": [
+    {
+      "name": "/merchantpulse_lakehouse-airflow-init-1",
+      "status": "exited",
+      "health": "",
+      "memory_limit_bytes": "838860800",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-airflow-scheduler-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "2097152000",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-airflow-webserver-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "838860800",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-iceberg-rest-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "402653184",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-mc-1",
+      "status": "exited",
+      "health": "",
+      "memory_limit_bytes": "0",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-minio-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "402653184",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-oracle-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "2306867200",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-postgres-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "536870912",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-postgres-core-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "402653184",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-sftp-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "67108864",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-sftp-data-init-1",
+      "status": "exited",
+      "health": "",
+      "memory_limit_bytes": "0",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-source-seed-1",
+      "status": "exited",
+      "health": "",
+      "memory_limit_bytes": "1073741824",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-spark-master-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "536870912",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-spark-worker-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "1887436800",
+      "exit_code": "0"
+    },
+    {
+      "name": "/merchantpulse_lakehouse-trino-1",
+      "status": "running",
+      "health": "healthy",
+      "memory_limit_bytes": "1887436800",
+      "exit_code": "0"
+    }
+  ],
+  "local_protected_refs": {
+    "main": "65c42e0f6bc251ca2696d382b18109f70948183a",
+    "develop": "a57db86364683e5b0b6b4778d00a7813d4f92364",
+    "feature/3-batch-vertical-slice": "52b5be211344495ebdc7057f3521020b7ff9dac0",
+    "feature/compose-local-isolation": "cdc1c79cd2d6a0c4343a6e990b0f05439c32d3b9"
+  },
+  "remote_heads": {
+    "refs/heads/develop": "a57db86364683e5b0b6b4778d00a7813d4f92364",
+    "refs/heads/feature/3-batch-vertical-slice": "52b5be211344495ebdc7057f3521020b7ff9dac0",
+    "refs/heads/feature/compose-local-isolation": "cdc1c79cd2d6a0c4343a6e990b0f05439c32d3b9",
+    "refs/heads/main": "6c717a87ec564739e61af9333ca800add37e61c4"
+  },
+  "validation_branch": "feature/p4-03-batch-validation",
+  "implementation_parent_before_evidence_commit": "cfe6baad3a28d4ed77495d7df3443dd646a03054"
+}

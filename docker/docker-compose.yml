@@ -1,0 +1,530 @@
+# =============================================================================
+# Merchant Payment Lakehouse — Phase 1 Batch.
+#
+#   DC="docker compose -f docker/docker-compose.yml --env-file docker/.env"
+#   $DC --profile lakehouse up -d                       # nền tảng
+#   $DC --profile lakehouse --profile batch up -d       # + oracle, sftp, spark, airflow, trino
+#
+# NGÂN SÁCH RAM (mem_limit từng service). CẬP NHẬT khi thêm/đổi service.
+#
+#   service             mem_limit  profile   port host
+#   ----------------------------------------------------
+#   postgres              512m     lakehouse 5433
+#   postgres-core         384m     lakehouse 5434
+#   minio                 384m     lakehouse 9000, 9001
+#   iceberg-rest          384m     lakehouse 8181
+#   oracle               2200m     batch     1521
+#   sftp                   64m     batch     2222
+#   spark-master          512m     batch     8080, 7077
+#   spark-worker         3584m     batch     8081
+#   airflow-webserver     800m     batch     8084
+#   airflow-scheduler    2000m     batch     (driver Spark chạy trong task, client mode)
+#   trino                1800m     batch     8085
+#   ----------------------------------------------------
+#   lakehouse + batch: 12624 MiB = 12.328125 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
+#   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 12.578125 GiB.
+#   Sau baseline, dự trù thêm Kafka 1536 MiB + Connect 1024 MiB + stream driver 1024 MiB.
+#   Toàn bộ batch + dashboard + streaming: 16464 MiB = 16.078125 GiB; chưa triển khai streaming.
+#   Spark worker 3584 MiB chứa cả hai executor 1g; không cộng executor lần nữa vào tổng.
+#   Máy ~22.7 GiB: dành ~5 GiB cho OS/apps và ~1.5 GiB headroom; hạn chế workload dự án khác.
+#   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: release/v0.1.0/README.md.
+#   data-generator/source-seed 1024m, airflow-init 800m: tải one-shot, tính riêng khi khởi tạo.
+#   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
+#
+# DDL mount thẳng từ ../ddl (nguồn duy nhất, không copy). Múi giờ: biến TZ trong .env.
+# =============================================================================
+
+name: merchantpulse_lakehouse
+
+x-tz: &tz
+  TZ: ${TZ}
+
+x-minio-env: &minio-env
+  AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+  AWS_REGION: us-east-1
+
+x-source-env: &source-env
+  CORE_HOST: postgres-core
+  CORE_DB: ${CORE_DB}
+  CORE_USER: ${CORE_USER}
+  CORE_PASSWORD: ${CORE_PASSWORD}
+  ORACLE_HOST: oracle
+  ORACLE_USER: ${ORACLE_USER}
+  ORACLE_APP_PASSWORD: ${ORACLE_APP_PASSWORD}
+  ORACLE_SERVICE: ${ORACLE_SERVICE}
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # postgres — instance hạ tầng (D3): database airflow, iceberg_catalog; schema ops
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine
+    profiles: [lakehouse]
+    hostname: postgres
+    command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
+    environment:
+      <<: *tz
+      PGTZ: ${TZ}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${OPS_PG_DB}
+      AIRFLOW_DB: ${AIRFLOW_DB}
+      ICEBERG_DB: ${ICEBERG_DB}
+      OPS_PG_USER: ${OPS_PG_USER}
+      OPS_PG_PASSWORD: ${OPS_PG_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../ddl:/ddl:ro
+      - ../ddl/ops/00_bootstrap.sh:/docker-entrypoint-initdb.d/00_bootstrap.sh:ro
+    mem_limit: 512m
+    healthcheck:
+      # kiểm qua TCP: lúc đang init, postgres chỉ nghe socket nên chưa bị coi là sẵn sàng
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${ICEBERG_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # postgres-core — nguồn giao dịch (core.*), tách khỏi instance hạ tầng (D3)
+  # ---------------------------------------------------------------------------
+  postgres-core:
+    image: postgres:15-alpine
+    profiles: [lakehouse]
+    hostname: postgres-core
+    command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
+    environment:
+      <<: *tz
+      PGTZ: ${TZ}
+      POSTGRES_USER: ${CORE_USER}
+      POSTGRES_PASSWORD: ${CORE_PASSWORD}
+      POSTGRES_DB: ${CORE_DB}
+    ports:
+      - "${CORE_PORT:-5434}:5432"
+    volumes:
+      - postgres-core-data:/var/lib/postgresql/data
+      - ../ddl/source/postgres_core:/docker-entrypoint-initdb.d:ro
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${CORE_USER} -d ${CORE_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # minio — object storage. Bucket: lakehouse (warehouse), landing (SFTP bất biến). Console: http://localhost:9001
+  # ---------------------------------------------------------------------------
+  minio:
+    build:
+      context: ./tz
+      args:
+        BASE_IMAGE: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    image: merchant-minio:2026-08-04
+    profiles: [lakehouse]
+    hostname: minio
+    environment:
+      <<: *tz
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [merchant_net]
+
+  mc:
+    build:
+      context: ./tz
+      args:
+        BASE_IMAGE: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
+    image: merchant-mc:2026-09-16
+    profiles: [lakehouse]
+    environment:
+      <<: *tz
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+        attempt=0
+        until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do
+          attempt=$$((attempt + 1))
+          if [ $$attempt -ge 10 ]; then exit 1; fi
+          sleep 2
+        done
+        mc mb --ignore-existing local/${MINIO_WAREHOUSE_BUCKET} &&
+        mc mb --ignore-existing local/${MINIO_LANDING_BUCKET} &&
+        echo 'bucket sẵn sàng'
+      "
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # iceberg-rest — catalog `lakehouse`; metadata lưu ở postgres.iceberg_catalog (JDBC)
+  # ---------------------------------------------------------------------------
+  iceberg-rest:
+    image: tabulario/iceberg-rest:1.6.0
+    profiles: [lakehouse]
+    hostname: iceberg-rest
+    environment:
+      <<: [*tz, *minio-env]
+      CATALOG_WAREHOUSE: s3://${MINIO_WAREHOUSE_BUCKET}
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      CATALOG_URI: jdbc:postgresql://postgres:5432/${ICEBERG_DB}
+      CATALOG_JDBC_USER: ${POSTGRES_USER}
+      CATALOG_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
+      CATALOG_JDBC_INITIALIZE__TABLES: "true"
+    ports:
+      - "${ICEBERG_REST_PORT:-8181}:8181"
+    mem_limit: 384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mc:
+        condition: service_completed_successfully
+    healthcheck:
+      # image không có curl/wget — dùng /dev/tcp của bash
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/localhost/8181 && echo -e 'GET /v1/config HTTP/1.0\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 20s
+    networks: [merchant_net]
+
+  # ===========================================================================
+  # PROFILE batch
+  # ===========================================================================
+
+  # ---------------------------------------------------------------------------
+  # oracle — danh mục (REGION, DISTRICT, BRANCH, MCC, MERCHANT_PRODUCT). Khởi động 60–90s.
+  # DDL ở ddl/source/oracle (mount trực tiếp). Image chỉ có linux/amd64.
+  # ---------------------------------------------------------------------------
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    platform: linux/amd64
+    profiles: [batch]
+    hostname: oracle
+    environment:
+      <<: *tz
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+      APP_USER: ${ORACLE_USER}
+      APP_USER_PASSWORD: ${ORACLE_APP_PASSWORD}
+    ports:
+      - "${ORACLE_PORT:-1521}:1521"
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ../ddl/source/oracle:/container-entrypoint-initdb.d:ro
+    mem_limit: 2200m
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nSELECT 1 FROM DUAL;\nEXIT 0;\n' | sqlplus -L -S ${ORACLE_USER}/${ORACLE_APP_PASSWORD}@//localhost:1521/${ORACLE_SERVICE} >/dev/null"]
+      interval: 30s
+      timeout: 20s
+      retries: 12
+      start_period: 90s
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # sftp — nguồn file đối soát (D2). File do `data_generator sim-day` ghi vào
+  # data_generator/out/sftp; user bị chroot nên đường dẫn trong SFTP là /upload/<file>.
+  # ---------------------------------------------------------------------------
+  sftp-data-init:
+    image: alpine:3.20
+    profiles: [batch]
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown 50000:0 /sftp && chmod 2770 /sftp"]
+    volumes:
+      - sftp-data:/sftp
+    restart: "no"
+
+  sftp:
+    build:
+      context: ./tz
+      args:
+        BASE_IMAGE: atmoz/sftp:alpine
+    image: merchant-sftp:alpine
+    profiles: [batch]
+    hostname: sftp
+    command: ["${SFTP_USER}:${SFTP_PASSWORD}:50000:0:upload"]
+    environment:
+      <<: *tz
+    ports:
+      - "${SFTP_PORT:-2222}:22"
+    volumes:
+      - sftp-data:/home/${SFTP_USER}/upload
+    depends_on:
+      sftp-data-init:
+        condition: service_completed_successfully
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 22"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # Spark standalone: 1 master + 1 worker. spark.cores.max=1 (spark-defaults.conf): mỗi app 1 core.
+  # ---------------------------------------------------------------------------
+  spark-master:
+    build:
+      context: ./spark
+    image: merchant-spark:3.5.0-py311
+    profiles: [batch]
+    hostname: spark-master
+    environment:
+      <<: [*tz, *minio-env]
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--webui-port", "8080"]
+    ports:
+      - "${SPARK_MASTER_UI_PORT:-8080}:8080"
+      - "${SPARK_MASTER_PORT:-7077}:7077"
+    volumes:
+      - ..:/opt/project
+      - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://spark-master:8080/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+    networks: [merchant_net]
+
+  spark-worker:
+    image: merchant-spark:3.5.0-py311
+    profiles: [batch]
+    hostname: spark-worker
+    environment:
+      <<: [*tz, *minio-env]
+      SPARK_WORKER_MEMORY: 2560m
+      SPARK_WORKER_CORES: 2
+      PYSPARK_PYTHON: /usr/local/bin/python3.11
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "--webui-port", "8081", "spark://spark-master:7077"]
+    volumes:
+      - ..:/opt/project
+      - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    ports:
+      - "${SPARK_WORKER_UI_PORT:-8081}:8081"
+    mem_limit: 3584m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://spark-worker:8081/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # Airflow (LocalExecutor). Driver Spark chạy trong task (client mode).
+  # Secret truyền cho job qua biến môi trường, không qua application_args.
+  # airflow-init idempotent: chạy lại không lỗi, connection được ghi đè.
+  # ---------------------------------------------------------------------------
+  airflow-init: &airflow-common
+    build:
+      context: ./airflow
+    image: merchant-airflow:2.10.0-py311
+    profiles: [batch]
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        airflow db migrate
+        airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+          --firstname a --lastname b --role Admin --email admin@example.com || true
+        for c in spark_default ops_pg sftp_default; do airflow connections delete "$$c" >/dev/null 2>&1 || true; done
+        airflow connections add spark_default --conn-type spark --conn-host spark://spark-master --conn-port 7077 \
+          --conn-extra '{"deploy-mode": "client"}'
+        airflow connections add ops_pg --conn-type postgres --conn-host "$${OPS_PG_HOST}" --conn-port 5432 \
+          --conn-schema "$${OPS_PG_DB}" --conn-login "$${OPS_PG_USER}" --conn-password "$${OPS_PG_PASSWORD}"
+        airflow connections add sftp_default --conn-type sftp --conn-host sftp --conn-port 22 \
+          --conn-login "$${SFTP_USER}" --conn-password "$${SFTP_PASSWORD}"
+        airflow pools set spark_pool 1 "Cluster Spark batch chỉ chạy một ứng dụng tại một thời điểm"
+    environment: &airflow-env
+      <<: [*tz, *minio-env, *source-env]
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      PYSPARK_PYTHON: /usr/local/bin/python3.11
+      PYSPARK_DRIVER_PYTHON: /usr/local/bin/python3.11
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: ${TZ}
+      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: ${TZ}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${AIRFLOW_DB}
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__CORE__PARALLELISM: "4"
+      # DAG là file tĩnh: parse lại mỗi 30s (mặc định) tốn CPU của container scheduler, đang dùng chung với driver Spark
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "300"
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      # Task dài (history_load chạy cả dải trong 1 spark-submit) bị coi là zombie nếu máy đứng quá ngưỡng (mặc định 300s)
+      AIRFLOW__SCHEDULER__SCHEDULER_ZOMBIE_TASK_THRESHOLD: "900"
+      # UI tự làm mới lưới run mỗi 3s (mặc định) → webserver 1 worker bị gọi liên tục
+      AIRFLOW__WEBSERVER__AUTO_REFRESH_INTERVAL: "30"
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      PYTHONPATH: /opt/project:/opt/spark/python:/opt/spark/python/lib/py4j-src.zip
+      SFTP_HOST: sftp
+      SFTP_USER: ${SFTP_USER}
+      SFTP_PASSWORD: ${SFTP_PASSWORD}
+      OPS_PG_HOST: postgres
+      OPS_PG_DB: ${OPS_PG_DB}
+      OPS_PG_USER: ${OPS_PG_USER}
+      OPS_PG_PASSWORD: ${OPS_PG_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000
+      PII_HASH_SALT: ${PII_HASH_SALT}
+    volumes:
+      - ..:/opt/project
+      - sftp-data:/opt/project/data_generator/out/sftp
+      - ../airflow/dags:/opt/airflow/dags
+      - ../airflow/plugins:/opt/airflow/plugins
+      - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - airflow-logs:/opt/airflow/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [merchant_net]
+    mem_limit: 800m
+
+  airflow-webserver:
+    <<: *airflow-common
+    entrypoint: []
+    command: ["airflow", "webserver"]
+    ports:
+      - "${AIRFLOW_PORT:-8084}:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    mem_limit: 800m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+
+  airflow-scheduler:
+    <<: *airflow-common
+    hostname: airflow-scheduler
+    entrypoint: []
+    command: ["airflow", "scheduler"]
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    mem_limit: 2000m
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname airflow-scheduler"]
+      interval: 180s
+      timeout: 40s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # source-seed — dựng lịch sử nguồn tới ngày cắt (D22) mỗi lần `up`, chạy rồi thoát.
+  # Nguồn đã seed (kể cả đã sim-day qua ngày cắt) thì bỏ qua sau vài giây. Lần đầu mất vài phút (334 ngày, khoảng 4 triệu giao dịch):
+  # theo dõi bằng `docker compose logs -f source-seed`. Không service nào chờ nó, seed hỏng không chặn Airflow.
+  # ---------------------------------------------------------------------------
+  source-seed:
+    <<: *airflow-common
+    entrypoint: []
+    command: ["python", "-m", "data_generator.cli", "seed-history"]
+    working_dir: /opt/project
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-core:
+        condition: service_healthy
+      oracle:
+        condition: service_healthy
+      sftp:
+        condition: service_healthy
+    mem_limit: 1g
+
+  # ---------------------------------------------------------------------------
+  # trino — truy vấn báo cáo mẫu; cùng REST catalog với Spark.  UI: http://localhost:8085
+  # ---------------------------------------------------------------------------
+  trino:
+    build:
+      context: ./tz
+      args:
+        BASE_IMAGE: trinodb/trino:481
+    image: merchant-trino:481
+    profiles: [batch]
+    hostname: trino
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      <<: *tz
+    ports:
+      - "${TRINO_PORT:-8085}:8080"
+    volumes:
+      - ./trino/etc:/etc/trino
+      - ./trino/catalog:/etc/trino/catalog
+      - ../sql:/opt/project/sql:ro
+      - trino-data:/data/trino
+    mem_limit: 1800m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    depends_on:
+      iceberg-rest:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
+  # data-generator — sinh dữ liệu nguồn, chạy rồi thoát:
+  #   $DC --profile tools run --rm data-generator python -m data_generator.cli expected   (sim-day chạy trong airflow-scheduler)
+  # ---------------------------------------------------------------------------
+  data-generator:
+    build:
+      context: ./generator
+    image: merchant-generator:1-py311
+    profiles: [tools]
+    entrypoint: []
+    command: ["python", "-m", "data_generator.cli", "expected"]
+    environment:
+      <<: [*tz, *source-env]
+    volumes:
+      - ..:/opt/project
+    mem_limit: 1g
+    depends_on:
+      postgres-core:
+        condition: service_healthy
+    networks: [merchant_net]
+
+networks:
+  merchant_net:
+
+volumes:
+  postgres-data:
+  postgres-core-data:
+  minio-data:
+  oracle-data:
+  airflow-logs:
+  trino-data:
+  sftp-data:

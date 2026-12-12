@@ -1,0 +1,33 @@
+# Silver dim_branch — danh mục chi nhánh, SCD2 (D19): lịch sử tên và tỉnh quản lý.
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/dim/dim_branch.yml --cob_dt 2026-12-01
+
+job:
+  name: silver_dim_branch         # = <target.schema>_<target.table>
+  type: scd_type2                 # base job SCD2 (silver/base_job/scd_type2.py)
+  description: >                  # hiện ở mô tả DAG
+    Danh mục chi nhánh, SCD2 (D19): lịch sử tên và tỉnh quản lý.
+    Danh mục không có ngày mở, nên version đầu tiên có hiệu lực từ ngày đầu của dữ liệu lịch sử
+    (HISTORY_START_DATE) để giao dịch cũ hơn ngày nạp đầu vẫn join được (D12).
+
+source:
+  tables: [bronze.mdm_branch]     # DAG chờ cờ S của bảng này cùng cob_dt
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_branch               # DDL: ddl/lakehouse/silver/dim_branch.sql
+  grain: "1 dòng / (chi nhánh, version SCD2)"
+
+business_key: [branch_code]
+
+scd:
+  tracked_columns: [branch_name, region_code]   # đổi tên hoặc tỉnh quản lý → version mới
+  # Không khai first_effective_from_column: danh mục không có ngày mở, nên version đầu có hiệu lực từ
+  # HISTORY_START_DATE = 2026-01-01 (shared/business/definitions.py), ngày đầu của dữ liệu lịch sử.
+  bronze_table: bronze.mdm_branch               # nguồn phát lại khi --rebuild
+
+# SQL Spark: snapshot Bronze của ngày cob_dt.
+sql: |
+  SELECT branch_code, branch_name, region_code
+  FROM lakehouse.bronze.mdm_branch
+  WHERE cob_dt = DATE '{{ cob_dt }}'

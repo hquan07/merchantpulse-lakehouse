@@ -1,0 +1,96 @@
+{
+  "observed_at": "2026-12-12T14:05:34.456365+00:00",
+  "ready": true,
+  "services": {
+    "trino": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "airflow-webserver": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "airflow-scheduler": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "iceberg-rest": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "source-seed": {
+      "status": "exited",
+      "health": null,
+      "exit_code": 0,
+      "oom": false
+    },
+    "airflow-init": {
+      "status": "exited",
+      "health": null,
+      "exit_code": 0,
+      "oom": false
+    },
+    "spark-worker": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "mc": {
+      "status": "exited",
+      "health": null,
+      "exit_code": 0,
+      "oom": false
+    },
+    "sftp": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "minio": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "postgres-core": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "spark-master": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "postgres": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "oracle": {
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "oom": false
+    },
+    "sftp-data-init": {
+      "status": "exited",
+      "health": null,
+      "exit_code": 0,
+      "oom": false
+    }
+  }
+}

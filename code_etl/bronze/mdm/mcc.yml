@@ -1,0 +1,25 @@
+# Bronze MERCHANT_REF.MCC (Oracle) — danh mục mã ngành (Merchant Category Code).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs bronze/mdm/mcc.yml --cob_dt 2026-12-01
+
+job:
+  name: bronze_mdm_mcc            # = <target.schema>_<target.table>
+  type: ingestion_jdbc            # đọc DB nguồn qua JDBC (bronze/base_job/ingestion_jdbc.py)
+  description: >                  # hiện ở mô tả DAG
+    Snapshot cuối ngày của danh mục MCC (Oracle). Nguồn chỉ giữ trạng thái hiện tại (D20) nên chỉ nạp được
+    ngày mà nguồn đang đứng; lịch sử nằm ở Bronze theo cob_dt.
+
+source:
+  system: oracle                  # DB nguồn: postgres_core | oracle (schema MERCHANT_REF)
+
+target:
+  catalog: lakehouse
+  schema: bronze
+  table: mdm_mcc                  # DDL: ddl/lakehouse/bronze/mdm_mcc.sql
+  grain: "1 dòng / (mã ngành, cob_dt)"
+
+load:
+  strategy: full_snapshot         # danh mục nhỏ, chỉ giữ trạng thái hiện tại (D20): lấy toàn bảng mỗi ngày
+
+# SQL chạy ở ORACLE (không có dấu ; cuối câu). Oracle trả tên cột chữ HOA; job đổi về chữ thường trước khi ghi.
+sql: |
+  SELECT MCC_CODE, MCC_NAME, MCC_GROUP FROM MCC

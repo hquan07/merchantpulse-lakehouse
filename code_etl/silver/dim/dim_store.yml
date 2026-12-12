@@ -1,0 +1,40 @@
+# Silver dim_store — dim cửa hàng SCD2: giữ lịch sử địa chỉ, khu vực, ngành, chi nhánh quản lý.
+# Thuật toán SCD2: code_etl/silver/base_job/scd_type2.py (đọc docstring đầu file).
+# Chạy tay: spark-submit /opt/project/code_etl/run_job.py --configs silver/dim/dim_store.yml --cob_dt 2026-12-01
+#   SCD2 chỉ chạy tiến: cob_dt nhỏ hơn ngày version mới nhất sẽ bị từ chối (ForwardOnlyError).
+#   Dựng lại toàn bộ lịch sử từ Bronze: thêm --rebuild (XÓA dim rồi phát lại).
+
+job:
+  name: silver_dim_store          # = <target.schema>_<target.table>
+  type: scd_type2                 # base job SCD2: mỗi lần đổi cột tracked sinh một version mới
+  description: >                  # hiện ở mô tả DAG
+    Dim cửa hàng SCD2 độ hạt ngày (D12): lịch sử địa chỉ, quận/tỉnh, MCC, chi nhánh quản lý, trạng thái.
+    Fact join point-in-time để báo cáo theo chi nhánh/khu vực là as-was.
+
+source:
+  tables: [bronze.core_store]     # bảng lakehouse job đọc: DAG sinh sensor chờ cờ S của từng bảng này
+
+target:
+  catalog: lakehouse
+  schema: silver
+  table: dim_store                # DDL: ddl/lakehouse/silver/dim_store.sql (có thêm cột SCD2)
+  grain: "1 dòng / (store, version SCD2)"
+
+business_key: [store_id]          # khóa nghiệp vụ: một store có nhiều version, đúng 1 version is_current
+
+scd:
+  # Cột THEO DÕI: giá trị đổi so với version hiện hành → đóng version cũ, mở version mới từ cob_dt
+  tracked_columns: [address, district_code, province_code, mcc_code, branch_code, status]
+  # Cột KHÔNG theo dõi: vẫn lưu vào dim, nhưng đổi riêng các cột này thì không sinh version
+  untracked_columns: [merchant_id, store_name, open_date]
+  # Cột ngày làm effective_from cho version ĐẦU TIÊN của mỗi store (D12): lấy LEAST(open_date, cob_dt), để
+  # giao dịch xảy ra trước ngày nạp đầu tiên vẫn join được dim
+  first_effective_from_column: open_date
+  bronze_table: bronze.core_store # bảng Bronze được phát lại theo từng cob_dt khi chạy --rebuild
+
+# SQL Spark: lấy snapshot Bronze của ngày cob_dt. Phải trả đủ các cột ở business_key + tracked + untracked.
+sql: |
+  SELECT store_id, merchant_id, store_name, address, district_code, province_code,
+         mcc_code, branch_code, status, open_date
+  FROM lakehouse.bronze.core_store
+  WHERE cob_dt = DATE '{{ cob_dt }}'
