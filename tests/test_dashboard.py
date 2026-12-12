@@ -1,0 +1,90 @@
+"""Contract tests for input boundaries, weighted KPIs and coverage/cache behavior."""
+
+import io
+import unittest
+from unittest.mock import patch
+
+from dashboard import queries
+from dashboard.app import _cache, app
+from dashboard.trino import QueryError, Trino
+
+
+class DashboardContract(unittest.TestCase):
+    def setUp(self):
+        _cache.clear()
+        self.client = app.test_client()
+
+    def test_rejects_unsupported_filters_and_sql_injection(self):
+        for path in (
+            "/api/dashboard/merchant?province_code=01",
+            "/api/dashboard/pos?merchant_id=x%27%20OR%201=1",
+            "/api/dashboard/region?geo_level=ALL",
+            "/api/dashboard/sales?period_type=Y",
+            "/api/dashboard/pos?page=-1",
+            "/api/dashboard/overview?start=2026-11-30&end=2026-11-01",
+        ):
+            self.assertEqual(self.client.get(path).status_code, 400, path)
+        self.assertEqual(self.client.post("/api/dashboard/overview", json={"sql": "DROP TABLE x"}).status_code, 405)
+
+    def test_coverage_suppresses_comparison(self):
+        def query(sql):
+            if sql == queries.FRESHNESS:
+                return [{"table_name": "x", "gold_updated_at": "2026-12-12"}]
+            if "current_complete" in sql:
+                return [{"current_complete": True, "previous_complete": False}]
+            if "prev_rank" in sql:
+                return [{"growth_pct": 1.0, "rank_change": 2, "prev_rank": 3, "rank": 1}]
+            return [{"total": 1}]
+
+        with patch("dashboard.app.trino.query", side_effect=query):
+            result = self.client.get("/api/dashboard/merchant").get_json()
+        self.assertFalse(result["comparison_complete"])
+        self.assertIsNone(result["rows"][0]["growth_pct"])
+        self.assertIsNone(result["rows"][0]["rank_change"])
+        self.assertEqual(result["rows"][0]["rank"], 1)
+
+    def test_cache_invalidates_on_gold_commit_and_rejects_mid_query_refresh(self):
+        calls = []
+        token = ["A"]
+
+        def query(sql):
+            calls.append(sql)
+            return [{"table_name": "x", "gold_updated_at": token[0]}] if sql == queries.FRESHNESS else []
+
+        with patch("dashboard.app.trino.query", side_effect=query):
+            self.client.get("/api/metadata")
+            n = len(calls)
+            self.client.get("/api/metadata")
+            self.assertEqual(len(calls), n + 1)
+            token[0] = "B"
+            self.client.get("/api/metadata")
+            self.assertGreater(len(calls), n + 2)
+        _cache.clear()
+        count = [0]
+
+        def changing(sql):
+            if sql == queries.FRESHNESS:
+                count[0] += 1
+                return [{"gold_updated_at": str(count[0])}]
+            return []
+
+        with patch("dashboard.app.trino.query", side_effect=changing):
+            self.assertEqual(self.client.get("/api/metadata").status_code, 503)
+
+    def test_multiline_select_and_write_guard(self):
+        page = b'{"columns":[{"name":"value"}],"data":[[1]]}'
+        with patch("dashboard.trino.urlopen", return_value=io.BytesIO(page)):
+            self.assertEqual(Trino().query("SELECT\n 1 AS value"), [{"value": 1}])
+        with self.assertRaises(ValueError):
+            Trino().query("DELETE FROM lakehouse.gold.rpt_store_daily")
+
+    def test_query_error_and_browser_boundary(self):
+        with patch("dashboard.app.trino.query", side_effect=QueryError("TRINO_DOWN")):
+            result = self.client.get("/api/dashboard/overview")
+        self.assertEqual(result.status_code, 503)
+        self.assertIn("connect-src 'self'", result.headers["Content-Security-Policy"])
+        self.assertEqual(result.headers["Cache-Control"], "no-store")
+
+
+if __name__ == "__main__":
+    unittest.main()

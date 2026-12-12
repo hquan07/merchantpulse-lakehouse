@@ -1,5 +1,14 @@
 # Cách chạy: bản đồ từng bước
 
+## Dashboard P5 — mở dữ liệu P4 hiện có
+
+Dashboard read-only tại <http://127.0.0.1:8090>, 5 tab Tổng quan / Doanh thu / Merchant / Khu vực / POS.
+Nếu đã có dữ liệu P4, **không chạy lại seed/history/backfill bên dưới để mở dashboard**.
+Làm theo [runbook P5](runbooks/p5_dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
+và chạy server local. Demo dùng tháng 11/2026; dữ liệu P4 giữ nguyên. Browser gọi dashboard/API,
+server đọc `lakehouse.serving` qua Trino. P6 clone sạch/release baseline chưa thực hiện.
+
+
 > **Tiếp tục P4 với dữ liệu đang có:** dùng [runbook P4](runbooks/p4_batch.md) và `batch_window_dag`.
 > Các bước seed/history/catchup bên dưới là đường dựng ban đầu và kỳ vọng thiết kế, chưa phải bằng chứng
 > toàn bộ lịch sử đã chạy. Không seed, xóa file nguồn, rebuild dim hoặc xóa volume khi tiếp tục dự án.

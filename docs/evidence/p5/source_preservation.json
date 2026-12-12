@@ -1,0 +1,8 @@
+{
+  "observed_at": "2026-12-12T09:58:34.567885+00:00",
+  "reference": "docs/evidence/p4/sealed_november_runtime.json",
+  "source_core_count": 3976919,
+  "source_core_amount": "1457648385000.00",
+  "source_sftp_files": 668,
+  "unchanged": true
+}

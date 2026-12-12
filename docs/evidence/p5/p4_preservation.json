@@ -1,0 +1,47 @@
+{
+  "observed_at": "2026-12-12T09:53:03.302337+00:00",
+  "reference": "docs/evidence/p4/sealed_november.json",
+  "fingerprints": {
+    "silver.fact_payment_txn": [
+      920963,
+      "E03CE56233768F06"
+    ],
+    "silver.fact_pos_recon": [
+      205779,
+      "4DF89E1616A193AC"
+    ],
+    "silver.fact_settlement": [
+      114588,
+      "DD81603714B28892"
+    ],
+    "gold.rpt_store_daily": [
+      288622,
+      "C7192B3977D96D42"
+    ],
+    "gold.rpt_store_period": [
+      362185,
+      "7F118CFEA75048C5"
+    ],
+    "gold.rpt_merchant_period": [
+      139029,
+      "6B65196B1A575376"
+    ],
+    "gold.rpt_region_period": [
+      9636,
+      "9C0F046B6124D474"
+    ],
+    "gold.rpt_merchant_rank_mcc": [
+      139029,
+      "609C0AF91FDA7378"
+    ],
+    "gold.rpt_pos_recon_daily": [
+      66283,
+      "AF87DE7437EE94C5"
+    ],
+    "gold.mart_merchant_360": [
+      2776,
+      "6A379284026F30D5"
+    ]
+  },
+  "unchanged": true
+}

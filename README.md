@@ -67,3 +67,9 @@ Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
 - Các bảng commit độc lập trong một window; chờ quality success trước khi phục vụ.
 - Máy đầy swap: giữ Spark tuần tự; scheduler 2000m, Trino 1800m; chưa nghiệm chứng backfill dài.
 - Phase 1 chỉ batch; không có streaming.
+
+## Dashboard read-only (P5)
+
+5 tab nghiệp vụ đọc serving views qua Trino; chạy local Python 3.11 tại <http://127.0.0.1:8090>.
+Xem [runbook P5](docs/runbooks/p5_dashboard.md) và [bằng chứng kiểm tra](docs/evidence/p5/README.md).
+Dùng dữ liệu demo P4 tháng 11/2026 hiện có; không cần seed hoặc backfill để mở dashboard.

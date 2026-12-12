@@ -168,3 +168,20 @@ cần khoảng 11GB theo trần Compose; nên cấp ít nhất 12GB. Spark chạ
   cutoff không thể tái dựng từ nguồn hiện tại. Không có transaction chung cho các bảng khi refresh.
 - **Một node**: Spark và Trino tranh nhau RAM; giữ Trino healthy cho batch_window/gate, dùng JVM ngắn và không tăng song song.
 - P4 chỉ hoàn thiện batch. Dashboard thuộc Giai đoạn 5, nghiệm thu/release baseline Giai đoạn 6, CDC/streaming từ Giai đoạn 7 trở đi.
+
+## 9. Dashboard P5 (read-only)
+
+Đã thêm Flask 3.1.2 + HTML/CSS/JS trên Python 3.11; không cần Node hay API microservice riêng.
+Luồng: browser → dashboard/API cùng origin → Trino (`merchantpulse_dashboard`) → allowlist serving views.
+Không có đường browser → Iceberg/MinIO/Trino. Backend chỉ SELECT, filter được validate, bảng 25 dòng/trang,
+query timeout 45 giây, cache 30 giây keyed theo commit Gold. CSP giới hạn network cùng origin.
+
+View P5 `serving.v_gold_freshness` chỉ đọc snapshot metadata 7 bảng Gold để công bố committed_at;
+không sửa schema/nghiệp vụ/data P4. Trino file ACL giới hạn principal dashboard ở SELECT serving,
+giữ quyền principal batch khác. Runtime local P4 chưa có authentication/TLS, dashboard bind loopback.
+Bảng Gold không có transaction chung; API phát hiện commit đổi trong lúc query và yêu cầu tải lại.
+Coverage P4 quyết định hiển thị growth/rank change, không thay NULL bằng 0. Chi tiết query/filter,
+compatibility/resource limits và vận hành: [runbook P5](runbooks/p5_dashboard.md).
+
+P5 feature xếp trên P4 `9bf516d` vì develop còn thiếu chuỗi P3/P4; không merge/release.
+P6 baseline acceptance và CDC/streaming vẫn chưa triển khai.
