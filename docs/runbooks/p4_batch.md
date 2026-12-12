@@ -281,3 +281,37 @@ Merchant 360 có 2.776 merchant, gồm 199 cờ khuyến nghị khoản vay, 105
 Replay 29/10–04/11 và 26–30/11 kèm cutoff tail, rồi refresh Gold qua ngày 30/11,
 qua 25 kiểm tra. Cả 10 fingerprint nghiệp vụ Silver/Gold giữ nguyên. Cấu hình Compose
 và 6 unit test hợp đồng cũng đã qua. Cổng chốt kỳ chỉ áp dụng cho phạm vi ngày được đối chiếu.
+
+## P6 preflight (lịch sử, đã được lần nghiệm thu sạch thay thế) — 12/12/2026
+
+Lần kiểm tra P6 chưa đạt cổng phát hành: clone remote tại `54e1d69` và Compose
+cô lập render được, nhưng máy chỉ còn khoảng 2,9 GiB RAM khả dụng, swap 8 GiB đầy.
+Chưa dựng stack mới hoặc chạy batch/backfill trên volume sạch; không bật history-load
+334 ngày. Đối chiếu SELECT bổ sung trên stack hiện có qua 22 kiểm tra theo từng ngày
+01/10–30/11 (920.894 giao dịch, amount 339.567.408.000 VND); Gold có đúng 61 ngày.
+Đây không thay cho nghiệm thu từ volume sạch hoặc cho toàn lịch sử.
+Xem [runbook P6 local](../../release/v0.1.0/README.md) và artifact ngoài checkout tại
+`/home/hquan07/Desktop/Final_Project/p6_acceptance_20261212/`.
+Không seed/sim-day, sửa volume, thêm CI/CD hoặc tạo release/tag trong lần này.
+
+## Điều chỉnh tài nguyên 12/12/2026 sau preflight P6
+
+Người dùng yêu cầu tập trung máy cho MerchantPulse: dừng CloudVault và stock pipeline,
+giữ nguyên container/volume. Spark worker đổi từ trần 1800m/quảng bá 1500m sang
+3584m/quảng bá 2560m, vẫn 2 cores. App batch giữ 1 core, executor 1g, driver 512m;
+scheduler 2000m, Trino 1800m và spark_pool=1 không đổi. Tổng trần batch là 12,33 GiB.
+Các số RAM và lỗi OOM ở phần P4 phía trên là bằng chứng lịch sử, không phải cấu hình mới.
+Xem [runbook tài nguyên](../../release/v0.1.0/README.md). Chưa triển khai streaming hoặc nghiệm thu
+đồng thời workload batch + stream thật.
+
+
+## Nghiệm thu lại P6 trên volume sạch — 12/12/2026
+
+Ứng viên `b81d15c`, project `mp_p6_clean_20261212` được build/bootstrap mới, không copy
+source data hoặc Airflow metadata development. Window đầu qua 86, retry 89; old-window 82
+và 3 previous-report comparisons kiểm riêng; 29 business fingerprint không đổi.
+Nạp 01/10–30/11 theo 9 chặng <=7 ngày, refresh theo 10 chặng tuần ISO; gate chốt kỳ qua 24.
+Replay 29/10–04/11 và 26–30/11 rồi refresh các kỳ sau: gate 25, 10 fingerprint không đổi.
+Phạm vi 61 ngày / 920.894 giao dịch / amount 339.567.408.000 VND. Chưa chứng minh 334 ngày
+hoặc master snapshots trước cutoff. Các cổng này chạy thủ công, không CI/CD/CDC.
+Xem [bằng chứng P6](../../release/v0.1.0/README.md).

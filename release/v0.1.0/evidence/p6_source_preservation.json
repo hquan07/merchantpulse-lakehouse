@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "checks": {
+    "source_totals": true,
+    "source_daily": true,
+    "source_flags": true,
+    "sftp_sha256": true,
+    "sftp_file_count": true
+  }
+}

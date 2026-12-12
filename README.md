@@ -3,6 +3,15 @@
 Lakehouse batch cho nghiệp vụ thanh toán merchant của ngân hàng: từ ba hệ thống nguồn tới báo cáo doanh thu,
 xếp hạng, khu vực, đối soát POS và Merchant 360.
 
+## Baseline v0.1.0
+
+Batch và dashboard read-only đã qua P6 từ clone sạch, cấu hình mới và 7 volume riêng.
+Phạm vi xác nhận: **01/10–30/11/2026, 61 ngày, 920.894 giao dịch, amount 339.567.408.000 VND**.
+Chưa nghiệm thu backfill đủ 334 ngày hoặc lịch sử master trước snapshot 30/11.
+Hướng dẫn dựng mới có cô lập, ngân sách RAM, lệnh thủ công và bằng chứng:
+[release/v0.1.0](release/v0.1.0/README.md). Dashboard chạy local/loopback, không phải dịch vụ
+đã có authentication/TLS để mở Internet. Chưa có CI/CD hoặc CDC/streaming.
+
 ## Giá trị nghiệp vụ
 
 | Câu hỏi | Bảng Gold | Truy vấn mẫu |

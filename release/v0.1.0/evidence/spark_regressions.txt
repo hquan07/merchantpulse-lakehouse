@@ -1,0 +1,241 @@
+26/12/12 21:18:10 INFO SparkContext: Running Spark version 3.5.0
+26/12/12 21:18:10 INFO SparkContext: OS info Linux, 7.0.0-48-generic, amd64
+26/12/12 21:18:10 INFO SparkContext: Java version 11.0.20.1
+26/12/12 21:18:10 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/12 21:18:10 INFO ResourceUtils: ==============================================================
+26/12/12 21:18:10 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/12 21:18:10 INFO ResourceUtils: ==============================================================
+26/12/12 21:18:10 INFO SparkContext: Submitted application: p4-isolated-regressions
+26/12/12 21:18:10 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(memoryOverhead -> name: memoryOverhead, amount: 192, script: , vendor: , cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/12 21:18:10 INFO ResourceProfile: Limiting resource is cpus at 1 tasks per executor
+26/12/12 21:18:10 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/12 21:18:10 INFO SecurityManager: Changing view acls to: airflow
+26/12/12 21:18:10 INFO SecurityManager: Changing modify acls to: airflow
+26/12/12 21:18:10 INFO SecurityManager: Changing view acls groups to:
+26/12/12 21:18:10 INFO SecurityManager: Changing modify acls groups to:
+26/12/12 21:18:10 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: airflow; groups with view permissions: EMPTY; users with modify permissions: airflow; groups with modify permissions: EMPTY
+26/12/12 21:18:11 INFO Utils: Successfully started service 'sparkDriver' on port 40587.
+26/12/12 21:18:11 INFO SparkEnv: Registering MapOutputTracker
+26/12/12 21:18:11 INFO SparkEnv: Registering BlockManagerMaster
+26/12/12 21:18:11 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/12 21:18:11 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/12 21:18:11 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/12 21:18:11 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-0e3e3ad5-4b7d-424f-8303-a29e75298a5d
+26/12/12 21:18:11 INFO MemoryStore: MemoryStore started with capacity 127.2 MiB
+26/12/12 21:18:11 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/12 21:18:11 INFO StandaloneAppClient$ClientEndpoint: Connecting to master spark://spark-master:7077...
+26/12/12 21:18:11 INFO TransportClientFactory: Successfully created connection to spark-master/172.26.0.3:7077 after 24 ms (0 ms spent in bootstraps)
+26/12/12 21:18:11 INFO StandaloneSchedulerBackend: Connected to Spark cluster with app ID app-20261212211811-0026
+26/12/12 21:18:11 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261212211811-0026/0 on worker-20261212210238-172.26.0.8-32917 (172.26.0.8:32917) with 1 core(s)
+26/12/12 21:18:11 INFO StandaloneSchedulerBackend: Granted executor ID app-20261212211811-0026/0 on hostPort 172.26.0.8:32917 with 1 core(s), 1024.0 MiB RAM
+26/12/12 21:18:11 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 35613.
+26/12/12 21:18:11 INFO NettyBlockTransferService: Server created on airflow-scheduler:35613
+26/12/12 21:18:11 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/12 21:18:11 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, airflow-scheduler, 35613, None)
+26/12/12 21:18:11 INFO BlockManagerMasterEndpoint: Registering block manager airflow-scheduler:35613 with 127.2 MiB RAM, BlockManagerId(driver, airflow-scheduler, 35613, None)
+26/12/12 21:18:11 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, airflow-scheduler, 35613, None)
+26/12/12 21:18:11 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, airflow-scheduler, 35613, None)
+26/12/12 21:18:11 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261212211811-0026/0 is now RUNNING
+26/12/12 21:18:11 INFO StandaloneSchedulerBackend: SchedulerBackend is ready for scheduling beginning after reached minRegisteredResourcesRatio: 0.0
+26/12/12 21:18:11 INFO SharedState: Setting hive.metastore.warehouse.dir ('null') to the value of spark.sql.warehouse.dir.
+26/12/12 21:18:11 INFO SharedState: Warehouse path is 'file:/opt/project/spark-warehouse'.
+2026-12-12 21:18:24,126 INFO [silver_dim_merchant_product] SCD2 lakehouse.p4_validation.scd_184f272f: 1 dòng nguồn, bảng có 1 version, 1 hiện hành
+26/12/12 21:18:25 WARN S3FileIO: Unclosed S3FileIO instance created by:
+	org.apache.iceberg.aws.s3.S3FileIO.initialize(S3FileIO.java:359)
+	org.apache.iceberg.CatalogUtil.loadFileIO(CatalogUtil.java:325)
+	org.apache.iceberg.rest.RESTSessionCatalog.newFileIO(RESTSessionCatalog.java:827)
+	org.apache.iceberg.rest.RESTSessionCatalog.initialize(RESTSessionCatalog.java:204)
+	org.apache.iceberg.rest.RESTCatalog.initialize(RESTCatalog.java:72)
+	org.apache.iceberg.CatalogUtil.loadCatalog(CatalogUtil.java:239)
+	org.apache.iceberg.CatalogUtil.buildIcebergCatalog(CatalogUtil.java:284)
+	org.apache.iceberg.spark.SparkCatalog.buildIcebergCatalog(SparkCatalog.java:143)
+	org.apache.iceberg.spark.SparkCatalog.initialize(SparkCatalog.java:555)
+	org.apache.spark.sql.connector.catalog.Catalogs$.load(Catalogs.scala:65)
+	org.apache.spark.sql.connector.catalog.CatalogManager.$anonfun$catalog$1(CatalogManager.scala:53)
+	scala.collection.mutable.HashMap.getOrElseUpdate(HashMap.scala:86)
+	org.apache.spark.sql.connector.catalog.CatalogManager.catalog(CatalogManager.scala:53)
+	org.apache.spark.sql.connector.catalog.CatalogManager.currentCatalog(CatalogManager.scala:122)
+	org.apache.spark.sql.connector.catalog.CatalogManager.currentNamespace(CatalogManager.scala:93)
+	org.apache.spark.sql.catalyst.optimizer.ReplaceCurrentLike.apply(finishAnalysis.scala:110)
+	org.apache.spark.sql.catalyst.optimizer.ReplaceCurrentLike.apply(finishAnalysis.scala:107)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.$anonfun$apply$1(Optimizer.scala:293)
+	scala.collection.LinearSeqOptimized.foldLeft(LinearSeqOptimized.scala:126)
+	scala.collection.LinearSeqOptimized.foldLeft$(LinearSeqOptimized.scala:122)
+	scala.collection.immutable.List.foldLeft(List.scala:91)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.apply(Optimizer.scala:293)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.apply(Optimizer.scala:275)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$2(RuleExecutor.scala:222)
+	scala.collection.IndexedSeqOptimized.foldLeft(IndexedSeqOptimized.scala:60)
+	scala.collection.IndexedSeqOptimized.foldLeft$(IndexedSeqOptimized.scala:68)
+	scala.collection.mutable.WrappedArray.foldLeft(WrappedArray.scala:38)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$1(RuleExecutor.scala:219)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$1$adapted(RuleExecutor.scala:211)
+	scala.collection.immutable.List.foreach(List.scala:431)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.execute(RuleExecutor.scala:211)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$executeAndTrack$1(RuleExecutor.scala:182)
+	org.apache.spark.sql.catalyst.QueryPlanningTracker$.withTracker(QueryPlanningTracker.scala:89)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.executeAndTrack(RuleExecutor.scala:182)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$optimizedPlan$1(QueryExecution.scala:152)
+	org.apache.spark.sql.catalyst.QueryPlanningTracker.measurePhase(QueryPlanningTracker.scala:138)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$executePhase$2(QueryExecution.scala:219)
+	org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:546)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$executePhase$1(QueryExecution.scala:219)
+	org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	org.apache.spark.sql.execution.QueryExecution.executePhase(QueryExecution.scala:218)
+	org.apache.spark.sql.execution.QueryExecution.optimizedPlan$lzycompute(QueryExecution.scala:148)
+	org.apache.spark.sql.execution.QueryExecution.optimizedPlan(QueryExecution.scala:144)
+	org.apache.spark.sql.execution.columnar.InMemoryRelation$.apply(InMemoryRelation.scala:333)
+	org.apache.spark.sql.execution.CacheManager.$anonfun$cacheQuery$2(CacheManager.scala:125)
+	org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	org.apache.spark.sql.execution.CacheManager.cacheQuery(CacheManager.scala:120)
+	org.apache.spark.sql.execution.CacheManager.cacheQuery(CacheManager.scala:93)
+	org.apache.spark.sql.Dataset.persist(Dataset.scala:3785)
+	org.apache.spark.sql.Dataset.cache(Dataset.scala:3795)
+	java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(Unknown Source)
+	java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(Unknown Source)
+	java.base/java.lang.reflect.Method.invoke(Unknown Source)
+	py4j.reflection.MethodInvoker.invoke(MethodInvoker.java:244)
+	py4j.reflection.ReflectionEngine.invoke(ReflectionEngine.java:374)
+	py4j.Gateway.invoke(Gateway.java:282)
+	py4j.commands.AbstractCommand.invokeMethod(AbstractCommand.java:132)
+	py4j.commands.CallCommand.execute(CallCommand.java:79)
+	py4j.ClientServerConnection.waitForCommands(ClientServerConnection.java:182)
+	py4j.ClientServerConnection.run(ClientServerConnection.java:106)
+	java.base/java.lang.Thread.run(Unknown Source)
+2026-12-12 21:18:28,226 INFO [silver_dim_merchant_product] SCD2 lakehouse.p4_validation.scd_184f272f: 1 dòng nguồn, bảng có 2 version, 1 hiện hành
+26/12/12 21:18:29 WARN S3FileIO: Unclosed S3FileIO instance created by:
+	org.apache.iceberg.aws.s3.S3FileIO.initialize(S3FileIO.java:359)
+	org.apache.iceberg.CatalogUtil.loadFileIO(CatalogUtil.java:325)
+	org.apache.iceberg.rest.RESTSessionCatalog.newFileIO(RESTSessionCatalog.java:827)
+	org.apache.iceberg.rest.RESTSessionCatalog.initialize(RESTSessionCatalog.java:204)
+	org.apache.iceberg.rest.RESTCatalog.initialize(RESTCatalog.java:72)
+	org.apache.iceberg.CatalogUtil.loadCatalog(CatalogUtil.java:239)
+	org.apache.iceberg.CatalogUtil.buildIcebergCatalog(CatalogUtil.java:284)
+	org.apache.iceberg.spark.SparkCatalog.buildIcebergCatalog(SparkCatalog.java:143)
+	org.apache.iceberg.spark.SparkCatalog.initialize(SparkCatalog.java:555)
+	org.apache.spark.sql.connector.catalog.Catalogs$.load(Catalogs.scala:65)
+	org.apache.spark.sql.connector.catalog.CatalogManager.$anonfun$catalog$1(CatalogManager.scala:53)
+	scala.collection.mutable.HashMap.getOrElseUpdate(HashMap.scala:86)
+	org.apache.spark.sql.connector.catalog.CatalogManager.catalog(CatalogManager.scala:53)
+	org.apache.spark.sql.connector.catalog.CatalogManager.currentCatalog(CatalogManager.scala:122)
+	org.apache.spark.sql.connector.catalog.CatalogManager.currentNamespace(CatalogManager.scala:93)
+	org.apache.spark.sql.catalyst.optimizer.ReplaceCurrentLike.apply(finishAnalysis.scala:110)
+	org.apache.spark.sql.catalyst.optimizer.ReplaceCurrentLike.apply(finishAnalysis.scala:107)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.$anonfun$apply$1(Optimizer.scala:293)
+	scala.collection.LinearSeqOptimized.foldLeft(LinearSeqOptimized.scala:126)
+	scala.collection.LinearSeqOptimized.foldLeft$(LinearSeqOptimized.scala:122)
+	scala.collection.immutable.List.foldLeft(List.scala:91)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.apply(Optimizer.scala:293)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.apply(Optimizer.scala:275)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$2(RuleExecutor.scala:222)
+	scala.collection.IndexedSeqOptimized.foldLeft(IndexedSeqOptimized.scala:60)
+	scala.collection.IndexedSeqOptimized.foldLeft$(IndexedSeqOptimized.scala:68)
+	scala.collection.mutable.WrappedArray.foldLeft(WrappedArray.scala:38)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$1(RuleExecutor.scala:219)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$1$adapted(RuleExecutor.scala:211)
+	scala.collection.immutable.List.foreach(List.scala:431)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.execute(RuleExecutor.scala:211)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$executeAndTrack$1(RuleExecutor.scala:182)
+	org.apache.spark.sql.catalyst.QueryPlanningTracker$.withTracker(QueryPlanningTracker.scala:89)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.executeAndTrack(RuleExecutor.scala:182)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$optimizedPlan$1(QueryExecution.scala:152)
+	org.apache.spark.sql.catalyst.QueryPlanningTracker.measurePhase(QueryPlanningTracker.scala:138)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$executePhase$2(QueryExecution.scala:219)
+	org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:546)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$executePhase$1(QueryExecution.scala:219)
+	org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	org.apache.spark.sql.execution.QueryExecution.executePhase(QueryExecution.scala:218)
+	org.apache.spark.sql.execution.QueryExecution.optimizedPlan$lzycompute(QueryExecution.scala:148)
+	org.apache.spark.sql.execution.QueryExecution.optimizedPlan(QueryExecution.scala:144)
+	org.apache.spark.sql.execution.columnar.InMemoryRelation$.apply(InMemoryRelation.scala:333)
+	org.apache.spark.sql.execution.CacheManager.$anonfun$cacheQuery$2(CacheManager.scala:125)
+	org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	org.apache.spark.sql.execution.CacheManager.cacheQuery(CacheManager.scala:120)
+	org.apache.spark.sql.execution.CacheManager.cacheQuery(CacheManager.scala:93)
+	org.apache.spark.sql.Dataset.persist(Dataset.scala:3785)
+	org.apache.spark.sql.Dataset.cache(Dataset.scala:3795)
+	java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(Unknown Source)
+	java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(Unknown Source)
+	java.base/java.lang.reflect.Method.invoke(Unknown Source)
+	py4j.reflection.MethodInvoker.invoke(MethodInvoker.java:244)
+	py4j.reflection.ReflectionEngine.invoke(ReflectionEngine.java:374)
+	py4j.Gateway.invoke(Gateway.java:282)
+	py4j.commands.AbstractCommand.invokeMethod(AbstractCommand.java:132)
+	py4j.commands.CallCommand.execute(CallCommand.java:79)
+	py4j.ClientServerConnection.waitForCommands(ClientServerConnection.java:182)
+	py4j.ClientServerConnection.run(ClientServerConnection.java:106)
+	java.base/java.lang.Thread.run(Unknown Source)
+2026-12-12 21:18:30,868 INFO [silver_dim_merchant_product] SCD2 lakehouse.p4_validation.scd_184f272f: 1 dòng nguồn, bảng có 2 version, 1 hiện hành
+26/12/12 21:18:30 WARN S3FileIO: Unclosed S3FileIO instance created by:
+	org.apache.iceberg.aws.s3.S3FileIO.initialize(S3FileIO.java:359)
+	org.apache.iceberg.CatalogUtil.loadFileIO(CatalogUtil.java:325)
+	org.apache.iceberg.rest.RESTSessionCatalog.newFileIO(RESTSessionCatalog.java:827)
+	org.apache.iceberg.rest.RESTSessionCatalog.initialize(RESTSessionCatalog.java:204)
+	org.apache.iceberg.rest.RESTCatalog.initialize(RESTCatalog.java:72)
+	org.apache.iceberg.CatalogUtil.loadCatalog(CatalogUtil.java:239)
+	org.apache.iceberg.CatalogUtil.buildIcebergCatalog(CatalogUtil.java:284)
+	org.apache.iceberg.spark.SparkCatalog.buildIcebergCatalog(SparkCatalog.java:143)
+	org.apache.iceberg.spark.SparkCatalog.initialize(SparkCatalog.java:555)
+	org.apache.spark.sql.connector.catalog.Catalogs$.load(Catalogs.scala:65)
+	org.apache.spark.sql.connector.catalog.CatalogManager.$anonfun$catalog$1(CatalogManager.scala:53)
+	scala.collection.mutable.HashMap.getOrElseUpdate(HashMap.scala:86)
+	org.apache.spark.sql.connector.catalog.CatalogManager.catalog(CatalogManager.scala:53)
+	org.apache.spark.sql.connector.catalog.CatalogManager.currentCatalog(CatalogManager.scala:122)
+	org.apache.spark.sql.connector.catalog.CatalogManager.currentNamespace(CatalogManager.scala:93)
+	org.apache.spark.sql.catalyst.optimizer.ReplaceCurrentLike.apply(finishAnalysis.scala:110)
+	org.apache.spark.sql.catalyst.optimizer.ReplaceCurrentLike.apply(finishAnalysis.scala:107)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.$anonfun$apply$1(Optimizer.scala:293)
+	scala.collection.LinearSeqOptimized.foldLeft(LinearSeqOptimized.scala:126)
+	scala.collection.LinearSeqOptimized.foldLeft$(LinearSeqOptimized.scala:122)
+	scala.collection.immutable.List.foldLeft(List.scala:91)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.apply(Optimizer.scala:293)
+	org.apache.spark.sql.catalyst.optimizer.Optimizer$FinishAnalysis$.apply(Optimizer.scala:275)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$2(RuleExecutor.scala:222)
+	scala.collection.IndexedSeqOptimized.foldLeft(IndexedSeqOptimized.scala:60)
+	scala.collection.IndexedSeqOptimized.foldLeft$(IndexedSeqOptimized.scala:68)
+	scala.collection.mutable.WrappedArray.foldLeft(WrappedArray.scala:38)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$1(RuleExecutor.scala:219)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$execute$1$adapted(RuleExecutor.scala:211)
+	scala.collection.immutable.List.foreach(List.scala:431)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.execute(RuleExecutor.scala:211)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.$anonfun$executeAndTrack$1(RuleExecutor.scala:182)
+	org.apache.spark.sql.catalyst.QueryPlanningTracker$.withTracker(QueryPlanningTracker.scala:89)
+	org.apache.spark.sql.catalyst.rules.RuleExecutor.executeAndTrack(RuleExecutor.scala:182)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$optimizedPlan$1(QueryExecution.scala:152)
+	org.apache.spark.sql.catalyst.QueryPlanningTracker.measurePhase(QueryPlanningTracker.scala:138)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$executePhase$2(QueryExecution.scala:219)
+	org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:546)
+	org.apache.spark.sql.execution.QueryExecution.$anonfun$executePhase$1(QueryExecution.scala:219)
+	org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	org.apache.spark.sql.execution.QueryExecution.executePhase(QueryExecution.scala:218)
+	org.apache.spark.sql.execution.QueryExecution.optimizedPlan$lzycompute(QueryExecution.scala:148)
+	org.apache.spark.sql.execution.QueryExecution.optimizedPlan(QueryExecution.scala:144)
+	org.apache.spark.sql.execution.columnar.InMemoryRelation$.apply(InMemoryRelation.scala:333)
+	org.apache.spark.sql.execution.CacheManager.$anonfun$cacheQuery$2(CacheManager.scala:125)
+	org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	org.apache.spark.sql.execution.CacheManager.cacheQuery(CacheManager.scala:120)
+	org.apache.spark.sql.execution.CacheManager.cacheQuery(CacheManager.scala:93)
+	org.apache.spark.sql.Dataset.persist(Dataset.scala:3785)
+	org.apache.spark.sql.Dataset.cache(Dataset.scala:3795)
+	java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(Unknown Source)
+	java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(Unknown Source)
+	java.base/java.lang.reflect.Method.invoke(Unknown Source)
+	py4j.reflection.MethodInvoker.invoke(MethodInvoker.java:244)
+	py4j.reflection.ReflectionEngine.invoke(ReflectionEngine.java:374)
+	py4j.Gateway.invoke(Gateway.java:282)
+	py4j.commands.AbstractCommand.invokeMethod(AbstractCommand.java:132)
+	py4j.commands.CallCommand.execute(CallCommand.java:79)
+	py4j.ClientServerConnection.waitForCommands(ClientServerConnection.java:182)
+	py4j.ClientServerConnection.run(ClientServerConnection.java:106)
+	java.base/java.lang.Thread.run(Unknown Source)
+PASS SCD2 change, composite key, retry, PIT, backward and same-day guards
+PASS empty overwrite and untouched adjacent partition
+PASS duplicate/null keys and malformed SFTP rejected
+PASS normalized salted hash and no salt in query plan
+PASS store/merchant D-W-M growth, MTD versus same-length prior period
+FIXTURE_NAMESPACE lakehouse.p4_validation suffix 184f272f
+
+P6_COMMAND_EXIT_CODE=0

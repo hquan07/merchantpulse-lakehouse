@@ -121,4 +121,37 @@ POS bốn trạng thái, profile, coverage và principal denied. Không thực t
 Browser được kiểm tra riêng để xác nhận hiển thị/render, navigation, filter, phân trang,
 CSV, empty state, warning và network boundary. Bằng chứng ở `docs/evidence/p5/`.
 
-P6 clone sạch / baseline release, tag và CDC/Kafka/streaming chưa thực hiện.
+Tại mốc hoàn thành P5, P6/release và CDC chưa thực hiện; kết quả P6 sau đó được ghi bên dưới.
+
+## P6 preflight trên development (lịch sử, đã được lần nghiệm thu sạch thay thế) — 12/12/2026
+
+Source/venv dashboard từ clone remote mới tại `54e1d69` qua 11 unit test của repo,
+213 SQL parity check và kiểm trình duyệt thực (KPI/filter/freshness, 5 tab, Merchant 360,
+POS, pagination/CSV, empty/thiếu kỳ). Process loopback riêng 28090 đọc Trino **của
+stack phát triển**; process lỗi riêng 28091 trỏ port không có listener, xác nhận 503
+và thông báo UI mà không dừng Trino hiện có. Quyền Gold/Silver SELECT và EXPLAIN INSERT
+bị từ chối. Dữ liệu nguồn và SHA-256 của 668 file SFTP không đổi trước/sau.
+
+Tại preflight này P6 **chưa đạt**: chưa dựng stack/batch trên volume mới do thiếu RAM; các kiểm tra trên
+dữ liệu phát triển không thay cổng đó. Xem [runbook P6 local](../../release/v0.1.0/README.md).
+Bằng chứng local: `/home/hquan07/Desktop/Final_Project/p6_acceptance_20261212/evidence/`.
+Không có profile Compose dashboard riêng; Flask là process server-side như hướng dẫn trên.
+
+## Ngân sách process dashboard
+
+Theo điều chỉnh tài nguyên 12/12/2026, dự trù 256 MiB cho process Flask dashboard
+chạy trên host. Đây là ngân sách để đo, chưa phải hard limit được áp bằng Compose/systemd.
+Trino giữ trần 1800m/heap 768m. Cấu hình Spark worker mới và ngân sách streaming
+tương lai ở [runbook tài nguyên](../../release/v0.1.0/README.md); không thêm service dashboard/CDC ở lần này.
+
+
+## Nghiệm thu P6 trên dữ liệu clone sạch — 12/12/2026
+
+Dashboard từ clone/venv mới `b81d15c`, loopback 28090, đọc **Trino P6 28085** trên 7 volume
+riêng; 213 SQL checks và browser thực đều qua. KPI tháng 11, HCM/MCC5812, 5 tab, Merchant 360,
+coverage tháng 10, freshness snapshot, POS filter, pagination/CSV 9 dòng/4 cột, empty/error đã kiểm.
+Process lỗi riêng 28091 trả 503; không dừng Trino P6 để tạo lỗi. Gold/Silver SELECT và EXPLAIN INSERT
+bị từ chối cho principal dashboard; không thực thi DML. Source/storage credential không đưa ra browser.
+Đây là lần kiểm trên dữ liệu P6 mới, khác kiểm bổ sung trên development ở mục trước.
+Hai process nghiệm thu đã dừng, P6 stop giữ volume, development compute restored.
+Xem [bằng chứng P6](../../release/v0.1.0/README.md); hướng dẫn đóng gói/phát hành và phạm vi ở baseline. Dashboard vẫn chỉ bind loopback.

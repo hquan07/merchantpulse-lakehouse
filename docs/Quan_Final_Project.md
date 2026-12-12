@@ -199,7 +199,7 @@ Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển v�
 1. **Phase batch:** tạo issue và nhánh `feature/*` hoặc `bugfix/*` từ `develop`; chưa tạo nhánh/tích hợp CDC. Mọi thay đổi tập trung hoàn thiện batch end-to-end.
 2. Commit theo nhóm thay đổi nhỏ, mô tả hành động rõ ràng; có thể dùng tiền tố `feat:`, `fix:`, `docs:`, `chore:` để dễ đọc lịch sử.
 3. Mở Pull Request về `develop`, ghi phạm vi, cách kiểm tra, ảnh hưởng cấu hình/schema và tài liệu cần cập nhật. Không commit `.env`, secret, dữ liệu sinh sẵn, volume hay checkpoint.
-4. CI chạy các kiểm tra phù hợp với thay đổi (ví dụ lint/type/syntax, kiểm tra cấu hình Compose/YAML/DDL và kiểm tra ứng dụng liên quan). PR chỉ merge khi kiểm tra đạt; nếu làm một mình, CI vẫn là gate tự động dù không có reviewer thứ hai.
+4. Kiểm tra phù hợp với thay đổi phải đạt trước khi merge (syntax, Compose, hợp đồng, runtime và dashboard). **Ngoại lệ đã chốt cho P6/v0.1.0:** chạy và lưu bằng chứng thủ công; chưa tích hợp CI/CD, không thêm workflow/pipeline. CI trong roadmap chỉ áp dụng khi được yêu cầu ở giai đoạn sau.
 5. **Release batch + dashboard:** chỉ khi batch và dashboard đạt cổng nghiệm thu, tạo `release/0.1.0-batch` từ `develop`; đóng băng tính năng, cập nhật README/runbook/version pin và sửa lỗi trên release branch.
 6. Khi cả batch và dashboard checklist đạt, merge release branch vào `main`, tạo tag baseline bất biến `v0.1.0`, rồi merge sửa lỗi release về `develop`. Tag này bao gồm dashboard và là mốc tham chiếu trước streaming.
 7. **Chỉ sau tag `v0.1.0`:** bắt đầu phase CDC bằng các nhánh `feature/cdc-<issue>-<slug>` từ `develop`. CI vẫn chạy toàn bộ batch + dashboard gate; thêm kiểm tra connector, offset/checkpoint, replay, dedupe và đối chiếu CDC.
@@ -234,14 +234,14 @@ Các giá trị dưới đây là **baseline cho demo local**, không phải siz
 | Topic nội bộ Kafka Connect | Tạo riêng topic config, offset và status; mỗi topic 1 partition trong môi trường một broker; đặt cleanup compact | Đây là metadata của Connect, không dùng chung với topic dữ liệu; tạo trước với cấu hình phù hợp thay vì để auto-create theo default broker |
 | Kafka Connect + Debezium | Một worker cho local demo; connector PostgreSQL chỉ include bảng `core.payment_txn`; đặt tên slot/publication riêng, cấu hình restart và log rõ | Pin Debezium plugin cùng version Connect; cấu hình topic key/value rõ. Bắt đầu JSON có schema theo khả năng tương thích đã kiểm tra; chưa thêm Schema Registry vào MVP |
 | PostgreSQL nguồn | Bật `wal_level=logical`; đặt `max_replication_slots` và `max_wal_senders` ít nhất theo số connector cộng dự phòng; tạo user connector quyền tối thiểu | Hiện nguồn là Postgres 15; restart container nếu cần để áp dụng tham số. Mặc định PK `txn_id` phù hợp delete/update metadata nếu sau này capture chúng. Theo dõi WAL/slot khi connector dừng |
-| Spark batch | Giữ cấu hình gốc trước: `spark.cores.max=1`, executor memory 1g, driver memory 768m, worker memory 1500m/2 cores; không tăng chỉ để “phòng xa” | Đây là cấu hình được codebase hiện tại đặt. Đo peak memory/GC và thời gian chạy trước khi thay |
-| Spark streaming | Một app/consumer chạy liên tục, tối đa 1 core lúc đầu; dùng riêng config override, không sửa mặc định batch; một query cho topic payment | Spark Structured Streaming đọc Kafka bằng connector artifact khớp Spark/Scala đã pin. Khởi điểm `processingTime=30 seconds`, `maxOffsetsPerTrigger=5000`; tune sau khi đo lag và batch duration. Đây là giá trị thử nghiệm |
+| Spark batch | `spark.cores.max=1`, executor 1g/1 core, driver 512m; worker quảng bá 2560m/2 cores, container 3584m (điều chỉnh 12/12/2026) | Batch giữ `spark_pool=1`; sức chứa worker dành chỗ cho executor streaming tương lai. Executor đã nằm trong RAM worker, không cộng hai lần. Chưa chứng minh peak batch + stream |
+| Spark streaming | Sau tag batch baseline: dự trù 1 app/1 executor 1g/1 core trên worker chung; driver riêng trần 1024m, heap 512m | Chưa triển khai trong P6. Khởi điểm `processingTime=30 seconds`, `maxOffsetsPerTrigger=1000`; đo lag/batch duration trước khi tăng. Pin connector khớp Spark/Scala |
 | Spark session / Iceberg | Tạo một SparkSession dài hạn cho streaming với cùng Iceberg REST catalog, MinIO endpoint, credentials qua environment và timezone `Asia/Ho_Chi_Minh`; checkpoint riêng theo query | Dùng `foreachBatch` + `MERGE`/dedupe theo event key để sink chịu được replay. Không nhầm checkpoint của Spark với Kafka consumer offset do Spark quản lý |
 | Checkpoint | Gắn Docker named volume bền vững cho driver stream trong demo một máy; ví dụ mount tới `/opt/checkpoints/payment_txn` | Không xóa volume khi restart bình thường; muốn replay từ đầu thì tạo checkpoint mới có chủ đích. Nếu chuyển sang driver/worker nhiều node hoặc môi trường phân tán, chuyển checkpoint sang storage dùng chung đã kiểm chứng |
 | Iceberg/MinIO/REST catalog | Giữ catalog và bucket hiện hữu; tạo bảng Bronze CDC riêng dạng append-only, không ghi stream vào Bronze batch đang overwrite theo `cob_dt` | Theo dõi file nhỏ/snapshot do micro-batch tạo; maintenance chỉ xóa dữ liệu sau khi xác nhận còn trong recovery/replay window |
 | Airflow | Tiếp tục điều phối batch, backfill, source simulator và maintenance; stream app quản lý như service riêng trong Compose profile `streaming` | Có thể thêm DAG giám sát freshness/lag hoặc báo lỗi; không để task Airflow chạy vô hạn thay process supervisor |
-| Trino | Giữ phục vụ truy vấn và báo cáo; cho phép pause khi thiếu RAM trong lần demo stream đầu | Trino không cần đọc Kafka; truy vấn bảng Iceberg CDC hoặc Silver sau khi commit |
-| Resource cho Docker | Codebase hiện ước tính `lakehouse + batch` khoảng 9,5 GB mem_limit. Dự trù thêm khoảng 3–4 GB cho broker, Connect và stream app; mục tiêu máy Docker khoảng 16 GB là giả định ban đầu | Tổng này là ước lượng cộng mem_limit, không phải kết quả benchmark. Đo mức dùng thực tế; khi máy hạn chế RAM, chạy stream và backfill nặng luân phiên, hoặc tắt Trino trong buổi nạp |
+| Trino | Giữ trần 1800m, heap 768m; dashboard dự trù 256 MiB | Trino phải healthy trong batch_window/quality và khi phục vụ dashboard. Lên lịch backfill nặng riêng, giữ định nghĩa KPI/serving ổn định |
+| Resource cho Docker | Batch hiện tại: 12624 MiB (12,33 GiB); cộng dashboard dự trù 256 MiB thành 12,58 GiB. Sau baseline, Kafka 1536 MiB + Connect 1024 MiB + stream driver 1024 MiB đưa tổng lên 16464 MiB (16,08 GiB) | Đây là tổng trần/ngân sách, chưa phải benchmark thực dùng. Máy ~22,7 GiB dành ~5 GiB cho OS/apps và ~1,5 GiB dự phòng. Source-seed/airflow-init là tải khởi tạo riêng. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
 
 #### Thứ tự cài đặt và cấu hình
 
@@ -309,7 +309,7 @@ Tài liệu chính thức đối chiếu: [Airflow 2.10 prerequisites](https://a
 - Bật CDC cho master trước khi sửa generator: xóa/nạp lại toàn bảng có thể tạo lượng event giả và lịch sử SCD2 sai ý nghĩa.
 - Chạy Debezium lần đầu trên toàn bộ lịch sử mà không tính dung lượng/time: dùng batch làm baseline rồi chốt mốc cutover rõ ràng.
 - Tin checkpoint đồng nghĩa không có duplicate: sink cần khóa event ổn định và xử lý idempotent.
-- Chạy đồng thời batch Spark và stream Spark trên laptop mà chưa ước lượng RAM/CPU; stack cũ đã có ngân sách khoảng 9,5 GB cho profile lakehouse + batch.
+- Chạy đồng thời batch Spark và stream Spark trên laptop mà chưa ước lượng RAM/CPU; profile lakehouse + batch sau điều chỉnh có trần 12,33 GiB, ngân sách đầy đủ sau streaming khoảng 16,08 GiB.
 - Khóa version connector theo ví dụ trên mạng mà chưa xác nhận phiên bản Scala/Spark/Iceberg và image thực tế.
 - Đưa .env, dữ liệu generated, dump database, MinIO data hoặc checkpoint vào Git.
 
@@ -385,3 +385,19 @@ Sau khi batch và dashboard đạt cổng này, khóa kết quả làm baseline;
 - lakehouse_101/code_etl/bronze/core/payment_txn.yml
 - lakehouse_101/code_etl/silver/fact/fact_payment_txn.yml
 - Final_project_new.md — đề xuất streaming/CDC của dự án hiện tại
+
+
+### Cập nhật P6 từ clone sạch — 12/12/2026
+
+Commit RAM `b81d15c` dựa trên P5 `54e1d69` đã qua nghiệm thu runtime từ clone sạch,
+project/volume/image/env mới trong phạm vi **01/10–30/11/2026, 61 ngày**,
+920.894 giao dịch, amount 339.567.408.000 VND. Window/retry/backfill ngày cũ, chốt kỳ và replay
+giữ fingerprint; dashboard qua 213 SQL check và browser thực. Không gọi đây là backfill đủ 334 ngày
+hoặc phục hồi lịch sử master trước snapshot.
+
+Theo yêu cầu phát hành ngày 12/12/2026, đóng gói bằng chứng/hướng dẫn tại
+[baseline v0.1.0](../release/v0.1.0/README.md), tích hợp chuỗi P3/P4/P5/P6 qua PR vào develop,
+tạo release từ develop đã tích hợp, kiểm tra lại ứng viên rồi PR vào main và gắn tag bất biến.
+Kiểm tra thủ công thay CI/CD trong đợt này; CDC vẫn nằm ngoài phạm vi. Các thay đổi local
+có sẵn của tài liệu được giữ nguyên ở checkout phát triển, không đưa phần kế hoạch dashboard
+chưa yêu cầu vào commit phát hành. /docs/ vẫn ignore; tài liệu mới của release nằm ngoài /docs/.

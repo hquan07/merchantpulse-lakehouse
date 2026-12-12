@@ -162,7 +162,7 @@ Các con số dưới đây là mục tiêu ban đầu để thảo luận, khô
 - **Trùng hoặc thiếu ở điểm chuyển batch/CDC:** xác định mốc cutover, lưu metadata offset/LSN, deduplicate theo event ID và đối chiếu với nguồn.
 - **Thay đổi schema:** version hóa hợp đồng event, kiểm thử tương thích; đưa record không hợp lệ vào quarantine.
 - **Micro-batch tạo nhiều file nhỏ:** đo kích thước batch và lịch compact Iceberg; tránh compact quá thường xuyên vì tốn tài nguyên và tạo snapshot mới.
-- **Cạnh tranh tài nguyên:** tài liệu hiện tại ước tính profile `lakehouse + batch` cần khoảng 9,5 GB và Spark batch chỉ chạy một app tại một thời điểm. Kafka, Connect và consumer sẽ làm tăng RAM/CPU; cần đo trên máy demo và có thể tắt Trino hoặc batch trong lúc thử stream. Không đặt ngân sách mới trước khi chọn cấu hình dịch vụ.
+- **Cạnh tranh tài nguyên (cập nhật 12/12/2026):** trần batch là 12,33 GiB, dashboard dự trù 256 MiB; ngân sách đủ batch + dashboard + streaming tương lai khoảng 16,08 GiB. Worker quảng bá 2560m/2 cores trong container 3584m; batch giữ spark_pool=1. Kafka/Connect/driver stream mới là dự trù, chưa triển khai. Dành RAM cho OS/headroom, đo peak khi có workload thực và lên lịch backfill nặng riêng; giữ Trino healthy trong batch_window/quality. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
 - **CDC master không phản ánh thay đổi nghiệp vụ:** chưa capture master cho tới khi generator chuyển sang UPSERT theo khóa và có bộ tình huống thay đổi có thể đối chiếu.
 - **Một máy không tạo thành HA:** nhiều container local là môi trường học/demo, không chứng minh broker, object storage, database hay consumer có khả năng chịu lỗi production.
 

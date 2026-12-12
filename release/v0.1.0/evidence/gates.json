@@ -1,0 +1,59 @@
+{
+  "runtime_acceptance_passed": true,
+  "scope": {
+    "start": "2026-10-01",
+    "end": "2026-11-30",
+    "days": 61,
+    "transactions": 920894,
+    "amount_vnd": "339567408000.00"
+  },
+  "candidate_commit": "b81d15cd7c1c32c1b2bebb719b0429ace94042c7",
+  "branch": "feature/p6-01-clean-acceptance",
+  "full_history_334_accepted": false,
+  "release_performed": false,
+  "release_ready": false,
+  "remaining_before_release": [
+    "Review/package selected docs while preserving earlier local changes and /docs/ ignore policy",
+    "Integrate dependency chain into develop only on explicit request; create release from integrated develop and validate final release commit"
+  ],
+  "manual_checks": {
+    "unit_tests": 11,
+    "python_files": 85,
+    "spark_regressions": true,
+    "window_first": 86,
+    "window_retry": 89,
+    "old_window": 82,
+    "old_previous_comparisons": 3,
+    "window_fingerprints_unchanged": 29,
+    "sealed_checks": 24,
+    "replay_checks": 25,
+    "sealed_fingerprints_unchanged": 10,
+    "dashboard_sql_checks": 213,
+    "browser_http_acl": true,
+    "airflow_tasks_try1": 22,
+    "no_cgroup_oom_kill": true,
+    "log_files_secret_scanned": 53
+  },
+  "cleanup": {
+    "p6_stopped": true,
+    "p6_volumes_retained": [
+      "mp_p6_clean_20261212_airflow-logs",
+      "mp_p6_clean_20261212_minio-data",
+      "mp_p6_clean_20261212_oracle-data",
+      "mp_p6_clean_20261212_postgres-core-data",
+      "mp_p6_clean_20261212_postgres-data",
+      "mp_p6_clean_20261212_sftp-data",
+      "mp_p6_clean_20261212_trino-data"
+    ],
+    "development_compute_restored_healthy": true,
+    "flask_pids_stopped": [
+      35756,
+      35895
+    ],
+    "no_volume_removed": true
+  },
+  "development_data_and_refs_preserved": true,
+  "all_prior_local_bytes_preserved": true,
+  "git_index_empty": true,
+  "ci_cdc_added": false
+}

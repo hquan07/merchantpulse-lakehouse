@@ -1,12 +1,14 @@
 # Cách chạy: bản đồ từng bước
 
+> **Baseline v0.1.0 — 12/12/2026:** P6 đã qua nghiệm thu runtime từ clone sạch và 7 volume riêng trong phạm vi **01/10–30/11/2026 (61 ngày)**. Dùng [hướng dẫn phát hành](../release/v0.1.0/README.md) để dựng mới có cô lập và xem bằng chứng. Các bước history/catchup dài bên dưới là thiết kế lịch sử; chưa nghiệm thu đủ 334 ngày và không chạy lại trên stack đang dùng.
+
 ## Dashboard P5 — mở dữ liệu P4 hiện có
 
 Dashboard read-only tại <http://127.0.0.1:8090>, 5 tab Tổng quan / Doanh thu / Merchant / Khu vực / POS.
 Nếu đã có dữ liệu P4, **không chạy lại seed/history/backfill bên dưới để mở dashboard**.
 Làm theo [runbook P5](runbooks/p5_dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
 và chạy server local. Demo dùng tháng 11/2026; dữ liệu P4 giữ nguyên. Browser gọi dashboard/API,
-server đọc `lakehouse.serving` qua Trino. P6 clone sạch/release baseline chưa thực hiện.
+server đọc `lakehouse.serving` qua Trino. P6 clone sạch đã đạt cho 61 ngày; phạm vi và kiểm tra phát hành ở [baseline v0.1.0](../release/v0.1.0/README.md).
 
 
 > **Tiếp tục P4 với dữ liệu đang có:** dùng [runbook P4](runbooks/p4_batch.md) và `batch_window_dag`.
@@ -59,7 +61,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 | Cần có | Ghi chú |
 |---|---|
-| Docker Desktop, khuyến nghị cấp ≥ 12GB RAM | Cứ chạy trước với cấu hình hiện có; chỉ nâng khi gặp dấu hiệu thiếu RAM ở mục "Khi nào cần nâng RAM Docker" bên dưới |
+| RAM cho Docker | Batch có tổng trần 12,33 GiB, chưa gồm tải khởi tạo; bố trí khoảng 14 GiB khi dựng batch. Ngân sách batch + dashboard + streaming tương lai 16,08 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
 | Cấu hình local | Trước lần chạy đầu, tạo `docker/.env` từ `docker/.env.example`, thay placeholder và không commit tệp `.env` local |
 | Git Bash | Các lệnh `bash`, `<` trong tài liệu này chạy trong Git Bash, không chạy trong PowerShell |
 | DBeaver | Kiểm tra dữ liệu bằng SQL |
@@ -69,7 +71,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 ### Khi nào cần nâng RAM Docker
 
-Profile `lakehouse + batch` có tổng giới hạn RAM khoảng 11GB (bảng ở đầu `docker/docker-compose.yml`), nên khuyến nghị Docker được cấp từ 12GB; máy cần tối thiểu 16GB RAM vật lý. Kiểm tra RAM/swap và các workload đang chạy trước khi tiếp tục. Chỉ nâng RAM khi thấy một trong các dấu hiệu sau (thường ở `history_load_dag`):
+Sau điều chỉnh 12/12/2026, profile `lakehouse + batch` có tổng trần 12624 MiB (12,33 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 14 GiB cho batch cùng tải khởi tạo; kế hoạch sau baseline dùng khoảng 16,08 GiB cho cả batch/dashboard/streaming, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
 
 - Container bị tắt đột ngột (`docker ps -a` báo `Exited (137)`).
 - Tiến trình đứng từng đợt vài phút, hoặc Airflow đánh fail task đang chạy là zombie.
@@ -80,14 +82,14 @@ Cách nâng (Windows, WSL2):
 
    ```ini
    [wsl2]
-   memory=12GB
+   memory=14GB
    swap=4GB
    ```
 
 2. Chạy `docker compose down` trong thư mục `docker/` (giữ dữ liệu, **không** dùng `-v`), rồi `wsl --shutdown` trong PowerShell.
-3. Mở lại Docker Desktop, đợi báo Running, rồi `docker compose up -d` trong thư mục `docker/`. Dữ liệu cũ còn nguyên trong volume. Xác nhận bằng `docker info --format '{{.MemTotal}}'`, kết quả khoảng `10737418240` trở lên.
+3. Mở lại Docker Desktop, đợi báo Running, rồi `docker compose up -d` trong thư mục `docker/`. Dữ liệu cũ còn nguyên trong volume. Xác nhận bằng `docker info --format '{{.MemTotal}}'`, ngân sách batch khoảng 14 GiB; số đo `MemAvailable` của host và peak thực tế vẫn phải được kiểm tra.
 
-Docker Desktop dùng backend Hyper-V thì không có `.wslconfig`: vào Settings → Resources → Memory, kéo lên 12GB rồi Apply & Restart. Nếu không nâng được, đóng bớt trình duyệt và ứng dụng nặng, giữ Trino healthy khi dùng batch_window_dag; không dừng Trino giữa window/gate.
+Docker Desktop dùng backend Hyper-V thì không có `.wslconfig`: vào Settings → Resources → Memory, bố trí khoảng 14 GiB cho batch rồi Apply & Restart. Nếu không nâng được, đóng bớt trình duyệt và ứng dụng nặng, giữ Trino healthy khi dùng batch_window_dag; không dừng Trino giữa window/gate.
 
 ## 1. Build và dựng container
 
@@ -527,7 +529,7 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | `source-seed` báo "Nguồn hoặc cờ source.* đã có dữ liệu khác" | Giữ nguyên dữ liệu; kiểm cấu hình seed và cờ nguồn. Không reset/seed lại trên stack hiện tại |
 | `history_load_dag` kẹt ở `wait_silver_dim_*_cutoff` | Chưa có cờ `S` của dim ở ngày 11-30: làm xong bước 4 |
 | `history_load_dag` fail ở `fetch_switch_files` | Thiếu file SFTP của một ngày trong dải: lỗi ghi tên ngày thiếu. Kiểm tra `source-seed` đã `Exited (0)`, rồi Clear task |
-| Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Nâng RAM Docker ≥ 12GB (mục "Nâng RAM Docker" ở "Chuẩn bị máy"), giữ một Spark app và JVM ngắn; Trino phải healthy cho window/gate. Sửa tài nguyên rồi Clear task fail |
+| Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Kiểm ngân sách RAM hiện hành ở phần "Chuẩn bị máy" và runbook tài nguyên, giữ một Spark app và JVM ngắn; Trino phải healthy cho window/gate. Sửa tài nguyên rồi Clear task fail |
 | `history_load_dag` fail giữa chừng ở một tầng | Clear task đó (kèm downstream) để chạy lại cả dải của tầng; idempotent nên kết quả không đổi |
 | `bronze_switch_dag` kẹt ở `wait_files` | Chưa có file SFTP của ngày đó: chạy `source_simulate_dag` (hoặc bước 3) trước |
 | Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |
@@ -535,3 +537,13 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | Task đứng yên sau khi dừng backfill | Task mồ côi còn giữ slot `spark_pool`: trên UI chọn task đó → **Clear** |
 | Mất kết nối metadata DB khi bật nhiều DAG | Bật ít DAG một lúc, từng tầng một, không bật đồng thời nhiều DAG backfill |
 | `^M: bad interpreter` | File bị CRLF; dự án dùng LF (`.gitattributes`) |
+
+
+## Kết quả P6 từ clone sạch — 12/12/2026
+
+Đã nghiệm thu runtime demo 61 ngày trên clone `b81d15c` với env/image/network/7 volume riêng.
+Không thực thi history-load/catchup 334 ngày ở các bước hướng dẫn lịch sử phía trên.
+Window đầu/retry/old-window và gate chốt kỳ/replay đều qua; dashboard SQL/browser/read-only qua.
+Stack P6 đã stop giữ volume, development compute đã mở lại. Không khởi chạy lại source-seed
+chỉ để xem dữ liệu đã có. Chi tiết lệnh, evidence và giới hạn ở
+[runbook P6](../release/v0.1.0/README.md) và [bằng chứng](../release/v0.1.0/README.md).

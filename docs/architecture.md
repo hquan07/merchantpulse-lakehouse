@@ -148,7 +148,7 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 
 Một file `docker/docker-compose.yml`, mạng `merchant_net`, ba profile: `lakehouse` (postgres, postgres-core, minio, mc, iceberg-rest), `batch`
 (oracle, sftp, spark, airflow, trino), `tools` (data-generator). Ngân sách RAM nằm ở đầu file compose; profile `lakehouse + batch`
-cần khoảng 11GB theo trần Compose; nên cấp ít nhất 12GB. Spark chạy một ứng dụng một lúc (`spark_pool` 1 slot). P4 tăng trần scheduler lên 2000m và Trino lên 1800m sau các lỗi tài nguyên đã quan sát, heap Trino vẫn 768m. Không tăng độ song song.
+có tổng trần 12624 MiB (12,33 GiB) sau điều chỉnh 12/12/2026; dashboard dự trù thêm 256 MiB. Worker có trần 3584m, quảng bá 2560m/2 cores, đủ sức chứa cấu hình cho hai executor 1g/1 core. Batch vẫn tuần tự qua `spark_pool` 1 slot; streaming chỉ triển khai sau baseline, có ngân sách driver riêng. P4 giữ scheduler 2000m và Trino 1800m/heap 768m sau các lỗi tài nguyên đã quan sát. Ngân sách đầy đủ sau streaming là 16464 MiB (16,08 GiB), chưa phải benchmark workload thực. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
 
 | Giao diện | Địa chỉ |
 |---|---|
@@ -184,4 +184,4 @@ Coverage P4 quyết định hiển thị growth/rank change, không thay NULL b�
 compatibility/resource limits và vận hành: [runbook P5](runbooks/p5_dashboard.md).
 
 P5 feature xếp trên P4 `9bf516d` vì develop còn thiếu chuỗi P3/P4; không merge/release.
-P6 baseline acceptance và CDC/streaming vẫn chưa triển khai.
+P6 baseline đã nghiệm thu từ clone sạch cho 61 ngày, 01/10–30/11/2026; xem [baseline v0.1.0](../release/v0.1.0/README.md). CDC/streaming chưa triển khai.
