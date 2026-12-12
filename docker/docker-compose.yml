@@ -16,13 +16,19 @@
 #   oracle               2200m     batch     1521
 #   sftp                   64m     batch     2222
 #   spark-master          512m     batch     8080, 7077
-#   spark-worker         1800m     batch     8081
+#   spark-worker         3584m     batch     8081
 #   airflow-webserver     800m     batch     8084
 #   airflow-scheduler    2000m     batch     (driver Spark chạy trong task, client mode)
 #   trino                1800m     batch     8085
 #   ----------------------------------------------------
-#   lakehouse + batch ≈ 11GB (trần, không phải mức dùng thực). Trino cần healthy cho batch_window/gate; không dừng giữa window.
-#   data-generator 1g (profile tools: chạy rồi thoát); airflow-init, source-seed (1g) chạy rồi thoát.
+#   lakehouse + batch: 12624 MiB = 12.328125 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
+#   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 12.578125 GiB.
+#   Sau baseline, dự trù thêm Kafka 1536 MiB + Connect 1024 MiB + stream driver 1024 MiB.
+#   Toàn bộ batch + dashboard + streaming: 16464 MiB = 16.078125 GiB; chưa triển khai streaming.
+#   Spark worker 3584 MiB chứa cả hai executor 1g; không cộng executor lần nữa vào tổng.
+#   Máy ~22.7 GiB: dành ~5 GiB cho OS/apps và ~1.5 GiB headroom; hạn chế workload dự án khác.
+#   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: docs/runbooks/local_resources.md.
+#   data-generator/source-seed 1024m, airflow-init 800m: tải one-shot, tính riêng khi khởi tạo.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
 #
 # DDL mount thẳng từ ../ddl (nguồn duy nhất, không copy). Múi giờ: biến TZ trong .env.
@@ -308,7 +314,7 @@ services:
     hostname: spark-worker
     environment:
       <<: [*tz, *minio-env]
-      SPARK_WORKER_MEMORY: 1500m
+      SPARK_WORKER_MEMORY: 2560m
       SPARK_WORKER_CORES: 2
       PYSPARK_PYTHON: /usr/local/bin/python3.11
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
@@ -318,7 +324,7 @@ services:
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     ports:
       - "${SPARK_WORKER_UI_PORT:-8081}:8081"
-    mem_limit: 1800m
+    mem_limit: 3584m
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://spark-worker:8081/ >/dev/null || exit 1"]
       interval: 15s
