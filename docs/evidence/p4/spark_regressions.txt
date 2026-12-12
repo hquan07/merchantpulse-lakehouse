@@ -1,0 +1,6 @@
+PASS SCD2 change, composite key, retry, PIT, backward and same-day guards
+PASS empty overwrite and untouched adjacent partition
+PASS duplicate/null keys and malformed SFTP rejected
+PASS normalized salted hash and no salt in query plan
+PASS store/merchant D-W-M growth, MTD versus same-length prior period
+FIXTURE_NAMESPACE lakehouse.p4_validation suffix 29a79a76

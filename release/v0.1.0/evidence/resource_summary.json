@@ -1,0 +1,6 @@
+{
+  "sampled_p6_container_peak_gib": 8.45,
+  "min_host_available_gib": 3.27,
+  "sample_count": 167,
+  "note": "Docker stats sampled roughly every 20s, excluding host Flask/browser; cgroup memory.peak per container includes cache and is recorded separately."
+}

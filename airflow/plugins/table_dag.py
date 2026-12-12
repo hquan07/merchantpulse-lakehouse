@@ -12,7 +12,7 @@ from airflow.utils.task_group import TaskGroup
 
 from code_etl.shared.utils.yaml_loader import load_job_spec
 from common import DEFAULT_ARGS, START_DATE
-from etl_flag import make_flag_sensor, make_flag_task
+from etl_flag import make_source_sensors, make_flag_task
 from spark_task import make_spark_task
 
 
@@ -43,8 +43,7 @@ def build_table_dag(config: str, schedule: str, *, depends_on_past: bool = False
         tags=[spec.schema, spec.type],
     ) as dag:
         with TaskGroup(group_id="check_source") as check_source:
-            for table_id in spec.source_tables:
-                make_flag_sensor(table_id)
+            make_source_sensors(spec)
         (check_source
          >> make_flag_task("start_flag", spec, status="R", job_name=dag_id)
          >> make_spark_task(f"spark_{spec.table}", configs=spec.config, depends_on_past=depends_on_past,

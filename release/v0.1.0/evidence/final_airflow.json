@@ -1,0 +1,241 @@
+{
+  "runs": [
+    {
+      "dag_id": "ops_create_tables_dag",
+      "run_id": "manual__p6_tables",
+      "state": "success",
+      "start_date": "2026-12-12T21:06:01.367286+07:00",
+      "end_date": "2026-12-12T21:06:12.630835+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "state": "success",
+      "start_date": "2026-12-12T21:06:23.123136+07:00",
+      "end_date": "2026-12-12T21:07:29.116317+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_first",
+      "state": "success",
+      "start_date": "2026-12-12T21:07:45.184754+07:00",
+      "end_date": "2026-12-12T21:17:26.856588+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_rerun",
+      "state": "success",
+      "start_date": "2026-12-12T21:18:50.20539+07:00",
+      "end_date": "2026-12-12T21:28:15.063257+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_old_window",
+      "state": "success",
+      "start_date": "2026-12-12T21:28:36.720909+07:00",
+      "end_date": "2026-12-12T21:37:03.70826+07:00"
+    }
+  ],
+  "tasks": [
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_old_window",
+      "task_id": "batch",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:28:37.01993+07:00",
+      "end_date": "2026-12-12T21:36:39.183425+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_old_window",
+      "task_id": "quality",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:36:41.898123+07:00",
+      "end_date": "2026-12-12T21:37:02.820709+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_old_window",
+      "task_id": "serving",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:36:39.800803+07:00",
+      "end_date": "2026-12-12T21:36:40.642269+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_first",
+      "task_id": "batch",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:07:45.515587+07:00",
+      "end_date": "2026-12-12T21:16:45.651803+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_first",
+      "task_id": "quality",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:16:49.246872+07:00",
+      "end_date": "2026-12-12T21:17:26.755061+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_first",
+      "task_id": "serving",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:16:46.880697+07:00",
+      "end_date": "2026-12-12T21:16:48.15448+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_rerun",
+      "task_id": "batch",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:18:50.529022+07:00",
+      "end_date": "2026-12-12T21:27:46.934767+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_rerun",
+      "task_id": "quality",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:27:49.083112+07:00",
+      "end_date": "2026-12-12T21:28:14.655186+07:00"
+    },
+    {
+      "dag_id": "batch_window_dag",
+      "run_id": "manual__p6_window_rerun",
+      "task_id": "serving",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:27:47.570081+07:00",
+      "end_date": "2026-12-12T21:27:48.53765+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_account.end_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:40.993904+07:00",
+      "end_date": "2026-12-12T21:06:41.188091+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_account.ingest",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:25.806517+07:00",
+      "end_date": "2026-12-12T21:06:40.540302+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_account.start_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:23.459323+07:00",
+      "end_date": "2026-12-12T21:06:23.674711+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_merchant.end_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:56.10109+07:00",
+      "end_date": "2026-12-12T21:06:56.264606+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_merchant.ingest",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:40.967389+07:00",
+      "end_date": "2026-12-12T21:06:55.784367+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_merchant.start_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:23.460063+07:00",
+      "end_date": "2026-12-12T21:06:23.681248+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_payment_txn.end_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:07:12.346984+07:00",
+      "end_date": "2026-12-12T21:07:12.532635+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_payment_txn.ingest",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:56.107611+07:00",
+      "end_date": "2026-12-12T21:07:11.405541+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_payment_txn.start_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:24.509361+07:00",
+      "end_date": "2026-12-12T21:06:24.702525+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_store.end_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:07:28.65391+07:00",
+      "end_date": "2026-12-12T21:07:28.889722+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_store.ingest",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:07:12.353791+07:00",
+      "end_date": "2026-12-12T21:07:28.104986+07:00"
+    },
+    {
+      "dag_id": "bronze_core_dag",
+      "run_id": "manual__p6_bronze_core",
+      "task_id": "core_store.start_flag",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:24.506952+07:00",
+      "end_date": "2026-12-12T21:06:24.709259+07:00"
+    },
+    {
+      "dag_id": "ops_create_tables_dag",
+      "run_id": "manual__p6_tables",
+      "task_id": "create_tables",
+      "state": "success",
+      "try_number": 1,
+      "start_date": "2026-12-12T21:06:01.629622+07:00",
+      "end_date": "2026-12-12T21:06:12.592174+07:00"
+    }
+  ],
+  "all_dags_paused": true,
+  "spark_pool_slots": 1
+}

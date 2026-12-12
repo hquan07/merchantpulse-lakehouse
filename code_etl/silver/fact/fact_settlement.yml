@@ -21,4 +21,4 @@ target:
 sql: |
   SELECT merchant_id, settle_date, gross, fee, net, cob_dt
   FROM lakehouse.bronze.switch_settlement
-  WHERE cob_dt = DATE '{{ cob_dt }}'
+  WHERE cob_dt BETWEEN DATE '{{ cob_dt_start }}' AND DATE '{{ cob_dt }}'

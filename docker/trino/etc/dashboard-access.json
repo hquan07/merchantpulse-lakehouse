@@ -1,0 +1,20 @@
+{
+  "catalogs": [
+    {"user": "merchantpulse_dashboard", "catalog": "lakehouse", "allow": "read-only"},
+    {"user": "merchantpulse_dashboard", "allow": "none"},
+    {"allow": "all"}
+  ],
+  "schemas": [
+    {"user": "merchantpulse_dashboard", "owner": false},
+    {"owner": true}
+  ],
+  "tables": [
+    {"user": "merchantpulse_dashboard", "catalog": "lakehouse", "schema": "serving", "table": "v_(store_sales_daily|store_sales_period|merchant_sales_period|merchant_rank_mcc|region_sales_period|merchant_360_latest|merchant_recommendation|pos_recon_daily|batch_coverage|gold_freshness)", "privileges": ["SELECT"]},
+    {"user": "merchantpulse_dashboard", "privileges": []},
+    {"privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]}
+  ],
+  "impersonation": [
+    {"original_user": "merchantpulse_dashboard", "new_user": ".*", "allow": false},
+    {"original_user": ".*", "new_user": ".*", "allow": true}
+  ]
+}

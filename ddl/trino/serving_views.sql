@@ -262,3 +262,20 @@ SELECT p.txn_date,
        p.cob_dt
 FROM lakehouse.gold.rpt_pos_recon_daily p
 LEFT JOIN lakehouse.silver.dim_merchant m ON m.merchant_id = p.merchant_id AND m.is_current;
+
+-- Coverage is conservative: an ingestion day with zero fact rows cannot prove completeness here.
+-- Payment contract permits one day of late arrival. Serving clients must inspect this view.
+CREATE OR REPLACE VIEW lakehouse.serving.v_batch_coverage AS
+WITH periods AS (
+    SELECT DISTINCT period_type,period_start,period_end FROM lakehouse.gold.rpt_merchant_period
+    UNION ALL
+    SELECT '30D',date_add('day',-29,cob_dt),cob_dt
+    FROM (SELECT max(cob_dt) cob_dt FROM lakehouse.gold.mart_merchant_360) WHERE cob_dt IS NOT NULL
+), ingested AS (SELECT DISTINCT cob_dt FROM lakehouse.silver.fact_payment_txn)
+SELECT p.period_type,p.period_start,p.period_end,
+       date_diff('day',p.period_start,p.period_end)+2 AS required_ingestion_days,
+       count(i.cob_dt) AS loaded_ingestion_days,
+       count(i.cob_dt)=date_diff('day',p.period_start,p.period_end)+2 AS is_complete
+FROM periods p LEFT JOIN ingested i
+  ON i.cob_dt BETWEEN p.period_start AND date_add('day',1,p.period_end)
+GROUP BY p.period_type,p.period_start,p.period_end;

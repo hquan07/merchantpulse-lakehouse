@@ -1,0 +1,221 @@
+"""Allowlisted server queries. Values are validated before SQL literals are constructed."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+V = "lakehouse.serving."
+TABS = ("overview", "sales", "merchant", "region", "pos")
+FIELDS = {
+    "overview": ("province_code", "mcc_code", "merchant_id", "store_id"),
+    "sales": ("province_code", "mcc_code", "merchant_id", "store_id"),
+    "merchant": ("mcc_code", "merchant_id"),
+    "region": ("province_code", "area", "geo_level", "geo_code"),
+    "pos": ("merchant_id", "recon_status"),
+}
+ORDERS = {
+    "overview": {"revenue": "revenue DESC", "name": "merchant_name ASC"},
+    "sales": {"revenue": "revenue DESC", "name": "store_name ASC", "growth": "growth_pct DESC NULLS LAST"},
+    "merchant": {"revenue": "revenue DESC", "rank": '"rank" ASC NULLS LAST', "growth": "growth_pct DESC NULLS LAST"},
+    "region": {"revenue": "revenue DESC", "growth": "growth_pct DESC NULLS LAST", "name": "geo_name ASC"},
+    "pos": {"difference": "abs(diff_amount) DESC", "date": "txn_date DESC", "name": "merchant_name ASC"},
+}
+
+
+def literal(value):
+    if not re.fullmatch(r"[\w .-]{1,64}", value, flags=re.ASCII):
+        raise ValueError("Mã bộ lọc không hợp lệ (tối đa 64 ký tự)")
+    return "'" + value + "'"
+
+
+def parse(tab, args):
+    if tab not in TABS:
+        raise ValueError("Màn hình không hợp lệ")
+    allowed = {"start", "end", "period_type", "page", "sort", *FIELDS[tab]}
+    if set(args) - allowed:
+        raise ValueError("Bộ lọc không được hỗ trợ trên màn hình này")
+    start, end = (
+        date.fromisoformat(args.get(k, default)) for k, default in (("start", "2026-11-01"), ("end", "2026-11-30"))
+    )
+    if not 0 <= (end - start).days <= 366:
+        raise ValueError("Khoảng ngày phải từ 1 tới 367 ngày")
+    kind = args.get("period_type", "M")
+    if kind not in ("D", "W", "M"):
+        raise ValueError("Kỳ phải là D/W/M")
+    page = int(args.get("page", 1))
+    if not 1 <= page <= 2000:
+        raise ValueError("Trang phải từ 1 tới 2000")
+    order = args.get("sort", next(iter(ORDERS[tab])))
+    if order not in ORDERS[tab]:
+        raise ValueError("Thứ tự sắp xếp không hợp lệ")
+    filters = {key: args[key] for key in FIELDS[tab] if args.get(key)}
+    for value in filters.values():
+        literal(value)
+    if "geo_level" in filters and filters["geo_level"] not in ("PROVINCE", "DISTRICT", "BRANCH"):
+        raise ValueError("Cấp địa lý không hợp lệ")
+    if tab == "region":
+        filters.setdefault("geo_level", "PROVINCE")
+    return dict(start=str(start), end=str(end), period_type=kind, page=page, sort=order, **filters)
+
+
+def where(tab, p, daily=False):
+    dates = (
+        f"txn_date BETWEEN DATE '{p['start']}' AND DATE '{p['end']}'"
+        if daily
+        else f"period_type='{p['period_type']}' AND period_start=DATE '{p['start']}'"
+    )
+    if not daily and tab == "merchant":
+        dates += (
+            f" AND EXISTS (SELECT 1 FROM {V}v_merchant_sales_period p "
+            f"WHERE p.period_type='{p['period_type']}' AND p.period_start=DATE '{p['start']}' "
+            f"AND p.period_end=DATE '{p['end']}')"
+        )
+    if not daily and tab != "merchant":
+        dates += f" AND period_end=DATE '{p['end']}'"
+    return dates + "".join(f" AND {key}={literal(p[key])}" for key in FIELDS[tab] if p.get(key))
+
+
+def coverage_sql(p, comparison=False):
+    if not comparison:
+        return f"""SELECT coalesce(bool_and(is_complete),false)
+          AND count(DISTINCT period_start)=date_diff('day',DATE '{p["start"]}',DATE '{p["end"]}')+1 AS is_complete
+          FROM {V}v_batch_coverage WHERE period_type='D'
+          AND period_start BETWEEN DATE '{p["start"]}' AND DATE '{p["end"]}'"""
+    unit = {"D": "day", "W": "week", "M": "month"}[p["period_type"]]
+    return f"""SELECT
+      coalesce(bool_or(is_complete AND period_start=DATE '{p["start"]}' AND period_end=DATE '{p["end"]}'),false)
+      AS current_complete,
+      coalesce(bool_or(is_complete AND period_start=date_add('{unit}',-1,DATE '{p["start"]}')
+        AND period_end=date_add('day',-1,DATE '{p["start"]}')),false) AS previous_complete
+      FROM {V}v_batch_coverage WHERE period_type='{p["period_type"]}'"""
+
+
+SUMS = """coalesce(sum(revenue),0) revenue, coalesce(sum(net_revenue),0) net_revenue,
+    coalesce(sum(txn_count),0) txn_count, coalesce(sum(failed_txn_count),0) failed_txn_count,
+    coalesce(sum(refund_amount),0) refund_amount, coalesce(sum(refund_count),0) refund_count,
+    sum(revenue)/nullif(sum(txn_count),0) avg_ticket,
+    cast(sum(txn_count) AS double)/nullif(sum(txn_count+failed_txn_count),0) success_rate,
+    cast(sum(refund_amount) AS double)/nullif(sum(revenue),0) refund_rate"""
+
+
+def build(tab, p):
+    clause = where(tab, p, daily=tab in ("overview", "pos"))
+    limit = f" OFFSET {(p['page'] - 1) * 25} ROWS FETCH NEXT 25 ROWS ONLY"
+    order = ORDERS[tab][p["sort"]]
+    if tab == "overview":
+        source = f"{V}v_store_sales_daily WHERE {clause}"
+        return {
+            "summary": f"""
+                SELECT {SUMS},sum(pos_txn_count) pos_txn_count,sum(qr_txn_count) qr_txn_count,max(cob_dt)
+                data_cob_dt FROM {source}
+                """,
+            "chart": f"""
+                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue FROM {source} GROUP BY 1
+                ORDER BY 1
+                """,
+            "rows": f"""
+                SELECT merchant_id,max(merchant_name) merchant_name,sum(revenue) revenue,sum(net_revenue)
+                net_revenue FROM {source} GROUP BY 1 ORDER BY {order},merchant_id{limit}
+                """,
+            "count": f"SELECT count(DISTINCT merchant_id) total FROM {source}",
+            "coverage": coverage_sql(p),
+        }
+    if tab == "sales":
+        source = f"{V}v_store_sales_period WHERE {clause}"
+        daily = f"{V}v_store_sales_daily WHERE {where(tab, p, daily=True)}"
+        return {
+            "summary": f"SELECT {SUMS},max(cob_dt) data_cob_dt FROM {source}",
+            "chart": f"""
+                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue FROM {daily} GROUP BY 1
+                ORDER BY 1
+                """,
+            "rows": f"""
+                SELECT
+                store_id,store_name,merchant_id,province_name,mcc_name,revenue,net_revenue,txn_count,avg_ticket,success_rate,refund_rate,growth_pct
+                FROM {source} ORDER BY {order},store_id{limit}
+                """,
+            "count": f"SELECT count(*) total FROM {source}",
+            "coverage": coverage_sql(p, True),
+        }
+    if tab == "merchant":
+        source = f"{V}v_merchant_rank_mcc WHERE {clause}"
+        return {
+            "summary": f"""
+                SELECT count(*) merchants,coalesce(sum(revenue),0) revenue,max(cob_dt) data_cob_dt FROM
+                {source}
+                """,
+            "rows": f"""
+                SELECT
+                merchant_id,merchant_name,mcc_name,"rank",prev_rank,rank_change,revenue,growth_pct,percentile,merchants_in_mcc
+                FROM {source} ORDER BY {order},mcc_code,merchant_id{limit}
+                """,
+            "count": f"SELECT count(*) total FROM {source}",
+            "coverage": coverage_sql(p, True),
+        }
+    if tab == "region":
+        source = f"{V}v_region_sales_period WHERE {clause}"
+        return {
+            "summary": f"""
+                SELECT count(*) regions,coalesce(sum(revenue),0) revenue,coalesce(sum(txn_count),0)
+                txn_count,max(cob_dt) data_cob_dt FROM {source}
+                """,
+            "rows": f"""
+                SELECT
+                geo_level,geo_code,geo_name,province_code,area,revenue,txn_count,merchant_count,store_count,same_period_prev_revenue,growth_pct,growth_rank,is_fast_growing
+                FROM {source} ORDER BY {order},geo_code{limit}
+                """,
+            "chart": f"SELECT geo_name,revenue FROM {source} ORDER BY revenue DESC,geo_code LIMIT 12",
+            "count": f"SELECT count(*) total FROM {source}",
+            "coverage": coverage_sql(p, True),
+        }
+    source = f"{V}v_pos_recon_daily WHERE {clause}"
+    return {
+        "summary": f"""SELECT coalesce(sum(txn_count),0) txn_count,
+          coalesce(sum(CASE WHEN recon_status<>'MATCHED' THEN txn_count ELSE 0 END),0) exception_count,
+          coalesce(sum(core_amount),0) core_amount,coalesce(sum(switch_amount),0) switch_amount,
+          coalesce(sum(diff_amount),0) diff_amount,coalesce(sum(abs(diff_amount)),0) absolute_group_diff,
+          max(cob_dt) data_cob_dt FROM {source}""",
+        "chart": f"SELECT recon_status,sum(txn_count) txn_count FROM {source} GROUP BY 1 ORDER BY 1",
+        "trend": f"SELECT txn_date,sum(diff_amount) diff_amount FROM {source} GROUP BY 1 ORDER BY 1",
+        "rows": f"""
+            SELECT
+            txn_date,merchant_id,merchant_name,recon_status,txn_count,core_amount,switch_amount,diff_amount
+            FROM {source} ORDER BY {order},txn_date,merchant_id,recon_status{limit}
+            """,
+        "count": f"SELECT count(*) total FROM {source}",
+    }
+
+
+METADATA = {
+    "periods": f"""
+        SELECT DISTINCT period_type,period_start,period_end FROM {V}v_merchant_sales_period ORDER
+        BY period_end DESC,period_type,period_start DESC LIMIT 200
+        """,
+    "mcc": f"SELECT DISTINCT mcc_code,mcc_name FROM {V}v_store_sales_daily ORDER BY 1 LIMIT 100",
+    "provinces": f"SELECT DISTINCT province_code,province_name FROM {V}v_store_sales_daily ORDER BY 1 LIMIT 100",
+    "areas": f"SELECT DISTINCT area FROM {V}v_region_sales_period WHERE area IS NOT NULL ORDER BY 1 LIMIT 30",
+    "statuses": f"SELECT DISTINCT recon_status FROM {V}v_pos_recon_daily ORDER BY 1 LIMIT 30",
+}
+FRESHNESS = f"SELECT * FROM {V}v_gold_freshness ORDER BY table_name"
+
+
+def merchant_queries(merchant_id):
+    value = literal(merchant_id)
+    return {
+        "profile": f"""
+            SELECT
+            cob_dt,merchant_id,merchant_name,mcc_name,province_code,size_tier,revenue_30d,txn_count_30d,avg_ticket_30d,revenue_15d,revenue_15d_prev,growth_15d,revenue_mtd,growth_mtd,active_store_count,pos_store_count,net_settlement_30d,fee_30d
+            FROM {V}v_merchant_360_latest WHERE merchant_id={value} LIMIT 1
+            """,
+        "recommendations": f"""
+            SELECT product_code,reason FROM {V}v_merchant_recommendation WHERE merchant_id={value}
+            ORDER BY product_code LIMIT 3
+            """,
+        "coverage": f"""
+            SELECT period_type,period_start,period_end,is_complete FROM {V}v_batch_coverage WHERE
+            period_type IN ('30D','M') AND period_start >=
+            date_add('month',-1,date_trunc('month',(SELECT max(cob_dt) FROM
+            {V}v_merchant_360_latest))) ORDER BY period_type,period_start
+            """,
+    }

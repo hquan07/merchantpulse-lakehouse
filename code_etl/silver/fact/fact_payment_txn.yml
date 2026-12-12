@@ -56,4 +56,4 @@ sql: |
     AND {{ biz_date(t.event_time) }} >= m.effective_from
     AND {{ biz_date(t.event_time) }} <  m.effective_to
   -- chỉ phần Bronze nạp ở cob_dt (gồm cả giao dịch ngày trước tới trễ)
-  WHERE t.cob_dt = DATE '{{ cob_dt }}'
+  WHERE t.cob_dt BETWEEN DATE '{{ cob_dt_start }}' AND DATE '{{ cob_dt }}'

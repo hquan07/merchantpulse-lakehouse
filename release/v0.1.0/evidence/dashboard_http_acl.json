@@ -1,0 +1,37 @@
+{
+  "empty": {
+    "status": 200,
+    "body": "{\"summary\":[{\"revenue\":\"0.00\",\"net_revenue\":\"0.00\",\"txn_count\":0,\"failed_txn_count\":0,\"refund_amount\":\"0.00\",\"refund_count\":0,\"avg_ticket\":null,\"success_rate\":null,\"refund_rate\":null,\"pos_txn_count\":null,\"qr_txn_count\":null,\"data_cob_dt\":null}],\"chart\":[],\"rows\":[],\"count\":[{\"total\":0}],\"coverage\":[{\"is_complete\":true}],\"filters\":{\"start\":\"2026-11-01\",\"end\":\"2026-11-30\",\"period_type\":\"M\",\"page\":1,\"sort\":\"revenue\",\"merchant_id\":\"NO_SUCH_MERCHANT\"},\"page_size\":25,\"comparison_complete\":true,\"query_contract\":\"dashboard/queries.py: overview\",\"freshness\":[{\"table_name\":\"mart_merchant_360\",\"gold_updated_at\":\"2026-12-12 22:10:12.100 Asia/Ho_Chi_Minh\"},{\"table_name\":\"rpt_merchant_period\",\"gold_updated_at\":\"2026-12-12 22:09:39.149 Asia/Ho_Chi_Minh\"},{\"table_name\":\"rpt_merchant_rank_mcc\",\"gold_updated_at\":\"2026-12-12 22:09:59.075 Asia/Ho_Chi_Minh\"},{\"table_name\":\"rpt_pos_recon_daily\",\"gold_updated_at\":\"2026-12-12 22:02:11.967 Asia/Ho_Chi_Minh\"},{\"table_name\":\"rpt_region_period\",\"gold_updated_at\":\"2026-12-12 22:09:53.694 Asia/Ho_Chi_Minh\"},{\"table_name\":\"rpt_store_daily\",\"gold_updated_at\":\"2026-12-12 22:02:18.224 Asia/Ho_Chi_Minh\"},{\"table_name\":\"rpt_store_period\",\"gold_updated_at\":\"2026-12-12 22:09:25.921 Asia/Ho_Chi_Minh\"}],\"cache_seconds\":30}\n",
+    "csp": "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+    "cache_control": "no-store",
+    "passed": true
+  },
+  "error": {
+    "status": 503,
+    "body": "{\"error\":\"Trino is unavailable or timed out\",\"retryable\":true}\n",
+    "csp": "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+    "cache_control": "no-store",
+    "passed": true
+  },
+  "post": {
+    "status": 405,
+    "body": "<!doctype html>\n<html lang=en>\n<title>405 Method Not Allowed</title>\n<h1>Method Not Allowed</h1>\n<p>The method is not allowed for the requested URL.</p>\n",
+    "csp": "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+    "cache_control": "no-store",
+    "passed": true
+  },
+  "bad_filter": {
+    "status": 400,
+    "body": "{\"error\":\"B\\u1ed9 l\\u1ecdc kh\\u00f4ng \\u0111\\u01b0\\u1ee3c h\\u1ed7 tr\\u1ee3 tr\\u00ean m\\u00e0n h\\u00ecnh n\\u00e0y\"}\n",
+    "csp": "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+    "cache_control": "no-store",
+    "passed": true
+  },
+  "insert_denied": {
+    "sql": "EXPLAIN INSERT INTO lakehouse.gold.rpt_store_daily SELECT * FROM lakehouse.gold.rpt_store_daily WHERE false",
+    "exit_code": 1,
+    "error": "Query 20261212_151142_00853_77w3n failed: Access Denied: Cannot insert into table lakehouse.gold.rpt_store_daily\n\n",
+    "passed": true
+  },
+  "passed": true
+}

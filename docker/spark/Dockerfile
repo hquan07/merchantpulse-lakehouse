@@ -1,3 +1,5 @@
+FROM python:3.11-slim-bullseye AS python311
+
 # =============================================================================
 # Image Spark dùng chung: master, worker; là stage nguồn cho image Airflow.
 # Spark 3.5.0 + Iceberg 1.4.3 + S3A + JDBC (Oracle, Postgres). Jar nướng sẵn, không dùng --packages.
@@ -5,6 +7,8 @@
 FROM apache/spark:3.5.0-python3
 
 USER root
+
+COPY --from=python311 /usr/local /usr/local
 
 ARG ICEBERG_VERSION=1.4.3
 ARG HADOOP_VERSION=3.3.4
@@ -27,9 +31,11 @@ RUN set -eux; \
     ls "${SPARK_JARS_DIR}"/iceberg-aws-bundle-*.jar
 
 # Python phụ trợ cho job (đọc YAML, ghi ops/Postgres, test)
-RUN apt-get update && apt-get install -y --no-install-recommends python3-pip tzdata \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libbz2-1.0 libffi7 libgdbm6 liblzma5 libncursesw6 libreadline8 libsqlite3-0 libssl1.1 libtinfo6 libuuid1 tzdata zlib1g \
     && rm -rf /var/lib/apt/lists/* \
-    && pip3 install --no-cache-dir PyYAML==6.0.1 psycopg2-binary==2.9.9 pytest==8.2.2
+    && python3.11 -c "import bz2, ctypes, lzma, readline, sqlite3, ssl" \
+    && python3.11 -m pip install --no-cache-dir PyYAML==6.0.1 psycopg2-binary==2.9.9 pytest==8.2.2
 
 # Tắt cảnh báo "Cannot locate configuration" của S3A metrics
 RUN mkdir -p /opt/spark/conf /opt/spark/work \
@@ -39,6 +45,9 @@ RUN mkdir -p /opt/spark/conf /opt/spark/work \
 # py4j có tên file chứa version; symlink để PYTHONPATH không phụ thuộc version
 RUN ln -sf /opt/spark/python/lib/py4j-*-src.zip /opt/spark/python/lib/py4j-src.zip
 
-ENV PYTHONPATH=/opt/project:/opt/spark/python:/opt/spark/python/lib/py4j-src.zip
+ENV PATH="/usr/local/bin:${PATH}" \
+    PYTHONPATH=/opt/project:/opt/spark/python:/opt/spark/python/lib/py4j-src.zip \
+    PYSPARK_PYTHON=/usr/local/bin/python3.11 \
+    PYSPARK_DRIVER_PYTHON=/usr/local/bin/python3.11
 
 USER spark

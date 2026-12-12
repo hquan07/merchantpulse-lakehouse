@@ -15,6 +15,7 @@ source:
   tables: [gold.rpt_merchant_period, silver.dim_mcc]
 
 target:
+  overwrite_scope: periods
   catalog: lakehouse
   schema: gold
   table: rpt_merchant_rank_mcc    # DDL: ddl/lakehouse/gold/rpt_merchant_rank_mcc.sql

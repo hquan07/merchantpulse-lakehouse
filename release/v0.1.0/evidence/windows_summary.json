@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "reports": {
+    "manual__p6_window_first": {
+      "passed": true,
+      "checks": 86,
+      "fingerprints": 29
+    },
+    "manual__p6_window_rerun": {
+      "passed": true,
+      "checks": 89,
+      "fingerprints": 29
+    },
+    "manual__p6_old_window": {
+      "passed": true,
+      "checks": 82,
+      "fingerprints": 29
+    }
+  },
+  "same_business_fingerprints_after_retry_and_older_backfill": true,
+  "same_full_source_core_count_sum": true,
+  "same_source_file_hashes_for_shared_inputs": true,
+  "old_window_note": "82 in-window checks; the three previous-report comparisons are verified here against the preserved first-window report"
+}

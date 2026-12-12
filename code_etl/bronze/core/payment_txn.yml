@@ -30,5 +30,5 @@ sql: |
   SELECT txn_id, merchant_id, store_id, channel, txn_type, status, amount, currency,
          original_txn_id, terminal_id, event_time, created_at
   FROM core.payment_txn
-  WHERE created_at >= ('{{ cob_dt }}'::timestamp AT TIME ZONE '{{ biz_tz }}')
+  WHERE created_at >= ('{{ cob_dt_start }}'::timestamp AT TIME ZONE '{{ biz_tz }}')
     AND created_at <  ('{{ cob_dt_next }}'::timestamp AT TIME ZONE '{{ biz_tz }}')

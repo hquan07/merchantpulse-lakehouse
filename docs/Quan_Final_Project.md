@@ -128,9 +128,62 @@ Có thể điều chỉnh cấu trúc sau khi xác nhận generator và ETL có 
 | 8. CDC tới Iceberg và hợp nhất phân tích | Spark Structured Streaming đọc Kafka, ghi Bronze CDC append-only; chọn cutover rồi MERGE giao dịch mới vào Silver fact | Restart/replay không mất hoặc nhân đôi event; Gold/dashboard chỉ nhận dữ liệu mới sau khi có cơ chế cập nhật Gold |
 | 9. Hoàn thiện demo streaming | Runbook start/stop/replay, quan sát lag/WAL/checkpoint, sơ đồ, dữ liệu demo và hướng dẫn reset an toàn | Có thể dựng batch/dashboard baseline hoặc bật thêm streaming từ README và truy vết một giao dịch |
 
+### Trạng thái nghiệm thu Giai đoạn 3 (2026-12-11)
+
+Đã đạt slice PostgreSQL → Bronze → Silver dim/fact → `gold.rpt_store_daily` → Trino cho
+`cob_dt=2026-11-30`, sử dụng seed generator có sẵn. PostgreSQL, Bronze và Silver khớp 14.950 giao dịch,
+tổng amount 5.572.508.000,00 VND. Chạy lại Bronze, hai dim, fact và Gold không tăng duplicate hoặc đổi count/sum.
+Chi tiết kết quả, giới hạn cửa sổ ngày và hướng dẫn chạy lại: [runbook P3](runbooks/p3_batch_demo.md).
+
+Nhánh `feature/3-batch-vertical-slice` dựa trên `cdc1c79` của feature hạ tầng vì develop còn thiếu
+`4e99bbb`, `cdc1c79` tại thời điểm tạo nhánh. Commit sửa driver RAM merchant dim: `587e193`.
+Chưa merge vào develop/main. Các nghiệp vụ và mở rộng Giai đoạn 4 trở đi vẫn chưa được nghiệm thu.
+
+### Trạng thái triển khai Giai đoạn 4 (11–12/12/2026)
+
+Đã hoàn thiện đường chạy batch có giới hạn `batch_window_dag`: Oracle/SFTP, 6 dim SCD2,
+refund/settlement/POS, masking, data quality và đối chiếu, Gold/serving. Nghiệm chứng trên
+`start=2026-11-29`, `end=2026-11-30`, thêm ingestion boundary 28/11: nguồn/Bronze/Silver
+khớp 51.949 giao dịch, amount 19.167.894.000 VND. Lượt đầu qua 86 gate; rerun cùng window
+qua 89 gate; backfill cũ riêng 29/11 qua 85 gate, tự giữ mốc Gold 30/11. Cả 29 fingerprint
+nghiệp vụ không đổi ở hai bài chạy lại; 3 DagRun success. Nguồn vẫn 3.976.919 giao dịch và
+668 file SFTP, không seed/sim-day/rebuild hoặc xóa volume.
+
+Đây là nghiệm chứng **cửa sổ nhỏ**, chưa phải nghiệm thu toàn lịch sử 334 ngày. Gold 28–29/11
+khớp nguồn đầy đủ; 30/11 còn provisional vì chưa ingest 01/12. SCD2 thay đổi đa ngày và tăng
+trưởng D/W/M có fixture riêng; nguồn master vẫn đứng 30/11, không giả định đã tái dựng các
+thay đổi trước snapshot. `serving.v_batch_coverage` công bố kỳ chưa đủ dữ liệu. Chưa mở rộng
+backfill dài trên máy đầy swap. Dashboard (Giai đoạn 5), nghiệm thu/release (6) và CDC (7+)
+chưa triển khai.
+
+Chi tiết phân loại đã có/thiếu/cần sửa, dependency Gitflow, vận hành và giới hạn:
+[runbook P4](runbooks/p4_batch.md). Bằng chứng máy đọc được và metadata thực tế:
+[docs/evidence/p4](evidence/p4/README.md). Các feature P4 xếp chồng trên P3/hạ tầng;
+chưa push hoặc merge main/develop. Kết thúc với DAG window paused, không còn Spark app/DagRun chạy.
+
+### Phạm vi chốt P4 trước P5 (12/12/2026)
+
+Chọn ngày báo cáo 30/11/2026, dùng dữ liệu giao dịch 01/10–30/11 làm hai tháng đối chiếu.
+Replay từ nguồn hiện có theo từng chặng tối đa 7 ngày, khớp 920.894 giao dịch với tổng
+339.567.408.000 VND. Ngày 30/11 được chốt bằng 55 giao dịch vốn đã ghi vào PostgreSQL
+sang 01/12, giới hạn theo ngày giao dịch. Đây là phần dữ liệu đến trễ của cutoff, không phải
+ingestion đầy đủ 01/12. Mốc cả ba nguồn vẫn là 30/11.
+
+Cổng chốt P4 kiểm đủ dữ liệu D/W/M/30D và kỳ so sánh, đối chiếu theo grain của từng báo cáo,
+rank kỳ trước và biến động hạng, tăng trưởng vùng, Merchant 360, settlement, POS và PII.
+Bài SCD2 dùng nguồn PostgreSQL và namespace Iceberg cô lập, qua JDBC → Bronze → Silver → Gold
+khi đổi MCC/chi nhánh và khi retry. Các giao dịch đến muộn vẫn lấy version theo ngày giao dịch.
+
+Cổng chốt kỳ qua 24 kiểm tra. Replay chặng qua biên tháng và chặng cutoff qua 25 kiểm tra,
+giữ nguyên 10 fingerprint nghiệp vụ của Silver/Gold. Cửa sổ phục vụ demo P5 đã có phạm vi xác định. Với dữ liệu trước snapshot master 30/11,
+các báo cáo dùng version ban đầu còn lưu được. Bằng chứng nhiều phiên bản từ fixture chỉ xác nhận
+hành vi từ ngày bắt đầu nhận snapshot liên tiếp. Nạp toàn bộ 334 ngày và dựng từ clone sạch
+không thuộc lần chốt kỳ này. Xem [runbook](runbooks/p4_batch.md) và
+[bằng chứng P4](evidence/p4/README.md).
+
 ### Gitflow và quy trình triển khai
 
-Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Git host chưa được chọn, nên quy trình dưới đây không phụ thuộc một nền tảng CI cụ thể.
+Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Remote origin hiện ở GitHub; quy trình dưới đây vẫn tách CI khỏi thao tác deploy. Đợt P4 này kiểm tra local/runtime, chưa chạy CI trên Git host.
 
 | Nhánh | Tạo từ | Mục đích | Merge vào |
 |---|---|---|---|
@@ -146,7 +199,7 @@ Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển v�
 1. **Phase batch:** tạo issue và nhánh `feature/*` hoặc `bugfix/*` từ `develop`; chưa tạo nhánh/tích hợp CDC. Mọi thay đổi tập trung hoàn thiện batch end-to-end.
 2. Commit theo nhóm thay đổi nhỏ, mô tả hành động rõ ràng; có thể dùng tiền tố `feat:`, `fix:`, `docs:`, `chore:` để dễ đọc lịch sử.
 3. Mở Pull Request về `develop`, ghi phạm vi, cách kiểm tra, ảnh hưởng cấu hình/schema và tài liệu cần cập nhật. Không commit `.env`, secret, dữ liệu sinh sẵn, volume hay checkpoint.
-4. CI chạy các kiểm tra phù hợp với thay đổi (ví dụ lint/type/syntax, kiểm tra cấu hình Compose/YAML/DDL và kiểm tra ứng dụng liên quan). PR chỉ merge khi kiểm tra đạt; nếu làm một mình, CI vẫn là gate tự động dù không có reviewer thứ hai.
+4. Kiểm tra phù hợp với thay đổi phải đạt trước khi merge (syntax, Compose, hợp đồng, runtime và dashboard). **Ngoại lệ đã chốt cho P6/v0.1.0:** chạy và lưu bằng chứng thủ công; chưa tích hợp CI/CD, không thêm workflow/pipeline. CI trong roadmap chỉ áp dụng khi được yêu cầu ở giai đoạn sau.
 5. **Release batch + dashboard:** chỉ khi batch và dashboard đạt cổng nghiệm thu, tạo `release/0.1.0-batch` từ `develop`; đóng băng tính năng, cập nhật README/runbook/version pin và sửa lỗi trên release branch.
 6. Khi cả batch và dashboard checklist đạt, merge release branch vào `main`, tạo tag baseline bất biến `v0.1.0`, rồi merge sửa lỗi release về `develop`. Tag này bao gồm dashboard và là mốc tham chiếu trước streaming.
 7. **Chỉ sau tag `v0.1.0`:** bắt đầu phase CDC bằng các nhánh `feature/cdc-<issue>-<slug>` từ `develop`. CI vẫn chạy toàn bộ batch + dashboard gate; thêm kiểm tra connector, offset/checkpoint, replay, dedupe và đối chiếu CDC.
@@ -181,14 +234,14 @@ Các giá trị dưới đây là **baseline cho demo local**, không phải siz
 | Topic nội bộ Kafka Connect | Tạo riêng topic config, offset và status; mỗi topic 1 partition trong môi trường một broker; đặt cleanup compact | Đây là metadata của Connect, không dùng chung với topic dữ liệu; tạo trước với cấu hình phù hợp thay vì để auto-create theo default broker |
 | Kafka Connect + Debezium | Một worker cho local demo; connector PostgreSQL chỉ include bảng `core.payment_txn`; đặt tên slot/publication riêng, cấu hình restart và log rõ | Pin Debezium plugin cùng version Connect; cấu hình topic key/value rõ. Bắt đầu JSON có schema theo khả năng tương thích đã kiểm tra; chưa thêm Schema Registry vào MVP |
 | PostgreSQL nguồn | Bật `wal_level=logical`; đặt `max_replication_slots` và `max_wal_senders` ít nhất theo số connector cộng dự phòng; tạo user connector quyền tối thiểu | Hiện nguồn là Postgres 15; restart container nếu cần để áp dụng tham số. Mặc định PK `txn_id` phù hợp delete/update metadata nếu sau này capture chúng. Theo dõi WAL/slot khi connector dừng |
-| Spark batch | Giữ cấu hình gốc trước: `spark.cores.max=1`, executor memory 1g, driver memory 768m, worker memory 1500m/2 cores; không tăng chỉ để “phòng xa” | Đây là cấu hình được codebase hiện tại đặt. Đo peak memory/GC và thời gian chạy trước khi thay |
-| Spark streaming | Một app/consumer chạy liên tục, tối đa 1 core lúc đầu; dùng riêng config override, không sửa mặc định batch; một query cho topic payment | Spark Structured Streaming đọc Kafka bằng connector artifact khớp Spark/Scala đã pin. Khởi điểm `processingTime=30 seconds`, `maxOffsetsPerTrigger=5000`; tune sau khi đo lag và batch duration. Đây là giá trị thử nghiệm |
+| Spark batch | `spark.cores.max=1`, executor 1g/1 core, driver 512m; worker quảng bá 2560m/2 cores, container 3584m (điều chỉnh 12/12/2026) | Batch giữ `spark_pool=1`; sức chứa worker dành chỗ cho executor streaming tương lai. Executor đã nằm trong RAM worker, không cộng hai lần. Chưa chứng minh peak batch + stream |
+| Spark streaming | Sau tag batch baseline: dự trù 1 app/1 executor 1g/1 core trên worker chung; driver riêng trần 1024m, heap 512m | Chưa triển khai trong P6. Khởi điểm `processingTime=30 seconds`, `maxOffsetsPerTrigger=1000`; đo lag/batch duration trước khi tăng. Pin connector khớp Spark/Scala |
 | Spark session / Iceberg | Tạo một SparkSession dài hạn cho streaming với cùng Iceberg REST catalog, MinIO endpoint, credentials qua environment và timezone `Asia/Ho_Chi_Minh`; checkpoint riêng theo query | Dùng `foreachBatch` + `MERGE`/dedupe theo event key để sink chịu được replay. Không nhầm checkpoint của Spark với Kafka consumer offset do Spark quản lý |
 | Checkpoint | Gắn Docker named volume bền vững cho driver stream trong demo một máy; ví dụ mount tới `/opt/checkpoints/payment_txn` | Không xóa volume khi restart bình thường; muốn replay từ đầu thì tạo checkpoint mới có chủ đích. Nếu chuyển sang driver/worker nhiều node hoặc môi trường phân tán, chuyển checkpoint sang storage dùng chung đã kiểm chứng |
 | Iceberg/MinIO/REST catalog | Giữ catalog và bucket hiện hữu; tạo bảng Bronze CDC riêng dạng append-only, không ghi stream vào Bronze batch đang overwrite theo `cob_dt` | Theo dõi file nhỏ/snapshot do micro-batch tạo; maintenance chỉ xóa dữ liệu sau khi xác nhận còn trong recovery/replay window |
 | Airflow | Tiếp tục điều phối batch, backfill, source simulator và maintenance; stream app quản lý như service riêng trong Compose profile `streaming` | Có thể thêm DAG giám sát freshness/lag hoặc báo lỗi; không để task Airflow chạy vô hạn thay process supervisor |
-| Trino | Giữ phục vụ truy vấn và báo cáo; cho phép pause khi thiếu RAM trong lần demo stream đầu | Trino không cần đọc Kafka; truy vấn bảng Iceberg CDC hoặc Silver sau khi commit |
-| Resource cho Docker | Codebase hiện ước tính `lakehouse + batch` khoảng 9,5 GB mem_limit. Dự trù thêm khoảng 3–4 GB cho broker, Connect và stream app; mục tiêu máy Docker khoảng 16 GB là giả định ban đầu | Tổng này là ước lượng cộng mem_limit, không phải kết quả benchmark. Đo mức dùng thực tế; khi máy hạn chế RAM, chạy stream và backfill nặng luân phiên, hoặc tắt Trino trong buổi nạp |
+| Trino | Giữ trần 1800m, heap 768m; dashboard dự trù 256 MiB | Trino phải healthy trong batch_window/quality và khi phục vụ dashboard. Lên lịch backfill nặng riêng, giữ định nghĩa KPI/serving ổn định |
+| Resource cho Docker | Batch hiện tại: 12624 MiB (12,33 GiB); cộng dashboard dự trù 256 MiB thành 12,58 GiB. Sau baseline, Kafka 1536 MiB + Connect 1024 MiB + stream driver 1024 MiB đưa tổng lên 16464 MiB (16,08 GiB) | Đây là tổng trần/ngân sách, chưa phải benchmark thực dùng. Máy ~22,7 GiB dành ~5 GiB cho OS/apps và ~1,5 GiB dự phòng. Source-seed/airflow-init là tải khởi tạo riêng. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
 
 #### Thứ tự cài đặt và cấu hình
 
@@ -216,8 +269,8 @@ MVP nên bắt đầu 1 partition, 1 connector và 1 stream consumer. Chỉ tăn
 | Cặp/thành phần | Kết quả | Nhận xét và việc cần làm |
 |---|---|---|
 | Spark 3.5.0 + Scala 2.12 + Iceberg Spark runtime 1.4.3 | **Khớp** | Code tải đúng artifact `iceberg-spark-runtime-3.5_2.12`; Iceberg 1.4.3 có hỗ trợ Spark 3.5. Bộ này cũ hơn các bản đang được duy trì, nhưng không thấy xung đột theo dòng version |
-| Spark worker/master Java + Airflow Spark driver Java | **Cần đồng bộ** | `apache/spark:3.5.0-python3` là alias của image Java 11, còn Airflow Dockerfile cài Java 17 để chạy `spark-submit`. Spark 3.5 hỗ trợ cả Java 11 và 17, nên chưa thể kết luận hiện tại chắc chắn lỗi; nên chuyển đồng bộ mọi Spark node và driver sang image Java 17 tường minh, hoặc đồng bộ toàn bộ về Java 11. Ưu tiên Java 17 để khớp cấu hình Airflow hiện tại |
-| Airflow 2.10.0 + Python 3.12 | **Khớp có điều kiện** | Airflow 2.10 công bố hỗ trợ Python 3.12; cần cài providers theo constraints tương ứng và xác nhận các provider đang pin (`apache-spark`, `postgres`, `common-sql`, `sftp`) vẫn tương thích với Python thực tế trong image |
+| Spark worker/master Java + Airflow Spark driver Java | **Đồng bộ, image đã kiểm tra** | Spark base `apache/spark:3.5.0-python3` dùng Java 11; Airflow image copy cùng Java runtime từ Spark stage. Hai image đã build; Airflow `spark-submit --version` xác nhận Spark 3.5.0 và Java 11 |
+| Airflow 2.10.0 + Python 3.11 | **Image đã build, smoke check đạt** | Python 3.11.9, Airflow 2.10.0, `SparkSubmitOperator` và PySpark 3.5.0 import được. Spark provider dùng PySpark đã đóng gói trong Spark thay vì tải bản PyPI độc lập |
 | Airflow 2.10.0 + Postgres 15 metadata | **Khớp về major version** | Không thấy xung đột giữa hai version đã pin; giữ DB riêng cho Airflow/ops/catalog như hiện tại |
 | Trino 481 + Iceberg REST + MinIO S3 | **Khớp theo cấu hình** | Trino config đang dùng REST catalog và native S3 (`fs.native-s3.enabled=true`), phù hợp hướng cấu hình Trino 481. Vẫn cần smoke test đọc Iceberg table trên MinIO sau khi build image |
 | Iceberg REST server 1.6.0 + Iceberg client 1.4.3 | **Cần kiểm chứng giao thức** | REST catalog là giao thức dùng chung giữa engine/catalog, nên không cần số version trùng nhau; tuy vậy chưa có compatibility matrix xác nhận chính xác cặp image này. Giữ nguyên chỉ khi Spark tạo/ghi bảng và Trino đọc được cùng bảng trong smoke test |
@@ -228,9 +281,9 @@ MVP nên bắt đầu 1 partition, 1 connector và 1 stream consumer. Chỉ tăn
 #### Khuyến nghị chốt version cho repo mới
 
 - **Giữ nguyên dòng công nghệ**, chưa đổi Airflow major version để tránh kéo theo thay đổi DAG/provider.
-- **Python baseline cho môi trường phát triển: 3.11.x** (venv PyCharm và tooling local); `requires-python = ">=3.11"`, Ruff target `py311`. Đây là mức tối thiểu cho project tooling, không tự pin Python bên trong container.
-- **Python trong container là quyết định riêng:** Airflow image hiện dùng Python 3.12, còn Spark image dùng tag `python3` chưa nêu minor. Trước khi build toàn stack, kiểm tra provider compatibility và đồng bộ rõ Python của Airflow, Spark driver và executors; chỉ đổi image khi đã chốt compatibility set.
-- Dùng tag Spark đầy đủ, ví dụ `apache/spark:3.5.0-java17-python3` cho toàn bộ master/worker/driver; không dùng alias `3.5.0-python3` nếu muốn kiểm soát Java rõ ràng.
+- **Python baseline: 3.11.x cho project code** (venv PyCharm, generator, Airflow, Spark driver/executors và CLI); đặt `requires-python = ">=3.11,<3.12"` và Ruff target `py311`. Airflow 2.10 và Spark 3.5 hỗ trợ Python 3.11; provider set vẫn cần xác nhận qua image build.
+- Pin Airflow image thành `apache/airflow:2.10.0-python3.11`. Spark upstream base có alias `python3` không nêu minor, vì vậy custom Spark image cung cấp Python 3.11 tường minh và đặt `PYSPARK_PYTHON` cùng `PYSPARK_DRIVER_PYTHON` cho driver/executors.
+- Cấu hình hiện tại dùng base `apache/spark:3.5.0-python3` (Java 11); custom image nâng Python lên 3.11 và Airflow copy cùng Java runtime. Khi cần tái lập build chặt hơn, pin digest base image sau khi hoàn tất kiểm chứng cả stack.
 - Nếu ưu tiên bám code hiện có, giữ Spark 3.5.0 + Iceberg 1.4.3 cho baseline đầu tiên. Nếu ưu tiên repo mới có thời hạn duy trì dài hơn, cân nhắc nâng đồng bộ trong cùng dòng Spark 3.5 lên patch hiện hành và Iceberg 1.12.x; Iceberg công bố hỗ trợ Spark 3.5, nhưng cần build và kiểm tra tất cả thao tác đang dùng (`MERGE`, S3FileIO, REST catalog, Trino read) trước khi chốt.
 - Giữ Trino 481 nếu bộ query hiện tại đã chạy; khi nâng Trino, xác minh lại property REST catalog và native S3 của đúng version mới.
 - Chưa gắn version cụ thể cho Kafka/Debezium trong tài liệu vì phải chốt đồng thời broker, Connect runtime, plugin Debezium và Spark Kafka connector. Pin tất cả bằng tag/digest và dependency artifact, không để floating tag.
@@ -256,7 +309,7 @@ Tài liệu chính thức đối chiếu: [Airflow 2.10 prerequisites](https://a
 - Bật CDC cho master trước khi sửa generator: xóa/nạp lại toàn bảng có thể tạo lượng event giả và lịch sử SCD2 sai ý nghĩa.
 - Chạy Debezium lần đầu trên toàn bộ lịch sử mà không tính dung lượng/time: dùng batch làm baseline rồi chốt mốc cutover rõ ràng.
 - Tin checkpoint đồng nghĩa không có duplicate: sink cần khóa event ổn định và xử lý idempotent.
-- Chạy đồng thời batch Spark và stream Spark trên laptop mà chưa ước lượng RAM/CPU; stack cũ đã có ngân sách khoảng 9,5 GB cho profile lakehouse + batch.
+- Chạy đồng thời batch Spark và stream Spark trên laptop mà chưa ước lượng RAM/CPU; profile lakehouse + batch sau điều chỉnh có trần 12,33 GiB, ngân sách đầy đủ sau streaming khoảng 16,08 GiB.
 - Khóa version connector theo ví dụ trên mạng mà chưa xác nhận phiên bản Scala/Spark/Iceberg và image thực tế.
 - Đưa .env, dữ liệu generated, dump database, MinIO data hoặc checkpoint vào Git.
 
@@ -332,3 +385,19 @@ Sau khi batch và dashboard đạt cổng này, khóa kết quả làm baseline;
 - lakehouse_101/code_etl/bronze/core/payment_txn.yml
 - lakehouse_101/code_etl/silver/fact/fact_payment_txn.yml
 - Final_project_new.md — đề xuất streaming/CDC của dự án hiện tại
+
+
+### Cập nhật P6 từ clone sạch — 12/12/2026
+
+Commit RAM `b81d15c` dựa trên P5 `54e1d69` đã qua nghiệm thu runtime từ clone sạch,
+project/volume/image/env mới trong phạm vi **01/10–30/11/2026, 61 ngày**,
+920.894 giao dịch, amount 339.567.408.000 VND. Window/retry/backfill ngày cũ, chốt kỳ và replay
+giữ fingerprint; dashboard qua 213 SQL check và browser thực. Không gọi đây là backfill đủ 334 ngày
+hoặc phục hồi lịch sử master trước snapshot.
+
+Theo yêu cầu phát hành ngày 12/12/2026, đóng gói bằng chứng/hướng dẫn tại
+[baseline v0.1.0](../release/v0.1.0/README.md), tích hợp chuỗi P3/P4/P5/P6 qua PR vào develop,
+tạo release từ develop đã tích hợp, kiểm tra lại ứng viên rồi PR vào main và gắn tag bất biến.
+Kiểm tra thủ công thay CI/CD trong đợt này; CDC vẫn nằm ngoài phạm vi. Các thay đổi local
+có sẵn của tài liệu được giữ nguyên ở checkout phát triển, không đưa phần kế hoạch dashboard
+chưa yêu cầu vào commit phát hành. /docs/ vẫn ignore; tài liệu mới của release nằm ngoài /docs/.

@@ -32,12 +32,12 @@ Dữ liệu là **giả lập**, do `data_generator` sinh tất định theo (se
 
 | Nguồn | Hệ thống | Bảng / file | Hạt dữ liệu | Cách nguồn thay đổi | Khối lượng demo |
 |---|---|---|---|---|---|
-| `core` | Postgres | `merchant` | 1 dòng / merchant | Trạng thái hiện tại, **ghi đè mỗi ngày** | 2.058 |
-| | | `store` | 1 dòng / cửa hàng | như trên | 6.386 |
-| | | `account` | 1 dòng / tài khoản | như trên | 2.058 |
-| | | `payment_txn` | 1 dòng / giao dịch | **Chỉ thêm** (append-only); hoàn tiền là dòng riêng | 280.055 (2026-11-01 → 11-30) |
-| `mdm` | Oracle | `REGION`, `DISTRICT`, `BRANCH`, `MCC`, `MERCHANT_PRODUCT` | tỉnh; quận; chi nhánh; mã ngành; (merchant, sản phẩm) | Trạng thái hiện tại, ghi đè mỗi ngày | 12; 96; 24; 12; 1.458 |
-| `switch` | SFTP | `pos_switch_YYYYMMDD.csv` | 1 dòng / giao dịch POS phía switch | Mỗi ngày một file mới | 30 ngày × 2 loại file (60 file) |
+| `core` | Postgres | `merchant` | 1 dòng / merchant | Trạng thái hiện tại, **ghi đè mỗi ngày** | 2.776 |
+| | | `store` | 1 dòng / cửa hàng | như trên | 11.294 |
+| | | `account` | 1 dòng / tài khoản | như trên | 2.776 |
+| | | `payment_txn` | 1 dòng / giao dịch | **Chỉ thêm** (append-only); hoàn tiền là dòng riêng | 3.976.919 (2026-01-01 → 11-30) |
+| `mdm` | Oracle | `REGION`, `DISTRICT`, `BRANCH`, `MCC`, `MERCHANT_PRODUCT` | tỉnh; quận; chi nhánh; mã ngành; (merchant, sản phẩm) | Trạng thái hiện tại, ghi đè mỗi ngày | 12; 96; 24; 12; 3.310 |
+| `switch` | SFTP | `pos_switch_YYYYMMDD.csv` | 1 dòng / giao dịch POS phía switch | Mỗi ngày một file mới | 334 ngày × 2 loại file (668 file) |
 | | | `settlement_YYYYMMDD.csv` | 1 dòng / merchant / ngày (gross, phí, net) | như trên | |
 
 Mỗi file switch có dòng đầu `H|<nguồn>|<yyyymmdd>` và dòng cuối `T|<số dòng>|<tổng tiền>`; pipeline kiểm hai dòng này trước khi nạp.
@@ -58,11 +58,12 @@ Generator cố ý tạo các tình huống thật để pipeline chứng minh đ
 
 ### 3.3 Cửa sổ dữ liệu
 
-Nguồn có giao dịch từ 2026-11-01 đến **ngày cắt 2026-11-30**. Master data (merchant, store, account, danh mục) chỉ ở trạng thái cuối
+Nguồn có giao dịch từ 2026-01-01 đến **ngày cắt 2026-11-30**. Master data (merchant, store, account, danh mục) chỉ ở trạng thái cuối
 ngày cắt. Các ngày sau ngày cắt sinh thêm từng ngày bằng `source_simulate_dag` (xem [how_to_run.md](how_to_run.md)).
 
-Lịch sử dài một tháng nên tăng trưởng và đổi hạng của **kỳ tháng 11** rỗng (không có tháng 10); so sánh theo tuần và ngày có số.
-Merchant 360 tính trên 30 ngày gần nhất.
+Nguồn có lịch sử 334 ngày, nhưng lakehouse P4 mới kiểm chứng cửa sổ nhỏ 28–30/11.
+Không suy ra MTD, tăng trưởng hoặc Merchant 360 đã có đủ 30 ngày: kiểm tra `serving.v_batch_coverage` trước khi dùng.
+Merchant 360 tính trên 30 ngày gần nhất từ dữ liệu đã nạp; ngày chưa nạp không phải ngày đã xác nhận không có giao dịch.
 
 ## 4. Đầu ra
 
@@ -137,4 +138,5 @@ code (`code_etl/shared/business/definitions.py`).
 - Chỉ batch (Phase 1). Không streaming, CDC, dashboard Grafana, đồng bộ Gold về database ứng dụng.
 - Dữ liệu giả lập; các con số trên chỉ có ý nghĩa để kiểm chứng pipeline, không phải số thật của ngân hàng.
 - Gợi ý sản phẩm dựa trên luật và ngưỡng cấu hình trong YAML, không phải mô hình học máy.
-- Không có framework data quality: pipeline không tự phát hiện bảng rỗng hay trùng khóa.
+- Có guard khóa/null và gate đối chiếu ba nguồn, SCD2, Gold/serving và PII tại P4; chưa dùng framework bên ngoài.
+- Lịch sử master trước cutoff là xấp xỉ theo snapshot đầu, không phải bằng chứng point-in-time của các thay đổi đã mất ở nguồn.

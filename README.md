@@ -1,7 +1,16 @@
-# MerchantPulse Lakehouse — Phase 1 Batch
+# MerchantPulse Lakehouse — Batch
 
 Lakehouse batch cho nghiệp vụ thanh toán merchant của ngân hàng: từ ba hệ thống nguồn tới báo cáo doanh thu,
 xếp hạng, khu vực, đối soát POS và Merchant 360.
+
+## Baseline v0.1.0
+
+Batch và dashboard read-only đã qua P6 từ clone sạch, cấu hình mới và 7 volume riêng.
+Phạm vi xác nhận: **01/10–30/11/2026, 61 ngày, 920.894 giao dịch, amount 339.567.408.000 VND**.
+Chưa nghiệm thu backfill đủ 334 ngày hoặc lịch sử master trước snapshot 30/11.
+Hướng dẫn dựng mới có cô lập, ngân sách RAM, lệnh thủ công và bằng chứng:
+[release/v0.1.0](release/v0.1.0/README.md). Dashboard chạy local/loopback, không phải dịch vụ
+đã có authentication/TLS để mở Internet. Chưa có CI/CD hoặc CDC/streaming.
 
 ## Giá trị nghiệp vụ
 
@@ -28,14 +37,21 @@ Người dùng BI truy vấn view trong schema `lakehouse.serving` ([ddl/trino/s
 Bài toán nghiệp vụ, đầu vào, đầu ra: [docs/business_overview.md](docs/business_overview.md).
 Kiến trúc và công nghệ: [docs/architecture.md](docs/architecture.md).
 
-## Chạy nhanh
+## Tiếp tục trên dữ liệu hiện tại
+
+P4 dùng `batch_window_dag` và [runbook batch P4](docs/runbooks/p4_batch.md): cửa sổ nhỏ,
+đối chiếu ba nguồn, SCD2/PII, retry checksum và serving coverage. Không seed/sim-day/reset
+khi chạy tiếp. MTD/30 ngày chưa đầy đủ nếu `serving.v_batch_coverage.is_complete=false`.
+Bằng chứng có phạm vi tại [docs/evidence/p4](docs/evidence/p4).
+
+## Dựng môi trường ban đầu
 
 ```bash
 cd docker
-cp .env.example .env  # lần đầu; thay placeholder trước khi khởi động
+cp -n .env.example .env  # lần đầu; thay placeholder trước khi khởi động
 docker compose --profile lakehouse --profile batch build spark-master airflow-webserver
 docker compose --profile lakehouse --profile batch up -d   # service source-seed tự sinh nguồn 2026-01-01 → 2026-11-30
-docker logs -f source-seed                                  # lần đầu vài phút, kết thúc Exited (0)
+docker compose logs -f source-seed                                  # lần đầu vài phút, kết thúc Exited (0)
 ```
 
 Phần còn lại làm trên giao diện Airflow (http://localhost:8084) và kiểm tra bằng SQL trong DBeaver:
@@ -56,5 +72,13 @@ Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
 ## Giới hạn đã biết
 
 - Dữ liệu là giả lập. Master ở nguồn bị ghi đè mỗi ngày nên Bronze master không nạp lại được ngày cũ.
-- Không có framework data quality: không tự phát hiện bảng rỗng, trùng khóa hay lộ PII.
+- Có guard và gate data quality trong repo; chưa tích hợp framework bên ngoài. Coverage và snapshot dim giới hạn cách diễn giải lịch sử.
+- Các bảng commit độc lập trong một window; chờ quality success trước khi phục vụ.
+- Máy đầy swap: giữ Spark tuần tự; scheduler 2000m, Trino 1800m; chưa nghiệm chứng backfill dài.
 - Phase 1 chỉ batch; không có streaming.
+
+## Dashboard read-only (P5)
+
+5 tab nghiệp vụ đọc serving views qua Trino; chạy local Python 3.11 tại <http://127.0.0.1:8090>.
+Xem [runbook P5](docs/runbooks/p5_dashboard.md) và [bằng chứng kiểm tra](docs/evidence/p5/README.md).
+Dùng dữ liệu demo P4 tháng 11/2026 hiện có; không cần seed hoặc backfill để mở dashboard.

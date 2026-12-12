@@ -14,6 +14,7 @@ source:
   tables: [silver.<bảng>]         # mọi bảng SQL đọc; DAG chờ cờ S của từng bảng
 
 target:
+  overwrite_scope: daily
   catalog: lakehouse
   schema: gold
   table: <rpt|mart>_<tên>

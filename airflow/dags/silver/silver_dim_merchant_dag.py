@@ -2,4 +2,10 @@
 from table_dag import build_table_dag
 
 # Lịch daily tạm tắt (trigger tay): schedule="0 2 * * *"
-dag = build_table_dag(config="silver/dim/dim_merchant.yml", schedule=None, depends_on_past=True)
+dag = build_table_dag(
+    config="silver/dim/dim_merchant.yml",
+    schedule=None,
+    depends_on_past=True,
+    # The client-mode Spark driver shares airflow-scheduler's 1.5 GiB memory limit with Airflow.
+    spark_conf={"spark.driver.memory": "512m"},
+)

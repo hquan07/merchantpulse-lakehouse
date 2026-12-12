@@ -39,3 +39,8 @@ data_generator/out/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local batch validation artifacts
+artifacts/
+# Temporarily keep local project documentation out of new commits.
+/docs/

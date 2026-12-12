@@ -19,21 +19,21 @@ _TOP_KEYS = {"job", "source", "target", "load", "business_key", "scd", "params",
 # Khóa con được phép trong từng mục (mục `params` tự do: mỗi job tự đặt biến riêng)
 _SECTION_KEYS = {
     "job": {"name", "type", "description"},
-    "source": {"tables", "system", "jdbc_partition", "path", "source_code", "sum_column", "columns"},
-    "target": {"catalog", "schema", "table", "grain", "merge_keys"},
+    "source": {"date_offsets", "tables", "system", "jdbc_partition", "path", "source_code", "sum_column", "columns"},
+    "target": {"overwrite_scope", "catalog", "schema", "table", "grain", "merge_keys"},
     "load": {"strategy"},
     "scd": {"tracked_columns", "untracked_columns", "first_effective_from_column", "bronze_table"},
 }
 # Khóa bắt buộc theo loại job, viết dạng "mục.khóa" hoặc "mục"
 _REQUIRED = {
     "ingestion_jdbc": ("source.system", "load.strategy", "sql"),
-    "ingestion_file": ("source.path", "source.source_code", "source.columns", "load.strategy"),
+    "ingestion_file": ("source.path", "source.source_code", "source.columns", "load.strategy", "business_key"),
     "scd_type1": ("business_key", "sql"),
     # scd.first_effective_from_column tùy chọn: không khai thì version đầu bắt đầu từ HISTORY_START_DATE
     "scd_type2": ("business_key", "scd.tracked_columns", "scd.bronze_table", "sql"),
     "fact_merge": ("target.merge_keys", "sql"),
-    "fact_insert": ("sql",),
-    "gold_sql": ("sql",),
+    "fact_insert": ("sql", "target.overwrite_scope"),
+    "gold_sql": ("sql", "target.overwrite_scope"),
 }
 # Giá trị load.strategy hợp lệ của job Bronze (chỉ Bronze có mục `load`)
 _STRATEGIES = {
@@ -107,6 +107,11 @@ def _validate(raw: dict, where: str) -> None:
             raise ConfigError(f"{where}: job.type={job_type} cần khóa {key}")
     if job_type in _STRATEGIES and raw["load"]["strategy"] not in _STRATEGIES[job_type]:
         raise ConfigError(f"{where}: load.strategy phải thuộc {_STRATEGIES[job_type]}")
+    if job_type in ('gold_sql', 'fact_insert') and raw['target']['overwrite_scope'] not in ('daily','periods','snapshot','previous_day'):
+        raise ConfigError(f'{where}: invalid overwrite_scope')
+    for table, offsets in raw.get('source', {}).get('date_offsets', {}).items():
+        if table not in raw['source']['tables'] or not offsets or any(type(x) is not int or x > 0 for x in offsets) or len(offsets) != len(set(offsets)):
+            raise ConfigError(f'{where}: invalid source date offsets')
     schema, table, name = raw["target"]["schema"], raw["target"]["table"], raw["job"]["name"]
     if schema not in LAYERS:
         raise ConfigError(f"{where}: target.schema phải thuộc {LAYERS}")

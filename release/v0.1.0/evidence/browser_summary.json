@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": {
+    "overview_kpi": true,
+    "filter_kpi": true,
+    "sales": true,
+    "merchant360": true,
+    "region": true,
+    "incomplete_comparison": true,
+    "pos": true,
+    "pos_filter": true,
+    "empty": true,
+    "error": true,
+    "pagination": true,
+    "csv": true,
+    "final_overview_restored": true
+  },
+  "scope": "Real browser on clean P6 backend 28085; no fixture responses"
+}
