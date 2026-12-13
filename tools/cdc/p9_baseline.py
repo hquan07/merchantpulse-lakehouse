@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pyspark.sql import SparkSession
 
+assert not list(Path("/opt/spark/jars").glob("spark-sql-kafka-*.jar"))
 s = SparkSession.builder.appName("P9-batch-baseline-read-only").getOrCreate()
 s.sparkContext.setLogLevel("WARN")
 assert s.range(1000).selectExpr("sum(id)").first()[0] == 499500
@@ -20,4 +21,5 @@ snapshots["silver.fact_payment_txn"] = [r.asDict() for r in s.sql("SELECT snapsh
 assert snapshots["silver.fact_payment_txn"][-1]["snapshot_id"] == 7841741820797502513
 report = {"passed": True, "compute": 499500, "silver": stats, "snapshots": snapshots, "scope": "Read-only batch Spark + retained baseline, no full ETL/backfill"}
 Path(sys.argv[1]).write_text(json.dumps(report, indent=2, default=str) + "\n")
+print("P9_BASELINE " + json.dumps(report, default=str), flush=True)
 s.stop()

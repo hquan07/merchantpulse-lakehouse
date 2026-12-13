@@ -34,6 +34,12 @@ Trino `/v1/info` sẵn sàng; xem `docker compose ... ps`. Không xem container
 DAG/task và quyền sở hữu Silver theo runbook P4/release. Consumer phải dừng trước
 khi trả quyền ghi Silver cho batch. P9 không thay DAG hoặc chạy Gold refresh CDC.
 
+Kiểm tra Spark batch độc lập bằng `python3.11 -m tools.cdc.p9_baseline_check`.
+Helper dùng image batch không Kafka, driver riêng cap 2 GiB/heap 768 MiB trên
+network baseline, chỉ SELECT Iceberg và compute. Không chạy local driver trong
+container master cap 512 MiB. Nó ghi source-code log và snapshot read-only ở
+`artifacts/p9/baseline-batch-*.json`; so toàn bộ snapshot trước/sau demo/reset.
+
 Dashboard là process Flask trên host. Dùng venv hiện có đã cài dependency, hoặc
 `python3.11 -m venv .venv` và `.venv/bin/pip install -r dashboard/requirements.txt`:
 
