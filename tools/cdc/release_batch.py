@@ -30,7 +30,7 @@ source = (
 assert source.filter("txn_id NOT LIKE 'P9_%'").count() == 0
 s.sql("CREATE NAMESPACE IF NOT EXISTS lakehouse.bronze")
 source.createOrReplaceTempView("release_source")
-s.sql("""CREATE TABLE IF NOT EXISTS lakehouse.bronze.core_payment_txn USING iceberg AS
+s.sql("""CREATE OR REPLACE TABLE lakehouse.bronze.core_payment_txn USING iceberg AS
  SELECT *,DATE(created_at) cob_dt FROM release_source""")
 spec = load_job_specs("silver/fact/fact_payment_txn.yml")[0]
 day = source.selectExpr("max(DATE(created_at))").first()[0]
@@ -57,8 +57,9 @@ before.count()
 compaction = [
     r.asDict()
     for r in s.sql("""CALL lakehouse.system.rewrite_data_files(
- table => 'silver.fact_payment_txn', options => map('min-input-files','2'))""").collect()
+ table => 'silver.fact_payment_txn', options => map('min-input-files','1','rewrite-all','true'))""").collect()
 ]
+assert sum(row["rewritten_data_files_count"] for row in compaction) > 0
 after = s.table("lakehouse.silver.fact_payment_txn")
 assert before.exceptAll(after).count() == after.exceptAll(before).count() == 0
 # Inspection only. Never delete an orphan or expire a snapshot during acceptance.
