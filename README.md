@@ -76,7 +76,8 @@ Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
 - Có guard và gate data quality trong repo; chưa tích hợp framework bên ngoài. Coverage và snapshot dim giới hạn cách diễn giải lịch sử.
 - Các bảng commit độc lập trong một window; chờ quality success trước khi phục vụ.
 - Máy đầy swap: giữ Spark tuần tự; scheduler 2000m, Trino 1800m; chưa nghiệm chứng backfill dài.
-- Baseline v0.1.0 là batch + dashboard. P7 chỉ capture payment transaction vào Kafka; chưa có Spark consumer/sink Iceberg.
+- Baseline v0.1.0 là batch + dashboard. P8 bổ sung consumer CDC tùy chọn tới Bronze CDC/Silver;
+  Gold và dashboard vẫn theo batch, chưa nhận CDC qua cơ chế refresh riêng.
 
 ## Dashboard read-only (P5)
 
@@ -92,11 +93,21 @@ with profile `streaming`. First cutover requires frozen source writers and uses
 [the CDC operations and compatibility notes](tools/cdc/README.md) before startup.
 Batch/dashboard remain independently usable without Kafka or Connect.
 
+## Optional P8 CDC to Iceberg
+
+P8 adds a separate Spark consumer in profile `streaming`: Kafka → append-only
+`bronze_cdc.payment_txn_cdc` → ordered CDC state → `silver.fact_payment_txn`.
+The batch Spark image, batch Bronze overwrite jobs and dashboard are unchanged.
+See [P8 operation and recovery](tools/cdc/P8.md) and
+[acceptance report](tools/cdc/P8_REPORT.md). Keep the P7 cutover, topic/slot,
+checkpoint and CDC state; never reset them to restart.
+
 ## Checkout phát triển hiện tại — 13/12/2026
 
 Repo chính: `/home/hquan07/Desktop/merchantpulse-lakehouse`.
-Nhánh local `feature/workspace-sync` tiếp nối P7 `f5733b9`, gồm baseline P3–P6,
-release `v0.1.0` và CDC P7. `Final_Project/merchantpulse-p7` là worktree cùng repo.
+Nhánh P8 `codex/p8-cdc-iceberg` xuất phát từ `feature/workspace-sync` tại `35f6295`,
+gồm baseline P3–P6, release `v0.1.0` và CDC P7. Không merge main/develop, tag hoặc push.
+`Final_Project/merchantpulse-p7` là worktree cùng repo.
 Tài liệu tổng hợp: [kế hoạch và trạng thái dự án](docs/Quan_Final_Project.md).
 Kế hoạch Next.js và ML/DL trong `docs/plans/` vẫn là đề xuất.
 Trạng thái cutover P7 và credential local được giữ trong các đường dẫn ignored;

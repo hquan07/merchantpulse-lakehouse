@@ -1,0 +1,256 @@
+{
+  "date_local": "2026-12-13 Asia/Ho_Chi_Minh",
+  "branch": "codex/p8-cdc-iceberg",
+  "baseline_commit": "35f62955366a513523de64bab4cb92df605054b0",
+  "release_tag": "v0.1.0",
+  "release_tag_object": "d49f946cacba72b4cce21504c4b43f8df3764053",
+  "release_commit": "35e5baf013f492b9deb35af3df784d2b5c2b453f",
+  "verified_remote_develop": "485126c045abd869b4b99ce2bd31e80fb2fcdc0b",
+  "versions": {
+    "spark": "3.5.0",
+    "scala": "2.12.18",
+    "java": "11.0.20.1",
+    "iceberg": "1.4.3",
+    "spark_kafka": "3.5.0",
+    "kafka_client": "3.4.1",
+    "commons_pool2": "2.11.1",
+    "broker": "3.9.0",
+    "debezium": "3.0.8.Final",
+    "rest_catalog": "1.6.0"
+  },
+  "boundary": "P7 empty topic partition 0 offset 0; LSN >= 0/E14F5950, equality observed in the first real P7 event",
+  "reconciliation": {
+    "passed": true,
+    "cutover_sha256": "3f816dda3092ca682cc1d3eff918ed00bc2f8fea7337f227deb4fb710d0a039f",
+    "scope_created_at_local": [
+      "2026-10-01",
+      "2026-12-02"
+    ],
+    "source_minus_silver_rows": 0,
+    "silver_minus_source_rows": 0,
+    "silver_rows": 920963,
+    "silver_distinct_txn_id": 920963,
+    "silver_amount": "339592729000.00",
+    "source_pre_cutover_rows": 3976919,
+    "pre_cutover_rows_outside_baseline_scope": 3055956,
+    "continuity": "Only existing batch ingestion scope reconciled. Earlier source history stays outside Silver; no historical import.",
+    "cdc_boundary": "Only non-snapshot c/u/d with LSN >= sealed lsn_after, topic partition 0 from offset 0.",
+    "silver_snapshot": 7841741820797502513
+  },
+  "integration": {
+    "passed": true,
+    "project": "merchantpulse_p8_it_20261213035840",
+    "source": [
+      {
+        "txn_id": "P8_A",
+        "amount": "150.00"
+      },
+      {
+        "txn_id": "P8_C",
+        "amount": "50.55"
+      },
+      {
+        "txn_id": "P8_D",
+        "amount": "10.00"
+      },
+      {
+        "txn_id": "P8_REFUND",
+        "amount": "23.45"
+      }
+    ],
+    "kafka_bronze_raw_sha256_equal": true,
+    "kafka_events": [
+      {
+        "txn_id": "P8_A",
+        "op": "c",
+        "source_lsn": 26832704,
+        "amount": "123.45"
+      },
+      {
+        "txn_id": "P8_B",
+        "op": "c",
+        "source_lsn": 26833208,
+        "amount": "200.00"
+      },
+      {
+        "txn_id": "P8_REFUND",
+        "op": "c",
+        "source_lsn": 26833576,
+        "amount": "23.45"
+      },
+      {
+        "txn_id": "P8_A",
+        "op": "u",
+        "source_lsn": 26834360,
+        "amount": "150.00"
+      },
+      {
+        "txn_id": "P8_B",
+        "op": "d",
+        "source_lsn": 26835032,
+        "amount": null
+      },
+      {
+        "txn_id": "P8_B",
+        "op": "tombstone",
+        "source_lsn": null,
+        "amount": null
+      },
+      {
+        "txn_id": "P8_C",
+        "op": "c",
+        "source_lsn": 26835160,
+        "amount": "50.55"
+      },
+      {
+        "txn_id": "P8_D",
+        "op": "c",
+        "source_lsn": 26835760,
+        "amount": "10.00"
+      }
+    ],
+    "kafka_latest_rows": 4,
+    "kafka_latest_amount": "234.00",
+    "final_offset": "cdc.core.payment_txn:0:8",
+    "slot": "mp_payment_txn_slot|reserved|656|1080459896",
+    "tests": [
+      "insert/refund",
+      "update/move date",
+      "delete/tombstone",
+      "restart checkpoint",
+      "stale replay one offset per batch",
+      "retry after Bronze/state/Silver commit"
+    ],
+    "catalog": "isolated Hadoop Iceberg 1.4.3; production uses REST/S3",
+    "volumes_retained": true
+  },
+  "rest_s3_integration": {
+    "passed": true,
+    "project": "merchantpulse_p8_it_20261213035840",
+    "catalog": "REST 1.6.0 + PostgreSQL JDBC + MinIO S3",
+    "iceberg_client": "1.4.3",
+    "bronze_events": 8,
+    "silver_rows": 4,
+    "silver_amount": "234.00",
+    "restart": "passed",
+    "full_replay": "passed, Bronze offsets unchanged and Silver remains 4 / 234.00"
+  },
+  "checkpoint_query_id_preserved": "32805bd3-e6e5-4602-8e7d-fed4211c60fe",
+  "checkpoint_logical_bytes": {
+    "replay-v1": 5511,
+    "rest-v1": 1143,
+    "rest-replay-v1": 1143,
+    "payment-txn-v1": 2599
+  },
+  "checks": {
+    "p8_unit_contract": 11,
+    "p7_unit_contract": 10,
+    "p6_unit_contract": 6,
+    "p4_contract_in_airflow_image": 6,
+    "dashboard_unit": 5,
+    "unit_total": 38,
+    "dashboard_trino_streaming_on": 213,
+    "dashboard_trino_streaming_off": 213,
+    "http_streaming_off": {
+      "/": {
+        "status": 200,
+        "csp": true
+      },
+      "/api/metadata": {
+        "status": 200,
+        "csp": true
+      },
+      "/api/dashboard/overview?start=2026-11-01&end=2026-11-30": {
+        "status": 200,
+        "csp": true
+      },
+      "/api/dashboard/sales?start=2026-11-01&end=2026-11-30&period_type=M": {
+        "status": 200,
+        "csp": true
+      }
+    },
+    "batch_read_only_without_streaming": {
+      "passed": true,
+      "spark_compute": 499500,
+      "baseline_silver": {
+        "rows": 920963,
+        "ids": 920963,
+        "amount": "339592729000.00"
+      },
+      "scope": "read-only Spark computation and Iceberg read, not full batch/backfill"
+    },
+    "lint_format_compile_compose_diff": true
+  },
+  "preservation": {
+    "pre_cutover_source_fingerprint_unchanged": true,
+    "gold_snapshots_unchanged": true,
+    "silver_snapshot_unchanged": 7841741820797502513,
+    "baseline_source_slot_final": [
+      {
+        "slot_name": "mp_payment_txn_slot",
+        "plugin": "pgoutput",
+        "database": "core_db",
+        "active": false,
+        "restart_lsn": "0/E14FA9F0",
+        "confirmed_flush_lsn": "0/E14FA9F0",
+        "wal_status": "reserved",
+        "safe_wal_size": 1085294304,
+        "retained_bytes": 3888,
+        "unconfirmed_bytes": 3888
+      }
+    ]
+  },
+  "resources": {
+    "samples": 128,
+    "start_utc": "2026-12-13T04:01:38.752382+00:00",
+    "end_utc": "2026-12-13T04:16:47.138392+00:00",
+    "peak_mib": {
+      "isolated-connect": 453.6,
+      "isolated-kafka-cdc": 438.2,
+      "isolated-pg": 45.27,
+      "baseline-postgres-core": 231.4,
+      "baseline-kafka-cdc": 423.5,
+      "baseline-trino": 1704.96,
+      "baseline-iceberg-rest": 291.8,
+      "baseline-postgres": 28.15,
+      "baseline-minio": 172.4,
+      "isolated-spark": 1341.44,
+      "baseline-payment-txn-stream": 1034.24,
+      "isolated-minio": 130.4,
+      "isolated-catalog-pg": 32.17,
+      "isolated-iceberg-rest": 236.7,
+      "baseline-spark-master": 512.0
+    },
+    "peak_cpu_percent": {
+      "isolated-connect": 17.32,
+      "isolated-kafka-cdc": 386.34,
+      "isolated-pg": 11.57,
+      "baseline-postgres-core": 304.66,
+      "baseline-kafka-cdc": 253.37,
+      "baseline-trino": 744.56,
+      "baseline-iceberg-rest": 86.9,
+      "baseline-postgres": 9.18,
+      "baseline-minio": 46.62,
+      "isolated-spark": 844.15,
+      "baseline-payment-txn-stream": 697.16,
+      "isolated-minio": 13.44,
+      "isolated-catalog-pg": 7.83,
+      "isolated-iceberg-rest": 241.83,
+      "baseline-spark-master": 491.06
+    },
+    "peak_combined_sampled_mib": 4820.558,
+    "min_host_available_mib": 6663.390625,
+    "method": "docker stats no-stream sampled approximately every 7 seconds; small fixtures and read-only reconciliation, partial baseline services; no full batch/backfill benchmark, unrelated stock stack running; initial service startup precedes sampling"
+  },
+  "raw_evidence": "artifacts/p8/ (ignored, retained)",
+  "final_state": "All MerchantPulse and isolated test containers stopped, as at entry; unrelated stock stack unchanged. All volumes, slots, Kafka offsets, checkpoints and Iceberg state retained. Production consumer not activated.",
+  "limits": [
+    "Small real-runtime fixtures with availableNow triggers, not a long continuous/load benchmark",
+    "Independent Iceberg commits; retry-safe single writer, not a cross-table atomic transaction",
+    "Unchanged batch does not honor consumer lock: explicit exclusive Silver writer window required",
+    "3,055,956 pre-cutover source rows outside released ingestion scope remain unimported",
+    "Missing/overlapping dimension versions require operator review; no dimension CDC",
+    "No retention-gap/outage-longer-than-retention recovery test",
+    "No Gold refresh/serving/dashboard CDC contract, no ML or CI/CD"
+  ]
+}

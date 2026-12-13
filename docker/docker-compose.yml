@@ -25,10 +25,10 @@
 #   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 12.578125 GiB.
 #   P7 streaming: Kafka 1536 MiB + Connect 1024 MiB; topic-init one-shot 384 MiB.
 #   P7 + batch + dashboard: 15440 MiB = 15.078125 GiB (trần; không phải peak).
-#   Stream driver 1024 MiB vẫn chỉ dự trù cho P8.
-#   Toàn bộ batch + dashboard + streaming: 16464 MiB = 16.078125 GiB; driver P8 chưa triển khai.
-#   Spark worker 3584 MiB chứa cả hai executor 1g; không cộng executor lần nữa vào tổng.
-#   Máy ~22.7 GiB: dành ~5 GiB cho OS/apps và ~1.5 GiB headroom; hạn chế workload dự án khác.
+#   P8 Spark local[1] consumer: 2048 MiB (driver + Python + native); heap 768 MiB.
+#   Toàn bộ batch + dashboard + streaming: 17488 MiB = 17.078125 GiB, chưa phải benchmark.
+#   Spark worker 3584 MiB chỉ phục vụ batch; P8 local[1] nằm trong cap consumer riêng.
+#   Máy ~22.7 GiB: trần stack ~17.1 GiB còn ~5.6 GiB cho OS/apps; phải đo headroom thực tế.
 #   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: release/v0.1.0/README.md.
 #   data-generator/source-seed 1024m, airflow-init 800m: tải one-shot, tính riêng khi khởi tạo.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
@@ -523,7 +523,7 @@ services:
         condition: service_healthy
     networks: [merchant_net]
 
-  # P7: optional local CDC only. No Spark consumer or Iceberg writer.
+  # P7/P8: optional CDC, never a dependency of the default batch profile.
   kafka-cdc:
     image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
     profiles: [streaming]
@@ -572,6 +572,27 @@ services:
     volumes:
       - ./streaming/init-topics.sh:/opt/cdc/init-topics.sh:ro
     mem_limit: 384m
+    restart: 'no'
+    depends_on:
+      kafka-cdc:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  payment-txn-stream:
+    build:
+      context: ./streaming
+    image: merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3
+    profiles: [streaming]
+    environment:
+      <<: [*tz, *minio-env]
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[1]", "--driver-memory", "768m",
+              "/opt/project/code_etl/streaming/payment_txn.py", "--config", "/opt/project/docker/streaming/p8.json"]
+    volumes:
+      - ..:/opt/project:ro
+      - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - payment-txn-checkpoints:/var/lib/merchantpulse/checkpoints
+    mem_limit: 2048m
+    stop_grace_period: 90s
     restart: 'no'
     depends_on:
       kafka-cdc:
@@ -635,3 +656,4 @@ volumes:
   trino-data:
   sftp-data:
   kafka-cdc-data:
+  payment-txn-checkpoints:

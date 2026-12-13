@@ -1,0 +1,11 @@
+{
+  "bootstrap": "kafka-cdc:9092",
+  "source_db": "core_db",
+  "namespace": "bronze_cdc",
+  "fact": "lakehouse.silver.fact_payment_txn",
+  "dimensions": "lakehouse.silver",
+  "checkpoint": "/var/lib/merchantpulse/checkpoints/payment-txn-v1",
+  "cutover": "/opt/project/artifacts/p7/cutover.json",
+  "reconciliation": "/opt/project/artifacts/p8/reconciliation.json",
+  "max_offsets": 256
+}
