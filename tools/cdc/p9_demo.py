@@ -194,6 +194,15 @@ class Demo:
             self.s["initialized"] = True
             save(self.path, self.s)
         else:
+            retained_slot = self.pg(
+                "SELECT count(*) FROM pg_replication_slots WHERE slot_name='mp_payment_txn_slot' "
+                "AND plugin='pgoutput' AND database='core_db' AND wal_status IN ('reserved','extended');"
+            )
+            if retained_slot != "1":
+                raise RuntimeError("Existing slot missing/invalid: preserve state, never recreate it to resume")
+            offsets = self.kafka("kafka-get-offsets.sh", "--topic", "mp_connect_offsets")
+            if int(offsets.rsplit(":", 1)[1]) == 0:
+                raise RuntimeError("Connect source offsets missing: preserve state and reconcile")
             self.dc("up", "-d", "--wait", "iceberg-rest", "connect")
             self.ready()
         self.dc("up", "-d", "--no-deps", "consumer")
@@ -270,7 +279,14 @@ class Demo:
         assert expected == {r["txn_id"]: canonical(r) for r in report["silver"]}
         assert len(expected) == len(report["silver"]), "Duplicate Silver key"
         assert report["checkpoint"]["end_offset"] == end, "Uncommitted/in-flight microbatch: retry trace"
-        report.update(passed=True, source=source, kafka_end=end, lag=0, raw_sha256_equal=True)
+        report.update(
+            passed=True,
+            source=source,
+            kafka_end=end,
+            lag=0,
+            raw_sha256_equal=True,
+            code_revision=run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]),
+        )
         target = self.out / f"trace-{time.time_ns()}.json"
         save(target, report)
         print(
@@ -289,7 +305,17 @@ class Demo:
         return report
 
     def status(self):
-        status = {"connector": self.ready(), "end_offset": self.end(), "containers": self.dc("ps", "--format", "json")}
+        containers = [json.loads(line) for line in self.dc("ps", "--format", "json").splitlines() if line]
+        status = {
+            "connector": self.ready(),
+            "end_offset": self.end(),
+            "containers": [
+                {key: item.get(key) for key in ("Name", "Service", "State", "Health", "ExitCode")}
+                for item in containers
+            ],
+        }
+        if not any(item.get("Service") == "consumer" and item.get("State") == "running" for item in containers):
+            raise RuntimeError("Consumer is not running: inspect logs and resume same checkpoint")
         status["slot"] = json.loads(
             self.pg("""SELECT json_agg(t) FROM (SELECT slot_name,active,restart_lsn,confirmed_flush_lsn,
         wal_status,safe_wal_size,

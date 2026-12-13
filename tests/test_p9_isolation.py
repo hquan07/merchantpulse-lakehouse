@@ -56,6 +56,48 @@ class P9Isolation(unittest.TestCase):
                 self.assertEqual(run.call_count, 1)
                 self.assertEqual(run.call_args.args[0][:3], ["docker", "volume", "inspect"])
 
+    def test_reset_rejects_volume_attached_to_another_project(self):
+        own = {p9.LABEL: "session-token", "com.docker.compose.project": "merchantpulse_p9_demo_test"}
+        foreign = {p9.LABEL: "session-token", "com.docker.compose.project": "baseline"}
+        results = [
+            json.dumps([{"Labels": own}]),
+            "",
+            "foreign-container",
+            json.dumps([{"Config": {"Labels": foreign}}]),
+        ]
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(p9, "run", side_effect=results) as run,
+            patch.object(p9.Demo, "stop") as stop,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "outside this session"):
+                self.demo(tmp).reset("merchantpulse_p9_demo_test")
+            stop.assert_not_called()
+            self.assertFalse(any("rm" in call.args[0] for call in run.call_args_list))
+
+    def test_changed_compose_is_rejected_before_any_docker_access(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(p9, "run") as run:
+            path = Path(tmp) / "session.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "checkout": str(p9.ROOT),
+                        "project": "merchantpulse_p9_demo_test",
+                        "compose_sha256": "original-hash",
+                    }
+                )
+            )
+            (path.parent / "compose.json").write_text("changed")
+            with self.assertRaisesRegex(RuntimeError, "Compose changed"):
+                p9.Demo(path)
+            run.assert_not_called()
+
+    def test_probe_rejects_sql_injection(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(p9.Demo, "pg") as pg:
+            with self.assertRaises(ValueError):
+                self.demo(tmp).probe("P9_'); DELETE FROM core.payment_txn; --")
+            pg.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
