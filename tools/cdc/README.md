@@ -37,7 +37,7 @@ khi trả quyền ghi Silver cho batch. P9 không thay DAG hoặc chạy Gold re
 Kiểm tra Spark batch độc lập bằng `python3.11 -m tools.cdc.p9_baseline_check`.
 Helper dùng image batch không Kafka, driver riêng cap 2 GiB/heap 768 MiB trên
 network baseline, chỉ SELECT Iceberg và compute. Không chạy local driver trong
-container master cap 512 MiB. Nó ghi source-code log và snapshot read-only ở
+container master cap 512 MiB. Nó ghi log và snapshot read-only ở
 `artifacts/p9/baseline-batch-*.json`; so toàn bộ snapshot trước/sau demo/reset.
 
 Dashboard là process Flask trên host. Dùng venv hiện có đã cài dependency, hoặc
@@ -65,7 +65,7 @@ flowchart LR
   SS --> BC[(Iceberg CDC Bronze append-only)]
   BC --> ST[(CDC latest state + delete markers)]
   ST --> SF[(Silver fact_payment_txn / MERGE txn_id)]
-  BP[Batch Bronze + dimensions] -->|exclusive writer window| SF
+  BP[Batch ETL + dimensions] -->|exclusive writer window| SF
   BP --> G[Batch Gold / serving views]
   G --> T[Trino] --> D[Read-only dashboard]
 ```
@@ -81,7 +81,9 @@ quyền ghi bằng project. Không chạy hai consumer/replay cùng lúc trên m
 
 Yêu cầu: Python 3.11, Docker Compose v2, Linux, image P8 có sẵn hoặc build bên dưới,
 RAM/disk đủ. Không cần `docker/.env`, credential hay cutover của baseline.
-Từ **clone sạch của commit P9 local** (P9 chưa push), có thể tạo clone bằng:
+Từ **clone sạch của commit P9 local** (P9 chưa push), có thể tạo clone bằng lệnh dưới.
+Chọn đường dẫn chưa tồn tại trên filesystem có >=30 GiB trống; `/tmp` có thể là tmpfs nhỏ.
+Không dùng lại clone/session nghiệm thu đã giữ evidence:
 
 ```bash
 git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/merchantpulse-lakehouse /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
@@ -148,7 +150,7 @@ outage, xem log rồi `start` lại cùng session. Không bật retry loop vô h
 Lỗi sau Iceberg commit nhưng trước checkpoint được P8 xử lý bằng dedupe/ordered state.
 
 ```bash
-# Replay có chủ đích, chỉ demo cô lập, consumer chính phải được dừng:
+# Replay có chủ đích, chỉ demo cô lập, consumer chính được helper drain/stop trước replay:
 python3.11 -m tools.cdc.p9_demo replay
 ```
 
@@ -163,6 +165,7 @@ P9 demo fixture insert kiểm tra operator flow. Trên lakehouse baseline chỉ 
 
 ```bash
 python3.11 -m tools.cdc.p9_demo status
+python3.11 -m tools.cdc.p9_demo wal  # chỉ cần PostgreSQL; dùng cả khi Connect/broker dừng
 # Trong terminal riêng; Ctrl-C ghi xong mẫu cuối:
 python3.11 -m tools.cdc.p9_resources --project merchantpulse_p9_demo_manual01 \
   --output artifacts/p9/demo/resources.jsonl
@@ -187,6 +190,7 @@ WAL `lost` nghĩa là slot không còn sử dụng được
 ([PostgreSQL 15](https://www.postgresql.org/docs/15/view-pg-replication-slots.html));
 không tái tạo slot rồi tuyên bố liên tục dữ liệu. Xem thêm
 [Debezium recovery](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html).
+Khi PostgreSQL còn chạy nhưng Connect dừng, gọi `wal` khoảng mỗi phút và theo dõi disk.
 Ngưỡng trên là checklist operator local, **không có background alerts**.
 
 16.08 GiB trong P6 là dự trù cũ. P8 cap tổng batch/dashboard/stream là **17.078 GiB**;
@@ -231,11 +235,92 @@ recovery/replay window, backup kiểm chứng, một writer và đối soát sau
 Mất slot/topic retention chưa có archive phục hồi đã thử: giữ trạng thái và thiết kế
 cutover/backfill hữu hạn riêng; không coi reset như recovery.
 
-## P9 kết quả nghiệm thu
+## P9 kết quả nghiệm thu — đạt demo runtime local cô lập
 
-Đang chờ runtime từ clone sạch. Chỉ đánh dấu đạt sau khi trace, restart/replay/reset,
-standalone baseline và số đo tài nguyên được ghi nhận. Full batch/backfill rebuild,
-outage vượt retention, host/disk loss, tải dài và Gold refresh vẫn ngoài phạm vi P9.
+Ngày **13/12/2026**, Asia/Ho_Chi_Minh. Nhánh `codex/p9-streaming-demo`, từ P8
+`3073d18`; mã runtime cuối **`8caa2fc`**. Commit báo cáo chỉ cập nhật tài liệu.
+Remote kiểm tra đầu/cuối phiên: `main=35e5baf`, `develop=485126c`,
+`feature/p8-cdc-iceberg=3073d18`, tag annotated `v0.1.0` vẫn trỏ `35e5baf`.
+GitHub search không thấy PR có head P8 này. Không merge/push/tạo PR/tag/CI/CD.
+
+Clone chạy thật: `/home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo`.
+Checkout sạch khi init; không có `.env`/credential/cutover baseline trong clone.
+Image Spark batch/stream/MinIO/mc được dùng lại từ cache P8, IDs ghi trong evidence;
+không tuyên bố cold rebuild image từ registry. Project mới hoàn toàn
+`merchantpulse_p9_demo_20261213_reset` cold start thành công tại `8caa2fc`,
+8 named volumes có nhãn session, source trống, Kafka/Connect, REST/S3 và daemon
+Structured Streaming thật; không có host port hoặc production network/volume.
+
+| Kiểm tra runtime | Kết quả |
+| --- | --- |
+| Baseline khi Kafka/Connect/consumer baseline tắt | Spark **batch image không có Kafka JAR** tính sum 0..999 = 499500, đọc Silver **920.963 unique IDs / 339.592.729.000,00 VND**; đây là ingestion scope P8 gồm late arrivals, khác event-day total v0.1.0 |
+| Dashboard từ code clone P9 | **213** API/SQL parity qua; HTTP HTML, metadata, overview, sales = 200/CSP; HTTP sau reset vẫn 200. Không chạy lại browser visual acceptance |
+| Trace `P9_DEMO_001` | 123.45 VND, merchant/store fixture, LSN **26832816**, Kafka partition 0 offset **0**, raw key/value SHA256 bằng Bronze; tất cả source fields bằng Kafka current state và Silver, enrichment MCC 5411 |
+| Broker / Connect / consumer restart | Mỗi service dừng riêng rồi ghi probe **trong outage**, bật lại và trace. End offsets lần lượt **2 / 3 / 4**, lag cuối 0; không mất/nhân đôi key hoặc raw offset |
+| Checkpoint qua restart và stop/start toàn stack | Query ID **`0a9b58e2-30a8-4c60-a3a0-b2cb4d3194b2`** giữ nguyên, committed end **4**, Bronze/Silver vẫn 4 rows / **493.80 VND** |
+| Intentional replay | Daemon dừng, checkpoint replay riêng, availableNow offset 0..3 → Bronze vẫn 4 offset và Silver vẫn 4 rows / 493.80; resume checkpoint chính thành công |
+| Cold start mã cuối | Project reset mới: `P9_COLD_001` 123.45 VND đi đủ source → Kafka → Bronze → Silver, lag 0, query ID `abc1053a-cc5a-47a1-8159-4f93681b2b6e` |
+| WAL khi Connect test dừng | Lệnh `wal` vẫn chạy: slot inactive/reserved, retained **704 bytes**, safe **1.080.598.376 bytes** |
+| Reset destructive test | Sai confirmation `merchantpulse_lakehouse` bị từ chối trước mutation. Reset đúng session đã xóa **8** volume, container và network test; evidence host giữ nguyên |
+| Bảo toàn baseline sau reset | Fingerprint **3.976.921 source rows** (gồm 2 probe P7), amount/hash sums không đổi; slot identity + restart/confirmed LSN không đổi; Silver và toàn bộ snapshot history của **7 bảng Gold** bằng trước test |
+| Project khác | Volume sets baseline **9**, P8 **5**, P6 **7**, stock **6** giữ nguyên. Stock containers vẫn chạy; không thao tác service của stock |
+
+Bronze snapshots quan sát được đều append. Trace so cả timestamp, money, status/type,
+original/terminal ID chứ không chỉ count. Sáu callback có input (gồm replay và cold
+fixture) đều parse_errors=0. Commits giữa Bronze/state/Silver/checkpoint vẫn độc lập;
+đây là retry-safe một writer, không phải transaction atomic xuyên tầng.
+P8 có acceptance update/delete/stale replay riêng; P9 operator flow dùng insert.
+
+**Đo tài nguyên:** 171 mẫu `docker stats --no-stream` khoảng mỗi 7 giây,
+**13:05:34–13:25:52** giờ VN. Có baseline một phần, hai project fixture nhỏ và reader
+Spark riêng; không chạy Oracle/Airflow/full batch/backfill đồng thời.
+
+| Số đo | Giá trị |
+| --- | ---: |
+| Consumer sampled peak | **1.217,536 MiB ≈ 1,19 GiB**, cap 2 GiB / heap 768 MiB |
+| Broker / Connect test peak riêng | **529,6 / 540,7 MiB** |
+| Tổng baseline + demo + batch/read-only observers lớn nhất trong cùng mẫu | **5.923,222 MiB ≈ 5,78 GiB**; loại stock khỏi tổng này |
+| RAM host khả dụng thấp nhất | **5.280,156 MiB ≈ 5,16 GiB**; bao gồm tác động của mọi workload |
+| Callback có input | **8.153–40.090 ms**; cold callback đầu vượt trigger 30s, chưa phải SLA latency |
+| Main / replay / cold checkpoint logical bytes | **4.055 / 1.143 / 1.871** |
+| Baseline slot cuối trước stop core | inactive/reserved, retained **4.296 bytes**, LSN giữ `0/E14FA9F0` |
+| Disk trống cuối | khoảng **196 GiB** |
+
+Docker stats là sampled working-set, không phải cgroup peak/RSS/heap. Source age lúc
+replay cố ý cao, không dùng làm benchmark. Stream containers không báo OOM; exits
+143 khi stop là SIGTERM, PostgreSQL/MinIO exits 0. Một lệnh smoke ban đầu chạy driver
+768 MiB ngay trong master cap 512 MiB bị OOM; helper cuối đã sửa sang driver batch
+riêng cap 2 GiB và kiểm tra trước/sau đều qua. Giữ cap/image baseline nguyên vẹn.
+
+Lỗi bootstrap đầu do thiếu override `database.dbname` của connector test được sửa,
+resume cùng session sau kiểm tra source/topic trống, không reset để che lỗi. Guard
+cũng từ chối clone `/tmp` trên tmpfs 12 GiB dưới ngưỡng disk 30 GiB; clone trên ổ đĩa
+chính qua. Phiên đầu trước sửa volume ownership còn 3 auxiliary anonymous volumes
+Connect, được giữ cùng phiên đầu; cold/reset mã cuối dùng đủ 8 named volumes.
+
+**Kiểm tra tĩnh/unit:** 40 tests qua (P9 isolation/resume 8, P8 11, P7 10, P6 isolation
+6, dashboard 5); Ruff check/format, Python compile, diff-check qua. Compose batch
+config có 15 service và không có Kafka/Connect/consumer; không đổi Compose baseline,
+ETL, Gold, dashboard, `.gitignore` hoặc release files trong P9. Chỉ sửa tài liệu tracked.
+
+Raw evidence giữ ở **clone chạy thử** tại `artifacts/p9/`, không force-add vào Git:
+`preservation.json`, `reset-preservation.json`, `resource-summary.json`,
+`microbatch-summary.json`, `runtime-images.json`, `final-runtime.json`,
+`contract-tests.log`, `dashboard-unit.log`, các HTTP/SQL reports;
+`demo/trace-*.json`, `restart-*.json`, `replay-result.json`, `stop-resume-result.json`,
+`services-*.log`, `resources.jsonl`; `reset/session.json`, cold trace và reset rejection.
+Nguồn P8 acceptance/logs trong repo chính không bị ghi đè.
+
+Trạng thái cuối: tất cả MerchantPulse/P9 còn giữ container đã dừng như đầu phiên;
+Flask và sampler P9 đã đóng. Demo chính giữ source/Kafka/REST objects/checkpoint/slot;
+chỉ project reset thứ hai đã bị xóa. Không có consumer trên lakehouse baseline.
+
+**Trước streaming release:** cần cold image build/dependency review, benchmark daemon
+và batch handoff với tải có ý nghĩa, backup/restore phối hợp và retention-gap/slot-loss
+recovery drill, maintenance policy có retention horizon và đối soát. Full P6 cold
+ETL/backfill không được chạy lại trong P9; outage dài hơn retention, host/disk crash
+và writer concurrency chưa nghiệm thu. Dashboard vẫn đọc Gold batch; mọi refresh CDC
+cần contract riêng. Không có background alerts, ML/DL hoặc CI/CD.
 
 ---
 

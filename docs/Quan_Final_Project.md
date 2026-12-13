@@ -470,3 +470,10 @@ Giữ tag `v0.1.0`, `/docs/` ignored; không CI/CD, Gold refresh CDC hoặc ML/D
 Thông số P8 thực tế thay dự trù P6: stream local[1], heap 768 MiB/cap 2048 MiB,
 256 offsets/trigger, 30 giây; tổng caps batch/dashboard/stream 17.078 GiB.
 Kết quả runtime và giới hạn P9 được cập nhật ở runbook, không suy ra đạt từ kiểm tra tĩnh.
+
+P9 đã qua demo runtime local cô lập ngày 13/12/2026: cold start mã `8caa2fc`,
+trace thực, broker/Connect/consumer outage + restart, stop/start checkpoint,
+replay và destructive reset đúng 8 volume test. Source baseline, slot LSN,
+Silver và 7 Gold snapshot histories được giữ nguyên; 40 unit/contract và 213
+API/SQL dashboard checks qua. Đây không phải full P6 backfill/cold image build,
+benchmark tải dài hoặc release streaming. Chi tiết/số đo/evidence ở runbook P9.
