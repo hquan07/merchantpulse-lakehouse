@@ -90,10 +90,9 @@ git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/
 cd /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
 git status --short
 # Chỉ build khi chưa có image local; không khởi động service baseline.
-docker build -t merchant-spark:3.5.0-py311 docker/spark
-docker build -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3 docker/streaming
-docker build -t merchant-minio:2026-08-04 --build-arg BASE_IMAGE=pgsty/minio:RELEASE.2026-08-04T00-00-00Z docker/tz
-docker build -t merchant-mc:2026-09-16 --build-arg BASE_IMAGE=pgsty/mc:RELEASE.2026-09-16T00-00-00Z docker/tz
+docker build -t merchant-spark:3.5.0-py311-v0.2.0 docker/spark
+docker build -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0 docker/streaming
+docker compose --env-file docker/.env.example -f docker/docker-compose.yml build minio mc
 ```
 
 Dùng image MinIO/mc cùng pin baseline trong Compose thực tế; kiểm tra build args

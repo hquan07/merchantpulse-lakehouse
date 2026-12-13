@@ -62,7 +62,7 @@ services:
   # postgres — instance hạ tầng (D3): database airflow, iceberg_catalog; schema ops
   # ---------------------------------------------------------------------------
   postgres:
-    image: postgres:15-alpine
+    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
     profiles: [lakehouse]
     hostname: postgres
     command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
@@ -129,8 +129,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-    image: merchant-minio:2026-08-04
+        BASE_IMAGE: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    image: merchant-minio:2026-08-04-v0.2.0
     profiles: [lakehouse]
     hostname: minio
     environment:
@@ -155,8 +155,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
-    image: merchant-mc:2026-09-16
+        BASE_IMAGE: pgsty/mc:RELEASE.2026-09-16T00-00-00Z@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd
+    image: merchant-mc:2026-09-16-v0.2.0
     profiles: [lakehouse]
     environment:
       <<: *tz
@@ -183,7 +183,7 @@ services:
   # iceberg-rest — catalog `lakehouse`; metadata lưu ở postgres.iceberg_catalog (JDBC)
   # ---------------------------------------------------------------------------
   iceberg-rest:
-    image: tabulario/iceberg-rest:1.6.0
+    image: tabulario/iceberg-rest:1.6.0@sha256:3b7d31bdfec626b68e97531c9778a1b9119659e456fe28545a49f6aa6a9ce472
     profiles: [lakehouse]
     hostname: iceberg-rest
     environment:
@@ -223,7 +223,7 @@ services:
   # DDL ở ddl/source/oracle (mount trực tiếp). Image chỉ có linux/amd64.
   # ---------------------------------------------------------------------------
   oracle:
-    image: gvenzl/oracle-xe:21-slim
+    image: gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792
     platform: linux/amd64
     profiles: [batch]
     hostname: oracle
@@ -252,7 +252,7 @@ services:
   # data_generator/out/sftp; user bị chroot nên đường dẫn trong SFTP là /upload/<file>.
   # ---------------------------------------------------------------------------
   sftp-data-init:
-    image: alpine:3.20
+    image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
     profiles: [batch]
     user: "0:0"
     entrypoint: ["/bin/sh", "-c"]
@@ -265,8 +265,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: atmoz/sftp:alpine
-    image: merchant-sftp:alpine
+        BASE_IMAGE: atmoz/sftp:alpine@sha256:a4d5c4c5d7e43148f42ff049af68258f6b0a9dadacccd279bc6ef66de5ab680d
+    image: merchant-sftp:0.2.0
     profiles: [batch]
     hostname: sftp
     command: ["${SFTP_USER}:${SFTP_PASSWORD}:50000:0:upload"]
@@ -293,7 +293,7 @@ services:
   spark-master:
     build:
       context: ./spark
-    image: merchant-spark:3.5.0-py311
+    image: merchant-spark:3.5.0-py311-v0.2.0
     profiles: [batch]
     hostname: spark-master
     environment:
@@ -315,7 +315,7 @@ services:
     networks: [merchant_net]
 
   spark-worker:
-    image: merchant-spark:3.5.0-py311
+    image: merchant-spark:3.5.0-py311-v0.2.0
     profiles: [batch]
     hostname: spark-worker
     environment:
@@ -349,7 +349,7 @@ services:
   airflow-init: &airflow-common
     build:
       context: ./airflow
-    image: merchant-airflow:2.10.0-py311
+    image: merchant-airflow:2.10.0-py311-v0.2.0
     profiles: [batch]
     entrypoint: /bin/bash
     command:
@@ -475,8 +475,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: trinodb/trino:481
-    image: merchant-trino:481
+        BASE_IMAGE: trinodb/trino:481@sha256:5b5e0a97f599a30a2e23c7c7061e4e4d546a914b4fad2a2a002998140ceb4006
+    image: merchant-trino:481-v0.2.0
     profiles: [batch]
     hostname: trino
     environment:
@@ -509,7 +509,7 @@ services:
   data-generator:
     build:
       context: ./generator
-    image: merchant-generator:1-py311
+    image: merchant-generator:1-py311-v0.2.0
     profiles: [tools]
     entrypoint: []
     command: ["python", "-m", "data_generator.cli", "expected"]
@@ -581,7 +581,7 @@ services:
   payment-txn-stream:
     build:
       context: ./streaming
-    image: merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3
+    image: merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0
     profiles: [streaming]
     environment:
       <<: [*tz, *minio-env]
