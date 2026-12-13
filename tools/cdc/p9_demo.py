@@ -16,6 +16,7 @@ from code_etl.streaming.contract import TOPIC, digest, parse_event
 
 ROOT = Path(__file__).resolve().parents[2]
 LABEL = "merchantpulse.p9.session"
+VOLUMES = {"source", "kafka", "sink", "catalog", "objects", "connect-config", "connect-data", "connect-logs"}
 SERVICES = {"pg", "kafka-cdc", "connect", "consumer", "catalog-pg", "minio", "iceberg-rest"}
 
 
@@ -291,13 +292,19 @@ def initialize(path, project):
         flag = "-aq" if kind == "container" else "-q"
         if run(["docker", kind, "ls", flag, "--filter", "label=com.docker.compose.project=" + project]):
             raise RuntimeError("Compose namespace already exists")
-    for name in ("source", "kafka", "sink", "catalog", "objects"):
+    for name in sorted(VOLUMES):
         if subprocess.run(["docker", "volume", "inspect", project + "_" + name], capture_output=True).returncode == 0:
             raise RuntimeError("Volume name collision, including an unlabelled volume")
     if subprocess.run(["docker", "network", "inspect", project + "_default"], capture_output=True).returncode == 0:
         raise RuntimeError("Network name collision")
     token = os.urandom(16).hex()
     cfg = json.loads(run(["docker", "compose", "-p", project, "-f", str(ROOT / "tools/cdc/p8_integration.yml"), "-f", str(ROOT / "tools/cdc/p8_rest_integration.yml"), "--profile", "streaming", "config", "--format", "json"]))
+    # Cover the Connect image VOLUME declarations explicitly, avoiding anonymous
+    # auxiliary volumes that Compose would otherwise leave behind at reset.
+    for name in ("config", "data", "logs"):
+        key = "connect-" + name
+        cfg["volumes"][key] = {}
+        cfg["services"]["connect"].setdefault("volumes", []).append({"type": "volume", "source": key, "target": "/kafka/" + name})
     for name, volume in cfg["volumes"].items():
         volume.update(name=project + "_" + name, labels={LABEL: token})
     for network in cfg["networks"].values():
@@ -311,7 +318,7 @@ def initialize(path, project):
     consumer = copy.deepcopy(cfg["services"]["spark"])
     consumer.update(user="1000:1000", command=["/opt/project/code_etl/streaming/payment_txn.py", "--config", "/evidence/consumer.json"], stop_grace_period="60s")
     cfg["services"]["consumer"] = consumer
-    assert set(cfg["volumes"]) == {"source", "kafka", "sink", "catalog", "objects"}
+    assert set(cfg["volumes"]) == VOLUMES
     path.parent.mkdir(parents=True, exist_ok=True)
     compose = path.parent / "compose.json"
     save(compose, cfg)

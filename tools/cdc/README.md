@@ -110,7 +110,7 @@ python3.11 -m tools.cdc.p9_demo trace
 RAM khả dụng <3 GiB hoặc disk <30 GiB. Đây là ngưỡng dừng tối thiểu, không phải sizing
 an toàn cho mọi workload. Xem các project khác trước; không tự dừng stack khác.
 `init` sinh `artifacts/p9/demo/compose.json` với mount clone read-only, **không host
-port/external volume/network**, nhãn session và 5 volume riêng. Account test chỉ dùng
+port/external volume/network**, nhãn session và 8 volume riêng (gồm 3 volume phụ trợ của image Connect). Account test chỉ dùng
 trong mạng này. `start` lần đầu tạo nguồn trống, topic/cutover `no_data`, Silver fixture
 và daemon 30 giây. Hai dimension synthetic chỉ phục vụ demo, không phải lịch sử batch.
 Nếu bootstrap bị ngắt, giữ `bootstrap-pending.json` và mọi tài nguyên để điều tra;
@@ -206,7 +206,7 @@ python3.11 -m tools.cdc.p9_demo reset --destroy-test-data merchantpulse_p9_demo_
 
 Reset kiểm tra hash Compose, prefix project, nhãn token/session + Compose project
 của **từng** volume/container và mọi container đang gắn volume trước khi dừng/xóa.
-Nó `down` không `-v`, sau đó `docker volume rm` đúng 5 tên đã kiểm tra. Không prune,
+Nó `down` không `-v`, sau đó `docker volume rm` đúng các tên đã kiểm tra (8 volume ở session mới). Không prune,
 không wildcard, không external volume. Chạy lại session đã destroy bị từ chối.
 
 | Volume test bị xóa | Dữ liệu mất |
@@ -216,6 +216,7 @@ không wildcard, không external volume. Chạy lại session đã destroy bị 
 | `_sink` | Spark checkpoint chính/replay, contract manifest, writer lock |
 | `_catalog` | metadata Iceberg JDBC catalog test |
 | `_objects` | Bronze/state/Silver Iceberg metadata và data files test |
+| `_connect-config`, `_connect-data`, `_connect-logs` | config runtime, dữ liệu phụ trợ và logs Connect test; source offsets chính nằm trong Kafka |
 
 Evidence `artifacts/p9/...` ở host giữ nguyên; baseline và P8 test project khác không
 bị xóa. Dựng lại bằng **session directory/project mới** (`--session artifacts/p9/new/session.json`),
