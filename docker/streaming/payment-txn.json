@@ -1,0 +1,32 @@
+{
+  "name": "mp-payment-txn",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "postgres-core",
+    "database.port": "5432",
+    "database.dbname": "${file:/run/secrets/cdc.properties:database.dbname}",
+    "database.user": "mp_cdc",
+    "database.password": "${file:/run/secrets/cdc.properties:database.password}",
+    "plugin.name": "pgoutput",
+    "topic.prefix": "cdc",
+    "schema.include.list": "core",
+    "table.include.list": "core\\.payment_txn",
+    "message.key.columns": "core\\.payment_txn:txn_id",
+    "publication.name": "mp_payment_txn_pub",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "mp_payment_txn_slot",
+    "slot.drop.on.stop": "false",
+    "snapshot.mode": "no_data",
+    "heartbeat.interval.ms": "0",
+    "decimal.handling.mode": "precise",
+    "time.precision.mode": "adaptive_time_microseconds",
+    "tombstones.on.delete": "true",
+    "provide.transaction.metadata": "false",
+    "topic.creation.enable": "false",
+    "errors.tolerance": "none",
+    "max.batch.size": "256",
+    "max.queue.size": "1024",
+    "poll.interval.ms": "500"
+  }
+}

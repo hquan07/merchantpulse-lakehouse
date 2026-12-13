@@ -23,8 +23,10 @@
 #   ----------------------------------------------------
 #   lakehouse + batch: 12624 MiB = 12.328125 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
 #   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 12.578125 GiB.
-#   Sau baseline, dự trù thêm Kafka 1536 MiB + Connect 1024 MiB + stream driver 1024 MiB.
-#   Toàn bộ batch + dashboard + streaming: 16464 MiB = 16.078125 GiB; chưa triển khai streaming.
+#   P7 streaming: Kafka 1536 MiB + Connect 1024 MiB; topic-init one-shot 384 MiB.
+#   P7 + batch + dashboard: 15440 MiB = 15.078125 GiB (trần; không phải peak).
+#   Stream driver 1024 MiB vẫn chỉ dự trù cho P8.
+#   Toàn bộ batch + dashboard + streaming: 16464 MiB = 16.078125 GiB; driver P8 chưa triển khai.
 #   Spark worker 3584 MiB chứa cả hai executor 1g; không cộng executor lần nữa vào tổng.
 #   Máy ~22.7 GiB: dành ~5 GiB cho OS/apps và ~1.5 GiB headroom; hạn chế workload dự án khác.
 #   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: release/v0.1.0/README.md.
@@ -93,10 +95,14 @@ services:
   # postgres-core — nguồn giao dịch (core.*), tách khỏi instance hạ tầng (D3)
   # ---------------------------------------------------------------------------
   postgres-core:
-    image: postgres:15-alpine
-    profiles: [lakehouse]
+    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
+    profiles: [lakehouse, streaming]
     hostname: postgres-core
-    command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
+    # Retain logical mode even with streaming stopped: existing slots must survive
+    # a default batch-only recreate/restart. No Kafka/Connect dependency here.
+    command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}",
+              "-c", "wal_level=logical", "-c", "max_replication_slots=2",
+              "-c", "max_wal_senders=2", "-c", "max_slot_wal_keep_size=1024MB"]
     environment:
       <<: *tz
       PGTZ: ${TZ}
@@ -517,6 +523,106 @@ services:
         condition: service_healthy
     networks: [merchant_net]
 
+  # P7: optional local CDC only. No Spark consumer or Iceberg writer.
+  kafka-cdc:
+    image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
+    profiles: [streaming]
+    hostname: kafka-cdc
+    environment:
+      <<: *tz
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-cdc:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-cdc:9092,EXTERNAL://127.0.0.1:${CDC_KAFKA_PORT:-19092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_NUM_PARTITIONS: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 72
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx768m
+    ports:
+      - '127.0.0.1:${CDC_KAFKA_PORT:-19092}:19092'
+    volumes:
+      - kafka-cdc-data:/var/lib/kafka/data
+    mem_limit: 1536m
+    stop_grace_period: 60s
+    healthcheck:
+      test: [CMD-SHELL, '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1']
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    networks: [merchant_net]
+
+  kafka-cdc-init:
+    image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
+    profiles: [streaming]
+    entrypoint: [/bin/bash, /opt/cdc/init-topics.sh]
+    environment:
+      KAFKA_HEAP_OPTS: -Xms64m -Xmx128m
+    volumes:
+      - ./streaming/init-topics.sh:/opt/cdc/init-topics.sh:ro
+    mem_limit: 384m
+    restart: 'no'
+    depends_on:
+      kafka-cdc:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  connect-cdc:
+    image: quay.io/debezium/connect:3.0.8.Final@sha256:15bf1198757acca522d3e498decbbf7a3a1e20cbf353750fdc28fe18fec4b39d
+    profiles: [streaming]
+    hostname: connect-cdc
+    environment:
+      <<: *tz
+      BOOTSTRAP_SERVERS: kafka-cdc:9092
+      GROUP_ID: mp-cdc-connect
+      CONFIG_STORAGE_TOPIC: mp_connect_configs
+      OFFSET_STORAGE_TOPIC: mp_connect_offsets
+      STATUS_STORAGE_TOPIC: mp_connect_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_PARTITIONS: 1
+      STATUS_STORAGE_PARTITIONS: 1
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: 'true'
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: 'true'
+      CONNECT_CONFIG_PROVIDERS: file
+      CONNECT_CONFIG_PROVIDERS_FILE_CLASS: org.apache.kafka.common.config.provider.FileConfigProvider
+      CONNECT_REST_ADVERTISED_HOST_NAME: connect-cdc
+      CONNECT_TOPIC_CREATION_ENABLE: 'false'
+      OFFSET_FLUSH_INTERVAL_MS: 5000
+      HEAP_OPTS: -Xms256m -Xmx512m
+    ports:
+      - '127.0.0.1:${CDC_CONNECT_PORT:-18083}:8083'
+    volumes:
+      - ./streaming/secrets:/run/secrets:ro
+    mem_limit: 1024m
+    stop_grace_period: 60s
+    depends_on:
+      postgres-core:
+        condition: service_healthy
+      kafka-cdc-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS http://localhost:8083/connector-plugins | grep -q io.debezium.connector.postgresql.PostgresConnector']
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+    networks: [merchant_net]
+
 networks:
   merchant_net:
 
@@ -528,3 +634,4 @@ volumes:
   airflow-logs:
   trino-data:
   sftp-data:
+  kafka-cdc-data:

@@ -82,3 +82,11 @@ Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
 5 tab nghiệp vụ đọc serving views qua Trino; chạy local Python 3.11 tại <http://127.0.0.1:8090>.
 Xem [runbook P5](docs/runbooks/p5_dashboard.md) và [bằng chứng kiểm tra](docs/evidence/p5/README.md).
 Dùng dữ liệu demo P4 tháng 11/2026 hiện có; không cần seed hoặc backfill để mở dashboard.
+
+## Optional P7 CDC foundation
+
+PostgreSQL `core.payment_txn` → Debezium/Kafka Connect → Kafka is available only
+with profile `streaming`. First cutover requires frozen source writers and uses
+`no_data`; there is no Spark consumer or Iceberg sink in P7. See
+[the CDC operations and compatibility notes](tools/cdc/README.md) before startup.
+Batch/dashboard remain independently usable without Kafka or Connect.
