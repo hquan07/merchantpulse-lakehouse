@@ -3,6 +3,15 @@
 P9 cung cấp demo vận hành cô lập. Phần P7 bên dưới giữ vai trò runbook cho
 cutover/nguồn hiện hữu; không dùng `p7.py` để điều khiển project demo P9.
 
+## Release v0.2.0
+
+P7–P9 và release hardening đã qua các gate thủ công cho demo local cô lập.
+Xem [acceptance](../../release/v0.2.0/ACCEPTANCE.md) và
+[build/handoff/backup/recovery/maintenance](../../release/v0.2.0/OPERATIONS.md).
+Bản này pin dependency, tách alias image khỏi v0.1.0 và có hai fresh restore drills;
+Gold/dashboard vẫn theo batch. Các báo cáo P7/P8/P9 bên dưới giữ bằng chứng tại thời
+điểm từng phase; gate release hiện tại ở thư mục release/v0.2.0.
+
 ## P9 batch/dashboard baseline
 
 Đọc [release v0.1.0](../../release/v0.1.0/README.md) để dựng **mới** toàn bộ batch
@@ -314,12 +323,12 @@ Trạng thái cuối: tất cả MerchantPulse/P9 còn giữ container đã dừ
 Flask và sampler P9 đã đóng. Demo chính giữ source/Kafka/REST objects/checkpoint/slot;
 chỉ project reset thứ hai đã bị xóa. Không có consumer trên lakehouse baseline.
 
-**Trước streaming release:** cần cold image build/dependency review, benchmark daemon
-và batch handoff với tải có ý nghĩa, backup/restore phối hợp và retention-gap/slot-loss
-recovery drill, maintenance policy có retention horizon và đối soát. Full P6 cold
-ETL/backfill không được chạy lại trong P9; outage dài hơn retention, host/disk crash
-và writer concurrency chưa nghiệm thu. Dashboard vẫn đọc Gold batch; mọi refresh CDC
-cần contract riêng. Không có background alerts, ML/DL hoặc CI/CD.
+**Ghi chú lịch sử P9:** danh sách cold build, handoff/load, backup/restore,
+retention-gap/slot-loss và maintenance trước release đã được xử lý trong
+[acceptance v0.2.0](../../release/v0.2.0/ACCEPTANCE.md). Phạm vi vẫn là demo local:
+không SLA/HA, không full new 61-day backfill hoặc outage 72 giờ thật; reset/recovery
+chỉ trên project thử nghiệm cô lập. Gold/dashboard vẫn theo batch. Không có background
+alerts, ML/DL hoặc CI/CD.
 
 ---
 

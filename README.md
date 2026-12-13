@@ -1,7 +1,16 @@
-# MerchantPulse Lakehouse — Batch
+# MerchantPulse Lakehouse
 
 Lakehouse batch cho nghiệp vụ thanh toán merchant của ngân hàng: từ ba hệ thống nguồn tới báo cáo doanh thu,
 xếp hạng, khu vực, đối soát POS và Merchant 360.
+
+## Release v0.2.0 — streaming
+
+CDC payment tùy chọn từ PostgreSQL qua Debezium/Kafka tới Bronze CDC, state và Silver.
+Default `lakehouse,batch` giữ batch/dashboard độc lập; Gold/dashboard vẫn theo batch.
+[Release v0.2.0](release/v0.2.0/README.md) có bằng chứng cold build, workload,
+writer handoff, backup/restore, retention-gap/slot-loss và giới hạn demo local.
+Image v0.2.0 dùng tag riêng; không ghi đè tag hoặc alias image của baseline.
+Không CI/CD hoặc ML/DL trong bản này.
 
 ## Baseline v0.1.0
 
@@ -11,7 +20,7 @@ Chưa nghiệm thu backfill đủ 334 ngày hoặc lịch sử master trước s
 Hướng dẫn dựng mới có cô lập, ngân sách RAM, lệnh thủ công và bằng chứng:
 [release/v0.1.0](release/v0.1.0/README.md). Dashboard chạy local/loopback, không phải dịch vụ
 đã có authentication/TLS để mở Internet. Baseline v0.1.0 chưa bao gồm CI/CD hoặc CDC/streaming;
-nhánh hiện tại có CDC P7 tùy chọn như mô tả bên dưới.
+bản v0.2.0 có CDC P7–P9 tùy chọn như mô tả bên dưới.
 
 ## Giá trị nghiệp vụ
 
@@ -99,11 +108,11 @@ See [P8 operation and recovery](tools/cdc/P8.md) and
 [acceptance report](tools/cdc/P8_REPORT.md). Keep the P7 cutover, topic/slot,
 checkpoint and CDC state; never reset them to restart.
 
-## Checkout phát triển P9 — 13/12/2026
+## Vận hành streaming
 
-P9 trên `codex/p9-streaming-demo`, dựa trực tiếp P8 `3073d18` ở
-`feature/p8-cdc-iceberg`. Đã kiểm tra remote: `develop=485126c`, `main=35e5baf`,
-`v0.1.0` trỏ `35e5baf`; P8 chưa nằm trong develop. Không merge/push/tạo PR/tag trong P9.
-[Runbook và kết quả P9](tools/cdc/README.md#p9-demo-streaming-cô-lập) phân biệt runtime
-với kiểm tra tĩnh. Next.js/ML/DL vẫn ngoài phạm vi. Giữ `/docs/` ignored;
-P9 chỉ cập nhật tài liệu tracked. Credential/cutover local không được đóng gói vào Git.
+Theo [runbook demo](tools/cdc/README.md) và [recovery/maintenance](release/v0.2.0/OPERATIONS.md).
+Giữ source slot, Kafka offsets, checkpoint và state để resume; source writers và batch
+phải bàn giao độc quyền Silver. Backup/restore hỗ trợ project demo cô lập và recovery
+point đã đóng băng; không bảo đảm các ghi chưa được backup sau điểm đó. Tag `v0.2.0`
+trên main xác định source phát hành; Gitflow và bằng chứng nằm trong thư mục release.
+Giữ `/docs/` ignored, không commit credential/data/checkpoint/volume.
