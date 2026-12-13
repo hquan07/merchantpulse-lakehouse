@@ -44,6 +44,9 @@ def owned_volumes(demo):
 def backup(demo, destination, writers_frozen):
     if not writers_frozen:
         raise ValueError("Freeze all source writers and explicitly pass --writers-frozen")
+    if run(["git", "-C", str(ROOT), "status", "--porcelain"]):
+        raise ValueError("Backup requires clean committed code")
+    revision = run(["git", "-C", str(ROOT), "rev-parse", "HEAD"])
     destination = destination.resolve()
     if not destination.is_relative_to(ROOT / "artifacts/p9"):
         raise ValueError("Backup must stay under ignored artifacts/p9/")
@@ -98,7 +101,7 @@ def backup(demo, destination, writers_frozen):
     manifest = {
         "version": 1,
         "at_utc": dt.datetime.now(dt.UTC).isoformat(),
-        "candidate": demo.s["candidate"],
+        "candidate": revision,
         "source_project": demo.s["project"],
         "point": point,
         "archives": archives,

@@ -78,7 +78,9 @@ def initialize(project, offset):
         if '=' in line and not line.startswith('#'):
             key, value = line.split('=', 1)
             if key in ports:
-                value = '127.0.0.1:'+str(ports[key])
+                # CDC services already bind loopback in Compose; their env value
+                # must be the numeric port, including when streaming is disabled.
+                value = str(ports[key]) if key in {'CDC_KAFKA_PORT', 'CDC_CONNECT_PORT'} else '127.0.0.1:'+str(ports[key])
             elif key == 'AIRFLOW__CORE__FERNET_KEY':
                 value = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
             elif any(word in key for word in ['PASSWORD', 'SALT', 'SECRET_KEY']):
