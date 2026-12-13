@@ -92,7 +92,9 @@ python3.11 -m tools.cdc.p9_demo start --session artifacts/p9/restored-001/sessio
 python3.11 -m tools.cdc.p9_demo trace --session artifacts/p9/restored-001/session.json
 ```
 
-Restore requires the backup's code commit and original image IDs; choose a fresh
+Restore records the backup's code commit and requires identical ETL/schema hashes
+and original image IDs. Documentation/operator-only fixes may change the commit;
+runtime contract changes require a separately reviewed migration. Choose a fresh
 project/session with no namespace/volume collision. All eight volumes are restored
 together, including source LSN/slot, Kafka UUID and state tombstones. Validate source
 fingerprint, all source fields versus Silver, raw Kafka/Bronze hashes, unique

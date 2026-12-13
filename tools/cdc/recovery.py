@@ -13,6 +13,15 @@ from pathlib import Path
 from tools.cdc.p9_demo import LABEL, ROOT, VOLUMES, Demo, initialize, run, save
 
 ALPINE = json.loads((ROOT / "docker/images.lock.json").read_text())["upstream_images"]["alpine:3.20"]
+CONTRACT_FILES = (
+    "code_etl/streaming/contract.py",
+    "code_etl/streaming/payment_txn.py",
+    "ddl/lakehouse/silver/fact_payment_txn.sql",
+)
+
+
+def runtime_contract():
+    return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in CONTRACT_FILES}
 
 
 def fingerprint(demo):
@@ -102,6 +111,7 @@ def backup(demo, destination, writers_frozen):
         "version": 1,
         "at_utc": dt.datetime.now(dt.UTC).isoformat(),
         "candidate": revision,
+        "runtime_contract_sha256": runtime_contract(),
         "source_project": demo.s["project"],
         "point": point,
         "archives": archives,
@@ -142,8 +152,8 @@ def validate_backup(directory):
 def restore(directory, session, project):
     # Validate the whole set before creating any namespace or destination volume.
     manifest = validate_backup(directory)
-    if run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]) != manifest["candidate"]:
-        raise ValueError("Restore the backup's code revision before schema/data migration")
+    if manifest["runtime_contract_sha256"] != runtime_contract():
+        raise ValueError("Restore the backup's ETL/schema contract before data migration")
     for image, image_id in manifest["image_ids"].items():
         if json.loads(run(["docker", "image", "inspect", image]))[0]["Id"] != image_id:
             raise ValueError("Restore requires the original image IDs: " + image)
