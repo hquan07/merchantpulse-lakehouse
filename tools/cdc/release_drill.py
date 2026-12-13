@@ -49,6 +49,17 @@ def finish_workload(demo, bursts, size, interval):
     assert batches and all(b["parse_errors"] == 0 for b in batches)
     first = dt.datetime.fromisoformat(samples[0]["at_utc"])
     last = dt.datetime.fromisoformat(samples[-1]["at_utc"])
+    progress = [json.loads(line.split("P8_PROGRESS ", 1)[1]) for line in logs.splitlines() if "P8_PROGRESS " in line]
+    completed = []
+    for item in progress:
+        if item.get("numInputRows", 0) and any(
+            source.get("endOffset", {}).get("cdc.core.payment_txn", {}).get("0") == bursts * size
+            for source in item.get("sources", [])
+        ):
+            completed.append(
+                dt.datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
+                + dt.timedelta(milliseconds=item["durationMs"]["triggerExecution"])
+            )
     report = {
         "passed": True,
         "rows": bursts * size,
@@ -56,6 +67,7 @@ def finish_workload(demo, bursts, size, interval):
         "interval_seconds": interval,
         "producer_observation_seconds": (last - first).total_seconds(),
         "verified_after_seconds": (dt.datetime.now(dt.UTC) - first).total_seconds(),
+        "first_drain_seconds_from_progress": (min(completed) - first).total_seconds() if completed else None,
         "final_lag": trace["lag"],
         "query_id": trace["checkpoint"]["query_id"],
         "microbatches": batches,
