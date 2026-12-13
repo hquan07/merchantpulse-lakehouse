@@ -27,7 +27,7 @@ USER airflow
 COPY constraints.txt /tmp/merchantpulse-constraints.txt
 
 # PIP_CONSTRAINT="" để tránh hash mismatch khi PyPI re-upload gói trong file constraint của image gốc.
-# Spark đã cung cấp PySpark 3.5.0 trong /opt/spark/python; provider này dùng spark-submit.
+# Match the bundled Spark runtime and provide distribution metadata for pip check.
 RUN PIP_CONSTRAINT="" pip install --constraint /tmp/merchantpulse-constraints.txt --no-cache-dir --no-deps \
     apache-airflow-providers-apache-spark==4.8.0 \
     && PIP_CONSTRAINT="" pip install --constraint /tmp/merchantpulse-constraints.txt --no-cache-dir \
@@ -37,4 +37,6 @@ RUN PIP_CONSTRAINT="" pip install --constraint /tmp/merchantpulse-constraints.tx
     PyYAML==6.0.1 \
     paramiko==3.4.0 \
     oracledb==2.2.1 \
-    boto3==1.34.131
+    boto3==1.34.131 \
+    pyspark==3.5.0 \
+    py4j==0.10.9.7
