@@ -35,18 +35,27 @@ def workload(demo, bursts, size, interval):
         print("burst", burst, "source rows", (burst + 1) * size, flush=True)
         if burst + 1 < bursts:
             time.sleep(max(0, start + (burst + 1) * interval - time.monotonic()))
+    finish_workload(demo, bursts, size)
+
+
+def finish_workload(demo, bursts, size):
+    samples = json.loads((demo.out / "load-samples.json").read_text())
+    assert len(samples) == bursts and samples[-1]["burst"] == bursts - 1
     trace = demo.wait_trace()
     assert len(trace["source"]) == bursts * size
     logs = demo.dc("logs", "--no-color", "consumer")
     (demo.out / "daemon-workload.log").write_text(logs)
     batches = [json.loads(line.split("P8_BATCH ", 1)[1]) for line in logs.splitlines() if "P8_BATCH " in line]
     assert batches and all(b["parse_errors"] == 0 for b in batches)
+    first = dt.datetime.fromisoformat(samples[0]["at_utc"])
+    last = dt.datetime.fromisoformat(samples[-1]["at_utc"])
     report = {
         "passed": True,
         "rows": bursts * size,
         "bursts": bursts,
-        "interval_seconds": interval,
-        "elapsed_seconds": round(time.monotonic() - start, 2),
+        "interval_seconds": 15,
+        "producer_observation_seconds": (last - first).total_seconds(),
+        "verified_after_seconds": (dt.datetime.now(dt.UTC) - first).total_seconds(),
         "final_lag": trace["lag"],
         "query_id": trace["checkpoint"]["query_id"],
         "microbatches": batches,
@@ -176,7 +185,7 @@ def gap_and_slot(demo):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["workload", "handoff", "recovery"])
+    parser.add_argument("action", choices=["workload", "workload-check", "handoff", "recovery"])
     parser.add_argument("--session", type=Path, required=True)
     parser.add_argument("--bursts", type=int, default=16)
     parser.add_argument("--size", type=int, default=128)
@@ -186,6 +195,8 @@ def main():
     demo = Demo(args.session)
     if args.action == "workload":
         workload(demo, args.bursts, args.size, args.interval)
+    elif args.action == "workload-check":
+        finish_workload(demo, args.bursts, args.size)
     elif args.action == "handoff":
         handoff(demo, args.batch_image)
     else:

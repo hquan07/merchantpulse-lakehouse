@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import time
+from decimal import Decimal
 from pathlib import Path
 
 from code_etl.streaming.contract import TOPIC, digest, parse_event
@@ -29,6 +30,27 @@ def run(args, data=None):
 
 def save(path, value):
     path.write_text(json.dumps(value, indent=2, default=str) + "\n")
+
+
+def canonical_row(row):
+    """Compare source JSON/Kafka/Silver with exact money and normalized timestamps."""
+    row = dict(row)
+    for field in ("event_time", "created_at"):
+        if isinstance(row.get(field), str):
+            row[field] = dt.datetime.fromisoformat(row[field])
+    fields = (
+        "txn_id merchant_id store_id channel txn_type status amount original_txn_id terminal_id event_time created_at"
+    ).split()
+    result = {}
+    for key in fields:
+        value = row.get(key)
+        if key == "amount" and value is not None:
+            result[key] = format(Decimal(str(value)).quantize(Decimal("0.01")), "f")
+        elif isinstance(value, dt.datetime):
+            result[key] = value.replace(tzinfo=value.tzinfo or dt.UTC).astimezone(dt.UTC).isoformat()
+        else:
+            result[key] = None if value is None else str(value)
+    return result
 
 
 def capacity():
@@ -223,7 +245,8 @@ class Demo:
         self.spark("trace", "tools/cdc/p9_inspect.py")
         report = json.loads((self.out / "sink.json").read_text())
         source = json.loads(
-            self.pg("SELECT coalesce(json_agg(t ORDER BY txn_id),'[]') FROM (SELECT * FROM core.payment_txn) t;")
+            self.pg("SELECT coalesce(json_agg(t ORDER BY txn_id),'[]') FROM (SELECT * FROM core.payment_txn) t;"),
+            parse_float=Decimal,
         )
         raw = (
             self.kafka(
@@ -257,26 +280,9 @@ class Demo:
             if event["op"] != "tombstone":
                 latest[event["txn_id"]] = event
 
-        def norm(value):
-            if isinstance(value, dt.datetime):
-                return value.replace(tzinfo=value.tzinfo or dt.UTC).astimezone(dt.UTC).isoformat()
-            return None if value is None else str(value)
-
-        fields = (
-            "txn_id merchant_id store_id channel txn_type status amount "
-            "original_txn_id terminal_id event_time created_at"
-        ).split()
-
-        def canonical(row):
-            row = dict(row)
-            for field in ("event_time", "created_at"):
-                if isinstance(row.get(field), str):
-                    row[field] = dt.datetime.fromisoformat(row[field])
-            return {k: norm(row.get(k)) for k in fields}
-
-        expected = {r["txn_id"]: canonical(r) for r in source}
-        assert expected == {k: canonical(v) for k, v in latest.items() if v["op"] != "d"}
-        assert expected == {r["txn_id"]: canonical(r) for r in report["silver"]}
+        expected = {r["txn_id"]: canonical_row(r) for r in source}
+        assert expected == {k: canonical_row(v) for k, v in latest.items() if v["op"] != "d"}
+        assert expected == {r["txn_id"]: canonical_row(r) for r in report["silver"]}
         assert len(expected) == len(report["silver"]), "Duplicate Silver key"
         assert report["checkpoint"]["end_offset"] == end, "Uncommitted/in-flight microbatch: retry trace"
         report.update(
