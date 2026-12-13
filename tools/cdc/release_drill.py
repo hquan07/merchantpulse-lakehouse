@@ -35,10 +35,10 @@ def workload(demo, bursts, size, interval):
         print("burst", burst, "source rows", (burst + 1) * size, flush=True)
         if burst + 1 < bursts:
             time.sleep(max(0, start + (burst + 1) * interval - time.monotonic()))
-    finish_workload(demo, bursts, size)
+    finish_workload(demo, bursts, size, interval)
 
 
-def finish_workload(demo, bursts, size):
+def finish_workload(demo, bursts, size, interval):
     samples = json.loads((demo.out / "load-samples.json").read_text())
     assert len(samples) == bursts and samples[-1]["burst"] == bursts - 1
     trace = demo.wait_trace()
@@ -53,7 +53,7 @@ def finish_workload(demo, bursts, size):
         "passed": True,
         "rows": bursts * size,
         "bursts": bursts,
-        "interval_seconds": 15,
+        "interval_seconds": interval,
         "producer_observation_seconds": (last - first).total_seconds(),
         "verified_after_seconds": (dt.datetime.now(dt.UTC) - first).total_seconds(),
         "final_lag": trace["lag"],
@@ -196,7 +196,7 @@ def main():
     if args.action == "workload":
         workload(demo, args.bursts, args.size, args.interval)
     elif args.action == "workload-check":
-        finish_workload(demo, args.bursts, args.size)
+        finish_workload(demo, args.bursts, args.size, args.interval)
     elif args.action == "handoff":
         handoff(demo, args.batch_image)
     else:
