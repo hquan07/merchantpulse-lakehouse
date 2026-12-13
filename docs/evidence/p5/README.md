@@ -3,7 +3,7 @@
 Kiểm tra ngày 12/12/2026 trên dữ liệu P4 hiện có, cutoff 30/11/2026; không seed/backfill,
 không thay Gold SQL, DDL bảng P4 hoặc định nghĩa serving P4. Không phải nghiệm thu P6.
 
-- `sql_parity.json`: kết quả script `python -m scripts.check_dashboard`; API handlers thực
+- `sql_parity.json`: kết quả script `python -m tools.acceptance.check_dashboard`; API handlers thực
   qua Flask test client và SQL Trino độc lập. Bao gồm KPI/filter, tỷ lệ gộp có trọng số,
   chart totals, pagination, D/W/M, rank trong MCC, rank change, 3 cấp địa lý, POS 4 trạng thái,
   Merchant 360, empty và coverage. Xem `check_count`, mọi check phải true.

@@ -60,7 +60,7 @@ chạy tuần tự để tránh tăng áp lực Trino trên laptop. Refresh th�
 | Freshness (kèm mọi response) | **mới** `v_gold_freshness` | 7 bảng Gold cố định | max Iceberg snapshot committed_at mỗi bảng, timezone VN; không lấy cob_dt làm timestamp |
 
 SQL thực thi cố định trong `dashboard/queries.py`, endpoint không nhận SQL hoặc tên bảng.
-Các ví dụ đối chiếu độc lập có trong `scripts/check_dashboard.py` và SQL mẫu Q1/Q2/Q3/Q6
+Các ví dụ đối chiếu độc lập có trong `tools/acceptance/check_dashboard.py` và SQL mẫu Q1/Q2/Q3/Q6
 trong `sql/trino/`. Money giữ dạng decimal string từ Trino tới API; UI format VND theo vi-VN.
 Tỷ lệ gộp không dùng AVG(rate). Refund rate là **tiền hoàn / doanh thu**, không phải count refund / count payment.
 POS `txn_count` là số record đối soát, bao gồm ngoại lệ; không phải count payment thành công.
@@ -112,7 +112,7 @@ Dữ liệu có sẵn: 01/10–30/11/2026; kỳ chuẩn demo tháng 11, cutoff 3
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -p test_dashboard.py -v
-.venv/bin/python -m scripts.check_dashboard --output artifacts/p5-sql-parity.json
+.venv/bin/python -m tools.acceptance.check_dashboard --output artifacts/p5-sql-parity.json
 ```
 
 Script đối chiếu dùng Flask test client gọi cùng handlers API và SQL độc lập trên Trino thực,
