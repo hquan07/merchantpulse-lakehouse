@@ -78,8 +78,8 @@ RAM/disk đủ. Không cần `docker/.env`, credential hay cutover của baselin
 Từ **clone sạch của commit P9 local** (P9 chưa push), có thể tạo clone bằng:
 
 ```bash
-git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/merchantpulse-lakehouse /tmp/merchantpulse-p9-demo
-cd /tmp/merchantpulse-p9-demo
+git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/merchantpulse-lakehouse /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
+cd /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
 git status --short
 # Chỉ build khi chưa có image local; không khởi động service baseline.
 docker build -t merchant-spark:3.5.0-py311 docker/spark
@@ -108,7 +108,7 @@ port/external volume/network**, nhãn session và 5 volume riêng. Account test 
 trong mạng này. `start` lần đầu tạo nguồn trống, topic/cutover `no_data`, Silver fixture
 và daemon 30 giây. Hai dimension synthetic chỉ phục vụ demo, không phải lịch sử batch.
 Nếu bootstrap bị ngắt, giữ `bootstrap-pending.json` và mọi tài nguyên để điều tra;
-không xóa journal để chạy lại. Chọn session/project khác khi cần chạy mới độc lập.
+không xóa journal để chạy lại. Sau khi sửa nguyên nhân, dùng `python3.11 -m tools.cdc.p9_demo resume-bootstrap`: chỉ tiếp tục nếu source/topic còn trống, publication/connector đúng contract; slot và offset hiện có được giữ. Chọn session/project khác khi cần chạy mới độc lập.
 
 Probe là payment SUCCESS **123.45 VND**, merchant/store `P8_MERCHANT/P8_STORE`,
 event UTC `2026-12-14T03:00:00Z` (10:00 giờ VN). ID có tiền tố `P9_`; insert lặp cùng ID

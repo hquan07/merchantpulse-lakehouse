@@ -92,24 +92,40 @@ class Demo:
             raise RuntimeError(f"Spark failed; inspect {log}")
         return log
 
-    def start(self):
+    def start(self, resume_bootstrap=False):
         capacity()
         self.dc("up", "-d", "--wait", "pg", "kafka-cdc", "catalog-pg", "minio")
         if not self.s.get("initialized"):
             # Interrupted bootstrap is deliberately not retried automatically.
             pending = self.out / "bootstrap-pending.json"
-            if pending.exists():
-                raise RuntimeError("Interrupted bootstrap: inspect pending evidence; never erase it or reset to hide failure")
-            save(pending, {"started": dt.datetime.now(dt.UTC), "project": self.s["project"]})
+            if pending.exists() and not resume_bootstrap:
+                raise RuntimeError("Interrupted bootstrap: inspect evidence then use resume-bootstrap; never erase pending state")
+            if not pending.exists():
+                if resume_bootstrap:
+                    raise RuntimeError("No pending bootstrap to resume")
+                save(pending, {"started": dt.datetime.now(dt.UTC), "project": self.s["project"]})
+            else:
+                save(self.out / f"bootstrap-resume-{time.time_ns()}.json", {"at": dt.datetime.now(dt.UTC), "revision": run(["git", "-C", str(ROOT), "rev-parse", "HEAD"])})
             self.dc("run", "--rm", "-T", "init")
             self.dc("run", "--rm", "-T", "mc")
             self.dc("up", "-d", "--wait", "iceberg-rest", "connect")
             assert self.pg("SELECT count(*) FROM core.payment_txn;") == "0"
             assert self.end() == 0
-            self.pg("CREATE PUBLICATION mp_payment_txn_pub FOR TABLE core.payment_txn;")
+            publication = self.pg("SELECT schemaname||'.'||tablename FROM pg_publication_tables WHERE pubname='mp_payment_txn_pub';")
+            if publication:
+                assert publication == "core.payment_txn", "Unexpected publication membership"
+            else:
+                self.pg("CREATE PUBLICATION mp_payment_txn_pub FOR TABLE core.payment_txn;")
             body = json.loads((ROOT / "docker/streaming/payment-txn.json").read_text())
-            body["config"].update({"database.hostname": "pg", "database.user": "p8_test", "database.password": "isolated_p8_only"})
-            self.api("connectors", body)
+            body["config"].update({"database.hostname": "pg", "database.user": "p8_test", "database.password": "isolated_p8_only", "database.dbname": "core_db"})
+            connectors = self.api("connectors")
+            if not connectors:
+                assert self.pg("SELECT count(*) FROM pg_replication_slots;") == "0", "Unexpected slot before first registration"
+                self.api("connectors", body)
+            else:
+                assert connectors == ["mp-payment-txn"], "Unexpected connectors"
+                actual = self.api("connectors/mp-payment-txn/config")
+                assert all(actual.get(k) == v for k, v in body["config"].items()), "Existing connector config differs"
             self.ready()
             cutover = {"lsn_after": self.pg("SELECT pg_current_wal_lsn();"), "source_baseline": {"rows": 0}, "strategy": "isolated empty source no_data", "topic_before": TOPIC + ":0:0", "topic_after": TOPIC + ":0:0"}
             save(self.out / "cutover.json", cutover)
@@ -304,7 +320,7 @@ def initialize(path, project):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "start", "status", "probe", "trace", "restart", "replay", "stop", "reset"])
+    parser.add_argument("action", choices=["init", "start", "resume-bootstrap", "status", "probe", "trace", "restart", "replay", "stop", "reset"])
     parser.add_argument("--session", type=Path, default=ROOT / "artifacts/p9/demo/session.json")
     parser.add_argument("--project")
     parser.add_argument("--id", default="P9_DEMO_001")
@@ -315,7 +331,11 @@ def main():
         initialize(args.session.resolve(), args.project or "merchantpulse_p9_demo_" + dt.datetime.now(dt.UTC).strftime("%Y%m%d%H%M%S"))
         return
     demo = Demo(args.session)
-    if args.action == "probe":
+    if args.action == "resume-bootstrap":
+        if demo.s.get("initialized"):
+            raise RuntimeError("Bootstrap already complete; use start")
+        demo.start(resume_bootstrap=True)
+    elif args.action == "probe":
         demo.probe(args.id)
     elif args.action == "restart":
         demo.restart(args.service)
