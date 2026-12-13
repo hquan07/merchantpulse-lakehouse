@@ -1,0 +1,355 @@
+{
+  "key": {
+    "schema": {
+      "type": "struct",
+      "fields": [
+        {
+          "type": "string",
+          "optional": false,
+          "field": "txn_id"
+        }
+      ],
+      "optional": false,
+      "name": "cdc.core.payment_txn.Key"
+    },
+    "payload": {
+      "txn_id": "P7_20261213_live"
+    }
+  },
+  "value": {
+    "schema": {
+      "type": "struct",
+      "fields": [
+        {
+          "type": "struct",
+          "fields": [
+            {
+              "type": "string",
+              "optional": false,
+              "field": "txn_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "merchant_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "store_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "channel"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "txn_type"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "status"
+            },
+            {
+              "type": "bytes",
+              "optional": false,
+              "name": "org.apache.kafka.connect.data.Decimal",
+              "version": 1,
+              "parameters": {
+                "scale": "2",
+                "connect.decimal.precision": "18"
+              },
+              "field": "amount"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "default": "VND",
+              "field": "currency"
+            },
+            {
+              "type": "string",
+              "optional": true,
+              "field": "original_txn_id"
+            },
+            {
+              "type": "string",
+              "optional": true,
+              "field": "terminal_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "name": "io.debezium.time.ZonedTimestamp",
+              "version": 1,
+              "field": "event_time"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "name": "io.debezium.time.ZonedTimestamp",
+              "version": 1,
+              "default": "1970-01-01T00:00:00.000000Z",
+              "field": "created_at"
+            }
+          ],
+          "optional": true,
+          "name": "cdc.core.payment_txn.Value",
+          "field": "before"
+        },
+        {
+          "type": "struct",
+          "fields": [
+            {
+              "type": "string",
+              "optional": false,
+              "field": "txn_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "merchant_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "store_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "channel"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "txn_type"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "status"
+            },
+            {
+              "type": "bytes",
+              "optional": false,
+              "name": "org.apache.kafka.connect.data.Decimal",
+              "version": 1,
+              "parameters": {
+                "scale": "2",
+                "connect.decimal.precision": "18"
+              },
+              "field": "amount"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "default": "VND",
+              "field": "currency"
+            },
+            {
+              "type": "string",
+              "optional": true,
+              "field": "original_txn_id"
+            },
+            {
+              "type": "string",
+              "optional": true,
+              "field": "terminal_id"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "name": "io.debezium.time.ZonedTimestamp",
+              "version": 1,
+              "field": "event_time"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "name": "io.debezium.time.ZonedTimestamp",
+              "version": 1,
+              "default": "1970-01-01T00:00:00.000000Z",
+              "field": "created_at"
+            }
+          ],
+          "optional": true,
+          "name": "cdc.core.payment_txn.Value",
+          "field": "after"
+        },
+        {
+          "type": "struct",
+          "fields": [
+            {
+              "type": "string",
+              "optional": false,
+              "field": "version"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "connector"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "name"
+            },
+            {
+              "type": "int64",
+              "optional": false,
+              "field": "ts_ms"
+            },
+            {
+              "type": "string",
+              "optional": true,
+              "name": "io.debezium.data.Enum",
+              "version": 1,
+              "parameters": {
+                "allowed": "true,first,first_in_data_collection,last_in_data_collection,last,false,incremental"
+              },
+              "default": "false",
+              "field": "snapshot"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "db"
+            },
+            {
+              "type": "string",
+              "optional": true,
+              "field": "sequence"
+            },
+            {
+              "type": "int64",
+              "optional": true,
+              "field": "ts_us"
+            },
+            {
+              "type": "int64",
+              "optional": true,
+              "field": "ts_ns"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "schema"
+            },
+            {
+              "type": "string",
+              "optional": false,
+              "field": "table"
+            },
+            {
+              "type": "int64",
+              "optional": true,
+              "field": "txId"
+            },
+            {
+              "type": "int64",
+              "optional": true,
+              "field": "lsn"
+            },
+            {
+              "type": "int64",
+              "optional": true,
+              "field": "xmin"
+            }
+          ],
+          "optional": false,
+          "name": "io.debezium.connector.postgresql.Source",
+          "field": "source"
+        },
+        {
+          "type": "struct",
+          "fields": [
+            {
+              "type": "string",
+              "optional": false,
+              "field": "id"
+            },
+            {
+              "type": "int64",
+              "optional": false,
+              "field": "total_order"
+            },
+            {
+              "type": "int64",
+              "optional": false,
+              "field": "data_collection_order"
+            }
+          ],
+          "optional": true,
+          "name": "event.block",
+          "version": 1,
+          "field": "transaction"
+        },
+        {
+          "type": "string",
+          "optional": false,
+          "field": "op"
+        },
+        {
+          "type": "int64",
+          "optional": true,
+          "field": "ts_ms"
+        },
+        {
+          "type": "int64",
+          "optional": true,
+          "field": "ts_us"
+        },
+        {
+          "type": "int64",
+          "optional": true,
+          "field": "ts_ns"
+        }
+      ],
+      "optional": false,
+      "name": "cdc.core.payment_txn.Envelope",
+      "version": 2
+    },
+    "payload": {
+      "before": null,
+      "after": {
+        "txn_id": "P7_20261213_live",
+        "merchant_id": "P7_DEMO",
+        "store_id": "P7_DEMO",
+        "channel": "QR",
+        "txn_type": "PAYMENT",
+        "status": "FAILED",
+        "amount": "ZA==",
+        "currency": "VND",
+        "original_txn_id": null,
+        "terminal_id": null,
+        "event_time": "2026-12-13T02:50:15.454484Z",
+        "created_at": "2026-12-13T02:50:15.452105Z"
+      },
+      "source": {
+        "version": "3.0.8.Final",
+        "connector": "postgresql",
+        "name": "cdc",
+        "ts_ms": 1797130215457,
+        "snapshot": "false",
+        "db": "core_db",
+        "sequence": "[null,\"3780073808\"]",
+        "ts_us": 1797130215457030,
+        "ts_ns": 1797130215457030000,
+        "schema": "core",
+        "table": "payment_txn",
+        "txId": 774,
+        "lsn": 3780073808,
+        "xmin": null
+      },
+      "transaction": null,
+      "op": "c",
+      "ts_ms": 1797130215968,
+      "ts_us": 1797130215968966,
+      "ts_ns": 1797130215968966201
+    }
+  }
+}
