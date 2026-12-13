@@ -1,4 +1,238 @@
-# P7: PostgreSQL → Debezium → Kafka (local demo)
+# MerchantPulse CDC operations — P9
+
+P9 cung cấp demo vận hành cô lập. Phần P7 bên dưới giữ vai trò runbook cho
+cutover/nguồn hiện hữu; không dùng `p7.py` để điều khiển project demo P9.
+
+## P9 batch/dashboard baseline
+
+Đọc [release v0.1.0](../../release/v0.1.0/README.md) để dựng **mới** toàn bộ batch
+với project/env/volume/port riêng, bootstrap nguồn và batch 61 ngày. Bản release
+bất biến không cần Kafka/Connect/stream consumer. Không chạy seed của hướng dẫn
+đó vào dữ liệu hiện tại. Full cold batch acceptance là P6; P9 kiểm tra lại bằng
+compute/read-only + API trên dữ liệu baseline giữ lại, không chạy lại full backfill.
+
+Trên baseline local đã có dữ liệu, từ repo root, kiểm tra `.env` trỏ đúng
+`merchantpulse_lakehouse`, volume/port, active DAG/task trước. Không in credential:
+
+```bash
+free -h
+df -h .
+docker compose ls
+docker ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
+docker stats --no-stream
+ss -ltn
+# Không có Kafka/Connect/consumer trong service mặc định:
+docker compose --env-file docker/.env -f docker/docker-compose.yml --profile lakehouse --profile batch config --services
+# Resume read-only baseline: không seed, init hay scheduler tự chạy task.
+docker compose --env-file docker/.env -f docker/docker-compose.yml --profile lakehouse --profile batch \
+  up -d --no-deps postgres-core postgres minio iceberg-rest spark-master trino
+```
+
+Chờ PostgreSQL `pg_isready`, MinIO `/minio/health/live`, REST `/v1/config`,
+Trino `/v1/info` sẵn sàng; xem `docker compose ... ps`. Không xem container
+`running` là đủ. Khi muốn chạy batch thật, kiểm tra/khôi phục Oracle/SFTP/worker,
+DAG/task và quyền sở hữu Silver theo runbook P4/release. Consumer phải dừng trước
+khi trả quyền ghi Silver cho batch. P9 không thay DAG hoặc chạy Gold refresh CDC.
+
+Dashboard là process Flask trên host. Dùng venv hiện có đã cài dependency, hoặc
+`python3.11 -m venv .venv` và `.venv/bin/pip install -r dashboard/requirements.txt`:
+
+```bash
+DASHBOARD_TRINO_URL=http://127.0.0.1:8085 .venv/bin/python -m flask --app dashboard.app \
+  run --host 127.0.0.1 --port 8090
+# terminal khác
+curl -fsS http://127.0.0.1:8090/api/metadata
+curl -fsS 'http://127.0.0.1:8090/api/dashboard/overview?start=2026-11-01&end=2026-11-30'
+```
+
+Đổi URL/cổng theo `.env` thực tế. Ctrl-C để dừng Flask. Stop danh sách service đã
+bật bằng `docker compose ... stop`; giữ mọi volume. Không `down -v`.
+
+## P9 kiến trúc và quyền ghi
+
+```mermaid
+flowchart LR
+  PG[(PostgreSQL core.payment_txn)] -->|logical WAL / pgoutput slot| DBZ[Debezium on Kafka Connect]
+  DBZ -->|schema JSON + LSN| K[Kafka cdc.core.payment_txn / partition 0]
+  K --> SS[Spark Structured Streaming / 30s trigger]
+  CP[(Durable checkpoint + topic UUID contract)] <--> SS
+  SS --> BC[(Iceberg CDC Bronze append-only)]
+  BC --> ST[(CDC latest state + delete markers)]
+  ST --> SF[(Silver fact_payment_txn / MERGE txn_id)]
+  BP[Batch Bronze + dimensions] -->|exclusive writer window| SF
+  BP --> G[Batch Gold / serving views]
+  G --> T[Trino] --> D[Read-only dashboard]
+```
+
+Silver enrichment được consumer thực hiện từ dimension PIT hiện có; Bronze/state/
+Silver/checkpoint commit riêng và retry khi lỗi. Raw Bronze không được overwrite.
+CDC **chưa có contract refresh Gold/dashboard**. Không suy ra KPI realtime từ trace.
+Batch không tham gia lock consumer: operator phải dừng lịch/manual fact writer
+trước khi bật CDC trên lakehouse hiện hữu. Demo P9 không có batch writer nên cô lập
+quyền ghi bằng project. Không chạy hai consumer/replay cùng lúc trên một sink.
+
+## P9 demo streaming cô lập
+
+Yêu cầu: Python 3.11, Docker Compose v2, Linux, image P8 có sẵn hoặc build bên dưới,
+RAM/disk đủ. Không cần `docker/.env`, credential hay cutover của baseline.
+Từ **clone sạch của commit P9 local** (P9 chưa push), có thể tạo clone bằng:
+
+```bash
+git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/merchantpulse-lakehouse /tmp/merchantpulse-p9-demo
+cd /tmp/merchantpulse-p9-demo
+git status --short
+# Chỉ build khi chưa có image local; không khởi động service baseline.
+docker build -t merchant-spark:3.5.0-py311 docker/spark
+docker build -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3 docker/streaming
+docker build -t merchant-minio:2026-08-04 --build-arg BASE_IMAGE=pgsty/minio:RELEASE.2026-08-04T00-00-00Z docker/tz
+docker build -t merchant-mc:2026-09-16 --build-arg BASE_IMAGE=pgsty/mc:RELEASE.2026-09-16T00-00-00Z docker/tz
+```
+
+Dùng image MinIO/mc cùng pin baseline trong Compose thực tế; kiểm tra build args
+ở `docker/docker-compose.yml` trước khi build. Các tag local không phải lock nội dung
+bit-for-bit. P9 dùng lại image P8 đã chạy; không tuyên bố rebuild registry offline.
+
+```bash
+python3.11 -m tools.cdc.p9_demo init --project merchantpulse_p9_demo_manual01
+python3.11 -m tools.cdc.p9_demo start
+python3.11 -m tools.cdc.p9_demo status
+python3.11 -m tools.cdc.p9_demo probe --id P9_DEMO_001
+python3.11 -m tools.cdc.p9_demo trace
+```
+
+`init` từ chối checkout dirty, namespace/volume/network có sẵn, session không rỗng,
+RAM khả dụng <3 GiB hoặc disk <30 GiB. Đây là ngưỡng dừng tối thiểu, không phải sizing
+an toàn cho mọi workload. Xem các project khác trước; không tự dừng stack khác.
+`init` sinh `artifacts/p9/demo/compose.json` với mount clone read-only, **không host
+port/external volume/network**, nhãn session và 5 volume riêng. Account test chỉ dùng
+trong mạng này. `start` lần đầu tạo nguồn trống, topic/cutover `no_data`, Silver fixture
+và daemon 30 giây. Hai dimension synthetic chỉ phục vụ demo, không phải lịch sử batch.
+Nếu bootstrap bị ngắt, giữ `bootstrap-pending.json` và mọi tài nguyên để điều tra;
+không xóa journal để chạy lại. Chọn session/project khác khi cần chạy mới độc lập.
+
+Probe là payment SUCCESS **123.45 VND**, merchant/store `P8_MERCHANT/P8_STORE`,
+event UTC `2026-12-14T03:00:00Z` (10:00 giờ VN). ID có tiền tố `P9_`; insert lặp cùng ID
+không tạo thêm row/event. Không seed/rerun ngày. `trace` kiểm tra toàn bộ field nguồn
+(txn_id, merchant/store, channel, type/status, money, original/terminal ID, event/created
+timestamps) giữa source, Kafka latest state và Silver; raw key/value SHA256 từng offset
+phải bằng Bronze, không trùng key/offset và không parse error. Silver MCC phải là 5411.
+Evidence có LSN, offset, commit snapshot và checkpoint query ID/end offset. Trace chờ
+microbatch hoàn tất; Kafka end là **next offset**, lag = end trừ checkpoint **đã commit**.
+Nếu fail, giữ log/checkpoint và điều tra; không lấy offset log chưa commit làm thành công.
+
+## P9 stop, resume và restart
+
+```bash
+python3.11 -m tools.cdc.p9_demo trace  # drain và ghi bằng chứng trước khi dừng
+python3.11 -m tools.cdc.p9_demo stop
+python3.11 -m tools.cdc.p9_demo start  # cùng session/volume/slot/topic/checkpoint
+python3.11 -m tools.cdc.p9_demo trace
+# Từng restart độc lập; mỗi lệnh tự ghi probe riêng rồi đối soát:
+python3.11 -m tools.cdc.p9_demo restart --service kafka-cdc
+python3.11 -m tools.cdc.p9_demo restart --service connect
+python3.11 -m tools.cdc.p9_demo restart --service consumer
+```
+
+Stop theo consumer → Connect → broker/storage; giữ checkpoint, manifest, slot và
+Connect offsets. Resume không đăng ký connector lại, không cutover mới và không seed.
+Sau broker restart, chờ metadata và connector/task/slot active; Connect có thể tạm
+retry. Sau Connect restart, nguồn dùng slot + source offsets cũ. Sau consumer restart,
+query ID giữ nguyên, run ID đổi, đọc từ committed checkpoint. Nếu consumer đã exit do
+outage, xem log rồi `start` lại cùng session. Không bật retry loop vô hạn để che lỗi.
+Lỗi sau Iceberg commit nhưng trước checkpoint được P8 xử lý bằng dedupe/ordered state.
+
+```bash
+# Replay có chủ đích, chỉ demo cô lập, consumer chính phải được dừng:
+python3.11 -m tools.cdc.p9_demo replay
+```
+
+Replay dừng daemon, tạo **checkpoint thử nghiệm mới** và chạy `availableNow` từ offset 0
+vào cùng test sink, rồi resume checkpoint chính. Nó so raw offsets và Silver trước/sau;
+không xóa checkpoint chính hay thay source slot/topic. Nếu replay fail, daemon còn dừng:
+giữ bằng chứng, sửa nguyên nhân, rồi resume. P8 đã thử old update/delete replay;
+P9 demo fixture insert kiểm tra operator flow. Trên lakehouse baseline chỉ dùng
+[P8 recovery](P8.md); không áp dụng reset/replay test vào baseline.
+
+## P9 quan sát, ngưỡng và xử lý
+
+```bash
+python3.11 -m tools.cdc.p9_demo status
+# Trong terminal riêng; Ctrl-C ghi xong mẫu cuối:
+python3.11 -m tools.cdc.p9_resources --project merchantpulse_p9_demo_manual01 \
+  --output artifacts/p9/demo/resources.jsonl
+# Compose cụ thể đã được init kiểm tra (read-only inspection):
+docker compose -p merchantpulse_p9_demo_manual01 -f artifacts/p9/demo/compose.json \
+  --profile streaming logs --tail 100 consumer connect
+```
+
+| Tầng | Kiểm tra readiness/progress | Dừng và điều tra khi |
+| --- | --- | --- |
+| Source | `status`: slot active, restart_lsn/confirmed_flush_lsn, retained_bytes/safe_wal_size; `pg_isready` chỉ là liveness | WAL >=256 MiB, headroom <512 MiB, slot missing/lost/unreserved: freeze writer, phục hồi connector cũ, không drop/advance slot |
+| Connect | REST plugin health và **connector + task RUNNING**, slot active | task FAILED/repeated reconnect: giữ log, sửa nguyên nhân, restart worker/task cùng config/offsets |
+| Kafka | metadata health, topic UUID/partition, earliest/end offset | retention mất offset cần đọc hoặc topic UUID đổi: ngừng sink, phục hồi từ archive/backup được kiểm chứng rồi reconcile; không đổi thành latest |
+| Spark | `P8_PROGRESS`, `P8_BATCH`, input/parse_errors, durationMs, write durations; query ID và commits/offsets trong trace | parse_error >0, exit !=0, lag không giảm sau 3 trigger có input hoặc batch liên tục >30s: xem log, CPU/RAM/IO, không skip raw |
+| Iceberg | trace đọc 3 bảng snapshots, Bronze operation append, unique offsets, Silver source equality | thiếu snapshot/commit failure: retry cùng checkpoint khi nguyên nhân đã sửa; commits không atomic xuyên bảng |
+| Disk/checkpoint | checkpoint logical bytes, free disk; Docker stats sampled working-set | RAM khả dụng <3 GiB/disk <30 GiB: không mở thêm job; tăng trưởng WAL/topic/checkpoint/small files cần điều tra |
+
+Spark Structured Streaming quản lý offsets bằng checkpoint, không dùng Kafka group
+lag làm nguồn chân lý cho sink. `startingOffsets` chỉ có hiệu lực với query mới,
+resume đọc checkpoint ([Spark 3.5 guide](https://spark.apache.org/docs/3.5.0/structured-streaming-kafka-integration.html)).
+WAL `lost` nghĩa là slot không còn sử dụng được
+([PostgreSQL 15](https://www.postgresql.org/docs/15/view-pg-replication-slots.html));
+không tái tạo slot rồi tuyên bố liên tục dữ liệu. Xem thêm
+[Debezium recovery](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html).
+Ngưỡng trên là checklist operator local, **không có background alerts**.
+
+16.08 GiB trong P6 là dự trù cũ. P8 cap tổng batch/dashboard/stream là **17.078 GiB**;
+P8 measured sampled stream peak 1.31 GiB, tổng baseline nhỏ + test 4.71 GiB, RAM host
+khả dụng thấp nhất 6.51 GiB. Không phải full concurrent batch benchmark. P9 ghi số đo
+riêng bên dưới; Docker stats không phải cgroup peak/RSS hoặc giới hạn JVM heap.
+
+## P9 safe reset — destructive, chỉ môi trường thử nghiệm
+
+`stop`, `restart`, `trace`, `replay` ở trên **không xóa volume/slot/checkpoint**.
+Chỉ lệnh sau xóa dữ liệu; tên project phải chính xác bằng session đã init:
+
+```bash
+python3.11 -m tools.cdc.p9_demo stop
+python3.11 -m tools.cdc.p9_demo reset --destroy-test-data merchantpulse_p9_demo_manual01
+```
+
+Reset kiểm tra hash Compose, prefix project, nhãn token/session + Compose project
+của **từng** volume/container và mọi container đang gắn volume trước khi dừng/xóa.
+Nó `down` không `-v`, sau đó `docker volume rm` đúng 5 tên đã kiểm tra. Không prune,
+không wildcard, không external volume. Chạy lại session đã destroy bị từ chối.
+
+| Volume test bị xóa | Dữ liệu mất |
+| --- | --- |
+| `_source` | toàn bộ PostgreSQL synthetic, WAL, publication/replication slot |
+| `_kafka` | topic events, broker metadata, Connect config/status/source offsets |
+| `_sink` | Spark checkpoint chính/replay, contract manifest, writer lock |
+| `_catalog` | metadata Iceberg JDBC catalog test |
+| `_objects` | Bronze/state/Silver Iceberg metadata và data files test |
+
+Evidence `artifacts/p9/...` ở host giữ nguyên; baseline và P8 test project khác không
+bị xóa. Dựng lại bằng **session directory/project mới** (`--session artifacts/p9/new/session.json`),
+không dùng old checkpoint với topic mới. Không chạy `down -v` trên project đang dùng.
+
+Trước streaming release cần thiết kế backup/restore phối hợp source cutover + topic
+UUID/offset archive + catalog/objects + checkpoint/state; dừng/drain writer rồi chụp
+bộ nhất quán, checksum và diễn tập restore ở namespace mới. Copy checkpoint đơn lẻ
+không khôi phục được chuỗi. Không expire snapshot/remove orphan/compact hay purge
+state/delete markers trong demo. Trước maintenance cần retention horizon lớn hơn
+recovery/replay window, backup kiểm chứng, một writer và đối soát sau compaction.
+Mất slot/topic retention chưa có archive phục hồi đã thử: giữ trạng thái và thiết kế
+cutover/backfill hữu hạn riêng; không coi reset như recovery.
+
+## P9 kết quả nghiệm thu
+
+Đang chờ runtime từ clone sạch. Chỉ đánh dấu đạt sau khi trace, restart/replay/reset,
+standalone baseline và số đo tài nguyên được ghi nhận. Full batch/backfill rebuild,
+outage vượt retention, host/disk loss, tải dài và Gold refresh vẫn ngoài phạm vi P9.
+
+---
+
+## P7: PostgreSQL → Debezium → Kafka (local demo)
 
 This tool captures **only `core.payment_txn`**. It does not start a Spark streaming
 consumer, write Iceberg, change Gold/dashboard logic, or install ML/DL or CI/CD.

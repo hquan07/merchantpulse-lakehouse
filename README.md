@@ -45,21 +45,18 @@ P4 dùng `batch_window_dag` và [runbook batch P4](docs/runbooks/p4_batch.md): c
 khi chạy tiếp. MTD/30 ngày chưa đầy đủ nếu `serving.v_batch_coverage.is_complete=false`.
 Bằng chứng có phạm vi tại [docs/evidence/p4](docs/evidence/p4).
 
-## Dựng môi trường ban đầu
+## Chọn cách dựng demo (P9)
 
-```bash
-cd docker
-cp -n .env.example .env  # lần đầu; thay placeholder trước khi khởi động
-docker compose --profile lakehouse --profile batch build spark-master airflow-webserver
-docker compose --profile lakehouse --profile batch up -d   # service source-seed tự sinh nguồn 2026-01-01 → 2026-11-30
-docker compose logs -f source-seed                                  # lần đầu vài phút, kết thúc Exited (0)
-```
+- **Batch/dashboard mới, volume mới:** dùng quy trình cô lập ở
+  [release v0.1.0](release/v0.1.0/README.md#manual-reproduction-from-a-clean-clone).
+  Bước bootstrap ở đó có sinh dữ liệu; chỉ chạy trong project mới. Streaming không cần bật.
+- **Tiếp tục baseline hiện tại:** dùng [runbook P9](tools/cdc/README.md#p9-batchdashboard-baseline)
+  với danh sách service cụ thể; giữ nguồn, Gold và slot hiện có.
+- **Demo streaming độc lập:** theo [P9 streaming demo](tools/cdc/README.md#p9-demo-streaming-cô-lập).
+  Nguồn synthetic, Kafka, REST/S3 và checkpoint riêng; không ghi vào baseline.
 
-Phần còn lại làm trên giao diện Airflow (http://localhost:8084) và kiểm tra bằng SQL trong DBeaver:
-trigger `ops_create_tables_dag` (tạo bảng), nạp master ngày cắt 2026-11-30 (Trigger DAG w/ config, Logical date `2026-12-01 12:00`),
-nạp lịch sử giao dịch (`history_load_dag` tới 2026-11-20, rồi backfill catchup 10 ngày cuối), rồi chạy từng ngày từ 2026-12-01.
-
-Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
+Không dùng bootstrap/seed trên project đã có dữ liệu. Các biến `COMPOSE_PROFILES`
+mặc định vẫn là `lakehouse,batch`; Kafka/Connect/consumer chỉ thuộc `streaming`.
 
 ## Cấu trúc
 
@@ -102,13 +99,11 @@ See [P8 operation and recovery](tools/cdc/P8.md) and
 [acceptance report](tools/cdc/P8_REPORT.md). Keep the P7 cutover, topic/slot,
 checkpoint and CDC state; never reset them to restart.
 
-## Checkout phát triển hiện tại — 13/12/2026
+## Checkout phát triển P9 — 13/12/2026
 
-Repo chính: `/home/hquan07/Desktop/merchantpulse-lakehouse`.
-Nhánh P8 `codex/p8-cdc-iceberg` xuất phát từ `feature/workspace-sync` tại `35f6295`,
-gồm baseline P3–P6, release `v0.1.0` và CDC P7. Không merge main/develop, tag hoặc push.
-`Final_Project/merchantpulse-p7` là worktree cùng repo.
-Tài liệu tổng hợp: [kế hoạch và trạng thái dự án](docs/Quan_Final_Project.md).
-Kế hoạch Next.js và ML/DL trong `docs/plans/` vẫn là đề xuất.
-Trạng thái cutover P7 và credential local được giữ trong các đường dẫn ignored;
-không chạy lại bước cutover/credentials khi tiếp tục trên dữ liệu đã có.
+P9 trên `codex/p9-streaming-demo`, dựa trực tiếp P8 `3073d18` ở
+`feature/p8-cdc-iceberg`. Đã kiểm tra remote: `develop=485126c`, `main=35e5baf`,
+`v0.1.0` trỏ `35e5baf`; P8 chưa nằm trong develop. Không merge/push/tạo PR/tag trong P9.
+[Runbook và kết quả P9](tools/cdc/README.md#p9-demo-streaming-cô-lập) phân biệt runtime
+với kiểm tra tĩnh. Next.js/ML/DL vẫn ngoài phạm vi. Giữ `/docs/` ignored;
+P9 chỉ cập nhật tài liệu tracked. Credential/cutover local không được đóng gói vào Git.

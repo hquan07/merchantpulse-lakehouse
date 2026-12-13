@@ -458,3 +458,15 @@ tạo release từ develop đã tích hợp, kiểm tra lại ứng viên rồi 
 Kiểm tra thủ công thay CI/CD trong đợt này; CDC vẫn nằm ngoài phạm vi. Các thay đổi local
 có sẵn của tài liệu được giữ nguyên ở checkout phát triển, không đưa phần kế hoạch dashboard
 chưa yêu cầu vào commit phát hành. /docs/ vẫn ignore; tài liệu mới của release nằm ngoài /docs/.
+
+
+### P9 operator demo — 13/12/2026
+
+Nhánh local `codex/p9-streaming-demo` từ P8 `3073d18`, chưa merge vào develop.
+Runbook tracked tại [tools/cdc/README.md](../tools/cdc/README.md#p9-demo-streaming-cô-lập):
+baseline độc lập, daemon CDC trên project/source/REST-S3/checkpoint riêng, trace,
+restart từng service, replay có chủ đích và reset guard theo từng volume test.
+Giữ tag `v0.1.0`, `/docs/` ignored; không CI/CD, Gold refresh CDC hoặc ML/DL.
+Thông số P8 thực tế thay dự trù P6: stream local[1], heap 768 MiB/cap 2048 MiB,
+256 offsets/trigger, 30 giây; tổng caps batch/dashboard/stream 17.078 GiB.
+Kết quả runtime và giới hạn P9 được cập nhật ở runbook, không suy ra đạt từ kiểm tra tĩnh.
