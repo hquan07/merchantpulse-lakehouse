@@ -2,7 +2,7 @@
 # Airflow 2.10 (LocalExecutor) + Spark client (spark-submit chạy driver ngay trong task).
 # Build image Spark trước: docker compose build spark-master
 # =============================================================================
-ARG SPARK_IMAGE=merchant-spark:3.5.0-py311
+ARG SPARK_IMAGE=merchant-spark:3.5.0-py311-v0.2.0
 FROM ${SPARK_IMAGE} AS spark-stage
 
 FROM apache/airflow:2.10.0-python3.11@sha256:6390b7340623bfc0b041f26d02fc1ff2abc8c76330b6eaa226f851e1b4f0b88b

@@ -34,7 +34,9 @@ class P7Contracts(unittest.TestCase):
         for config in (before, after):
             for service in config["services"].values():
                 if "image" in service:
-                    service["image"] = service["image"].split("@sha256:")[0]
+                    service["image"] = service["image"].split("@sha256:")[0].removesuffix("-v0.2.0")
+                    if service["image"] == "merchant-sftp:0.2.0":
+                        service["image"] = "merchant-sftp:alpine"
                 args = service.get("build", {}).get("args", {})
                 if "BASE_IMAGE" in args:
                     args["BASE_IMAGE"] = args["BASE_IMAGE"].split("@sha256:")[0]

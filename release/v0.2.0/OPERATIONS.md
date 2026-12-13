@@ -16,9 +16,9 @@ acceptance/backup. These are version/checksum locks, not bit-for-bit OS package 
 From a clean committed clone, build Spark before Airflow/streaming:
 
 ```bash
-docker build --no-cache -t merchant-spark:3.5.0-py311 docker/spark
-docker build --no-cache -t merchant-airflow:2.10.0-py311 docker/airflow
-docker build --no-cache -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3 docker/streaming
+docker build --no-cache -t merchant-spark:3.5.0-py311-v0.2.0 docker/spark
+docker build --no-cache -t merchant-airflow:2.10.0-py311-v0.2.0 docker/airflow
+docker build --no-cache -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0 docker/streaming
 docker compose --env-file docker/.env -f docker/docker-compose.yml build --no-cache minio mc sftp trino data-generator
 ```
 

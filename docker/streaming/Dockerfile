@@ -1,5 +1,5 @@
 # Extend the unchanged batch image; Kafka libraries are used only by this image.
-ARG SPARK_IMAGE=merchant-spark:3.5.0-py311
+ARG SPARK_IMAGE=merchant-spark:3.5.0-py311-v0.2.0
 FROM ${SPARK_IMAGE}
 USER root
 COPY kafka-jars.lock /tmp/kafka-jars.lock

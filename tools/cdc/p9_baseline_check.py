@@ -13,6 +13,7 @@ args = parser.parse_args()
 capacity()
 containers = json.loads(run(["docker", "inspect", args.project + "-spark-master-1"]))
 master = containers[0]
+batch_image = master["Config"]["Image"]
 assert master["Config"]["Labels"]["com.docker.compose.project"] == args.project
 networks = list(master["NetworkSettings"]["Networks"])
 assert len(networks) == 1 and networks[0].startswith(args.project + "_")
@@ -41,7 +42,7 @@ command += [
     str(ROOT / "docker/spark/conf") + ":/opt/spark/conf:ro",
     "--entrypoint",
     "/opt/spark/bin/spark-submit",
-    "merchant-spark:3.5.0-py311",
+    batch_image,
     "--master",
     "local[1]",
     "--driver-memory",
@@ -58,7 +59,7 @@ assert result.returncode == 0, f"Inspect {log}"
 report = json.loads(
     next(line.removeprefix("P9_BASELINE ") for line in log.read_text().splitlines() if line.startswith("P9_BASELINE "))
 )
-report.update(project=args.project, image="merchant-spark:3.5.0-py311", log=str(log))
+report.update(project=args.project, image=batch_image, log=str(log))
 target = out / f"baseline-batch-{time.time_ns()}.json"
 save(target, report)
 print(json.dumps({"passed": report["passed"], "evidence": str(target), "silver": report["silver"]}), flush=True)
