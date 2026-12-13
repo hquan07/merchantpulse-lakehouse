@@ -98,6 +98,21 @@ class P9Isolation(unittest.TestCase):
                 self.demo(tmp).probe("P9_'); DELETE FROM core.payment_txn; --")
             pg.assert_not_called()
 
+    def test_resume_refuses_missing_slot_or_connect_offsets_before_starting_worker(self):
+        for slot in ("0", "1"):
+            with (
+                tempfile.TemporaryDirectory() as tmp,
+                patch.object(p9, "capacity"),
+                patch.object(p9.Demo, "dc") as dc,
+                patch.object(p9.Demo, "pg", return_value=slot),
+                patch.object(p9.Demo, "kafka", return_value="mp_connect_offsets:0:0"),
+            ):
+                demo = self.demo(tmp)
+                demo.s["initialized"] = True
+                with self.assertRaisesRegex(RuntimeError, "slot missing|offsets missing"):
+                    demo.start()
+                self.assertFalse(any("connect" in call.args for call in dc.call_args_list))
+
 
 if __name__ == "__main__":
     unittest.main()
