@@ -1,12 +1,12 @@
 # Kế hoạch khởi tạo dự án và repository mới
 
-> **Trạng thái cập nhật 13/12/2026:** repo chính nằm tại `/home/hquan07/Desktop/merchantpulse-lakehouse`.
-> Batch và dashboard đã phát hành `v0.1.0` (`35e5baf`), đồng bộ về develop tại `485126c`.
-> P7 tại `f5733b9` đã bổ sung PostgreSQL `core.payment_txn` → Debezium/Connect → Kafka;
-> xem [hướng dẫn P7](../tools/cdc/README.md) và [bằng chứng nghiệm thu](../tools/cdc/evidence/acceptance-2026-12-13.json).
-> P7 chưa có Spark consumer hoặc sink Iceberg. Chưa nghiệm thu đủ 334 ngày hoặc tải batch + stream nặng đồng thời.
-> Các mục kế hoạch và biên bản bên dưới giữ bối cảnh tại thời điểm viết; trạng thái tổng hợp này là mốc mới nhất.
-> Kế hoạch [Next.js](plans/dashboard_nextjs_migration.md) và [ML/DL](plans/dashboard_ml_dl_ideas.md) chưa được triển khai.
+> **Trạng thái cập nhật 13/12/2026:** batch/dashboard baseline `v0.1.0` giữ nguyên
+> commit `35e5baf`. P7–P9 và release hardening đã tích hợp vào develop qua PR #4/#5;
+> source phát hành streaming được chuẩn bị trên `release/0.2.0-streaming`.
+> Gate thủ công và phạm vi: [release/v0.2.0](../release/v0.2.0/README.md).
+> Default batch độc lập; Gold/dashboard vẫn theo batch. Chưa nghiệm thu toàn bộ 334
+> ngày hoặc SLA/HA. Không CI/CD, ML/DL; các biên bản phase phía dưới giữ lịch sử.
+
 
 
 ## Tên đề xuất
@@ -256,10 +256,10 @@ Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển v�
 1. **Phase batch:** tạo issue và nhánh `feature/*` hoặc `bugfix/*` từ `develop`; chưa tạo nhánh/tích hợp CDC. Mọi thay đổi tập trung hoàn thiện batch end-to-end.
 2. Commit theo nhóm thay đổi nhỏ, mô tả hành động rõ ràng; có thể dùng tiền tố `feat:`, `fix:`, `docs:`, `chore:` để dễ đọc lịch sử.
 3. Mở Pull Request về `develop`, ghi phạm vi, cách kiểm tra, ảnh hưởng cấu hình/schema và tài liệu cần cập nhật. Không commit `.env`, secret, dữ liệu sinh sẵn, volume hay checkpoint.
-4. Kiểm tra phù hợp với thay đổi phải đạt trước khi merge (syntax, Compose, hợp đồng, runtime và dashboard). **Ngoại lệ đã chốt cho P6/v0.1.0:** chạy và lưu bằng chứng thủ công; chưa tích hợp CI/CD, không thêm workflow/pipeline. CI trong roadmap chỉ áp dụng khi được yêu cầu ở giai đoạn sau.
+4. Kiểm tra phù hợp với thay đổi phải đạt trước khi merge (syntax, Compose, hợp đồng, runtime và dashboard). **Ngoại lệ đã chốt cho v0.1.0 và v0.2.0:** chạy và lưu bằng chứng thủ công; chưa tích hợp CI/CD, không thêm workflow/pipeline. CI trong roadmap chỉ áp dụng khi được yêu cầu ở giai đoạn sau.
 5. **Release batch + dashboard:** chỉ khi batch và dashboard đạt cổng nghiệm thu, tạo `release/0.1.0-batch` từ `develop`; đóng băng tính năng, cập nhật README/runbook/version pin và sửa lỗi trên release branch.
 6. Khi cả batch và dashboard checklist đạt, merge release branch vào `main`, tạo tag baseline bất biến `v0.1.0`, rồi merge sửa lỗi release về `develop`. Tag này bao gồm dashboard và là mốc tham chiếu trước streaming.
-7. **Chỉ sau tag `v0.1.0`:** bắt đầu phase CDC bằng các nhánh `feature/cdc-<issue>-<slug>` từ `develop`. CI vẫn chạy toàn bộ batch + dashboard gate; thêm kiểm tra connector, offset/checkpoint, replay, dedupe và đối chiếu CDC.
+7. **Chỉ sau tag `v0.1.0`:** bắt đầu phase CDC bằng các nhánh `feature/cdc-<issue>-<slug>` từ `develop`. Đợt v0.2.0 tiếp tục kiểm tra thủ công batch/dashboard và connector, offset/checkpoint, replay, dedupe, đối chiếu CDC; chỉ triển khai CI khi được yêu cầu riêng.
 8. Khi CDC đạt điều kiện phát hành, tạo `release/0.2.0-streaming` từ `develop`; streaming phải nằm trong Compose profile tùy chọn và không đổi hành vi batch mặc định. Merge vào `main`, tạo tag `v0.2.0`, rồi merge release fixes về `develop`.
 9. Hotfix bắt đầu từ tag/`main` ổn định; sửa đúng phạm vi release đang lỗi, phát hành patch tag (ví dụ `v0.1.1` nếu sửa baseline batch), rồi merge ngược về `develop`. Không đưa feature CDC vào hotfix batch.
 
