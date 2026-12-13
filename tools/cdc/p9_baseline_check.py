@@ -4,7 +4,6 @@ import argparse
 import json
 import subprocess
 import time
-from pathlib import Path
 
 from tools.cdc.p9_demo import ROOT, capacity, run, save
 
@@ -22,17 +21,43 @@ for service in ("kafka-cdc", "connect-cdc", "payment-txn-stream"):
     if check.returncode == 0:
         assert not json.loads(check.stdout)[0]["State"]["Running"], "Baseline streaming must be stopped"
 env = dict(item.split("=", 1) for item in master["Config"]["Env"])
-command = ["docker", "run", "--rm", "--memory", "2048m", "--network", networks[0], "--label", "merchantpulse.p9.observation=read-only"]
+command = [
+    "docker",
+    "run",
+    "--rm",
+    "--memory",
+    "2048m",
+    "--network",
+    networks[0],
+    "--label",
+    "merchantpulse.p9.observation=read-only",
+]
 for key in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
     command += ["-e", key + "=" + env[key]]
-command += ["-v", str(ROOT) + ":/opt/project:ro", "-v", str(ROOT / "docker/spark/conf") + ":/opt/spark/conf:ro", "--entrypoint", "/opt/spark/bin/spark-submit", "merchant-spark:3.5.0-py311", "--master", "local[1]", "--driver-memory", "768m", "/opt/project/tools/cdc/p9_baseline.py", "/tmp/report.json"]
+command += [
+    "-v",
+    str(ROOT) + ":/opt/project:ro",
+    "-v",
+    str(ROOT / "docker/spark/conf") + ":/opt/spark/conf:ro",
+    "--entrypoint",
+    "/opt/spark/bin/spark-submit",
+    "merchant-spark:3.5.0-py311",
+    "--master",
+    "local[1]",
+    "--driver-memory",
+    "768m",
+    "/opt/project/tools/cdc/p9_baseline.py",
+    "/tmp/report.json",
+]
 out = ROOT / "artifacts/p9"
 out.mkdir(parents=True, exist_ok=True)
 log = out / f"baseline-batch-{time.time_ns()}.log"
 with log.open("w") as handle:
     result = subprocess.run(command, stdout=handle, stderr=subprocess.STDOUT)
 assert result.returncode == 0, f"Inspect {log}"
-report = json.loads(next(line.removeprefix("P9_BASELINE ") for line in log.read_text().splitlines() if line.startswith("P9_BASELINE ")))
+report = json.loads(
+    next(line.removeprefix("P9_BASELINE ") for line in log.read_text().splitlines() if line.startswith("P9_BASELINE "))
+)
 report.update(project=args.project, image="merchant-spark:3.5.0-py311", log=str(log))
 target = out / f"baseline-batch-{time.time_ns()}.json"
 save(target, report)

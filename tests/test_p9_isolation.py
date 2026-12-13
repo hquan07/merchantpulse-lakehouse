@@ -40,8 +40,16 @@ class P9Isolation(unittest.TestCase):
             run.assert_not_called()
 
     def test_reset_rejects_foreign_volume_before_stop_or_delete(self):
-        for labels in ({}, {p9.LABEL: "another-session"}, {p9.LABEL: "session-token", "com.docker.compose.project": "baseline"}):
-            with tempfile.TemporaryDirectory() as tmp, patch.object(p9, "run", return_value=json.dumps([{"Labels": labels}])) as run, patch.object(p9.Demo, "stop") as stop:
+        for labels in (
+            {},
+            {p9.LABEL: "another-session"},
+            {p9.LABEL: "session-token", "com.docker.compose.project": "baseline"},
+        ):
+            with (
+                tempfile.TemporaryDirectory() as tmp,
+                patch.object(p9, "run", return_value=json.dumps([{"Labels": labels}])) as run,
+                patch.object(p9.Demo, "stop") as stop,
+            ):
                 with self.assertRaisesRegex(RuntimeError, "unowned volume"):
                     self.demo(tmp).reset("merchantpulse_p9_demo_test")
                 stop.assert_not_called()

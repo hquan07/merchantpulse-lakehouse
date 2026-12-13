@@ -25,8 +25,16 @@ signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
 with args.output.open("x") as out:
     while running:
-        result = subprocess.run(["docker", "stats", "--no-stream", "--format", "{{json .}}"], capture_output=True, text=True)
-        sample = {"utc": dt.datetime.now(dt.UTC).isoformat(), "meminfo": Path("/proc/meminfo").read_text(), "containers": [json.loads(line) for line in result.stdout.splitlines() if line], "project": args.project, "exit_code": result.returncode}
+        result = subprocess.run(
+            ["docker", "stats", "--no-stream", "--format", "{{json .}}"], capture_output=True, text=True
+        )
+        sample = {
+            "utc": dt.datetime.now(dt.UTC).isoformat(),
+            "meminfo": Path("/proc/meminfo").read_text(),
+            "containers": [json.loads(line) for line in result.stdout.splitlines() if line],
+            "project": args.project,
+            "exit_code": result.returncode,
+        }
         out.write(json.dumps(sample) + "\n")
         out.flush()
         for _ in range(5):

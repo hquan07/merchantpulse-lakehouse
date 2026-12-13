@@ -57,7 +57,9 @@ class Demo:
         return run([*self.base, *args], data)
 
     def pg(self, sql):
-        return self.dc("exec", "-T", "pg", "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "p8_test", "-d", "core_db", data=sql)
+        return self.dc(
+            "exec", "-T", "pg", "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "p8_test", "-d", "core_db", data=sql
+        )
 
     def api(self, path, body=None):
         args = ["exec", "-T", "connect", "curl", "-fsS", "http://localhost:8083/" + path]
@@ -66,7 +68,9 @@ class Demo:
         return json.loads(self.dc(*args, data=json.dumps(body) if body is not None else None))
 
     def kafka(self, script, *args):
-        return self.dc("exec", "-T", "kafka-cdc", "/opt/kafka/bin/" + script, "--bootstrap-server", "kafka-cdc:9092", *args)
+        return self.dc(
+            "exec", "-T", "kafka-cdc", "/opt/kafka/bin/" + script, "--bootstrap-server", "kafka-cdc:9092", *args
+        )
 
     def end(self):
         return int(self.kafka("kafka-get-offsets.sh", "--topic", TOPIC).rsplit(":", 1)[1])
@@ -75,8 +79,18 @@ class Demo:
         for _ in range(90):
             try:
                 status = self.api("connectors/mp-payment-txn/status")
-                if status["connector"]["state"] == "RUNNING" and len(status["tasks"]) == 1 and status["tasks"][0]["state"] == "RUNNING":
-                    if self.pg("SELECT count(*) FROM pg_replication_slots WHERE slot_name='mp_payment_txn_slot' AND active AND wal_status IN ('reserved','extended');") == "1":
+                if (
+                    status["connector"]["state"] == "RUNNING"
+                    and len(status["tasks"]) == 1
+                    and status["tasks"][0]["state"] == "RUNNING"
+                ):
+                    if (
+                        self.pg(
+                            "SELECT count(*) FROM pg_replication_slots WHERE slot_name='mp_payment_txn_slot' "
+                            "AND active AND wal_status IN ('reserved','extended');"
+                        )
+                        == "1"
+                    ):
                         return status
             except RuntimeError:
                 pass
@@ -100,41 +114,82 @@ class Demo:
             # Interrupted bootstrap is deliberately not retried automatically.
             pending = self.out / "bootstrap-pending.json"
             if pending.exists() and not resume_bootstrap:
-                raise RuntimeError("Interrupted bootstrap: inspect evidence then use resume-bootstrap; never erase pending state")
+                raise RuntimeError(
+                    "Interrupted bootstrap: inspect evidence then use resume-bootstrap; never erase pending state"
+                )
             if not pending.exists():
                 if resume_bootstrap:
                     raise RuntimeError("No pending bootstrap to resume")
                 save(pending, {"started": dt.datetime.now(dt.UTC), "project": self.s["project"]})
             else:
-                save(self.out / f"bootstrap-resume-{time.time_ns()}.json", {"at": dt.datetime.now(dt.UTC), "revision": run(["git", "-C", str(ROOT), "rev-parse", "HEAD"])})
+                save(
+                    self.out / f"bootstrap-resume-{time.time_ns()}.json",
+                    {"at": dt.datetime.now(dt.UTC), "revision": run(["git", "-C", str(ROOT), "rev-parse", "HEAD"])},
+                )
             self.dc("run", "--rm", "-T", "init")
             self.dc("run", "--rm", "-T", "mc")
             self.dc("up", "-d", "--wait", "iceberg-rest", "connect")
             assert self.pg("SELECT count(*) FROM core.payment_txn;") == "0"
             assert self.end() == 0
-            publication = self.pg("SELECT schemaname||'.'||tablename FROM pg_publication_tables WHERE pubname='mp_payment_txn_pub';")
+            publication = self.pg(
+                "SELECT schemaname||'.'||tablename FROM pg_publication_tables WHERE pubname='mp_payment_txn_pub';"
+            )
             if publication:
                 assert publication == "core.payment_txn", "Unexpected publication membership"
             else:
                 self.pg("CREATE PUBLICATION mp_payment_txn_pub FOR TABLE core.payment_txn;")
             body = json.loads((ROOT / "docker/streaming/payment-txn.json").read_text())
-            body["config"].update({"database.hostname": "pg", "database.user": "p8_test", "database.password": "isolated_p8_only", "database.dbname": "core_db"})
+            body["config"].update(
+                {
+                    "database.hostname": "pg",
+                    "database.user": "p8_test",
+                    "database.password": "isolated_p8_only",
+                    "database.dbname": "core_db",
+                }
+            )
             connectors = self.api("connectors")
             if not connectors:
-                assert self.pg("SELECT count(*) FROM pg_replication_slots;") == "0", "Unexpected slot before first registration"
+                assert self.pg("SELECT count(*) FROM pg_replication_slots;") == "0", (
+                    "Unexpected slot before first registration"
+                )
                 self.api("connectors", body)
             else:
                 assert connectors == ["mp-payment-txn"], "Unexpected connectors"
                 actual = self.api("connectors/mp-payment-txn/config")
                 assert all(actual.get(k) == v for k, v in body["config"].items()), "Existing connector config differs"
             self.ready()
-            cutover = {"lsn_after": self.pg("SELECT pg_current_wal_lsn();"), "source_baseline": {"rows": 0}, "strategy": "isolated empty source no_data", "topic_before": TOPIC + ":0:0", "topic_after": TOPIC + ":0:0"}
+            cutover = {
+                "lsn_after": self.pg("SELECT pg_current_wal_lsn();"),
+                "source_baseline": {"rows": 0},
+                "strategy": "isolated empty source no_data",
+                "topic_before": TOPIC + ":0:0",
+                "topic_after": TOPIC + ":0:0",
+            }
             save(self.out / "cutover.json", cutover)
-            save(self.out / "reconciliation.json", {"passed": True, "cutover_sha256": digest(cutover), "scope": "isolated empty source/Silver"})
+            save(
+                self.out / "reconciliation.json",
+                {"passed": True, "cutover_sha256": digest(cutover), "scope": "isolated empty source/Silver"},
+            )
             cfg = json.loads((ROOT / "docker/streaming/p8.json").read_text())
-            cfg.update(cutover="/evidence/cutover.json", reconciliation="/evidence/reconciliation.json", isolated_test=True, checkpoint="/var/lib/merchantpulse/checkpoints/p9-main")
+            cfg.update(
+                cutover="/evidence/cutover.json",
+                reconciliation="/evidence/reconciliation.json",
+                isolated_test=True,
+                checkpoint="/var/lib/merchantpulse/checkpoints/p9-main",
+            )
             save(self.out / "consumer.json", cfg)
-            self.dc("run", "--rm", "-T", "--user", "0:0", "--entrypoint", "sh", "spark", "-c", "mkdir -p /var/lib/merchantpulse/checkpoints && chown -R 1000:1000 /var/lib/merchantpulse")
+            self.dc(
+                "run",
+                "--rm",
+                "-T",
+                "--user",
+                "0:0",
+                "--entrypoint",
+                "sh",
+                "spark",
+                "-c",
+                "mkdir -p /var/lib/merchantpulse/checkpoints && chown -R 1000:1000 /var/lib/merchantpulse",
+            )
             self.spark("init", "tools/cdc/p8_fixture.py", "init")
             self.s["initialized"] = True
             save(self.path, self.s)
@@ -158,8 +213,27 @@ class Demo:
         end = self.end()
         self.spark("trace", "tools/cdc/p9_inspect.py")
         report = json.loads((self.out / "sink.json").read_text())
-        source = json.loads(self.pg("SELECT coalesce(json_agg(t ORDER BY txn_id),'[]') FROM (SELECT * FROM core.payment_txn) t;"))
-        raw = self.kafka("kafka-console-consumer.sh", "--topic", TOPIC, "--from-beginning", "--max-messages", str(end), "--timeout-ms", "15000", "--property", "print.offset=true", "--property", "print.key=true") if end else ""
+        source = json.loads(
+            self.pg("SELECT coalesce(json_agg(t ORDER BY txn_id),'[]') FROM (SELECT * FROM core.payment_txn) t;")
+        )
+        raw = (
+            self.kafka(
+                "kafka-console-consumer.sh",
+                "--topic",
+                TOPIC,
+                "--from-beginning",
+                "--max-messages",
+                str(end),
+                "--timeout-ms",
+                "15000",
+                "--property",
+                "print.offset=true",
+                "--property",
+                "print.key=true",
+            )
+            if end
+            else ""
+        )
         bronze = report["bronze"]
         assert len(bronze) == end, "Consumer not caught up: retry trace after next trigger"
         latest = {}
@@ -173,17 +247,24 @@ class Demo:
             assert not event["parse_error"], event
             if event["op"] != "tombstone":
                 latest[event["txn_id"]] = event
+
         def norm(value):
             if isinstance(value, dt.datetime):
                 return value.replace(tzinfo=value.tzinfo or dt.UTC).astimezone(dt.UTC).isoformat()
             return None if value is None else str(value)
-        fields = "txn_id merchant_id store_id channel txn_type status amount original_txn_id terminal_id event_time created_at".split()
+
+        fields = (
+            "txn_id merchant_id store_id channel txn_type status amount "
+            "original_txn_id terminal_id event_time created_at"
+        ).split()
+
         def canonical(row):
             row = dict(row)
             for field in ("event_time", "created_at"):
                 if isinstance(row.get(field), str):
                     row[field] = dt.datetime.fromisoformat(row[field])
             return {k: norm(row.get(k)) for k in fields}
+
         expected = {r["txn_id"]: canonical(r) for r in source}
         assert expected == {k: canonical(v) for k, v in latest.items() if v["op"] != "d"}
         assert expected == {r["txn_id"]: canonical(r) for r in report["silver"]}
@@ -192,18 +273,37 @@ class Demo:
         report.update(passed=True, source=source, kafka_end=end, lag=0, raw_sha256_equal=True)
         target = self.out / f"trace-{time.time_ns()}.json"
         save(target, report)
-        print(json.dumps({"passed": True, "rows": len(source), "kafka_end": end, "lag": 0, "query_id": report["checkpoint"]["query_id"], "evidence": str(target)}), flush=True)
+        print(
+            json.dumps(
+                {
+                    "passed": True,
+                    "rows": len(source),
+                    "kafka_end": end,
+                    "lag": 0,
+                    "query_id": report["checkpoint"]["query_id"],
+                    "evidence": str(target),
+                }
+            ),
+            flush=True,
+        )
         return report
 
     def status(self):
         status = {"connector": self.ready(), "end_offset": self.end(), "containers": self.dc("ps", "--format", "json")}
-        status["slot"] = json.loads(self.pg("""SELECT json_agg(t) FROM (SELECT slot_name,active,restart_lsn,confirmed_flush_lsn,wal_status,safe_wal_size,
-        pg_wal_lsn_diff(pg_current_wal_lsn(),restart_lsn)::bigint retained_bytes FROM pg_replication_slots) t;"""))
+        status["slot"] = json.loads(
+            self.pg("""SELECT json_agg(t) FROM (SELECT slot_name,active,restart_lsn,confirmed_flush_lsn,
+        wal_status,safe_wal_size,
+        pg_wal_lsn_diff(pg_current_wal_lsn(),restart_lsn)::bigint retained_bytes FROM pg_replication_slots) t;""")
+        )
         status["resources"] = capacity()
         save(self.out / f"status-{time.time_ns()}.json", status)
         print(json.dumps(status, indent=2), flush=True)
         for slot in status["slot"]:
-            if slot["wal_status"] not in ("reserved", "extended") or slot["retained_bytes"] >= 256 * 1024**2 or (slot["safe_wal_size"] is not None and slot["safe_wal_size"] < 512 * 1024**2):
+            if (
+                slot["wal_status"] not in ("reserved", "extended")
+                or slot["retained_bytes"] >= 256 * 1024**2
+                or (slot["safe_wal_size"] is not None and slot["safe_wal_size"] < 512 * 1024**2)
+            ):
                 raise RuntimeError("WAL threshold exceeded: freeze writers and recover existing connector")
 
     def restart(self, service):
@@ -217,7 +317,15 @@ class Demo:
         self.ready()
         after = self.wait_trace()
         assert before["checkpoint"]["query_id"] == after["checkpoint"]["query_id"]
-        save(self.out / f"restart-{service}.json", {"passed": True, "before_end": before["kafka_end"], "after_end": after["kafka_end"], "query_id_preserved": after["checkpoint"]["query_id"]})
+        save(
+            self.out / f"restart-{service}.json",
+            {
+                "passed": True,
+                "before_end": before["kafka_end"],
+                "after_end": after["kafka_end"],
+                "query_id_preserved": after["checkpoint"]["query_id"],
+            },
+        )
 
     def wait_trace(self):
         for _ in range(5):
@@ -233,12 +341,23 @@ class Demo:
         cfg = json.loads((self.out / "consumer.json").read_text())
         cfg["checkpoint"] = "/var/lib/merchantpulse/checkpoints/p9-replay-" + str(time.time_ns())
         save(self.out / "replay.json", cfg)
-        self.spark("replay", "code_etl/streaming/payment_txn.py", "--config", "/evidence/replay.json", "--available-now")
+        self.spark(
+            "replay", "code_etl/streaming/payment_txn.py", "--config", "/evidence/replay.json", "--available-now"
+        )
         self.dc("up", "-d", "--no-deps", "consumer")
         after = self.wait_trace()
         assert before["silver"] == after["silver"] and before["bronze"] == after["bronze"]
         assert before["checkpoint"]["query_id"] == after["checkpoint"]["query_id"]
-        save(self.out / "replay-result.json", {"passed": True, "rows": len(after["silver"]), "bronze_offsets_unchanged": True, "main_query_id_preserved": True, "replay_checkpoint": cfg["checkpoint"]})
+        save(
+            self.out / "replay-result.json",
+            {
+                "passed": True,
+                "rows": len(after["silver"]),
+                "bronze_offsets_unchanged": True,
+                "main_query_id_preserved": True,
+                "replay_checkpoint": cfg["checkpoint"],
+            },
+        )
 
     def stop(self):
         self.dc("stop", "--timeout", "60", "consumer")
@@ -255,9 +374,14 @@ class Demo:
         # Inspect every deletion target BEFORE removing any container or volume.
         for name in names:
             info = json.loads(run(["docker", "volume", "inspect", name]))[0]
-            if info["Labels"].get(LABEL) != self.s["token"] or info["Labels"].get("com.docker.compose.project") != self.s["project"]:
+            if (
+                info["Labels"].get(LABEL) != self.s["token"]
+                or info["Labels"].get("com.docker.compose.project") != self.s["project"]
+            ):
                 raise RuntimeError("Refusing unowned volume " + name)
-        containers = run(["docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=" + self.s["project"]]).split()
+        containers = run(
+            ["docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=" + self.s["project"]]
+        ).split()
         for cid in containers:
             info = json.loads(run(["docker", "inspect", cid]))[0]
             if info["Config"]["Labels"].get(LABEL) != self.s["token"]:
@@ -266,7 +390,10 @@ class Demo:
             for cid in run(["docker", "ps", "-aq", "--filter", "volume=" + name]).split():
                 info = json.loads(run(["docker", "inspect", cid]))[0]
                 labels = info["Config"]["Labels"]
-                if labels.get(LABEL) != self.s["token"] or labels.get("com.docker.compose.project") != self.s["project"]:
+                if (
+                    labels.get(LABEL) != self.s["token"]
+                    or labels.get("com.docker.compose.project") != self.s["project"]
+                ):
                     raise RuntimeError("Volume is attached outside this session")
         self.stop()
         self.dc("down", "--remove-orphans")  # Never down -v; only exact inspected names below.
@@ -275,7 +402,11 @@ class Demo:
         self.s["destroyed"] = True
         self.s["deleted_test_volumes"] = names
         save(self.path, self.s)
-        print("Deleted ONLY isolated source/WAL/slot, Kafka/Connect offsets, catalog, objects and checkpoint volumes. Evidence retained.", flush=True)
+        print(
+            "Deleted ONLY isolated source/WAL/slot, Kafka/Connect offsets, "
+            "catalog, objects and checkpoint volumes. Evidence retained.",
+            flush=True,
+        )
 
 
 def initialize(path, project):
@@ -298,13 +429,33 @@ def initialize(path, project):
     if subprocess.run(["docker", "network", "inspect", project + "_default"], capture_output=True).returncode == 0:
         raise RuntimeError("Network name collision")
     token = os.urandom(16).hex()
-    cfg = json.loads(run(["docker", "compose", "-p", project, "-f", str(ROOT / "tools/cdc/p8_integration.yml"), "-f", str(ROOT / "tools/cdc/p8_rest_integration.yml"), "--profile", "streaming", "config", "--format", "json"]))
+    cfg = json.loads(
+        run(
+            [
+                "docker",
+                "compose",
+                "-p",
+                project,
+                "-f",
+                str(ROOT / "tools/cdc/p8_integration.yml"),
+                "-f",
+                str(ROOT / "tools/cdc/p8_rest_integration.yml"),
+                "--profile",
+                "streaming",
+                "config",
+                "--format",
+                "json",
+            ]
+        )
+    )
     # Cover the Connect image VOLUME declarations explicitly, avoiding anonymous
     # auxiliary volumes that Compose would otherwise leave behind at reset.
     for name in ("config", "data", "logs"):
         key = "connect-" + name
         cfg["volumes"][key] = {}
-        cfg["services"]["connect"].setdefault("volumes", []).append({"type": "volume", "source": key, "target": "/kafka/" + name})
+        cfg["services"]["connect"].setdefault("volumes", []).append(
+            {"type": "volume", "source": key, "target": "/kafka/" + name}
+        )
     for name, volume in cfg["volumes"].items():
         volume.update(name=project + "_" + name, labels={LABEL: token})
     for network in cfg["networks"].values():
@@ -316,19 +467,37 @@ def initialize(path, project):
         if volume["target"] == "/evidence":
             volume["source"] = str(path.parent.resolve())
     consumer = copy.deepcopy(cfg["services"]["spark"])
-    consumer.update(user="1000:1000", command=["/opt/project/code_etl/streaming/payment_txn.py", "--config", "/evidence/consumer.json"], stop_grace_period="60s")
+    consumer.update(
+        user="1000:1000",
+        command=["/opt/project/code_etl/streaming/payment_txn.py", "--config", "/evidence/consumer.json"],
+        stop_grace_period="60s",
+    )
     cfg["services"]["consumer"] = consumer
     assert set(cfg["volumes"]) == VOLUMES
     path.parent.mkdir(parents=True, exist_ok=True)
     compose = path.parent / "compose.json"
     save(compose, cfg)
-    save(path, {"project": project, "checkout": str(ROOT), "candidate": run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]), "token": token, "compose_sha256": hashlib.sha256(compose.read_bytes()).hexdigest(), "resources_at_init": resources, "initialized": False})
+    save(
+        path,
+        {
+            "project": project,
+            "checkout": str(ROOT),
+            "candidate": run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]),
+            "token": token,
+            "compose_sha256": hashlib.sha256(compose.read_bytes()).hexdigest(),
+            "resources_at_init": resources,
+            "initialized": False,
+        },
+    )
     print("Initialized isolated session, no containers started:", path, flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "start", "resume-bootstrap", "status", "probe", "trace", "restart", "replay", "stop", "reset"])
+    parser.add_argument(
+        "action",
+        choices=["init", "start", "resume-bootstrap", "status", "probe", "trace", "restart", "replay", "stop", "reset"],
+    )
     parser.add_argument("--session", type=Path, default=ROOT / "artifacts/p9/demo/session.json")
     parser.add_argument("--project")
     parser.add_argument("--id", default="P9_DEMO_001")
@@ -336,7 +505,10 @@ def main():
     parser.add_argument("--destroy-test-data")
     args = parser.parse_args()
     if args.action == "init":
-        initialize(args.session.resolve(), args.project or "merchantpulse_p9_demo_" + dt.datetime.now(dt.UTC).strftime("%Y%m%d%H%M%S"))
+        initialize(
+            args.session.resolve(),
+            args.project or "merchantpulse_p9_demo_" + dt.datetime.now(dt.UTC).strftime("%Y%m%d%H%M%S"),
+        )
         return
     demo = Demo(args.session)
     if args.action == "resume-bootstrap":
