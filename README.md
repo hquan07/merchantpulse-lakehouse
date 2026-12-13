@@ -10,7 +10,8 @@ Phạm vi xác nhận: **01/10–30/11/2026, 61 ngày, 920.894 giao dịch, amou
 Chưa nghiệm thu backfill đủ 334 ngày hoặc lịch sử master trước snapshot 30/11.
 Hướng dẫn dựng mới có cô lập, ngân sách RAM, lệnh thủ công và bằng chứng:
 [release/v0.1.0](release/v0.1.0/README.md). Dashboard chạy local/loopback, không phải dịch vụ
-đã có authentication/TLS để mở Internet. Chưa có CI/CD hoặc CDC/streaming.
+đã có authentication/TLS để mở Internet. Baseline v0.1.0 chưa bao gồm CI/CD hoặc CDC/streaming;
+nhánh hiện tại có CDC P7 tùy chọn như mô tả bên dưới.
 
 ## Giá trị nghiệp vụ
 
@@ -75,7 +76,7 @@ Hướng dẫn từng bước: [docs/how_to_run.md](docs/how_to_run.md).
 - Có guard và gate data quality trong repo; chưa tích hợp framework bên ngoài. Coverage và snapshot dim giới hạn cách diễn giải lịch sử.
 - Các bảng commit độc lập trong một window; chờ quality success trước khi phục vụ.
 - Máy đầy swap: giữ Spark tuần tự; scheduler 2000m, Trino 1800m; chưa nghiệm chứng backfill dài.
-- Phase 1 chỉ batch; không có streaming.
+- Baseline v0.1.0 là batch + dashboard. P7 chỉ capture payment transaction vào Kafka; chưa có Spark consumer/sink Iceberg.
 
 ## Dashboard read-only (P5)
 
@@ -90,3 +91,13 @@ with profile `streaming`. First cutover requires frozen source writers and uses
 `no_data`; there is no Spark consumer or Iceberg sink in P7. See
 [the CDC operations and compatibility notes](tools/cdc/README.md) before startup.
 Batch/dashboard remain independently usable without Kafka or Connect.
+
+## Checkout phát triển hiện tại — 13/12/2026
+
+Repo chính: `/home/hquan07/Desktop/merchantpulse-lakehouse`.
+Nhánh local `feature/workspace-sync` tiếp nối P7 `f5733b9`, gồm baseline P3–P6,
+release `v0.1.0` và CDC P7. `Final_Project/merchantpulse-p7` là worktree cùng repo.
+Tài liệu tổng hợp: [kế hoạch và trạng thái dự án](docs/Quan_Final_Project.md).
+Kế hoạch Next.js và ML/DL trong `docs/plans/` vẫn là đề xuất.
+Trạng thái cutover P7 và credential local được giữ trong các đường dẫn ignored;
+không chạy lại bước cutover/credentials khi tiếp tục trên dữ liệu đã có.

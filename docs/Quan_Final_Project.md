@@ -1,5 +1,14 @@
 # Kế hoạch khởi tạo dự án và repository mới
 
+> **Trạng thái cập nhật 13/12/2026:** repo chính nằm tại `/home/hquan07/Desktop/merchantpulse-lakehouse`.
+> Batch và dashboard đã phát hành `v0.1.0` (`35e5baf`), đồng bộ về develop tại `485126c`.
+> P7 tại `f5733b9` đã bổ sung PostgreSQL `core.payment_txn` → Debezium/Connect → Kafka;
+> xem [hướng dẫn P7](../tools/cdc/README.md) và [bằng chứng nghiệm thu](../tools/cdc/evidence/acceptance-2026-12-13.json).
+> P7 chưa có Spark consumer hoặc sink Iceberg. Chưa nghiệm thu đủ 334 ngày hoặc tải batch + stream nặng đồng thời.
+> Các mục kế hoạch và biên bản bên dưới giữ bối cảnh tại thời điểm viết; trạng thái tổng hợp này là mốc mới nhất.
+> Kế hoạch [Next.js](plans/dashboard_nextjs_migration.md) và [ML/DL](plans/dashboard_ml_dl_ideas.md) chưa được triển khai.
+
+
 ## Tên đề xuất
 
 - **Tên dự án:** **MerchantPulse Lakehouse**
@@ -7,6 +16,8 @@
 - **Mô tả ngắn:** Nền tảng lakehouse giả lập cho dữ liệu thanh toán merchant, hỗ trợ batch hiện có và mở rộng CDC/streaming từ PostgreSQL.
 
 Tên này giữ được miền nghiệp vụ merchant, gợi ý khả năng theo dõi dữ liệu gần thời gian thực, và phân biệt dự án mới với codebase hiện tại. Trước khi tạo repository công khai, nên kiểm tra tên còn trống trên Git host dự kiến.
+
+**Mục dashboard:** [Dashboard MVP — UI/UX, các tab, API và lộ trình CDC](#dashboard-mvp).
 
 ## 1. Mục tiêu và nguyên tắc
 
@@ -180,6 +191,52 @@ các báo cáo dùng version ban đầu còn lưu được. Bằng chứng nhi�
 hành vi từ ngày bắt đầu nhận snapshot liên tiếp. Nạp toàn bộ 334 ngày và dựng từ clone sạch
 không thuộc lần chốt kỳ này. Xem [runbook](runbooks/p4_batch.md) và
 [bằng chứng P4](evidence/p4/README.md).
+
+<a id="dashboard-mvp"></a>
+
+### Dashboard MVP: UI/UX, các tab, API và lộ trình CDC
+
+**Hướng sản phẩm đã chốt:** quản lý xem nhanh KPI trước; RM/analyst drill-down sau. Dashboard là hạng mục cuối của batch, trước tag baseline và trước streaming. Chưa khóa framework, màu sắc hay API service riêng. Nguồn đọc là các view `lakehouse.serving`; không để trình duyệt kết nối trực tiếp tới Trino, Iceberg hoặc MinIO.
+
+#### Khung UI/UX
+
+- **Desktop-first, management-first:** landing page cho quản lý xem KPI/trend; RM/analyst mở chi tiết qua drill-down. Responsive xuống tablet; sidebar hoặc thanh điều hướng trái cho 5 tab; tiêu đề trang có mô tả ngắn và `data as of`.
+- **Bộ lọc theo ngữ cảnh:** kỳ/ngày, tỉnh/vùng, MCC, merchant/store. Chỉ hiển thị filter mà view hiện tại hỗ trợ; không giả vờ áp một filter toàn cục nếu chỉ một số bảng Gold có trường đó.
+- **Định dạng rõ:** tiền VND có dấu phân tách hàng nghìn, tỷ lệ hiển thị %, tăng/giảm có nhãn và màu nhưng vẫn có dấu/giá trị số; tooltip định nghĩa revenue/net revenue/refund rate.
+- **Tổng hợp KPI đúng trọng số:** không lấy trung bình đơn giản của `avg_ticket`, `success_rate` hay `refund_rate` khi gộp nhiều store/merchant; tính từ numerator/denominator theo định nghĩa nghiệp vụ dùng chung hoặc query đúng grain tổng hợp.
+- **PII:** không hiển thị tên/số điện thoại chủ merchant trong dashboard tổng quan; chỉ đưa trường đã mask vào trang chi tiết nếu nghiệp vụ cần, và vẫn giữ truy cập read-only.
+- **Trạng thái dữ liệu:** ghi ngày `cob_dt`/kỳ mới nhất, thời điểm Gold được cập nhật nếu pipeline cung cấp được, trạng thái đang tải, không có dữ liệu và lỗi truy vấn. Kỳ chưa đủ dữ liệu so sánh phải hiện “chưa đủ kỳ”, không vẽ tăng trưởng như 0%.
+- **Drill-down có giới hạn:** click KPI/chart mở bảng chi tiết có sort, phân trang và export có kiểm soát; không tải hàng trăm nghìn dòng về browser.
+
+#### Các tab MVP đã thống nhất
+
+| Tab | Nội dung chính | Biểu đồ/bảng đề xuất | View dữ liệu gợi ý |
+|---|---|---|---|
+| **Tổng quan** | Cho quản lý thấy nhanh doanh thu ròng, số giao dịch, ticket trung bình, tỷ lệ thành công/hoàn tiền và kỳ đang xem | KPI cards; trend revenue/net revenue; POS vs QR; top merchant/khu vực; click-through sang chi tiết; freshness | `v_store_sales_daily`, `v_merchant_sales_period`, `v_store_sales_period`, `v_region_sales_period` |
+| **Doanh thu** | Phân tích ngày/tuần/tháng, merchant/store, refund và phương thức thanh toán | Line chart theo ngày; grouped bar theo tuần/tháng; bảng merchant/store sortable; bar POS/QR; success/refund rate trend; so sánh kỳ trước/cùng kỳ | `v_store_sales_daily`, `v_store_sales_period`, `v_merchant_sales_period` |
+| **Merchant** | So sánh merchant trong MCC và xem hồ sơ Merchant 360/recommendation | Ranking table theo MCC với rank/growth/rank change; scatter revenue-vs-growth; merchant detail cards (30d/15d/MTD); bảng gợi ý sản phẩm kèm lý do | `v_merchant_rank_mcc`, `v_merchant_sales_period`, `v_merchant_360_latest`, `v_merchant_recommendation` |
+| **Khu vực** | So sánh vùng/tỉnh/quận/chi nhánh và drill từ cấp lớn xuống cấp nhỏ | Horizontal bar revenue theo `geo_level`; bar/rank tăng trưởng; bảng merchant/store count; drill-down theo cấp | `v_region_sales_period` |
+| **Đối soát POS** | Theo dõi sai lệch Core–Switch và tìm merchant/ngày cần xử lý | KPI số tiền chênh và giao dịch lệch; stacked bar theo `recon_status`; trend theo `txn_date`; bảng ngoại lệ merchant/core amount/switch amount/diff amount | `v_pos_recon_daily` |
+
+**Không đưa bản đồ vào MVP**: dữ liệu Gold hiện có mã/tên địa lý nhưng không thấy tọa độ hay ranh giới bản đồ. Có thể thêm bản đồ sau khi quyết định nguồn geo boundary và kiểm tra quyền dùng dữ liệu đó. Lịch sử SCD2 có thể là trang chi tiết trong tab Merchant ở phiên bản sau; không cần thêm tab vận hành riêng vào dashboard nghiệp vụ đầu tiên. **MVP chưa cần phân quyền theo vai trò**; dashboard chỉ đọc. Nếu chia sẻ ngoài máy cá nhân thì phải chốt authentication/access boundary trước khi mở truy cập.
+
+#### API: có nên dùng không?
+
+**Đã chốt: có lớp API/server-side; chưa tách thành một microservice riêng ở MVP.** Server của dashboard gọi Trino và trả dữ liệu cho UI. Browser không nhận credential Trino và không gửi SQL tùy ý.
+
+- Định nghĩa một contract nhỏ cho overview, sales, merchant ranking/360, region, POS reconciliation và freshness.
+- Chỉ cho query tới danh sách view đã duyệt; dùng parameter binding/validate filter, giới hạn thời gian/kết quả, pagination và query timeout.
+- Dùng Trino principal read-only; cất credential phía server; bật cache ngắn theo filter/kỳ và invalidation khi Gold refresh.
+- Tách API thành service riêng sau này khi cần nhiều client, auth/authorization tập trung, cache/quotas độc lập hoặc deploy UI/API riêng.
+- Chưa chọn framework. Đây là quyết định riêng của phase dashboard sau khi batch/Gold ổn định; mọi thư viện/service mới phải được ghi vào compatibility/resource plan.
+
+#### Giữ sẵn đường tích hợp CDC
+
+- Dashboard luôn đọc **Gold/serving qua API**, không đọc Kafka, Bronze CDC hay Silver trực tiếp; nhờ vậy không đổi UI khi nguồn dữ liệu chuyển từ batch sang CDC.
+- Sau CDC, Bronze/Silver có thể cập nhật nhanh hơn nhưng dashboard chỉ mới hơn khi Gold được refresh. Cần chọn nhịp Gold riêng (batch trước; micro-batch/incremental ở phase sau) và hiển thị freshness theo commit Gold, không lấy Kafka lag làm thời điểm dữ liệu báo cáo.
+- Hiển thị riêng `Gold last updated` và `stream lag`; không gộp thành một chỉ báo “real-time”. UI chỉ tăng nhịp refresh sau khi Gold refresh và API/cache được đo ổn định.
+- Giữ endpoint/query contract ổn định; phía API quyết định cache TTL theo Gold snapshot/cob_dt và đo query latency. Khi Gold refresh thường xuyên hơn, rút TTL sau khi đo, không giả định cache tự invalidates.
+- CDC không được làm thay định nghĩa KPI: revenue, refund, success và point-in-time phải giữ cùng contract với dashboard baseline; mọi thay đổi cần đối chiếu lại batch release `v0.1.0`.
 
 ### Gitflow và quy trình triển khai
 
