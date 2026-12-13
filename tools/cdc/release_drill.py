@@ -122,7 +122,8 @@ def gap_and_slot(demo):
     directory = demo.out.parent / "coordinated-backup"
     manifest = backup(demo, directory, True)
     assert manifest["point"]["checkpoint"]["end_offset"] == old_end
-    demo.dc("up", "-d", "--wait", "pg", "kafka-cdc", "catalog-pg", "minio", "iceberg-rest", "connect")
+    demo.dc("up", "-d", "--wait", "pg", "kafka-cdc", "catalog-pg", "minio")
+    demo.dc("up", "-d", "--wait", "iceberg-rest", "connect")
     demo.ready()
     record = {"partitions": [{"topic": "cdc.core.payment_txn", "partition": 0, "offset": old_end + 2}], "version": 1}
     demo.dc("exec", "-T", "kafka-cdc", "sh", "-c", "cat > /tmp/release-delete.json", data=json.dumps(record))
