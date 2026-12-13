@@ -446,7 +446,7 @@ class Demo:
         )
 
 
-def initialize(path, project):
+def initialize(path, project, images=None):
     if not re.fullmatch(r"merchantpulse_p9_demo_[a-z0-9_]+", project):
         raise ValueError("Project must start merchantpulse_p9_demo_ with lowercase letters/digits/underscores")
     if path.parent.exists() and any(path.parent.iterdir()):
@@ -485,6 +485,13 @@ def initialize(path, project):
             ]
         )
     )
+    if images:
+        if set(images) - {"spark", "minio", "mc"}:
+            raise ValueError("Image overrides may only select spark/minio/mc acceptance builds")
+        for service, image in images.items():
+            if not re.fullmatch(r"[a-zA-Z0-9_./:@-]+", image):
+                raise ValueError("Invalid image reference")
+            cfg["services"][service]["image"] = image
     # Cover the Connect image VOLUME declarations explicitly, avoiding anonymous
     # auxiliary volumes that Compose would otherwise leave behind at reset.
     for name in ("config", "data", "logs"):
@@ -549,6 +556,7 @@ def main():
     )
     parser.add_argument("--session", type=Path, default=ROOT / "artifacts/p9/demo/session.json")
     parser.add_argument("--project")
+    parser.add_argument("--images", type=Path, help="JSON spark/minio/mc image overrides for isolated cold builds")
     parser.add_argument("--id", default="P9_DEMO_001")
     parser.add_argument("--service", choices=sorted(SERVICES))
     parser.add_argument("--destroy-test-data")
@@ -557,6 +565,7 @@ def main():
         initialize(
             args.session.resolve(),
             args.project or "merchantpulse_p9_demo_" + dt.datetime.now(dt.UTC).strftime("%Y%m%d%H%M%S"),
+            json.loads(args.images.read_text()) if args.images else None,
         )
         return
     demo = Demo(args.session)

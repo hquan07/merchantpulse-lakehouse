@@ -35,7 +35,7 @@ services:
     command: ['mc alias set p8 http://minio:9000 p8admin isolated_minio_only >/dev/null && mc mb --ignore-existing p8/lakehouse']
     mem_limit: 128m
   iceberg-rest:
-    image: tabulario/iceberg-rest:1.6.0
+    image: tabulario/iceberg-rest:1.6.0@sha256:3b7d31bdfec626b68e97531c9778a1b9119659e456fe28545a49f6aa6a9ce472
     profiles: [streaming]
     environment:
       AWS_ACCESS_KEY_ID: p8admin

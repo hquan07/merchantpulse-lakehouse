@@ -1,5 +1,6 @@
 # Extend the unchanged batch image; Kafka libraries are used only by this image.
-FROM merchant-spark:3.5.0-py311
+ARG SPARK_IMAGE=merchant-spark:3.5.0-py311
+FROM ${SPARK_IMAGE}
 USER root
 COPY kafka-jars.lock /tmp/kafka-jars.lock
 RUN set -eu; while read -r checksum artifact; do \

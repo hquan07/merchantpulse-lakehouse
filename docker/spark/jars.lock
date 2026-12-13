@@ -1,0 +1,6 @@
+bbb6b493283280a348e1f1831a348f6128c2e7c33a7646b66974e0b0503fac5c org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.4.3/iceberg-spark-runtime-3.5_2.12-1.4.3.jar
+172b776e93473b9f7bbacc41687e066befb5871c783dbd4426690cd4b17541f6 org/apache/iceberg/iceberg-aws-bundle/1.4.3/iceberg-aws-bundle-1.4.3.jar
+53f9ae03c681a30a50aa17524bd9790ab596b28481858e54efd989a826ed3a4a org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar
+873fe7cf495126619997bec21c44de5d992544aea7e632fdc77adb1a0915bae5 com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar
+89a44df626f6e44492965865d02f5159e487e7d3bb950298eeb6ad73464fc11c com/oracle/database/jdbc/ojdbc11/21.9.0.0/ojdbc11-21.9.0.0.jar
+a2644cbfba1baa145ff7e8c8ef582a6eed7a7ec4ca792f7f054122bdec756268 org/postgresql/postgresql/42.7.3/postgresql-42.7.3.jar

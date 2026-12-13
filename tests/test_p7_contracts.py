@@ -30,6 +30,14 @@ class P7Contracts(unittest.TestCase):
             f.flush()
             before = self.render(f.name)
             after = self.render(ROOT / "docker/docker-compose.yml")
+        # Release hardening adds immutable digests, without changing image tags or service behavior.
+        for config in (before, after):
+            for service in config["services"].values():
+                if "image" in service:
+                    service["image"] = service["image"].split("@sha256:")[0]
+                args = service.get("build", {}).get("args", {})
+                if "BASE_IMAGE" in args:
+                    args["BASE_IMAGE"] = args["BASE_IMAGE"].split("@sha256:")[0]
         # Only the source's explicitly required logical replication settings change.
         old_source = before["services"].pop("postgres-core")
         new_source = after["services"].pop("postgres-core")

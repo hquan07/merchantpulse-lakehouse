@@ -89,17 +89,11 @@ def initialize(project, offset):
     env.write_text('\n'.join(lines)+'\n')
     env.chmod(0o600)
     images = {name:f'{project}-{name}:{head[:12]}' for name in ['spark','airflow','minio','mc','sftp','trino','generator']}
-    dockerfile = (CLONE/'docker/airflow/Dockerfile').read_text()
-    old = 'FROM merchant-spark:3.5.0-py311 AS spark-stage'
-    if dockerfile.count(old) != 1:
-        raise RuntimeError('Airflow Spark stage changed; review its isolated build recipe')
-    airflow = ROOT/'Dockerfile.airflow'
-    airflow.write_text(dockerfile.replace(old, f'FROM {images["spark"]} AS spark-stage'))
     services = {name:{'image':images[key]} for name,key in [
         ('spark-master','spark'),('spark-worker','spark'),('minio','minio'),('mc','mc'),
         ('sftp','sftp'),('trino','trino'),('data-generator','generator')]}
     for name in ['airflow-init','airflow-webserver','airflow-scheduler','source-seed']:
-        services[name] = {'image':images['airflow'],'build':{'dockerfile':str(airflow)}}
+        services[name] = {'image':images['airflow'],'build':{'args':{'SPARK_IMAGE':images['spark']}}}
     overlay = ROOT/'compose.p6.json'
     overlay.write_text(json.dumps({'services':services},indent=2)+'\n')
     session = {'project':project,'candidate':head,'clone':str(CLONE),'images':images,'ports':ports,
