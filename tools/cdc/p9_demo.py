@@ -209,10 +209,11 @@ class Demo:
         if service not in {"kafka-cdc", "connect", "consumer"}:
             raise ValueError("Restart kafka-cdc/connect/consumer individually")
         before = self.trace()
-        self.dc("restart", "--timeout", "60", service)
-        self.ready()
-        # Probe while the consumer is recovering; WAL and Kafka preserve the path.
+        self.dc("stop", "--timeout", "60", service)
+        # Insert during the outage: WAL (Connect/broker) or Kafka (consumer) retains it.
         self.probe("P9_RESTART_" + service.replace("-", "_").upper())
+        self.dc("up", "-d", "--no-deps", service)
+        self.ready()
         after = self.wait_trace()
         assert before["checkpoint"]["query_id"] == after["checkpoint"]["query_id"]
         save(self.out / f"restart-{service}.json", {"passed": True, "before_end": before["kafka_end"], "after_end": after["kafka_end"], "query_id_preserved": after["checkpoint"]["query_id"]})

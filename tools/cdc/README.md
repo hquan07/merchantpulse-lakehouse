@@ -133,7 +133,7 @@ python3.11 -m tools.cdc.p9_demo trace  # drain và ghi bằng chứng trước k
 python3.11 -m tools.cdc.p9_demo stop
 python3.11 -m tools.cdc.p9_demo start  # cùng session/volume/slot/topic/checkpoint
 python3.11 -m tools.cdc.p9_demo trace
-# Từng restart độc lập; mỗi lệnh tự ghi probe riêng rồi đối soát:
+# Từng restart độc lập; mỗi lệnh stop service, ghi probe trong outage, start lại rồi đối soát:
 python3.11 -m tools.cdc.p9_demo restart --service kafka-cdc
 python3.11 -m tools.cdc.p9_demo restart --service connect
 python3.11 -m tools.cdc.p9_demo restart --service consumer
