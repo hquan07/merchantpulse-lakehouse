@@ -14,6 +14,13 @@ FIELDS = {
     "region": ("province_code", "area", "geo_level", "geo_code"),
     "pos": ("merchant_id", "recon_status"),
 }
+SEARCH_COLUMNS = {
+    "overview": ("merchant_name",),
+    "sales": ("merchant_name", "store_name", "province_name", "mcc_name"),
+    "merchant": ("merchant_name", "mcc_name"),
+    "region": ("geo_name", "province_code", "area"),
+    "pos": ("merchant_name",),
+}
 ORDERS = {
     "overview": {"revenue": "revenue DESC", "name": "merchant_name ASC"},
     "sales": {"revenue": "revenue DESC", "name": "store_name ASC", "growth": "growth_pct DESC NULLS LAST"},
@@ -32,7 +39,7 @@ def literal(value):
 def parse(tab, args):
     if tab not in TABS:
         raise ValueError("Màn hình không hợp lệ")
-    allowed = {"start", "end", "period_type", "page", "sort", *FIELDS[tab]}
+    allowed = {"start", "end", "period_type", "page", "sort", "search", *FIELDS[tab]}
     if set(args) - allowed:
         raise ValueError("Bộ lọc không được hỗ trợ trên màn hình này")
     start, end = (
@@ -56,6 +63,11 @@ def parse(tab, args):
         raise ValueError("Cấp địa lý không hợp lệ")
     if tab == "region":
         filters.setdefault("geo_level", "PROVINCE")
+    search = args.get("search", "").strip()
+    if len(search) > 64 or ";" in search or any(ord(char) < 32 or ord(char) == 127 for char in search):
+        raise ValueError("Từ khóa tìm kiếm tối đa 64 ký tự và không chứa ký tự điều khiển hoặc dấu chấm phẩy")
+    if search:
+        filters["search"] = search
     return dict(start=str(start), end=str(end), period_type=kind, page=page, sort=order, **filters)
 
 
@@ -73,7 +85,22 @@ def where(tab, p, daily=False):
         )
     if not daily and tab != "merchant":
         dates += f" AND period_end=DATE '{p['end']}'"
-    return dates + "".join(f" AND {key}={literal(p[key])}" for key in FIELDS[tab] if p.get(key))
+    clause = dates + "".join(
+        f" AND {key}={literal(p[key])}"
+        for key in FIELDS[tab]
+        if p.get(key) and not (tab == "pos" and key == "recon_status" and p[key] == "EXCEPTIONS")
+    )
+    if tab == "pos" and p.get("recon_status") == "EXCEPTIONS":
+        clause += " AND recon_status<>'MATCHED'"
+    if p.get("search"):
+        # Literal substring search; '%' and '_' from users are not SQL wildcards.
+        needle = "'" + p["search"].replace("'", "''") + "'"
+        clause += (
+            " AND ("
+            + " OR ".join(f"strpos(lower(coalesce({column},'')),lower({needle}))>0" for column in SEARCH_COLUMNS[tab])
+            + ")"
+        )
+    return clause
 
 
 def coverage_sql(p, comparison=False):
@@ -111,7 +138,8 @@ def build(tab, p):
                 data_cob_dt FROM {source}
                 """,
             "chart": f"""
-                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue FROM {source} GROUP BY 1
+                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue, sum(txn_count) txn_count
+                FROM {source} GROUP BY 1
                 ORDER BY 1
                 """,
             "rows": f"""
@@ -127,7 +155,8 @@ def build(tab, p):
         return {
             "summary": f"SELECT {SUMS},max(cob_dt) data_cob_dt FROM {source}",
             "chart": f"""
-                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue FROM {daily} GROUP BY 1
+                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue, sum(txn_count) txn_count
+                FROM {daily} GROUP BY 1
                 ORDER BY 1
                 """,
             "rows": f"""
@@ -165,7 +194,8 @@ def build(tab, p):
                 geo_level,geo_code,geo_name,province_code,area,revenue,txn_count,merchant_count,store_count,same_period_prev_revenue,growth_pct,growth_rank,is_fast_growing
                 FROM {source} ORDER BY {order},geo_code{limit}
                 """,
-            "chart": f"SELECT geo_name,revenue FROM {source} ORDER BY revenue DESC,geo_code LIMIT 12",
+            "chart": f"""SELECT geo_name,geo_code,geo_level,revenue,txn_count FROM {source}
+                ORDER BY revenue DESC,geo_code LIMIT 12""",
             "count": f"SELECT count(*) total FROM {source}",
             "coverage": coverage_sql(p, True),
         }
@@ -177,7 +207,9 @@ def build(tab, p):
           coalesce(sum(diff_amount),0) diff_amount,coalesce(sum(abs(diff_amount)),0) absolute_group_diff,
           max(cob_dt) data_cob_dt FROM {source}""",
         "chart": f"SELECT recon_status,sum(txn_count) txn_count FROM {source} GROUP BY 1 ORDER BY 1",
-        "trend": f"SELECT txn_date,sum(diff_amount) diff_amount FROM {source} GROUP BY 1 ORDER BY 1",
+        "trend": f"""SELECT txn_date,sum(diff_amount) diff_amount,sum(core_amount) core_amount,
+            sum(switch_amount) switch_amount,sum(abs(diff_amount)) absolute_group_diff
+            FROM {source} GROUP BY 1 ORDER BY 1""",
         "rows": f"""
             SELECT
             txn_date,merchant_id,merchant_name,recon_status,txn_count,core_amount,switch_amount,diff_amount

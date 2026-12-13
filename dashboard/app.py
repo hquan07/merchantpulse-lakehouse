@@ -7,6 +7,7 @@ import threading
 import time
 
 from flask import Flask, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
 
 from dashboard import queries
 from dashboard.trino import QueryError, Trino
@@ -111,6 +112,19 @@ def bad_filter(exc):
 def query_failed(exc):
     logging.warning("Dashboard query failed: %s", exc)
     return jsonify(error=str(exc), retryable=True), 503
+
+
+@app.errorhandler(Exception)
+def unexpected_error(exc):
+    if isinstance(exc, HTTPException):
+        if request.path.startswith("/api/"):
+            message = {404: "Không tìm thấy API.", 405: "Phương thức API không được hỗ trợ"}.get(
+                exc.code, "Yêu cầu API không hợp lệ"
+            )
+            return jsonify(error=message), exc.code
+        return exc
+    logging.error("Dashboard request failed (%s)", type(exc).__name__)
+    return jsonify(error="Lỗi nội bộ dashboard. Vui lòng thử tải lại."), 500
 
 
 @app.after_request

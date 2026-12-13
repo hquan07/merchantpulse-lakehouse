@@ -22,9 +22,31 @@ class DashboardContract(unittest.TestCase):
             "/api/dashboard/sales?period_type=Y",
             "/api/dashboard/pos?page=-1",
             "/api/dashboard/overview?start=2026-11-30&end=2026-11-01",
+            "/api/dashboard/overview?search=" + "x" * 65,
+            "/api/dashboard/overview?search=%01",
+            "/api/dashboard/overview?search=unsafe%3BSELECT",
         ):
             self.assertEqual(self.client.get(path).status_code, 400, path)
         self.assertEqual(self.client.post("/api/dashboard/overview", json={"sql": "DROP TABLE x"}).status_code, 405)
+        self.assertEqual(
+            self.client.post("/api/dashboard/overview", json={"sql": "DROP TABLE x"}).mimetype, "application/json"
+        )
+
+    def test_name_search_is_bounded_literal_and_view_scoped(self):
+        for tab in queries.TABS:
+            parsed = queries.parse(tab, {"search": "  Nhà hàng O'Reilly  "})
+            sql = queries.build(tab, parsed)["rows"]
+            self.assertIn("strpos(lower(coalesce(", sql)
+            self.assertIn("lower('Nhà hàng O''Reilly')", sql)
+            self.assertIn("lakehouse.serving.", sql)
+            self.assertNotIn("%", sql)
+
+    def test_exception_drilldown_applies_to_every_pos_query(self):
+        parsed = queries.parse("pos", {"recon_status": "EXCEPTIONS", "merchant_id": "M001"})
+        for part, sql in queries.build("pos", parsed).items():
+            self.assertIn("recon_status<>'MATCHED'", sql, part)
+            self.assertNotIn("recon_status='EXCEPTIONS'", sql, part)
+            self.assertIn("merchant_id='M001'", sql, part)
 
     def test_coverage_suppresses_comparison(self):
         def query(sql):
@@ -84,6 +106,14 @@ class DashboardContract(unittest.TestCase):
         self.assertEqual(result.status_code, 503)
         self.assertIn("connect-src 'self'", result.headers["Content-Security-Policy"])
         self.assertEqual(result.headers["Cache-Control"], "no-store")
+
+    def test_unexpected_error_returns_generic_json_without_exception_details(self):
+        with patch("dashboard.app.queries.parse", side_effect=RuntimeError("secret database detail")):
+            result = self.client.get("/api/dashboard/overview")
+        self.assertEqual(result.status_code, 500)
+        self.assertEqual(result.mimetype, "application/json")
+        self.assertEqual(result.get_json(), {"error": "Lỗi nội bộ dashboard. Vui lòng thử tải lại."})
+        self.assertNotIn("secret", result.get_data(as_text=True))
 
 
 if __name__ == "__main__":
