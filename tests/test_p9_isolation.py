@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,6 +11,12 @@ from tools.cdc import p9_demo as p9
 
 
 class P9Isolation(unittest.TestCase):
+    def test_trace_preserves_decimal_money_and_ignores_display_scale(self):
+        for literal in ("1.00", "1.10", "9999999999999999.99"):
+            source = json.loads('{"amount":' + literal + "}", parse_float=Decimal)
+            self.assertEqual(p9.canonical_row(source), p9.canonical_row({"amount": Decimal(literal)}))
+            self.assertEqual(p9.canonical_row(source)["amount"], literal)
+
     def test_rejects_baseline_names_before_docker_access(self):
         with patch.object(p9, "run") as run:
             with self.assertRaises(ValueError):

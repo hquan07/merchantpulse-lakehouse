@@ -1,0 +1,8 @@
+# Runtime constraints verified before v0.2.0; base images are digest pinned.
+cffi==2.1.1
+cryptography==51.0.1
+oracledb==2.2.1
+packaging==26.4
+psycopg2-binary==2.9.9
+pycparser==3.12
+PyYAML==6.0.1

@@ -208,6 +208,18 @@ class Sink:
             events.unpersist()
 
 
+def require_retained_offsets(checkpoint, earliest):
+    """Reject a retention gap before any sink setup/write, including saved checkpoints."""
+    commits = sorted(int(p.name) for p in (checkpoint / "commits").glob("*") if p.name.isdigit())
+    saved = 0
+    if commits:
+        record = (checkpoint / "offsets" / str(commits[-1])).read_text().splitlines()[-1]
+        saved = int(json.loads(record)["cdc.core.payment_txn"]["0"])
+    if earliest > saved:
+        raise ValueError(f"Kafka retention gap: earliest={earliest}, committed={saved}; restore archive and reconcile")
+    return saved
+
+
 def main():
     from pyspark.sql import SparkSession
 
@@ -240,8 +252,7 @@ def main():
     spark.conf.set("spark.sql.session.timeZone", "Asia/Ho_Chi_Minh")
     topic_id, earliest = kafka_identity(spark, cfg["bootstrap"])
     contract["topic_id"] = topic_id
-    if not (checkpoint / "offsets").exists() and earliest != 0:
-        raise ValueError("Kafka retention gap before first offset; restore archive and reconcile, never skip")
+    require_retained_offsets(checkpoint, earliest)
     manifest = checkpoint / "p8-contract.json"
     if manifest.exists():
         if json.loads(manifest.read_text()) != contract:
