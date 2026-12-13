@@ -19,6 +19,18 @@ s = SparkSession.builder.appName("v020-batch-stream-writer-handoff").getOrCreate
 s.sparkContext.setLogLevel("WARN")
 s.conf.set("spark.sql.session.timeZone", "Asia/Ho_Chi_Minh")
 assert s.conf.get("spark.sql.catalog.lakehouse.type") == "rest"
+# Orphan inspection lists via Hadoop FS, whereas table writes use S3FileIO.
+# Mirror the batch defaults in this port-free fixture's explicit REST/S3 setup.
+hadoop = s.sparkContext._jsc.hadoopConfiguration()
+for key, value in {
+    "fs.s3.impl": "org.apache.hadoop.fs.s3a.S3AFileSystem",
+    "fs.s3a.impl": "org.apache.hadoop.fs.s3a.S3AFileSystem",
+    "fs.s3a.endpoint": "http://minio:9000",
+    "fs.s3a.path.style.access": "true",
+    "fs.s3a.connection.ssl.enabled": "false",
+    "fs.s3a.aws.credentials.provider": "com.amazonaws.auth.EnvironmentVariableCredentialsProvider",
+}.items():
+    hadoop.set(key, value)
 source = (
     s.read.format("jdbc")
     .option("url", "jdbc:postgresql://pg:5432/core_db")
