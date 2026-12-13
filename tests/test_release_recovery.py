@@ -12,6 +12,16 @@ from tools.cdc import recovery
 
 
 class RecoveryGuards(unittest.TestCase):
+    def test_changed_runtime_contract_is_rejected_before_docker_mutation(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(recovery, "run") as run:
+            folder = Path(tmp)
+            manifest = self.fixture(folder)
+            manifest["runtime_contract_sha256"] = {"contract": "different"}
+            (folder / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "ETL/schema"):
+                recovery.restore(folder, folder / "session.json", "merchantpulse_p9_demo_restore")
+            run.assert_not_called()
+
     def test_saved_checkpoint_gap_fails_before_sink_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
             checkpoint = Path(tmp)
