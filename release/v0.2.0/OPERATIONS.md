@@ -4,6 +4,10 @@ Scope: local single-host MerchantPulse streaming demo, PostgreSQL payment transa
 through Debezium/Kafka into CDC Bronze/state/Silver. Batch and Gold/dashboard remain
 independent. No HA, automated alerts, full-history import, ML or CI/CD is included.
 Version publication and measured acceptance are recorded separately in ACCEPTANCE.md.
+For full batch startup use `up -d` then `tools/acceptance/wait_ready.py` on the generated
+P6 session. Compose `up --wait` may return nonzero for an initialization service that
+has already completed with exit 0; the explicit readiness gate checks all eleven
+healthy services and all four successful one-shots. Preserve the original startup log.
 
 ## Build and independent startup
 
