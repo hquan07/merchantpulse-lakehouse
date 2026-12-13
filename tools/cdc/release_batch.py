@@ -14,6 +14,7 @@ from code_etl.shared.spark.base_job import JobContext
 from code_etl.shared.utils.yaml_loader import load_job_specs
 from code_etl.silver.base_job.fact_merge import FactMergeJob
 
+assert not list(Path("/opt/spark/jars").glob("spark-sql-kafka-*.jar")), "Use the independent batch image"
 s = SparkSession.builder.appName("v020-batch-stream-writer-handoff").getOrCreate()
 s.sparkContext.setLogLevel("WARN")
 s.conf.set("spark.sql.session.timeZone", "Asia/Ho_Chi_Minh")
