@@ -316,21 +316,32 @@ class Demo:
         }
         if not any(item.get("Service") == "consumer" and item.get("State") == "running" for item in containers):
             raise RuntimeError("Consumer is not running: inspect logs and resume same checkpoint")
-        status["slot"] = json.loads(
-            self.pg("""SELECT json_agg(t) FROM (SELECT slot_name,active,restart_lsn,confirmed_flush_lsn,
-        wal_status,safe_wal_size,
-        pg_wal_lsn_diff(pg_current_wal_lsn(),restart_lsn)::bigint retained_bytes FROM pg_replication_slots) t;""")
-        )
+        status["slot"] = self.wal(display=False)
         status["resources"] = capacity()
         save(self.out / f"status-{time.time_ns()}.json", status)
         print(json.dumps(status, indent=2), flush=True)
-        for slot in status["slot"]:
+
+    def wal(self, display=True):
+        # Works while broker/Connect/consumer are stopped, provided PostgreSQL is up.
+        slots = json.loads(
+            self.pg("""SELECT coalesce(json_agg(t),'[]') FROM (
+          SELECT slot_name,active,restart_lsn,confirmed_flush_lsn,wal_status,safe_wal_size,
+          pg_wal_lsn_diff(pg_current_wal_lsn(),restart_lsn)::bigint retained_bytes
+          FROM pg_replication_slots WHERE slot_name='mp_payment_txn_slot') t;""")
+        )
+        save(self.out / f"wal-{time.time_ns()}.json", slots)
+        if display:
+            print(json.dumps(slots, indent=2), flush=True)
+        if len(slots) != 1:
+            raise RuntimeError("Retained slot missing: preserve state and reconcile")
+        for slot in slots:
             if (
                 slot["wal_status"] not in ("reserved", "extended")
                 or slot["retained_bytes"] >= 256 * 1024**2
                 or (slot["safe_wal_size"] is not None and slot["safe_wal_size"] < 512 * 1024**2)
             ):
                 raise RuntimeError("WAL threshold exceeded: freeze writers and recover existing connector")
+        return slots
 
     def restart(self, service):
         if service not in {"kafka-cdc", "connect", "consumer"}:
@@ -522,7 +533,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=["init", "start", "resume-bootstrap", "status", "probe", "trace", "restart", "replay", "stop", "reset"],
+        choices=[
+            "init",
+            "start",
+            "resume-bootstrap",
+            "status",
+            "wal",
+            "probe",
+            "trace",
+            "restart",
+            "replay",
+            "stop",
+            "reset",
+        ],
     )
     parser.add_argument("--session", type=Path, default=ROOT / "artifacts/p9/demo/session.json")
     parser.add_argument("--project")
