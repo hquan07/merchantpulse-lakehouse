@@ -23,10 +23,12 @@
 #   ----------------------------------------------------
 #   lakehouse + batch: 12624 MiB = 12.328125 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
 #   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 12.578125 GiB.
-#   Sau baseline, dự trù thêm Kafka 1536 MiB + Connect 1024 MiB + stream driver 1024 MiB.
-#   Toàn bộ batch + dashboard + streaming: 16464 MiB = 16.078125 GiB; chưa triển khai streaming.
-#   Spark worker 3584 MiB chứa cả hai executor 1g; không cộng executor lần nữa vào tổng.
-#   Máy ~22.7 GiB: dành ~5 GiB cho OS/apps và ~1.5 GiB headroom; hạn chế workload dự án khác.
+#   P7 streaming: Kafka 1536 MiB + Connect 1024 MiB; topic-init one-shot 384 MiB.
+#   P7 + batch + dashboard: 15440 MiB = 15.078125 GiB (trần; không phải peak).
+#   P8 Spark local[1] consumer: 2048 MiB (driver + Python + native); heap 768 MiB.
+#   Toàn bộ batch + dashboard + streaming: 17488 MiB = 17.078125 GiB, chưa phải benchmark.
+#   Spark worker 3584 MiB chỉ phục vụ batch; P8 local[1] nằm trong cap consumer riêng.
+#   Máy ~22.7 GiB: trần stack ~17.1 GiB còn ~5.6 GiB cho OS/apps; phải đo headroom thực tế.
 #   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: release/v0.1.0/README.md.
 #   data-generator/source-seed 1024m, airflow-init 800m: tải one-shot, tính riêng khi khởi tạo.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
@@ -60,7 +62,7 @@ services:
   # postgres — instance hạ tầng (D3): database airflow, iceberg_catalog; schema ops
   # ---------------------------------------------------------------------------
   postgres:
-    image: postgres:15-alpine
+    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
     profiles: [lakehouse]
     hostname: postgres
     command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
@@ -93,10 +95,14 @@ services:
   # postgres-core — nguồn giao dịch (core.*), tách khỏi instance hạ tầng (D3)
   # ---------------------------------------------------------------------------
   postgres-core:
-    image: postgres:15-alpine
-    profiles: [lakehouse]
+    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
+    profiles: [lakehouse, streaming]
     hostname: postgres-core
-    command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}"]
+    # Retain logical mode even with streaming stopped: existing slots must survive
+    # a default batch-only recreate/restart. No Kafka/Connect dependency here.
+    command: ["postgres", "-c", "timezone=${TZ}", "-c", "log_timezone=${TZ}",
+              "-c", "wal_level=logical", "-c", "max_replication_slots=2",
+              "-c", "max_wal_senders=2", "-c", "max_slot_wal_keep_size=1024MB"]
     environment:
       <<: *tz
       PGTZ: ${TZ}
@@ -123,8 +129,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-    image: merchant-minio:2026-08-04
+        BASE_IMAGE: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    image: merchant-minio:2026-08-04-v0.2.0
     profiles: [lakehouse]
     hostname: minio
     environment:
@@ -149,8 +155,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
-    image: merchant-mc:2026-09-16
+        BASE_IMAGE: pgsty/mc:RELEASE.2026-09-16T00-00-00Z@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd
+    image: merchant-mc:2026-09-16-v0.2.0
     profiles: [lakehouse]
     environment:
       <<: *tz
@@ -177,7 +183,7 @@ services:
   # iceberg-rest — catalog `lakehouse`; metadata lưu ở postgres.iceberg_catalog (JDBC)
   # ---------------------------------------------------------------------------
   iceberg-rest:
-    image: tabulario/iceberg-rest:1.6.0
+    image: tabulario/iceberg-rest:1.6.0@sha256:3b7d31bdfec626b68e97531c9778a1b9119659e456fe28545a49f6aa6a9ce472
     profiles: [lakehouse]
     hostname: iceberg-rest
     environment:
@@ -217,7 +223,7 @@ services:
   # DDL ở ddl/source/oracle (mount trực tiếp). Image chỉ có linux/amd64.
   # ---------------------------------------------------------------------------
   oracle:
-    image: gvenzl/oracle-xe:21-slim
+    image: gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792
     platform: linux/amd64
     profiles: [batch]
     hostname: oracle
@@ -246,7 +252,7 @@ services:
   # data_generator/out/sftp; user bị chroot nên đường dẫn trong SFTP là /upload/<file>.
   # ---------------------------------------------------------------------------
   sftp-data-init:
-    image: alpine:3.20
+    image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
     profiles: [batch]
     user: "0:0"
     entrypoint: ["/bin/sh", "-c"]
@@ -259,8 +265,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: atmoz/sftp:alpine
-    image: merchant-sftp:alpine
+        BASE_IMAGE: atmoz/sftp:alpine@sha256:a4d5c4c5d7e43148f42ff049af68258f6b0a9dadacccd279bc6ef66de5ab680d
+    image: merchant-sftp:0.2.0
     profiles: [batch]
     hostname: sftp
     command: ["${SFTP_USER}:${SFTP_PASSWORD}:50000:0:upload"]
@@ -287,7 +293,7 @@ services:
   spark-master:
     build:
       context: ./spark
-    image: merchant-spark:3.5.0-py311
+    image: merchant-spark:3.5.0-py311-v0.2.0
     profiles: [batch]
     hostname: spark-master
     environment:
@@ -309,7 +315,7 @@ services:
     networks: [merchant_net]
 
   spark-worker:
-    image: merchant-spark:3.5.0-py311
+    image: merchant-spark:3.5.0-py311-v0.2.0
     profiles: [batch]
     hostname: spark-worker
     environment:
@@ -343,7 +349,7 @@ services:
   airflow-init: &airflow-common
     build:
       context: ./airflow
-    image: merchant-airflow:2.10.0-py311
+    image: merchant-airflow:2.10.0-py311-v0.2.0
     profiles: [batch]
     entrypoint: /bin/bash
     command:
@@ -469,8 +475,8 @@ services:
     build:
       context: ./tz
       args:
-        BASE_IMAGE: trinodb/trino:481
-    image: merchant-trino:481
+        BASE_IMAGE: trinodb/trino:481@sha256:5b5e0a97f599a30a2e23c7c7061e4e4d546a914b4fad2a2a002998140ceb4006
+    image: merchant-trino:481-v0.2.0
     profiles: [batch]
     hostname: trino
     environment:
@@ -503,7 +509,7 @@ services:
   data-generator:
     build:
       context: ./generator
-    image: merchant-generator:1-py311
+    image: merchant-generator:1-py311-v0.2.0
     profiles: [tools]
     entrypoint: []
     command: ["python", "-m", "data_generator.cli", "expected"]
@@ -517,6 +523,127 @@ services:
         condition: service_healthy
     networks: [merchant_net]
 
+  # P7/P8: optional CDC, never a dependency of the default batch profile.
+  kafka-cdc:
+    image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
+    profiles: [streaming]
+    hostname: kafka-cdc
+    environment:
+      <<: *tz
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-cdc:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-cdc:9092,EXTERNAL://127.0.0.1:${CDC_KAFKA_PORT:-19092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_NUM_PARTITIONS: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 72
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx768m
+    ports:
+      - '127.0.0.1:${CDC_KAFKA_PORT:-19092}:19092'
+    volumes:
+      - kafka-cdc-data:/var/lib/kafka/data
+    mem_limit: 1536m
+    stop_grace_period: 60s
+    healthcheck:
+      test: [CMD-SHELL, '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1']
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    networks: [merchant_net]
+
+  kafka-cdc-init:
+    image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
+    profiles: [streaming]
+    entrypoint: [/bin/bash, /opt/cdc/init-topics.sh]
+    environment:
+      KAFKA_HEAP_OPTS: -Xms64m -Xmx128m
+    volumes:
+      - ./streaming/init-topics.sh:/opt/cdc/init-topics.sh:ro
+    mem_limit: 384m
+    restart: 'no'
+    depends_on:
+      kafka-cdc:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  payment-txn-stream:
+    build:
+      context: ./streaming
+    image: merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0
+    profiles: [streaming]
+    environment:
+      <<: [*tz, *minio-env]
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[1]", "--driver-memory", "768m",
+              "/opt/project/code_etl/streaming/payment_txn.py", "--config", "/opt/project/docker/streaming/p8.json"]
+    volumes:
+      - ..:/opt/project:ro
+      - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - payment-txn-checkpoints:/var/lib/merchantpulse/checkpoints
+    mem_limit: 2048m
+    stop_grace_period: 90s
+    restart: 'no'
+    depends_on:
+      kafka-cdc:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  connect-cdc:
+    image: quay.io/debezium/connect:3.0.8.Final@sha256:15bf1198757acca522d3e498decbbf7a3a1e20cbf353750fdc28fe18fec4b39d
+    profiles: [streaming]
+    hostname: connect-cdc
+    environment:
+      <<: *tz
+      BOOTSTRAP_SERVERS: kafka-cdc:9092
+      GROUP_ID: mp-cdc-connect
+      CONFIG_STORAGE_TOPIC: mp_connect_configs
+      OFFSET_STORAGE_TOPIC: mp_connect_offsets
+      STATUS_STORAGE_TOPIC: mp_connect_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_PARTITIONS: 1
+      STATUS_STORAGE_PARTITIONS: 1
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: 'true'
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: 'true'
+      CONNECT_CONFIG_PROVIDERS: file
+      CONNECT_CONFIG_PROVIDERS_FILE_CLASS: org.apache.kafka.common.config.provider.FileConfigProvider
+      CONNECT_REST_ADVERTISED_HOST_NAME: connect-cdc
+      CONNECT_TOPIC_CREATION_ENABLE: 'false'
+      OFFSET_FLUSH_INTERVAL_MS: 5000
+      HEAP_OPTS: -Xms256m -Xmx512m
+    ports:
+      - '127.0.0.1:${CDC_CONNECT_PORT:-18083}:8083'
+    volumes:
+      - ./streaming/secrets:/run/secrets:ro
+    mem_limit: 1024m
+    stop_grace_period: 60s
+    depends_on:
+      postgres-core:
+        condition: service_healthy
+      kafka-cdc-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS http://localhost:8083/connector-plugins | grep -q io.debezium.connector.postgresql.PostgresConnector']
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+    networks: [merchant_net]
+
 networks:
   merchant_net:
 
@@ -528,3 +655,5 @@ volumes:
   airflow-logs:
   trino-data:
   sftp-data:
+  kafka-cdc-data:
+  payment-txn-checkpoints:

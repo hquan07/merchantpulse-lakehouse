@@ -1,0 +1,109 @@
+{
+  "accepted_at_utc": "2026-12-13T08:59:48.063641+00:00",
+  "streaming_release_ready": true,
+  "scope": "Local single-host streaming demo; retained v0.1.0 batch/dashboard baseline",
+  "tested_code_commit": "ba0799cd1e10136e980e0aa2dcb5fcf4acc6ea74",
+  "batch_runtime_commit": "72c074be7095869c7bbb70c888b20e079813d701",
+  "cold_images": {
+    "merchant-generator:1-py311-v0.2.0": "sha256:c964bb6abc469bbd30e51a8ed6b35a447f0e01da01c59b2653e449b56679e2ca",
+    "merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0": "sha256:2c52a416923967f239cce9b8217e97345784bd57f76b809715ed720e29f52c78"
+  },
+  "default_profile_services": 15,
+  "streaming_optional": true,
+  "unit_contract_tests": 53,
+  "syntax_files": 116,
+  "dashboard_sql_api_checks": 213,
+  "http_checks_fresh_and_retained": 8,
+  "fresh_batch": {
+    "source_rows": 3976919,
+    "switch_files": 668,
+    "window": "2026-11-29..2026-11-30",
+    "quality_checks": 86,
+    "passed": true,
+    "source_sftp_preserved": true
+  },
+  "baseline": {
+    "tag_object": "d49f946cacba72b4cce21504c4b43f8df3764053",
+    "commit": "35e5baf013f492b9deb35af3df784d2b5c2b453f",
+    "silver_rows": 920963,
+    "silver_amount": "339592729000.00",
+    "source_rows": 3976921,
+    "source_slot_lsn": "0/E14FA9F0",
+    "all_7_gold_and_silver_snapshot_histories_preserved": true
+  },
+  "daemon": {
+    "passed": true,
+    "rows": 2048,
+    "bursts": 16,
+    "interval_seconds": 15,
+    "producer_observation_seconds": 225.088834,
+    "verified_after_seconds": 1642.604983,
+    "first_drain_seconds_from_progress": 244.685373,
+    "final_lag": 0,
+    "query_id": "8263aee6-cc7b-4f02-a487-0aadd1cb38ac",
+    "scope": "Bounded local daemon workload; not a production capacity or latency SLA"
+  },
+  "daemon_microbatches": 9,
+  "daemon_callback_ms": [
+    6150,
+    28200
+  ],
+  "sampled_consumer_peak_mib": 1632.256,
+  "minimum_sampled_host_available_gib": 6.495414733886719,
+  "handoff": {
+    "passed": true,
+    "before_rows": 2048,
+    "after_rows": 2049,
+    "batch_image": "mp-v020-spark:rc",
+    "query_id_preserved": true
+  },
+  "maintenance": {
+    "passed": true,
+    "batch_class": "FactMergeJob",
+    "rows": 2048,
+    "amount": "3049.28",
+    "silver_compaction": [
+      {
+        "rewritten_data_files_count": 1,
+        "added_data_files_count": 1,
+        "rewritten_bytes_count": 7666,
+        "failed_data_files_count": 0
+      }
+    ],
+    "compaction_preserves_all_columns": true,
+    "orphan_inspection_only": [],
+    "at_utc": "2026-12-13T08:50:05.860258+00:00",
+    "scope": "Exclusive stream -> actual batch -> stream handoff"
+  },
+  "recovery": {
+    "passed": true,
+    "retention_loss_rejected": true,
+    "deleted_before_offset": 2051,
+    "delete_records_receipt": "Executing records delete operation\nRecords delete operation completed:\npartition: cdc.core.payment_txn-0\tlow_watermark: 2051",
+    "slot_loss_rejected": "Existing slot missing/invalid: preserve state, never recreate it to resume",
+    "two_fresh_complete_restores_passed": true,
+    "rows_restored": 2051,
+    "lag": 0,
+    "backup": "artifacts/p9/coordinated-backup",
+    "rpo_scope": "All frozen source rows, including two unconsumed events, preserved at the backup point; later unbacked writes excluded"
+  },
+  "backup_archive_count": 8,
+  "backup_archive_bytes": 110565888,
+  "recovered_rows": 2051,
+  "recovered_amount": "3419.63",
+  "recovered_query_id": "8263aee6-cc7b-4f02-a487-0aadd1cb38ac",
+  "gitleaks_findings": 0,
+  "unsafe_reset_rejected": true,
+  "all_task_containers_stopped": true,
+  "limits": [
+    "Single broker/RF1 and one Silver writer; manual handoff/monitoring",
+    "Bounded 2048-row daemon load, not production capacity/SLA or full concurrent heavy batch",
+    "Quiescent frozen-point restore tested twice on same host; off-host/disk crash not tested",
+    "Forced Kafka log-start advance simulates retention loss; no 72-hour outage wait",
+    "No new full 61-day backfill rerun; 61-day v0.1.0 baseline parity/snapshots preserved",
+    "Gold/dashboard remain batch; pre-cutover history outside baseline remains excluded",
+    "No automatic snapshot/orphan/delete-marker expiry; maintenance horizon documented",
+    "No CI/CD or ML/DL"
+  ],
+  "raw_evidence": "artifacts/release/ and artifacts/p9/ in the acceptance checkout; not committed"
+}

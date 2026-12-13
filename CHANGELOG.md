@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.2.0 — 2026-12-13
+
+Optional PostgreSQL payment CDC via Debezium/Kafka into append-only Iceberg CDC Bronze,
+ordered state and Silver, with P9 start/stop/trace/replay/reset operations. Batch and
+read-only dashboard remain independently usable; Gold/dashboard still follow batch.
+
+Digest-pinned upstream images, checked JARs, Python constraints and separate release
+image aliases make the build inputs explicit. Recovery tools preserve all eight
+quiescent volumes and restore into fresh namespaces, rejecting missing slots, lost
+Kafka ranges and changed data contracts. Writer handoff and maintenance are manual.
+
+Manual acceptance: eight cold-built custom images, a fresh batch bootstrap/window
+with 86 quality checks, 53 unit/contract tests, 213 baseline dashboard API/SQL checks,
+and a 2,048-row daemon workload. Two fresh restores recover 2,051 rows including
+unconsumed backlog, with lag 0; v0.1.0 and baseline fingerprints/snapshots are preserved.
+See [release notes, commands and limits](release/v0.2.0/README.md).
+
+Scope is a local single-host/RF1 demo with one Silver writer and frozen-point recovery.
+No full new 61-day backfill rerun, production SLA, HA, Gold CDC refresh, CI/CD or ML/DL.
+
 ## v0.1.0 — 2026-12-12
 
 First local batch baseline: isolated Docker Compose sources and Iceberg lakehouse, P3/P4 bounded

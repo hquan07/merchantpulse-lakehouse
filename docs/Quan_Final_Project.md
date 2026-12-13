@@ -1,5 +1,14 @@
 # Kế hoạch khởi tạo dự án và repository mới
 
+> **Trạng thái cập nhật 13/12/2026:** batch/dashboard baseline `v0.1.0` giữ nguyên
+> commit `35e5baf`. P7–P9 và release hardening đã tích hợp vào develop qua PR #4/#5;
+> source phát hành streaming được chuẩn bị trên `release/0.2.0-streaming`.
+> Gate thủ công và phạm vi: [release/v0.2.0](../release/v0.2.0/README.md).
+> Default batch độc lập; Gold/dashboard vẫn theo batch. Chưa nghiệm thu toàn bộ 334
+> ngày hoặc SLA/HA. Không CI/CD, ML/DL; các biên bản phase phía dưới giữ lịch sử.
+
+
+
 ## Tên đề xuất
 
 - **Tên dự án:** **MerchantPulse Lakehouse**
@@ -7,6 +16,8 @@
 - **Mô tả ngắn:** Nền tảng lakehouse giả lập cho dữ liệu thanh toán merchant, hỗ trợ batch hiện có và mở rộng CDC/streaming từ PostgreSQL.
 
 Tên này giữ được miền nghiệp vụ merchant, gợi ý khả năng theo dõi dữ liệu gần thời gian thực, và phân biệt dự án mới với codebase hiện tại. Trước khi tạo repository công khai, nên kiểm tra tên còn trống trên Git host dự kiến.
+
+**Mục dashboard:** [Dashboard MVP — UI/UX, các tab, API và lộ trình CDC](#dashboard-mvp).
 
 ## 1. Mục tiêu và nguyên tắc
 
@@ -181,6 +192,52 @@ hành vi từ ngày bắt đầu nhận snapshot liên tiếp. Nạp toàn bộ 
 không thuộc lần chốt kỳ này. Xem [runbook](runbooks/p4_batch.md) và
 [bằng chứng P4](evidence/p4/README.md).
 
+<a id="dashboard-mvp"></a>
+
+### Dashboard MVP: UI/UX, các tab, API và lộ trình CDC
+
+**Hướng sản phẩm đã chốt:** quản lý xem nhanh KPI trước; RM/analyst drill-down sau. Dashboard là hạng mục cuối của batch, trước tag baseline và trước streaming. Chưa khóa framework, màu sắc hay API service riêng. Nguồn đọc là các view `lakehouse.serving`; không để trình duyệt kết nối trực tiếp tới Trino, Iceberg hoặc MinIO.
+
+#### Khung UI/UX
+
+- **Desktop-first, management-first:** landing page cho quản lý xem KPI/trend; RM/analyst mở chi tiết qua drill-down. Responsive xuống tablet; sidebar hoặc thanh điều hướng trái cho 5 tab; tiêu đề trang có mô tả ngắn và `data as of`.
+- **Bộ lọc theo ngữ cảnh:** kỳ/ngày, tỉnh/vùng, MCC, merchant/store. Chỉ hiển thị filter mà view hiện tại hỗ trợ; không giả vờ áp một filter toàn cục nếu chỉ một số bảng Gold có trường đó.
+- **Định dạng rõ:** tiền VND có dấu phân tách hàng nghìn, tỷ lệ hiển thị %, tăng/giảm có nhãn và màu nhưng vẫn có dấu/giá trị số; tooltip định nghĩa revenue/net revenue/refund rate.
+- **Tổng hợp KPI đúng trọng số:** không lấy trung bình đơn giản của `avg_ticket`, `success_rate` hay `refund_rate` khi gộp nhiều store/merchant; tính từ numerator/denominator theo định nghĩa nghiệp vụ dùng chung hoặc query đúng grain tổng hợp.
+- **PII:** không hiển thị tên/số điện thoại chủ merchant trong dashboard tổng quan; chỉ đưa trường đã mask vào trang chi tiết nếu nghiệp vụ cần, và vẫn giữ truy cập read-only.
+- **Trạng thái dữ liệu:** ghi ngày `cob_dt`/kỳ mới nhất, thời điểm Gold được cập nhật nếu pipeline cung cấp được, trạng thái đang tải, không có dữ liệu và lỗi truy vấn. Kỳ chưa đủ dữ liệu so sánh phải hiện “chưa đủ kỳ”, không vẽ tăng trưởng như 0%.
+- **Drill-down có giới hạn:** click KPI/chart mở bảng chi tiết có sort, phân trang và export có kiểm soát; không tải hàng trăm nghìn dòng về browser.
+
+#### Các tab MVP đã thống nhất
+
+| Tab | Nội dung chính | Biểu đồ/bảng đề xuất | View dữ liệu gợi ý |
+|---|---|---|---|
+| **Tổng quan** | Cho quản lý thấy nhanh doanh thu ròng, số giao dịch, ticket trung bình, tỷ lệ thành công/hoàn tiền và kỳ đang xem | KPI cards; trend revenue/net revenue; POS vs QR; top merchant/khu vực; click-through sang chi tiết; freshness | `v_store_sales_daily`, `v_merchant_sales_period`, `v_store_sales_period`, `v_region_sales_period` |
+| **Doanh thu** | Phân tích ngày/tuần/tháng, merchant/store, refund và phương thức thanh toán | Line chart theo ngày; grouped bar theo tuần/tháng; bảng merchant/store sortable; bar POS/QR; success/refund rate trend; so sánh kỳ trước/cùng kỳ | `v_store_sales_daily`, `v_store_sales_period`, `v_merchant_sales_period` |
+| **Merchant** | So sánh merchant trong MCC và xem hồ sơ Merchant 360/recommendation | Ranking table theo MCC với rank/growth/rank change; scatter revenue-vs-growth; merchant detail cards (30d/15d/MTD); bảng gợi ý sản phẩm kèm lý do | `v_merchant_rank_mcc`, `v_merchant_sales_period`, `v_merchant_360_latest`, `v_merchant_recommendation` |
+| **Khu vực** | So sánh vùng/tỉnh/quận/chi nhánh và drill từ cấp lớn xuống cấp nhỏ | Horizontal bar revenue theo `geo_level`; bar/rank tăng trưởng; bảng merchant/store count; drill-down theo cấp | `v_region_sales_period` |
+| **Đối soát POS** | Theo dõi sai lệch Core–Switch và tìm merchant/ngày cần xử lý | KPI số tiền chênh và giao dịch lệch; stacked bar theo `recon_status`; trend theo `txn_date`; bảng ngoại lệ merchant/core amount/switch amount/diff amount | `v_pos_recon_daily` |
+
+**Không đưa bản đồ vào MVP**: dữ liệu Gold hiện có mã/tên địa lý nhưng không thấy tọa độ hay ranh giới bản đồ. Có thể thêm bản đồ sau khi quyết định nguồn geo boundary và kiểm tra quyền dùng dữ liệu đó. Lịch sử SCD2 có thể là trang chi tiết trong tab Merchant ở phiên bản sau; không cần thêm tab vận hành riêng vào dashboard nghiệp vụ đầu tiên. **MVP chưa cần phân quyền theo vai trò**; dashboard chỉ đọc. Nếu chia sẻ ngoài máy cá nhân thì phải chốt authentication/access boundary trước khi mở truy cập.
+
+#### API: có nên dùng không?
+
+**Đã chốt: có lớp API/server-side; chưa tách thành một microservice riêng ở MVP.** Server của dashboard gọi Trino và trả dữ liệu cho UI. Browser không nhận credential Trino và không gửi SQL tùy ý.
+
+- Định nghĩa một contract nhỏ cho overview, sales, merchant ranking/360, region, POS reconciliation và freshness.
+- Chỉ cho query tới danh sách view đã duyệt; dùng parameter binding/validate filter, giới hạn thời gian/kết quả, pagination và query timeout.
+- Dùng Trino principal read-only; cất credential phía server; bật cache ngắn theo filter/kỳ và invalidation khi Gold refresh.
+- Tách API thành service riêng sau này khi cần nhiều client, auth/authorization tập trung, cache/quotas độc lập hoặc deploy UI/API riêng.
+- Chưa chọn framework. Đây là quyết định riêng của phase dashboard sau khi batch/Gold ổn định; mọi thư viện/service mới phải được ghi vào compatibility/resource plan.
+
+#### Giữ sẵn đường tích hợp CDC
+
+- Dashboard luôn đọc **Gold/serving qua API**, không đọc Kafka, Bronze CDC hay Silver trực tiếp; nhờ vậy không đổi UI khi nguồn dữ liệu chuyển từ batch sang CDC.
+- Sau CDC, Bronze/Silver có thể cập nhật nhanh hơn nhưng dashboard chỉ mới hơn khi Gold được refresh. Cần chọn nhịp Gold riêng (batch trước; micro-batch/incremental ở phase sau) và hiển thị freshness theo commit Gold, không lấy Kafka lag làm thời điểm dữ liệu báo cáo.
+- Hiển thị riêng `Gold last updated` và `stream lag`; không gộp thành một chỉ báo “real-time”. UI chỉ tăng nhịp refresh sau khi Gold refresh và API/cache được đo ổn định.
+- Giữ endpoint/query contract ổn định; phía API quyết định cache TTL theo Gold snapshot/cob_dt và đo query latency. Khi Gold refresh thường xuyên hơn, rút TTL sau khi đo, không giả định cache tự invalidates.
+- CDC không được làm thay định nghĩa KPI: revenue, refund, success và point-in-time phải giữ cùng contract với dashboard baseline; mọi thay đổi cần đối chiếu lại batch release `v0.1.0`.
+
 ### Gitflow và quy trình triển khai
 
 Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển và phát hành batch; chỉ sau khi batch được nghiệm thu và gắn tag baseline mới mở nhánh CDC/streaming. Remote origin hiện ở GitHub; quy trình dưới đây vẫn tách CI khỏi thao tác deploy. Đợt P4 này kiểm tra local/runtime, chưa chạy CI trên Git host.
@@ -199,10 +256,10 @@ Dùng Gitflow theo **hai phase có cổng**: phase đầu chỉ phát triển v�
 1. **Phase batch:** tạo issue và nhánh `feature/*` hoặc `bugfix/*` từ `develop`; chưa tạo nhánh/tích hợp CDC. Mọi thay đổi tập trung hoàn thiện batch end-to-end.
 2. Commit theo nhóm thay đổi nhỏ, mô tả hành động rõ ràng; có thể dùng tiền tố `feat:`, `fix:`, `docs:`, `chore:` để dễ đọc lịch sử.
 3. Mở Pull Request về `develop`, ghi phạm vi, cách kiểm tra, ảnh hưởng cấu hình/schema và tài liệu cần cập nhật. Không commit `.env`, secret, dữ liệu sinh sẵn, volume hay checkpoint.
-4. Kiểm tra phù hợp với thay đổi phải đạt trước khi merge (syntax, Compose, hợp đồng, runtime và dashboard). **Ngoại lệ đã chốt cho P6/v0.1.0:** chạy và lưu bằng chứng thủ công; chưa tích hợp CI/CD, không thêm workflow/pipeline. CI trong roadmap chỉ áp dụng khi được yêu cầu ở giai đoạn sau.
+4. Kiểm tra phù hợp với thay đổi phải đạt trước khi merge (syntax, Compose, hợp đồng, runtime và dashboard). **Ngoại lệ đã chốt cho v0.1.0 và v0.2.0:** chạy và lưu bằng chứng thủ công; chưa tích hợp CI/CD, không thêm workflow/pipeline. CI trong roadmap chỉ áp dụng khi được yêu cầu ở giai đoạn sau.
 5. **Release batch + dashboard:** chỉ khi batch và dashboard đạt cổng nghiệm thu, tạo `release/0.1.0-batch` từ `develop`; đóng băng tính năng, cập nhật README/runbook/version pin và sửa lỗi trên release branch.
 6. Khi cả batch và dashboard checklist đạt, merge release branch vào `main`, tạo tag baseline bất biến `v0.1.0`, rồi merge sửa lỗi release về `develop`. Tag này bao gồm dashboard và là mốc tham chiếu trước streaming.
-7. **Chỉ sau tag `v0.1.0`:** bắt đầu phase CDC bằng các nhánh `feature/cdc-<issue>-<slug>` từ `develop`. CI vẫn chạy toàn bộ batch + dashboard gate; thêm kiểm tra connector, offset/checkpoint, replay, dedupe và đối chiếu CDC.
+7. **Chỉ sau tag `v0.1.0`:** bắt đầu phase CDC bằng các nhánh `feature/cdc-<issue>-<slug>` từ `develop`. Đợt v0.2.0 tiếp tục kiểm tra thủ công batch/dashboard và connector, offset/checkpoint, replay, dedupe, đối chiếu CDC; chỉ triển khai CI khi được yêu cầu riêng.
 8. Khi CDC đạt điều kiện phát hành, tạo `release/0.2.0-streaming` từ `develop`; streaming phải nằm trong Compose profile tùy chọn và không đổi hành vi batch mặc định. Merge vào `main`, tạo tag `v0.2.0`, rồi merge release fixes về `develop`.
 9. Hotfix bắt đầu từ tag/`main` ổn định; sửa đúng phạm vi release đang lỗi, phát hành patch tag (ví dụ `v0.1.1` nếu sửa baseline batch), rồi merge ngược về `develop`. Không đưa feature CDC vào hotfix batch.
 
@@ -401,3 +458,22 @@ tạo release từ develop đã tích hợp, kiểm tra lại ứng viên rồi 
 Kiểm tra thủ công thay CI/CD trong đợt này; CDC vẫn nằm ngoài phạm vi. Các thay đổi local
 có sẵn của tài liệu được giữ nguyên ở checkout phát triển, không đưa phần kế hoạch dashboard
 chưa yêu cầu vào commit phát hành. /docs/ vẫn ignore; tài liệu mới của release nằm ngoài /docs/.
+
+
+### P9 operator demo — 13/12/2026
+
+Nhánh local `codex/p9-streaming-demo` từ P8 `3073d18`, chưa merge vào develop.
+Runbook tracked tại [tools/cdc/README.md](../tools/cdc/README.md#p9-demo-streaming-cô-lập):
+baseline độc lập, daemon CDC trên project/source/REST-S3/checkpoint riêng, trace,
+restart từng service, replay có chủ đích và reset guard theo từng volume test.
+Giữ tag `v0.1.0`, `/docs/` ignored; không CI/CD, Gold refresh CDC hoặc ML/DL.
+Thông số P8 thực tế thay dự trù P6: stream local[1], heap 768 MiB/cap 2048 MiB,
+256 offsets/trigger, 30 giây; tổng caps batch/dashboard/stream 17.078 GiB.
+Kết quả runtime và giới hạn P9 được cập nhật ở runbook, không suy ra đạt từ kiểm tra tĩnh.
+
+P9 đã qua demo runtime local cô lập ngày 13/12/2026: cold start mã `8caa2fc`,
+trace thực, broker/Connect/consumer outage + restart, stop/start checkpoint,
+replay và destructive reset đúng 8 volume test. Source baseline, slot LSN,
+Silver và 7 Gold snapshot histories được giữ nguyên; 40 unit/contract và 213
+API/SQL dashboard checks qua. Đây không phải full P6 backfill/cold image build,
+benchmark tải dài hoặc release streaming. Chi tiết/số đo/evidence ở runbook P9.

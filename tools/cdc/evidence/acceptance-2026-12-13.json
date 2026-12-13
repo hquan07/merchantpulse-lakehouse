@@ -1,0 +1,357 @@
+{
+  "date_local": "2026-12-13 Asia/Ho_Chi_Minh",
+  "branch": "feature/p7-01-payment-cdc",
+  "baseline": {
+    "base_commit": "485126c045abd869b4b99ce2bd31e80fb2fcdc0b",
+    "release_commit": "35e5baf013f492b9deb35af3df784d2b5c2b453f",
+    "tag": "v0.1.0",
+    "same_tree": true,
+    "local_develop_behind": 16,
+    "original_dirty_checkout_preserved": true
+  },
+  "scope": "PostgreSQL core.payment_txn -> Debezium/Connect -> Kafka only",
+  "versions": {
+    "postgresql": "15.19",
+    "broker": "3.9.0",
+    "connect": "3.9.0",
+    "debezium_postgres": "3.0.8.Final",
+    "decoding": "pgoutput",
+    "connect_java": "21.0.6",
+    "spark_unchanged": "3.5.0",
+    "scala_unchanged": "2.12.18",
+    "spark_java_unchanged": "11.0.20.1",
+    "future_spark_kafka_artifact": "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0",
+    "future_transitive_kafka_client": "3.4.1",
+    "spark_kafka_installed": false
+  },
+  "cutover": {
+    "at_utc": "2026-12-13T02:49:24.519187+00:00",
+    "strategy": "no_data; writers frozen through slot readiness; pre-cutover rows excluded",
+    "source_baseline": {
+      "rows": 3976919,
+      "amount": "1457648385000.00",
+      "min_created_at": "2026-01-01T06:00:22+07:00",
+      "max_created_at": "2026-12-01T00:09:59+07:00",
+      "hash_sum_a": "-18244826869216102102282",
+      "hash_sum_b": "-12626417791662316632511"
+    },
+    "lsn_before": "0/E14F58B0",
+    "topic_before": "cdc.core.payment_txn:0:0",
+    "lsn_after": "0/E14F5950",
+    "slots": [
+      {
+        "slot_name": "mp_payment_txn_slot",
+        "plugin": "pgoutput",
+        "database": "core_db",
+        "active": true,
+        "restart_lsn": "0/E14F58B0",
+        "confirmed_flush_lsn": "0/E14F58E8",
+        "wal_status": "reserved",
+        "safe_wal_size": 1085318832,
+        "retained_bytes": 160,
+        "unconfirmed_bytes": 104
+      }
+    ],
+    "connector_status": {
+      "name": "mp-payment-txn",
+      "connector": {
+        "state": "RUNNING",
+        "worker_id": "172.22.0.4:8083"
+      },
+      "tasks": [
+        {
+          "id": 0,
+          "state": "RUNNING",
+          "worker_id": "172.22.0.4:8083"
+        }
+      ],
+      "type": "source"
+    },
+    "topic_after": "cdc.core.payment_txn:0:0",
+    "p8_requirement": "Reconcile pre-cutover source against the 61-day batch release before analytical merge."
+  },
+  "probes": {
+    "ids": [
+      "P7_20261213_live",
+      "P7_20261213_offline"
+    ],
+    "rows_added": 2,
+    "amount_each_vnd": "1.00",
+    "status": "FAILED",
+    "operation": "c",
+    "key_field": "txn_id",
+    "topic_final_end_offset": 2,
+    "snapshot_read_records": 0
+  },
+  "outage": {
+    "slot_stopped": [
+      {
+        "slot_name": "mp_payment_txn_slot",
+        "plugin": "pgoutput",
+        "database": "core_db",
+        "active": false,
+        "restart_lsn": "0/E14F5918",
+        "confirmed_flush_lsn": "0/E14F5950",
+        "wal_status": "reserved",
+        "safe_wal_size": 1085298136,
+        "retained_bytes": 20752,
+        "unconfirmed_bytes": 20696
+      }
+    ],
+    "slot_after_offline_insert": [
+      {
+        "slot_name": "mp_payment_txn_slot",
+        "plugin": "pgoutput",
+        "database": "core_db",
+        "active": false,
+        "restart_lsn": "0/E14F5918",
+        "confirmed_flush_lsn": "0/E14F5950",
+        "wal_status": "reserved",
+        "safe_wal_size": 1085295000,
+        "retained_bytes": 23888,
+        "unconfirmed_bytes": 23832
+      }
+    ],
+    "slot_resumed": [
+      {
+        "slot_name": "mp_payment_txn_slot",
+        "plugin": "pgoutput",
+        "database": "core_db",
+        "active": true,
+        "restart_lsn": "0/E14FA9F0",
+        "confirmed_flush_lsn": "0/E14FA9F0",
+        "wal_status": "reserved",
+        "safe_wal_size": 1085294944,
+        "retained_bytes": 3248,
+        "unconfirmed_bytes": 3248
+      }
+    ],
+    "result": {
+      "events": [
+        [
+          "P7_20261213_live",
+          "c"
+        ],
+        [
+          "P7_20261213_offline",
+          "c"
+        ]
+      ],
+      "offsets": "cdc.core.payment_txn:0:2",
+      "connector": {
+        "name": "mp-payment-txn",
+        "connector": {
+          "state": "RUNNING",
+          "worker_id": "172.22.0.4:8083"
+        },
+        "tasks": [
+          {
+            "id": 0,
+            "state": "RUNNING",
+            "worker_id": "172.22.0.4:8083"
+          }
+        ],
+        "type": "source"
+      }
+    }
+  },
+  "broker_restart": {
+    "offsets": "cdc.core.payment_txn:0:2",
+    "connector": {
+      "name": "mp-payment-txn",
+      "connector": {
+        "state": "RUNNING",
+        "worker_id": "172.22.0.14:8083"
+      },
+      "tasks": [
+        {
+          "id": 0,
+          "state": "RUNNING",
+          "worker_id": "172.22.0.14:8083"
+        }
+      ],
+      "type": "source"
+    },
+    "source_offsets": {
+      "offsets": [
+        {
+          "partition": {
+            "server": "cdc"
+          },
+          "offset": {
+            "lsn_proc": 3780094504,
+            "messageType": "INSERT",
+            "lsn_commit": 3780094448,
+            "lsn": 3780094504,
+            "txId": 775,
+            "ts_usec": 1797130262125933
+          }
+        }
+      ]
+    },
+    "slot": [
+      {
+        "slot_name": "mp_payment_txn_slot",
+        "plugin": "pgoutput",
+        "database": "core_db",
+        "active": true,
+        "restart_lsn": "0/E14FA9F0",
+        "confirmed_flush_lsn": "0/E14FA9F0",
+        "wal_status": "reserved",
+        "safe_wal_size": 1085294712,
+        "retained_bytes": 3480,
+        "unconfirmed_bytes": 3480
+      }
+    ]
+  },
+  "preservation": {
+    "pre_cutover_rows_unchanged": true,
+    "source_fingerprint": {
+      "rows": 3976919,
+      "amount": "1457648385000.00",
+      "min_created_at": "2026-01-01T06:00:22+07:00",
+      "max_created_at": "2026-12-01T00:09:59+07:00",
+      "hash_sum_a": "-18244826869216102102282",
+      "hash_sum_b": "-12626417791662316632511"
+    },
+    "probe_ids": [
+      "P7_20261213_live",
+      "P7_20261213_offline"
+    ],
+    "gold_snapshots_unchanged": true,
+    "gold_snapshots": {
+      "mart_merchant_360": [
+        {
+          "snapshot_id": 8806098883768130692,
+          "committed_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rpt_merchant_period": [
+        {
+          "snapshot_id": 4609142208441617393,
+          "committed_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rpt_merchant_rank_mcc": [
+        {
+          "snapshot_id": 6411613816445750506,
+          "committed_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rpt_pos_recon_daily": [
+        {
+          "snapshot_id": 6164636783822360462,
+          "committed_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rpt_region_period": [
+        {
+          "snapshot_id": 3067642959889850410,
+          "committed_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rpt_store_daily": [
+        {
+          "snapshot_id": 4182561240839921311,
+          "committed_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rpt_store_period": [
+        {
+          "snapshot_id": 5883808047187646088,
+          "committed_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+        }
+      ]
+    }
+  },
+  "privileges": {
+    "select_payment_txn": true,
+    "insert_update_delete_payment_txn": false,
+    "select_merchant": false,
+    "create_in_database": false,
+    "probe_sql": "t|f|f|f|f|f"
+  },
+  "checks": {
+    "p7_unit": 10,
+    "p4_unit_in_airflow": 6,
+    "dashboard_unit": 5,
+    "p6_unit": 6,
+    "dashboard_trino_parity_with_streaming": 213,
+    "batch_off": {
+      "/": 200,
+      "/api/metadata": 200,
+      "/api/dashboard/overview?start=2026-11-01&end=2026-11-30": 200,
+      "/api/dashboard/sales?start=2026-11-01&end=2026-11-30&period_type=M": 200
+    },
+    "spark_read_only_compute_without_streaming": true,
+    "compose_batch_and_streaming_config": true,
+    "ruff_lint_format": true,
+    "bash_syntax": true,
+    "no_oom": true
+  },
+  "resources": {
+    "samples": 120,
+    "start_utc": "2026-12-13T02:48:07.176728+00:00",
+    "end_utc": "2026-12-13T02:56:18.330961+00:00",
+    "peak_mib_per_container": {
+      "merchantpulse_lakehouse-connect-cdc-1": 444.9,
+      "merchantpulse_lakehouse-postgres-core-1": 118.4,
+      "merchantpulse_lakehouse-kafka-cdc-1": 419.4,
+      "merchantpulse_lakehouse-trino-1": 1638.4,
+      "merchantpulse_lakehouse-iceberg-rest-1": 276.8,
+      "merchantpulse_lakehouse-postgres-1": 39.09,
+      "merchantpulse_lakehouse-minio-1": 220.0,
+      "merchantpulse_lakehouse-spark-worker-1": 550.4,
+      "merchantpulse_lakehouse-airflow-webserver-1": 658.7,
+      "merchantpulse_lakehouse-airflow-scheduler-1": 336.5,
+      "merchantpulse_lakehouse-oracle-1": 1936.384,
+      "merchantpulse_lakehouse-spark-master-1": 511.8,
+      "merchantpulse_lakehouse-sftp-1": 9.316,
+      "merchantpulse_lakehouse-kafka-cdc-init-1": 76.26
+    },
+    "peak_cpu_percent_per_container": {
+      "merchantpulse_lakehouse-connect-cdc-1": 517.54,
+      "merchantpulse_lakehouse-postgres-core-1": 303.28,
+      "merchantpulse_lakehouse-kafka-cdc-1": 331.53,
+      "merchantpulse_lakehouse-trino-1": 888.94,
+      "merchantpulse_lakehouse-iceberg-rest-1": 108.73,
+      "merchantpulse_lakehouse-postgres-1": 34.78,
+      "merchantpulse_lakehouse-minio-1": 49.02,
+      "merchantpulse_lakehouse-spark-worker-1": 213.34,
+      "merchantpulse_lakehouse-airflow-webserver-1": 99.43,
+      "merchantpulse_lakehouse-airflow-scheduler-1": 173.74,
+      "merchantpulse_lakehouse-oracle-1": 245.9,
+      "merchantpulse_lakehouse-spark-master-1": 232.36,
+      "merchantpulse_lakehouse-sftp-1": 6.27,
+      "merchantpulse_lakehouse-kafka-cdc-init-1": 227.88
+    },
+    "max_simultaneous_merchantpulse_mib": 5847.856,
+    "min_host_available_mib": 6397.2734375,
+    "method": "docker stats no-stream sampled, excludes reclaimable page cache; no heavy ETL/backfill; other stock project running",
+    "max_simultaneous_cdc_mib": 850.0999999999999
+  },
+  "final_slot_before_core_stop": [
+    {
+      "slot_name": "mp_payment_txn_slot",
+      "plugin": "pgoutput",
+      "database": "core_db",
+      "active": false,
+      "restart_lsn": "0/E14FA9F0",
+      "confirmed_flush_lsn": "0/E14FA9F0",
+      "wal_status": "reserved",
+      "safe_wal_size": 1085294712,
+      "retained_bytes": 3480,
+      "unconfirmed_bytes": 3480
+    }
+  ],
+  "final_state": "All MerchantPulse containers stopped as originally found; volumes/slot/events retained. Unrelated stock containers unchanged.",
+  "limits": [
+    "Single broker/controller, RF1, no HA",
+    "Small insert/outage test, no heavy batch/backfill during measurement",
+    "Manual monitoring; WAL guardrails can invalidate slot at checkpoint if exceeded",
+    "Kafka at-least-once, no exactly-once claim",
+    "Spark dependency checked by docs/POM only; no P8 runtime",
+    "Initial host full-suite import failed for missing PyYAML; Spark-only image lacked requests/paramiko. P4 suite subsequently passed in Airflow."
+  ],
+  "raw_local_evidence": "artifacts/p7/"
+}
