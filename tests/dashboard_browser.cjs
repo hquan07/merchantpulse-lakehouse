@@ -11,6 +11,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
  async function tab(name){await page.locator(`[data-tab="${name}"]`).click();await ready();}
  async function metric(name){await page.locator(`[data-metric="${name}"]`).click();}
  await page.goto(origin);await ready();
+ const overviewKeys=await page.locator('[data-metric]').evaluateAll(es=>es.map(e=>e.dataset.metric));
+ assert.deepEqual(overviewKeys,['revenue','txn_count','success_rate','failed_txn_count','pos_txn_count','qr_txn_count']);
+ assert.equal(await page.locator('.kpi-group').count(),2);
+ await metric('pos_txn_count');assert.match(await page.locator('#metric-detail').innerText(),/PAYMENT thành công qua POS/);
  await metric('txn_count');await page.locator('[data-day]').first().focus();
  assert.match(await page.locator('#point-detail').innerText(),/GD thành công/);
  await page.locator('[data-day]').first().press('Enter');await ready();
@@ -32,7 +36,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
  await page.goto(origin+'/?tab=merchant');await ready();await page.locator('[data-bar]').first().click();
  assert.equal(await page.locator('tr[data-selected="true"]').count(),1);
  await page.locator('#open-selected-profile').click();await page.locator('#profile .profile-grid').waitFor({timeout:60000});
- await page.goto(origin+'/?tab=sales');await ready();await metric('net_revenue');
+ await page.goto(origin+'/?tab=sales');await ready();
+ const salesKeys=await page.locator('[data-metric]').evaluateAll(es=>es.map(e=>e.dataset.metric));
+ assert.deepEqual(salesKeys,['revenue','net_revenue','avg_ticket','refund_amount','refund_count','refund_rate']);
+ assert.equal(await page.locator('.kpi-group').count(),2);
+ await metric('refund_count');assert.match(await page.locator('#metric-detail').innerText(),/giao dịch hoàn thành công/);
+ await metric('net_revenue');
  const day=await page.locator('[data-day]').first().getAttribute('data-day');await page.locator('[data-day]').first().click();await ready();
  assert.equal(new URL(page.url()).searchParams.get('start'),day);assert.equal(new URL(page.url()).searchParams.get('period_type'),'D');
  await page.reload();await ready();assert.equal(new URL(page.url()).searchParams.get('start'),day);

@@ -101,6 +101,9 @@ const metricHelp = {
  refund_rate:'Tiền hoàn / doanh thu, không phải tỷ lệ số giao dịch.',
  refund_amount:'Tiền hoàn thành công ghi nhận trong kỳ.',
  failed_txn_count:'Số PAYMENT thất bại trong kỳ.',
+ pos_txn_count:'Số PAYMENT thành công qua POS trong khoảng ngày đã lọc.',
+ qr_txn_count:'Số PAYMENT thành công qua QR trong khoảng ngày đã lọc.',
+ refund_count:'Số giao dịch hoàn thành công ghi nhận trong kỳ; khác với số PAYMENT thất bại.',
  merchants:'Số merchant có báo cáo trong kỳ và MCC đã lọc; hạng vẫn giữ nguyên.',
  regions:'Số khu vực thuộc đúng một cấp địa lý đang chọn.',
  core_amount:'Tổng tiền Core trong nhóm dữ liệu đang lọc.',
@@ -110,12 +113,17 @@ const metricHelp = {
  exception_count:'Mọi trạng thái đối soát khác MATCHED. Chọn để xem các nhóm này.'
 };
 function metricKeys() {
- return tab==='pos'?['exception_count','absolute_group_diff','diff_amount','txn_count','core_amount','switch_amount']:tab==='merchant'?['merchants','revenue']:tab==='region'?['revenue','txn_count','regions']:tab==='sales'?['revenue','net_revenue','txn_count','avg_ticket','success_rate','refund_rate','refund_amount','failed_txn_count']:['net_revenue','revenue','txn_count','success_rate','avg_ticket','refund_rate','refund_amount','failed_txn_count'];
+ return tab==='pos'?['exception_count','absolute_group_diff','diff_amount','txn_count','core_amount','switch_amount']:tab==='merchant'?['merchants','revenue']:tab==='region'?['revenue','txn_count','regions']:tab==='sales'?['revenue','net_revenue','avg_ticket','refund_amount','refund_count','refund_rate']:['revenue','txn_count','success_rate','failed_txn_count','pos_txn_count','qr_txn_count'];
+}
+function metricGroup(index) {
+ const groups=tab==='overview'?{0:['Hoạt động thanh toán','Giá trị và độ ổn định trong khoảng ngày đã chọn'],4:['Cơ cấu kênh thanh toán','Số giao dịch thành công theo kênh POS / QR']}:tab==='sales'?{0:['Giá trị bán hàng','Doanh thu gộp, ròng và giá trị giao dịch trung bình'],3:['Hoàn tiền trong kỳ','Ghi nhận theo ngày hoàn tiền, có thể liên quan giao dịch của kỳ trước']}:{};
+ const group=groups[index];
+ return group?`<div class="kpi-group"><h2>${esc(group[0])}</h2><p>${esc(group[1])}</p></div>`:'';
 }
 function cards(summary) {
  const keys=metricKeys();
  $('kpis').dataset.layout=tab;
- $('kpis').innerHTML=keys.map((k,i)=>`<button type="button" class="kpi ${i===0?'primary-kpi':''} ${['exception_count','absolute_group_diff','failed_txn_count'].includes(k)?'attention-kpi':''}" data-metric="${k}" aria-pressed="${selectedMetric===k}"><span class="label">${esc(tab==='pos'&&k==='txn_count'?'GD đối soát':labels[k])}</span><strong>${esc(fmt(k,summary[k]))}</strong><small>${moneyFields.test(k)?'VND · ':''}${esc(data.filters.start)} → ${esc(data.filters.end)}</small><span class="kpi-action">${k==='exception_count'?'Xem nhóm sai lệch':canTrend(k)?'Xem xu hướng':'Xem ý nghĩa / dữ liệu'} →</span></button>`).join('');
+ $('kpis').innerHTML=keys.map((k,i)=>`${metricGroup(i)}<button type="button" class="kpi ${tab==='overview'&&i>=4?'channel-kpi':''} ${i===0?'primary-kpi':''} ${['exception_count','absolute_group_diff','failed_txn_count'].includes(k)?'attention-kpi':''}" data-metric="${k}" aria-pressed="${selectedMetric===k}"><span class="label">${esc(tab==='pos'&&k==='txn_count'?'GD đối soát':labels[k])}</span><strong>${esc(fmt(k,summary[k]))}</strong><small>${moneyFields.test(k)?'VND · ':''}${esc(data.filters.start)} → ${esc(data.filters.end)}</small><span class="kpi-action">${k==='exception_count'?'Xem nhóm sai lệch':canTrend(k)?'Xem xu hướng':'Xem ý nghĩa / dữ liệu'} →</span></button>`).join('');
  $('kpis').querySelectorAll('[data-metric]').forEach(el=>el.addEventListener('click',()=>{
   selectedMetric=el.dataset.metric;
   if(tab==='pos'&&selectedMetric==='exception_count') {applySelection({recon_status:'EXCEPTIONS'});return;}
@@ -191,7 +199,7 @@ function render() {
  else if(coverage && (coverage.is_complete===false||coverage.current_complete===false||coverage.previous_complete===false)) {$('status').className='warning';$('status').textContent='Chưa đủ kỳ: coverage hiện tại hoặc kỳ trước chưa hoàn chỉnh. Không hiển thị tăng trưởng / biến động hạng khi kỳ so sánh chưa đủ.';}
  cards(s); freshness(data.freshness); table(data.rows);
  drawCharts();
- $('channel').innerHTML=tab==='overview'?`<p>POS: <b>${fmt('pos_txn_count',s.pos_txn_count)}</b> GD &nbsp; · &nbsp; QR: <b>${fmt('qr_txn_count',s.qr_txn_count)}</b> GD thành công</p>`:'';
+ $('channel').innerHTML='';
  $('note').textContent=config.note; $('contract').textContent=data.query_contract;
  const total=Number(data.count[0]?.total||0); $('row-count').textContent=`${number.format(total)} dòng · Tối đa 25 dòng/trang`;
  $('page').textContent=`Trang ${page} / ${Math.max(1,Math.ceil(total/25))}`;

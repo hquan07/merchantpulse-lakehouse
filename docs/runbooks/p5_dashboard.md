@@ -74,7 +74,9 @@ Merchant 360 là snapshot mới nhất (as-is), độc lập với kỳ của b�
 ## KPI và biểu đồ tương tác
 
 - KPI là nút có thể chọn bằng chuột hoặc Tab + Enter/Space, có trạng thái được chọn và giải thích phép tính.
-  Tổng quan nhấn doanh thu ròng, Doanh thu nhấn doanh thu; Merchant dùng 2 cột, Khu vực và POS dùng 3 cột
+  Tổng quan có nhóm hoạt động thanh toán (doanh thu, GD thành công, tỷ lệ thành công, GD thất bại)
+  và nhóm kênh POS/QR. Doanh thu có nhóm giá trị bán hàng (doanh thu, ròng, ticket TB) và nhóm
+  hoàn tiền (tiền hoàn, số GD hoàn, tỷ lệ tiền hoàn). Hai tab dùng bộ KPI và bố cục riêng; Merchant dùng 2 cột, Khu vực và POS dùng 3 cột
   trên laptop và giảm cột ở màn hình hẹp. Các chỉ số cần kiểm tra có dấu nhấn màu hổ phách.
 - Chọn KPI doanh thu/doanh thu ròng/giao dịch ở Tổng quan hoặc Doanh thu để đổi chuỗi xu hướng.
   Các tỷ lệ chỉ mở giải thích vì API hiện không cung cấp chuỗi tỷ lệ theo ngày.
