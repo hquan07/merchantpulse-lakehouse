@@ -47,7 +47,7 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 
 - Filter theo ngữ cảnh, tìm tên, sort, page nằm trong URL; Back/Forward/reload khôi phục phạm vi. Đổi filter/sort trở lại trang 1. Chuyển route chỉ mang filter được route đích hỗ trợ.
 - Các màn hình theo kỳ chỉ chọn period thật từ metadata. Nếu khoảng ngày không khớp, UI chọn kỳ có sẵn và hiện thông báo.
-- KPI mở native dialog, Escape đóng và trả focus. Chọn KPI có chuỗi ngày tương ứng thay biểu đồ; KPI sai lệch POS lọc `EXCEPTIONS`.
+- KPI mở native dialog ở giữa viewport, cuộn nội dung khi cần; Escape đóng và trả focus. Chọn KPI có chuỗi ngày tương ứng thay biểu đồ; hộp chi tiết KPI sai lệch POS có nút **Xem nhóm sai lệch** để lọc `EXCEPTIONS`.
 - Click điểm/cột biểu đồ để lọc ngày/trạng thái/khu vực. Bảng dữ liệu biểu đồ là đường tương tác bằng bàn phím tương đương.
 - Bảng merchant/chart merchant giữ ranking API. Chart merchant chỉ gồm 10 dòng đầu của trang hiện tại. Region chỉ một cấp địa lý; từ tỉnh drill xuống quận/huyện.
 - Merchant 360 là snapshot latest/as-is, độc lập với kỳ ranking. Gợi ý sản phẩm lấy reason từ API.

@@ -194,11 +194,21 @@ export function Dashboard({ tab }: { tab: Tab }) {
                   tab === "pos" && k === "txn_count" ? "GD đối soát" : undefined
                 }
                 scope={scope}
-                onSelect={() => {
-                  setMetric(k);
-                  if (tab === "pos" && k === "exception_count")
-                    apply({ recon_status: "EXCEPTIONS", page: "1" });
-                }}
+                description={
+                  tab === "pos" && k === "txn_count"
+                    ? "Số bản ghi đối soát Core/Switch trong phạm vi đã lọc; không phải số PAYMENT thành công."
+                    : undefined
+                }
+                onSelect={() => setMetric(k)}
+                action={
+                  tab === "pos" && k === "exception_count"
+                    ? {
+                        label: "Xem nhóm sai lệch",
+                        onClick: () =>
+                          apply({ recon_status: "EXCEPTIONS", page: "1" }),
+                      }
+                    : undefined
+                }
               />
             ))}
           </div>

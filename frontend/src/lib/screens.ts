@@ -9,7 +9,7 @@ export const labels: Record<string, string> = {
   revenue_mtd: "Doanh thu MTD",
   growth_mtd: "Tăng trưởng MTD",
   active_store_count: "Store hoạt động",
-  pos_store_count: "Store có POS",
+  pos_store_count: "Store phát sinh POS 30 ngày",
   net_settlement_30d: "Quyết toán ròng 30 ngày",
   fee_30d: "Phí 30 ngày",
   revenue: "Doanh thu",
@@ -135,7 +135,28 @@ export const metricHelp: Record<string, string> = {
   absolute_group_diff:
     "Cộng |Core − Switch| theo nhóm merchant × ngày × trạng thái.",
   exception_count:
-    "Mọi trạng thái đối soát khác MATCHED. Chọn để xem các nhóm này.",
+    "Số bản ghi đối soát có trạng thái khác MATCHED. Chọn “Xem nhóm sai lệch” để lọc các nhóm này.",
+  revenue_30d: "Tổng PAYMENT thành công trong 30 ngày, bao gồm ngày snapshot.",
+  txn_count_30d: "Số PAYMENT thành công trong 30 ngày, bao gồm ngày snapshot.",
+  avg_ticket_30d:
+    "Doanh thu 30 ngày / số PAYMENT thành công 30 ngày; mẫu số bằng 0 hiển thị —.",
+  revenue_15d:
+    "Tổng PAYMENT thành công trong 15 ngày gần nhất, bao gồm ngày snapshot.",
+  revenue_15d_prev:
+    "Tổng PAYMENT thành công trong 15 ngày liền trước cửa sổ 15 ngày gần nhất.",
+  growth_15d:
+    "(Doanh thu 15 ngày gần nhất − doanh thu 15 ngày trước) / doanh thu 15 ngày trước. Thiếu coverage hoặc mẫu số bằng 0 hiển thị —.",
+  revenue_mtd: "Tổng PAYMENT thành công từ đầu tháng đến ngày snapshot.",
+  growth_mtd:
+    "So sánh doanh thu từ đầu tháng đến snapshot với cùng số ngày của tháng trước (giới hạn tại ngày cuối tháng trước). Thiếu coverage hoặc mẫu số bằng 0 hiển thị —.",
+  active_store_count:
+    "Số cửa hàng có trạng thái ACTIVE theo thuộc tính hiện hành tại snapshot; không yêu cầu có giao dịch trong ngày.",
+  pos_store_count:
+    "Số cửa hàng ACTIVE có ít nhất một PAYMENT thành công qua POS trong 30 ngày. Không phải tổng số cửa hàng được trang bị máy POS.",
+  net_settlement_30d:
+    "Tổng tiền thực nhận (net) trong 30 ngày theo ngày settlement, bao gồm ngày snapshot.",
+  fee_30d:
+    "Tổng phí trong 30 ngày theo ngày settlement, bao gồm ngày snapshot.",
 };
 
 export const routes: Record<Tab, string> = {

@@ -10,18 +10,24 @@ export function MetricCard({
   scope,
   onSelect,
   label,
+  action,
+  description,
 }: {
   metric: string;
   value: Value | undefined;
   scope: string;
   onSelect?: () => void;
   label?: string;
+  description?: string;
+  action?: { label: string; onClick: () => void };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   return (
     <>
       <button
+        type="button"
+        aria-haspopup="dialog"
         className={`metric-card ${/failed|exception|absolute_group/.test(metric) ? "attention" : ""}`}
         onClick={() => {
           onSelect?.();
@@ -49,7 +55,15 @@ export function MetricCard({
         className="metric-dialog"
         aria-labelledby={titleId}
         onClick={(e) => {
-          if (e.target === ref.current) ref.current.close();
+          if (e.target !== ref.current) return;
+          const rect = ref.current.getBoundingClientRect();
+          if (
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom
+          )
+            ref.current.close();
         }}
       >
         <div className="dialog-heading">
@@ -65,12 +79,28 @@ export function MetricCard({
         <div className="dialog-value">
           {format(metric, value)} {isMoney(metric) && <small>VND</small>}
         </div>
-        <p>{metricHelp[metric] || "Chỉ số theo phạm vi dữ liệu đã công bố."}</p>
+        <p>
+          {description ||
+            metricHelp[metric] ||
+            "Chỉ số theo phạm vi dữ liệu đã công bố."}
+        </p>
         <p className="muted">{scope}</p>
         <p className="muted">
           Giá trị tổng lấy từ API, độc lập với trang bảng đang xem. “—” là chưa
           có dữ liệu hoặc chưa đủ kỳ so sánh.
         </p>
+        {action && (
+          <button
+            className="primary"
+            type="button"
+            onClick={() => {
+              ref.current?.close();
+              action.onClick();
+            }}
+          >
+            {action.label}
+          </button>
+        )}
       </dialog>
     </>
   );
