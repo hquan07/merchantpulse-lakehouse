@@ -1,0 +1,54 @@
+import type { NextConfig } from "next";
+const upstream = new URL(
+  process.env.API_INTERNAL_URL || "http://127.0.0.1:8090",
+);
+if (
+  !["http:", "https:"].includes(upstream.protocol) ||
+  upstream.username ||
+  upstream.password ||
+  upstream.pathname !== "/" ||
+  upstream.search ||
+  upstream.hash
+)
+  throw new Error(
+    "API_INTERNAL_URL must be an HTTP origin without credentials",
+  );
+const config: NextConfig = {
+  poweredByHeader: false,
+  async rewrites() {
+    return [
+      {
+        source: "/api/metadata",
+        destination: `${upstream.origin}/api/metadata`,
+      },
+      ...["overview", "sales", "merchant", "region", "pos"].map((tab) => ({
+        source: `/api/dashboard/${tab}`,
+        destination: `${upstream.origin}/api/dashboard/${tab}`,
+      })),
+      {
+        source: "/api/merchant/:id",
+        destination: `${upstream.origin}/api/merchant/:id`,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline'" +
+              (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
+              "; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+          },
+        ],
+      },
+    ];
+  },
+};
+export default config;

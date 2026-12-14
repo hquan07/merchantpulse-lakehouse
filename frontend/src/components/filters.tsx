@@ -1,0 +1,170 @@
+"use client";
+import { SlidersHorizontal } from "lucide-react";
+import { fields, screens } from "@/lib/screens";
+import type { Filters as State, Metadata, Tab } from "@/lib/types";
+export function FilterBar({
+  tab,
+  meta,
+  filters,
+  onApply,
+}: {
+  tab: Tab;
+  meta: Metadata;
+  filters: State;
+  onApply: (values: State) => void;
+}) {
+  const select = (
+    key: string,
+    label: string,
+    opts: [string, string][],
+    all = true,
+  ) => (
+    <label key={key}>
+      {label}
+      <select name={key} defaultValue={filters[key] || ""}>
+        {all && <option value="">Tất cả</option>}
+        {opts.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const input = (key: string, label: string, placeholder?: string) => (
+    <label key={key}>
+      {label}
+      <input
+        name={key}
+        defaultValue={filters[key] || ""}
+        maxLength={64}
+        placeholder={placeholder}
+      />
+    </label>
+  );
+  return (
+    <form
+      className="filters panel"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const values: State = {};
+        new FormData(e.currentTarget).forEach(
+          (v, k) => (values[k] = String(v)),
+        );
+        if (values.period) {
+          const [kind, start, end] = values.period.split("|");
+          Object.assign(values, { period_type: kind, start, end });
+          delete values.period;
+        }
+        onApply({ ...values, page: "1" });
+      }}
+    >
+      <div className="panel-heading filter-heading">
+        <h2>
+          <SlidersHorizontal size={16} /> Phạm vi báo cáo
+        </h2>
+        <span>Áp dụng để cập nhật dữ liệu</span>
+      </div>
+      <div className="filter-grid">
+        {["overview", "pos"].includes(tab) ? (
+          <>
+            <label>
+              Từ ngày
+              <input
+                type="date"
+                name="start"
+                required
+                defaultValue={filters.start}
+              />
+            </label>
+            <label>
+              Đến ngày
+              <input
+                type="date"
+                name="end"
+                required
+                defaultValue={filters.end}
+              />
+            </label>
+          </>
+        ) : (
+          <label>
+            Kỳ Gold có sẵn
+            <select
+              name="period"
+              defaultValue={`${filters.period_type}|${filters.start}|${filters.end}`}
+            >
+              {meta.periods.map((p) => {
+                const v = `${p.period_type}|${p.period_start}|${p.period_end}`;
+                return (
+                  <option key={v} value={v}>
+                    {p.period_type} · {String(p.period_start)} →{" "}
+                    {String(p.period_end)}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        )}
+        {input("search", "Tìm theo tên", "Merchant, cửa hàng, khu vực…")}
+        {fields[tab].includes("province_code") &&
+          select(
+            "province_code",
+            "Tỉnh / thành",
+            meta.provinces.map((p) => [
+              String(p.province_code),
+              `${p.province_code} · ${p.province_name}`,
+            ]),
+          )}
+        {fields[tab].includes("mcc_code") &&
+          select(
+            "mcc_code",
+            "Ngành MCC",
+            meta.mcc.map((p) => [
+              String(p.mcc_code),
+              `${p.mcc_code} · ${p.mcc_name}`,
+            ]),
+          )}
+        {fields[tab].includes("merchant_id") &&
+          input("merchant_id", "Mã merchant", "Ví dụ: M000001")}
+        {fields[tab].includes("store_id") &&
+          input("store_id", "Mã cửa hàng", "Ví dụ: S000001")}
+        {tab === "region" && (
+          <>
+            {select(
+              "geo_level",
+              "Cấp địa lý",
+              [
+                ["PROVINCE", "Tỉnh / thành"],
+                ["DISTRICT", "Quận / huyện"],
+                ["BRANCH", "Chi nhánh"],
+              ],
+              false,
+            )}
+            {select(
+              "area",
+              "Vùng",
+              meta.areas.map((p) => [String(p.area), String(p.area)]),
+            )}
+            {input("geo_code", "Mã khu vực")}
+          </>
+        )}
+        {tab === "pos" &&
+          select("recon_status", "Trạng thái", [
+            ["EXCEPTIONS", "Tất cả sai lệch"],
+            ...meta.statuses.map(
+              (p) =>
+                [String(p.recon_status), String(p.recon_status)] as [
+                  string,
+                  string,
+                ],
+            ),
+          ])}
+        {select("sort", "Sắp xếp", Object.entries(screens[tab].sort), false)}
+        <button className="primary" type="submit">
+          Áp dụng bộ lọc
+        </button>
+      </div>
+    </form>
+  );
+}

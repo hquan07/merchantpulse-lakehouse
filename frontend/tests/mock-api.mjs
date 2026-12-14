@@ -1,0 +1,194 @@
+// Explicit synthetic contract fixtures. Never imported by application code.
+import { createServer } from "node:http";
+const freshness = [
+  { table_name: "rpt_store_daily", gold_updated_at: "2026-12-12 10:00:00" },
+];
+const merchant = {
+  merchant_id: "M000001",
+  merchant_name: "Merchant thử nghiệm",
+  revenue: "123456789012345.25",
+  net_revenue: "120000000000000.25",
+};
+const dates = ["2026-11-01", "2026-11-02"];
+const daily = dates.map((txn_date) => ({
+  txn_date,
+  revenue: "12345000.25",
+  net_revenue: "12000000.25",
+  txn_count: 100,
+}));
+const periods = [
+  { period_type: "M", period_start: "2026-11-01", period_end: "2026-11-30" },
+  { period_type: "M", period_start: "2026-10-01", period_end: "2026-10-31" },
+  ...dates.map((d) => ({ period_type: "D", period_start: d, period_end: d })),
+];
+createServer((req, res) => {
+  const u = new URL(req.url, "http://127.0.0.1:8090");
+  let status = 200;
+  let body;
+  const send = () => {
+    res.writeHead(status, {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    });
+    res.end(JSON.stringify(body));
+  };
+  if (u.pathname === "/api/metadata")
+    body = {
+      periods,
+      mcc: [{ mcc_code: "5812", mcc_name: "Ăn uống" }],
+      provinces: [{ province_code: "HCM", province_name: "Hồ Chí Minh" }],
+      areas: [{ area: "SOUTH" }],
+      statuses: [
+        "MATCHED",
+        "AMOUNT_MISMATCH",
+        "MISSING_IN_CORE",
+        "MISSING_IN_SWITCH",
+      ].map((recon_status) => ({ recon_status })),
+      freshness,
+    };
+  else if (u.pathname.startsWith("/api/merchant/"))
+    body = {
+      profile: u.pathname.endsWith("/EMPTY")
+        ? []
+        : [
+            {
+              ...merchant,
+              cob_dt: "2026-11-30",
+              mcc_name: "Ăn uống",
+              size_tier: "SMALL",
+              province_code: "HCM",
+              revenue_30d: "123456789012345.25",
+              txn_count_30d: 100,
+              growth_15d: null,
+              growth_mtd: 0.15,
+            },
+          ],
+      recommendations: [
+        { product_code: "SAVINGS", reason: "Dòng tiền ổn định (fixture)" },
+      ],
+      coverage: [],
+      freshness,
+    };
+  else if (u.pathname.startsWith("/api/dashboard/")) {
+    const tab = u.pathname.split("/").at(-1);
+    const filters = Object.fromEntries(u.searchParams);
+    const page = Number(filters.page || 1);
+    if (filters.merchant_id === "INVALID") {
+      status = 400;
+      body = { error: "Bộ lọc không hợp lệ" };
+    } else if (filters.merchant_id === "DOWN") {
+      status = 503;
+      body = { error: "Trino is unavailable or timed out", retryable: true };
+    } else {
+      const rows =
+        tab === "overview"
+          ? Array.from({ length: page === 1 ? 25 : 1 }, (_, i) => ({
+              ...merchant,
+              merchant_id: `M${String(i + 1 + (page - 1) * 25).padStart(6, "0")}`,
+            }))
+          : tab === "sales"
+            ? [
+                {
+                  ...merchant,
+                  store_id: "S000001",
+                  store_name: "Store thử nghiệm",
+                  growth_pct: null,
+                  success_rate: 0.97,
+                },
+              ]
+            : tab === "merchant"
+              ? [
+                  {
+                    ...merchant,
+                    mcc_name: "Ăn uống",
+                    rank: 8,
+                    prev_rank: null,
+                    rank_change: null,
+                    growth_pct: null,
+                    percentile: 0.2,
+                  },
+                ]
+              : tab === "region"
+                ? [
+                    {
+                      geo_level: filters.geo_level || "PROVINCE",
+                      geo_code: "HCM",
+                      geo_name: "Hồ Chí Minh",
+                      revenue: "12345000.25",
+                      txn_count: 100,
+                      growth_pct: null,
+                    },
+                  ]
+                : [
+                    {
+                      txn_date: "2026-11-01",
+                      ...merchant,
+                      recon_status: filters.recon_status || "AMOUNT_MISMATCH",
+                      txn_count: 2,
+                      core_amount: "200000",
+                      switch_amount: "210000",
+                      diff_amount: "-10000",
+                    },
+                  ];
+      body = {
+        summary: [
+          {
+            ...merchant,
+            txn_count: 100,
+            failed_txn_count: 3,
+            refund_amount: "100000",
+            refund_count: 2,
+            avg_ticket: "12345.25",
+            success_rate: 0.97,
+            refund_rate: 0.01,
+            pos_txn_count: 60,
+            qr_txn_count: 40,
+            merchants: 26,
+            regions: 1,
+            core_amount: "200000",
+            switch_amount: "210000",
+            diff_amount: "-10000",
+            absolute_group_diff: "10000",
+            exception_count: 2,
+            data_cob_dt: "2026-11-30",
+          },
+        ],
+        rows: filters.merchant_id === "EMPTY" ? [] : rows,
+        count: [
+          {
+            total:
+              filters.merchant_id === "EMPTY" ? 0 : tab === "overview" ? 26 : 1,
+          },
+        ],
+        chart:
+          tab === "region"
+            ? rows
+            : tab === "pos"
+              ? [{ recon_status: "AMOUNT_MISMATCH", txn_count: 2 }]
+              : daily,
+        trend: [
+          {
+            txn_date: "2026-11-01",
+            diff_amount: "-10000",
+            absolute_group_diff: "10000",
+            core_amount: "200000",
+            switch_amount: "210000",
+          },
+        ],
+        filters,
+        page_size: 25,
+        comparison_complete: false,
+        coverage: [{ current_complete: true, previous_complete: false }],
+        freshness,
+        cache_seconds: 30,
+        query_contract: `Synthetic contract fixture: ${tab}`,
+      };
+    }
+  } else {
+    status = 404;
+    body = { error: "Not found" };
+  }
+  send();
+}).listen(8090, "127.0.0.1", () =>
+  console.log("Synthetic contract API on 8090"),
+);
