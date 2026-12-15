@@ -3,45 +3,48 @@
 from __future__ import annotations
 
 import logging
-import threading
-import time
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from dashboard import queries
+from dashboard.cache import ResultCache, SingleFlight
 from dashboard.trino import QueryError, Trino
 
 app = Flask(__name__)
 app.json.sort_keys = False
 trino = Trino()
-_cache = {}
-_lock = threading.Lock()
+# Snapshot tokens invalidate immediately; TTL bounds reuse while the token is unchanged.
+REPORT_CACHE_SECONDS = 300
+METADATA_CACHE_SECONDS = 900
+_cache = ResultCache(max_entries=256)
+_requests = SingleFlight()
+_freshness = SingleFlight()
 
 
-def execute(sqls):
-    return {key: trino.query(sql) for key, sql in sqls.items()}
+def execute(sqls, token, ttl=REPORT_CACHE_SECONDS):
+    return {
+        key: _cache.get_or_load((token, ttl, sql), ttl, lambda sql=sql: trino.query(sql))
+        for key, sql in sqls.items()
+    }
 
 
-def cached(key, loader):
-    # Freshness is deliberately uncached. Any Gold commit changes the result cache key.
-    freshness = trino.query(queries.FRESHNESS)
-    token = repr(freshness)
-    now = time.monotonic()
-    with _lock:
-        item = _cache.get((key, token))
-        if item and now - item[0] < 30:
-            return item[1]
-    data = loader()
-    after = trino.query(queries.FRESHNESS)
-    if after != freshness:
-        raise QueryError("Gold vừa cập nhật. Vui lòng tải lại để đọc cùng một phiên dữ liệu.")
-    result = dict(data, freshness=freshness, cache_seconds=30)
-    with _lock:
-        if len(_cache) >= 64:
-            _cache.clear()
-        _cache[(key, token)] = (now, result)
-    return result
+def read_freshness():
+    # Coalesce concurrent checks only. Never reuse a completed freshness check by TTL.
+    return _freshness.run("gold", lambda: trino.query(queries.FRESHNESS))
+
+
+def cached(key, loader, ttl=REPORT_CACHE_SECONDS):
+    def load():
+        freshness = read_freshness()
+        token = repr(freshness)
+        data = loader(token)
+        after = read_freshness()
+        if after != freshness:
+            raise QueryError("Gold vừa cập nhật. Vui lòng tải lại để đọc cùng một phiên dữ liệu.")
+        return dict(data, freshness=freshness, cache_seconds=ttl)
+    # A completed response is never reused here: every request checks Gold again.
+    return _requests.run(key, load)
 
 
 @app.get("/")
@@ -51,7 +54,14 @@ def index():
 
 @app.get("/api/metadata")
 def metadata():
-    return jsonify(cached("metadata", lambda: dict(execute(queries.METADATA), sort_columns=queries.SORT_COLUMNS)))
+    return jsonify(cached(
+        "metadata",
+        lambda token: dict(
+            execute(queries.METADATA, token, METADATA_CACHE_SECONDS),
+            sort_columns=queries.SORT_COLUMNS,
+        ),
+        METADATA_CACHE_SECONDS,
+    ))
 
 
 @app.get("/api/dashboard/<tab>")
@@ -59,8 +69,8 @@ def dashboard(tab):
     p = queries.parse(tab, request.args)
     sqls = queries.build(tab, p)
 
-    def load():
-        data = execute(sqls)
+    def load(token):
+        data = execute(sqls, token)
         coverage = data.get("coverage", [{}])[0]
         complete = coverage.get("current_complete", True) and coverage.get("previous_complete", True)
         if not complete:
@@ -72,15 +82,15 @@ def dashboard(tab):
             data, filters=p, page_size=25, comparison_complete=complete, query_contract=f"dashboard/queries.py: {tab}"
         )
 
-    return jsonify(cached((tab, tuple(p.items())), load))
+    return jsonify(cached((tab, tuple(sorted(p.items()))), load))
 
 
 @app.get("/api/merchant/<merchant_id>")
 def merchant(merchant_id):
     sqls = queries.merchant_queries(merchant_id)
 
-    def load():
-        data = execute(sqls)
+    def load(token):
+        data = execute(sqls, token)
         profile = data["profile"]
         cutoff = profile[0]["cob_dt"] if profile else ""
         coverage = {r["period_type"]: r["is_complete"] for r in data["coverage"] if r["period_end"] == cutoff}

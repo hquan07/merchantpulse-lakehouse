@@ -99,7 +99,7 @@ class DashboardContract(unittest.TestCase):
             self.client.get("/api/metadata")
             n = len(calls)
             self.client.get("/api/metadata")
-            self.assertEqual(len(calls), n + 1)
+            self.assertEqual(len(calls), n + 2)
             token[0] = "B"
             self.client.get("/api/metadata")
             self.assertGreater(len(calls), n + 2)

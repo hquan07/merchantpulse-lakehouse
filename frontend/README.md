@@ -53,9 +53,18 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 - Bảng merchant/chart merchant giữ ranking API. Chart merchant chỉ gồm 10 dòng đầu của trang hiện tại. Region chỉ một cấp địa lý; từ tỉnh drill xuống quận/huyện.
 - Merchant 360 là snapshot latest/as-is, độc lập với kỳ ranking. Gợi ý sản phẩm lấy reason từ API.
 - KPI và bảng giữ chính xác decimal string, null là `—`; số thực dùng để vẽ chart, tooltip lấy raw value. CSV chỉ xuất trang hiện tại và bảo vệ formula injection.
-- Request cũ bị hủy; identity của scope được kiểm trước khi hiện dữ liệu, tránh response chậm ghi đè filter mới.
+- Các component chia sẻ request đang xử lý theo URL + refresh identity, kể cả React Strict Mode. Khi subscriber cuối rời scope, request được hủy sau một event-loop tick; response cũ không được hiện cho filter mới. Không lưu business response đã hoàn tất ở frontend.
 - Freshness của bảng liên quan màn hình hiển thị riêng với `data_cob_dt` và ngày báo cáo; mở chi tiết xem toàn bộ bảng.
 - CSP cho local Next cho phép inline hydration/style, giữ `connect-src 'self'`, chặn object/frame embedding. Không tải font/CDN bên ngoài.
+
+## Cache và refresh
+
+- Backend cache từng kết quả SQL theo phiên Gold, không cache nguyên báo cáo theo sort/page. Với cùng bộ lọc, đổi trang hoặc sắp xếp chỉ chạy lại query dòng bảng; KPI/chart/count/coverage được tái dùng.
+- Báo cáo và Merchant 360 có TTL dự phòng 300 giây; metadata 900 giây. TTL bắt đầu sau khi query hoàn tất. Snapshot token đổi thì dùng phiên cache mới ngay, không chờ TTL.
+- Mọi request vẫn đọc freshness trước và sau khi dựng response; Gold đổi giữa chừng trả 503 để thử lại. Freshness chỉ được gộp khi các lần kiểm tra đang chạy đồng thời, không có TTL cho freshness.
+- Tối đa 256 kết quả SQL theo LRU, process-local. Mỗi WSGI worker có cache riêng. Không thêm Redis hoặc thay quyền Trino.
+- Single-flight ở backend gộp cả request giống nhau và SQL giống nhau đang xử lý. Lỗi không được cache; dữ liệu trả về là bản sao riêng để việc che growth/null không sửa cache gốc.
+- Vì kiểm freshness hai lần cả khi mọi data query đã cache, warm request có thể thêm một lượt kiểm so với bản cũ. Lợi ích chính ở đổi trang/sort và refresh sau mốc cache 30 giây trước đây. Refresh không chạy ETL hoặc làm mới Gold.
 
 ## Kiểm tra
 
@@ -76,7 +85,7 @@ E2E kiểm mã lỗi 400/503 xuyên proxy, decimal, CSV, filter/page/history, 5 
 Backend regression từ root:
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -p test_dashboard.py
+.venv/bin/python -m unittest discover -s tests -p 'test_dashboard*.py'
 ```
 
 Khi MerchantPulse Trino/API có sẵn, còn phải chạy parity SQL/API và browser với dữ liệu thật theo kế hoạch migration:
