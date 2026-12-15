@@ -57,6 +57,8 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 - Freshness của bảng liên quan màn hình hiển thị riêng với `data_cob_dt` và ngày báo cáo; mở chi tiết xem toàn bộ bảng.
 - CSP cho local Next cho phép inline hydration/style, giữ `connect-src 'self'`, chặn object/frame embedding. Không tải font/CDN bên ngoài.
 
+- Menu **Thao tác ⋯ → Sao chép liên kết bộ lọc** lưu tab, kỳ, filter đã áp dụng, sort và trang bảng. Thay đổi chưa bấm Áp dụng không được đưa vào liên kết. Thông báo “Đã sao chép” ở góc màn hình tự ẩn sau 3 giây; nếu clipboard lỗi thì hướng dẫn sao chép từ thanh địa chỉ, tự ẩn sau 5 giây. Menu hỗ trợ Escape, phím mũi tên và click ngoài; link localhost dùng trên cùng máy.
+
 ## Cache và refresh
 
 - Backend cache từng kết quả SQL theo phiên Gold, không cache nguyên báo cáo theo sort/page. Với cùng bộ lọc, đổi trang hoặc sắp xếp chỉ chạy lại query dòng bảng; KPI/chart/count/coverage được tái dùng.

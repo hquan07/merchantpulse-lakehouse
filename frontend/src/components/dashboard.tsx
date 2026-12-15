@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { RefreshCw, Share2 } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useQuery } from "@/lib/api";
 import { normalize, query } from "@/lib/filters";
 import { labels, metricKeys, names, routes, screens } from "@/lib/screens";
@@ -11,6 +11,7 @@ import { FilterBar } from "./filters";
 import { MetricCard } from "./metric-dialog";
 import { Chart } from "./charts";
 import { DataTable } from "./data-table";
+import { ReportActions } from "./report-actions";
 export function Dashboard({ tab }: { tab: Tab }) {
   const router = useRouter(),
     search = useSearchParams();
@@ -65,16 +66,6 @@ export function Dashboard({ tab }: { tab: Tab }) {
     }
     apply({ start: day, end: day, period_type: "D", page: "1" });
   };
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        `${location.origin}${routes[tab]}?${query(filters || {})}`,
-      );
-      setMessage("Đã sao chép liên kết bộ lọc trên máy này.");
-    } catch {
-      setMessage("Hãy sao chép địa chỉ từ thanh trình duyệt.");
-    }
-  };
   const scope = filters ? `${filters.start} → ${filters.end}` : "";
   const error = metadata.error || request.error;
   const covered = data?.coverage?.some(
@@ -103,9 +94,6 @@ export function Dashboard({ tab }: { tab: Tab }) {
           <p>{config.subtitle}</p>
         </div>
         <div className="actions">
-          <button onClick={share}>
-            <Share2 size={15} /> Sao chép liên kết
-          </button>
           <button
             onClick={() => {
               setRefresh((r) => r + 1);
@@ -115,6 +103,9 @@ export function Dashboard({ tab }: { tab: Tab }) {
           >
             <RefreshCw size={15} /> Tải lại
           </button>
+          <ReportActions
+            path={filters ? `${routes[tab]}?${query(filters)}` : null}
+          />
         </div>
       </div>
       {metadata.data && filters && (
