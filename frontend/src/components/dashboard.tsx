@@ -19,6 +19,7 @@ export function Dashboard({ tab }: { tab: Tab }) {
     [metric, setMetric] = useState(""),
     [selected, setSelected] = useState(""),
     [message, setMessage] = useState("");
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const metadata = useQuery<Metadata>("/api/metadata", refresh);
   const normalized = metadata.data
     ? normalize(tab, new URLSearchParams(search.toString()), metadata.data)
@@ -145,6 +146,8 @@ export function Dashboard({ tab }: { tab: Tab }) {
           tab={tab}
           meta={metadata.data}
           filters={filters}
+          collapsed={filtersCollapsed}
+          onToggle={() => setFiltersCollapsed((value) => !value)}
           onApply={(v) => {
             setMessage("");
             setSelected("");

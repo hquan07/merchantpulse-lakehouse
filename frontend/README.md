@@ -47,6 +47,7 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 
 - Nhấn tiêu đề cột số để đổi tăng/giảm; mũi tên và `aria-sort` thể hiện hướng hiện tại. Backend sắp xếp toàn bộ kết quả trước khi phân trang; null luôn ở cuối, các hạng MCC vẫn là hạng Gold đã tính. Dropdown Sắp xếp cũng có đủ 2 chiều cho từng cột. Bảng dữ liệu biểu đồ sắp xếp trên vùng đang xem mà không đổi đường biểu đồ.
 - Filter theo ngữ cảnh, tìm tên, sort, page nằm trong URL; Back/Forward/reload khôi phục phạm vi. Đổi filter/sort trở lại trang 1. Chuyển route chỉ mang filter được route đích hỗ trợ.
+- Nút **Ẩn bộ lọc / Hiện bộ lọc** thu gọn phần Phạm vi báo cáo ở cả 5 tab; tiêu đề và nút mở lại luôn hiển thị. Ẩn/hiện giữ nguyên giá trị đang nhập, không áp dụng bộ lọc và không gọi lại API. Bộ lọc đã áp dụng tiếp tục có hiệu lực; trạng thái thu gọn được giữ khi đổi sort/trang/phạm vi ngay trên tab đó, và mặc định mở khi tải lại trang.
 - Các màn hình theo kỳ chỉ chọn period thật từ metadata. Nếu khoảng ngày không khớp, UI chọn kỳ có sẵn và hiện thông báo.
 - KPI mở native dialog ở giữa viewport, cuộn nội dung khi cần; Escape đóng và trả focus. Chọn KPI có chuỗi ngày tương ứng thay biểu đồ; hộp chi tiết KPI sai lệch POS có nút **Xem nhóm sai lệch** để lọc `EXCEPTIONS`.
 - Click điểm/cột biểu đồ để lọc ngày/trạng thái/khu vực. Bảng dữ liệu biểu đồ là đường tương tác bằng bàn phím tương đương.

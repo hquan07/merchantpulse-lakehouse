@@ -309,9 +309,26 @@ main {
 .filter-heading h2 {
   font-size: 12px;
 }
-.filter-heading > span {
+.filter-hint {
   font-size: 10px;
   color: #7186a4;
+}
+.filter-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.filter-toggle {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 7px 10px;
+}
+.filters-collapsed .filter-heading {
+  border-bottom: 0;
+}
+.filter-grid[hidden] {
+  display: none;
 }
 .filter-grid {
   display: grid;
@@ -859,7 +876,7 @@ body:has(dialog[open]) {
   .filter-grid {
     grid-template-columns: 1fr;
   }
-  .filter-heading > span {
+  .filter-hint {
     display: none;
   }
   .breadcrumb {

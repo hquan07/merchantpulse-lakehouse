@@ -1,5 +1,6 @@
 "use client";
-import { SlidersHorizontal } from "lucide-react";
+import { useId } from "react";
+import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { fields, screens, labels } from "@/lib/screens";
 import type { Filters as State, Metadata, Tab } from "@/lib/types";
 export function FilterBar({
@@ -7,12 +8,17 @@ export function FilterBar({
   meta,
   filters,
   onApply,
+  collapsed,
+  onToggle,
 }: {
   tab: Tab;
   meta: Metadata;
   filters: State;
   onApply: (values: State) => void;
+  collapsed: boolean;
+  onToggle: () => void;
 }) {
+  const controlsId = useId();
   const select = (
     key: string,
     label: string,
@@ -44,7 +50,7 @@ export function FilterBar({
   );
   return (
     <form
-      className="filters panel"
+      className={`filters panel${collapsed ? " filters-collapsed" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         const values: State = {};
@@ -63,9 +69,25 @@ export function FilterBar({
         <h2>
           <SlidersHorizontal size={16} /> Phạm vi báo cáo
         </h2>
-        <span>Áp dụng để cập nhật dữ liệu</span>
+        <div className="filter-heading-actions">
+          <span className="filter-hint">
+            {collapsed
+              ? `${filters.start} → ${filters.end}`
+              : "Áp dụng để cập nhật dữ liệu"}
+          </span>
+          <button
+            type="button"
+            className="filter-toggle"
+            aria-expanded={!collapsed}
+            aria-controls={controlsId}
+            onClick={onToggle}
+          >
+            {collapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+            {collapsed ? "Hiện bộ lọc" : "Ẩn bộ lọc"}
+          </button>
+        </div>
       </div>
-      <div className="filter-grid">
+      <div className="filter-grid" id={controlsId} hidden={collapsed}>
         {["overview", "pos"].includes(tab) ? (
           <>
             <label>
