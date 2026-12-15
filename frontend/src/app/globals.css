@@ -470,11 +470,6 @@ main {
 .metric-card.attention .metric-label {
   color: #e6c387;
 }
-.charts-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 2.5fr) minmax(230px, 1fr);
-  gap: 22px;
-}
 .chart-panel {
   min-width: 0;
 }
@@ -515,31 +510,6 @@ main {
 .chart-data .table-scroll {
   max-height: 260px;
   margin-top: 12px;
-}
-.insight-panel {
-  padding: 25px;
-  background: linear-gradient(155deg, #112f40, #101a2b 65%);
-  display: flex;
-  flex-direction: column;
-}
-.insight-panel h2 {
-  font-size: 25px;
-  letter-spacing: -0.7px;
-  line-height: 1.3;
-  margin: 18px 0;
-}
-.insight-panel > p {
-  font-size: 12px;
-  line-height: 1.9;
-  color: #a8bbd1;
-}
-.insight-bottom {
-  margin-top: auto;
-  padding-top: 22px;
-  display: flex;
-  gap: 10px;
-  color: #6acbdc;
-  font-size: 11px;
 }
 .table-scroll {
   overflow: auto;
@@ -800,16 +770,6 @@ body:has(dialog[open]) {
   }
   .topbar {
     padding: 0 24px;
-  }
-  .charts-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .insight-panel {
-    display: block;
-  }
-  .insight-panel h2 {
-    font-size: 20px;
-    margin: 10px 0;
   }
   .page-heading {
     align-items: start;

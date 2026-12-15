@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, RefreshCw, Share2 } from "lucide-react";
+import { RefreshCw, Share2 } from "lucide-react";
 import { useQuery } from "@/lib/api";
 import { normalize, query } from "@/lib/filters";
 import { labels, metricKeys, names, routes, screens } from "@/lib/screens";
@@ -212,87 +212,67 @@ export function Dashboard({ tab }: { tab: Tab }) {
               />
             ))}
           </div>
-          <div className="charts-layout">
-            <section className="panel chart-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>
-                    {tab === "region"
-                      ? `${metric === "txn_count" ? "GD thành công" : "Doanh thu"} · 12 khu vực dẫn đầu doanh thu`
-                      : config.chart}
-                  </h2>
-                  <p>
-                    {tab === "merchant"
-                      ? "10 merchant đầu của trang hiện tại"
-                      : tab === "pos"
-                        ? "Chọn trạng thái để lọc"
-                        : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
-                  </p>
-                </div>
-                <span className="chart-tag">
-                  {tab === "merchant" ? "TRANG HIỆN TẠI" : names[tab]}
-                </span>
+          <section className="panel chart-panel">
+            <div className="panel-heading">
+              <div>
+                <h2>
+                  {tab === "region"
+                    ? `${metric === "txn_count" ? "GD thành công" : "Doanh thu"} · 12 khu vực dẫn đầu doanh thu`
+                    : config.chart}
+                </h2>
+                <p>
+                  {tab === "merchant"
+                    ? "10 merchant đầu của trang hiện tại"
+                    : tab === "pos"
+                      ? "Chọn trạng thái để lọc"
+                      : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
+                </p>
               </div>
-              {tab === "merchant" ? (
-                <Chart
-                  rows={data.rows.slice(0, 10)}
-                  series={["revenue"]}
-                  x="merchant_name"
-                  bar
-                  onPick={(r) => {
-                    setSelected(String(r.merchant_id));
-                    setMessage(
-                      `Đã chọn ${r.merchant_name} trong bảng. Mở mã merchant để xem hồ sơ.`,
-                    );
-                  }}
-                />
-              ) : tab === "region" ? (
-                <Chart
-                  rows={data.chart || []}
-                  series={[metric === "txn_count" ? "txn_count" : "revenue"]}
-                  x="geo_name"
-                  bar
-                  onPick={selectRegion}
-                />
-              ) : tab === "pos" ? (
-                <Chart
-                  rows={data.chart || []}
-                  series={["txn_count"]}
-                  x="recon_status"
-                  labelOverrides={{ txn_count: "GD đối soát" }}
-                  bar
-                  onPick={(r) =>
-                    apply({ recon_status: String(r.recon_status), page: "1" })
-                  }
-                />
-              ) : (
-                <Chart
-                  rows={data.chart || []}
-                  series={series}
-                  x="txn_date"
-                  onPick={selectDay}
-                />
-              )}
-            </section>
-            <aside className="panel insight-panel">
-              <span className="eyebrow">ĐỌC ĐÚNG DỮ LIỆU</span>
-              <h2>
-                {tab === "pos"
-                  ? "Sai lệch cần theo dõi."
-                  : tab === "region"
-                    ? "Tăng trưởng có cơ sở."
-                    : "Dòng tiền, nhìn rõ hơn."}
-              </h2>
-              <p>{config.note}</p>
-              <div className="insight-bottom">
-                <ArrowRight size={20} />
-                <span>
-                  Chọn KPI để xem định nghĩa
-                  {metric ? ` · ${labels[metric] || metric}` : ""}.
-                </span>
-              </div>
-            </aside>
-          </div>
+              <span className="chart-tag">
+                {tab === "merchant" ? "TRANG HIỆN TẠI" : names[tab]}
+              </span>
+            </div>
+            {tab === "merchant" ? (
+              <Chart
+                rows={data.rows.slice(0, 10)}
+                series={["revenue"]}
+                x="merchant_name"
+                bar
+                onPick={(r) => {
+                  setSelected(String(r.merchant_id));
+                  setMessage(
+                    `Đã chọn ${r.merchant_name} trong bảng. Mở mã merchant để xem hồ sơ.`,
+                  );
+                }}
+              />
+            ) : tab === "region" ? (
+              <Chart
+                rows={data.chart || []}
+                series={[metric === "txn_count" ? "txn_count" : "revenue"]}
+                x="geo_name"
+                bar
+                onPick={selectRegion}
+              />
+            ) : tab === "pos" ? (
+              <Chart
+                rows={data.chart || []}
+                series={["txn_count"]}
+                x="recon_status"
+                labelOverrides={{ txn_count: "GD đối soát" }}
+                bar
+                onPick={(r) =>
+                  apply({ recon_status: String(r.recon_status), page: "1" })
+                }
+              />
+            ) : (
+              <Chart
+                rows={data.chart || []}
+                series={series}
+                x="txn_date"
+                onPick={selectDay}
+              />
+            )}
+          </section>
           {tab === "pos" && (
             <section className="panel">
               <div className="panel-heading">
