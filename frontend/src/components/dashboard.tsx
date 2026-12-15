@@ -92,6 +92,28 @@ export function Dashboard({ tab }: { tab: Tab }) {
     ["overview", "sales"].includes(tab) && series.length === 1
       ? trendTitles[series[0]] || config.chart
       : config.chart;
+  const mainChartTitle =
+    tab === "region"
+      ? `${metric === "txn_count" ? "GD thành công" : "Doanh thu"} · 12 khu vực dẫn đầu doanh thu`
+      : chartTitle;
+  const chartScope = [
+    names[tab],
+    scope,
+    ...Object.entries(filters || {})
+      .filter(
+        ([key]) =>
+          !["start", "end", "period_type", "sort", "page"].includes(key),
+      )
+      .map(([key, value]) => `${labels[key] || key}: ${value}`),
+    tab === "merchant"
+      ? `Trang ${filters?.page || 1} · 10 merchant đầu trang`
+      : "",
+    data?.summary[0]?.data_cob_dt
+      ? `cob_dt ${data.summary[0].data_cob_dt}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <>
       <div className="page-heading">
@@ -215,11 +237,7 @@ export function Dashboard({ tab }: { tab: Tab }) {
           <section className="panel chart-panel">
             <div className="panel-heading">
               <div>
-                <h2>
-                  {tab === "region"
-                    ? `${metric === "txn_count" ? "GD thành công" : "Doanh thu"} · 12 khu vực dẫn đầu doanh thu`
-                    : chartTitle}
-                </h2>
+                <h2>{mainChartTitle}</h2>
                 <p>
                   {tab === "merchant"
                     ? "10 merchant đầu của trang hiện tại"
@@ -234,6 +252,8 @@ export function Dashboard({ tab }: { tab: Tab }) {
             </div>
             {tab === "merchant" ? (
               <Chart
+                title={mainChartTitle}
+                scope={chartScope}
                 rows={data.rows.slice(0, 10)}
                 series={["revenue"]}
                 x="merchant_name"
@@ -247,6 +267,8 @@ export function Dashboard({ tab }: { tab: Tab }) {
               />
             ) : tab === "region" ? (
               <Chart
+                title={mainChartTitle}
+                scope={chartScope}
                 rows={data.chart || []}
                 series={[metric === "txn_count" ? "txn_count" : "revenue"]}
                 x="geo_name"
@@ -255,6 +277,8 @@ export function Dashboard({ tab }: { tab: Tab }) {
               />
             ) : tab === "pos" ? (
               <Chart
+                title={mainChartTitle}
+                scope={chartScope}
                 rows={data.chart || []}
                 series={["txn_count"]}
                 x="recon_status"
@@ -266,6 +290,8 @@ export function Dashboard({ tab }: { tab: Tab }) {
               />
             ) : (
               <Chart
+                title={mainChartTitle}
+                scope={chartScope}
                 rows={data.chart || []}
                 series={series}
                 x="txn_date"
@@ -280,6 +306,8 @@ export function Dashboard({ tab }: { tab: Tab }) {
                 <span className="chart-tag">{labels[series[0]]}</span>
               </div>
               <Chart
+                title={`Diễn biến đối soát theo ngày · ${labels[series[0]]}`}
+                scope={chartScope}
                 rows={data.trend || []}
                 series={series}
                 x="txn_date"

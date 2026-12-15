@@ -40,7 +40,10 @@ const merchant = {
   revenue: "123456789012345.25",
   net_revenue: "120000000000000.25",
 };
-const dates = ["2026-11-01", "2026-11-02"];
+const dates = Array.from(
+  { length: 7 },
+  (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`,
+);
 const daily = dates.map((txn_date) => ({
   txn_date,
   revenue: "12345000.25",
@@ -197,11 +200,13 @@ createServer((req, res) => {
           },
         ],
         chart:
-          tab === "region"
-            ? rows
-            : tab === "pos"
-              ? [{ recon_status: "AMOUNT_MISMATCH", txn_count: 2 }]
-              : daily,
+          filters.merchant_id === "EMPTY"
+            ? []
+            : tab === "region"
+              ? rows
+              : tab === "pos"
+                ? [{ recon_status: "AMOUNT_MISMATCH", txn_count: 2 }]
+                : daily,
         trend: [
           {
             txn_date: "2026-11-01",

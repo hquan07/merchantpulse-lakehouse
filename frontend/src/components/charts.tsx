@@ -11,43 +11,101 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  Download,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { SortHeader } from "./sort-header";
 import { compareNumeric, type SortState } from "@/lib/sorting";
-import { format } from "@/lib/format";
+import { csv, format } from "@/lib/format";
+import { chartSvg, pngFromSvg, saveBlob } from "@/lib/chart-export";
 import { labels } from "@/lib/screens";
 import type { Row } from "@/lib/types";
-const colors = ["#22d3ee", "#60a5fa", "#34d399"];
-export function Chart({
-  rows,
-  series,
-  x,
-  bar = false,
-  onPick,
-  labelOverrides = {},
-}: {
+
+type ChartProps = {
   rows: Row[];
   series: string[];
   x: string;
   bar?: boolean;
   onPick?: (row: Row) => void;
   labelOverrides?: Record<string, string>;
-}) {
+  title?: string;
+  scope?: string;
+};
+const palette: Record<string, string> = {
+  revenue: "#22d3ee",
+  net_revenue: "#fbbf24",
+  txn_count: "#34d399",
+  core_amount: "#22d3ee",
+  switch_amount: "#fbbf24",
+  diff_amount: "#c4b5fd",
+  absolute_group_diff: "#fb7185",
+};
+const fallback = ["#22d3ee", "#fbbf24", "#c4b5fd"];
+const dashed = (key: string) =>
+  key === "net_revenue" || key === "switch_amount";
+export function Chart(props: ChartProps) {
+  // A new result/metric starts with the full range; zoom never leaks to another scope.
+  return (
+    <InteractiveChart
+      key={JSON.stringify([props.x, props.series, props.rows, props.scope])}
+      {...props}
+    />
+  );
+}
+function InteractiveChart({
+  rows,
+  series,
+  x,
+  bar = false,
+  onPick,
+  labelOverrides = {},
+  title = "Biểu đồ MerchantPulse",
+  scope = "",
+}: ChartProps) {
   const [tableSort, setTableSort] = useState<SortState>();
+  const [range, setRange] = useState({
+    start: 0,
+    end: Math.max(0, rows.length - 1),
+  });
+  const [fitY, setFitY] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const widget = useRef<HTMLDivElement>(null),
+    dialog = useRef<HTMLDialogElement>(null),
+    expandButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const titleId = useId();
+  useEffect(() => {
+    if (expanded) dialog.current?.showModal();
+    else if (restoreFocus.current) {
+      expandButton.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [expanded]);
+  const visibleRows = rows.slice(range.start, range.end + 1);
   const tableRows =
     tableSort && series.includes(tableSort.column)
-      ? [...rows].sort((a, b) =>
+      ? [...visibleRows].sort((a, b) =>
           compareNumeric(
             a[tableSort.column],
             b[tableSort.column],
             tableSort.direction,
           ),
         )
-      : rows;
+      : visibleRows;
   const labelFor = (key: string) => labelOverrides[key] || labels[key] || key;
-  const plot = rows.map((r, index) => ({
+  const color = (key: string, index: number) =>
+    palette[key] || fallback[index % fallback.length];
+  const plot = visibleRows.map((r, index) => ({
     ...r,
-    __rowIndex: index,
+    __rowIndex: range.start + index,
     ...Object.fromEntries(
       series.map((k) => [
         k,
@@ -56,9 +114,101 @@ export function Chart({
     ),
   }));
   const pick = (event: unknown) => {
-    const e = event as { activeTooltipIndex?: number | string };
-    const i = Number(e?.activeTooltipIndex);
-    if (Number.isInteger(i) && rows[i]) onPick?.(rows[i]);
+    const value = (event as { activeTooltipIndex?: number | string | null })
+      ?.activeTooltipIndex;
+    if (value === null || value === undefined) return;
+    const index = Number(value);
+    if (Number.isInteger(index) && visibleRows[index])
+      onPick?.(visibleRows[index]);
+  };
+  const zoom = (factor: number) => {
+    const count = range.end - range.start + 1;
+    const length = Math.max(
+      2,
+      Math.min(rows.length, Math.round(count * factor)),
+    );
+    const start = Math.max(
+      0,
+      Math.min(
+        rows.length - length,
+        Math.round((range.start + range.end - length + 1) / 2),
+      ),
+    );
+    setRange({ start, end: Math.min(rows.length - 1, start + length - 1) });
+  };
+  const reset = () => {
+    setRange({ start: 0, end: Math.max(0, rows.length - 1) });
+    setFitY(false);
+  };
+  const viewLabel = rows.length
+    ? `${range.start + 1}–${range.end + 1} / ${rows.length}`
+    : "0 / 0";
+  const exportScope = [
+    scope,
+    `Vùng xem ${viewLabel}`,
+    rows.length
+      ? `${labelFor(x)}: ${rows[range.start]?.[x]} → ${rows[range.end]?.[x]}`
+      : "",
+    `Trục Y: ${fitY ? "tự động" : "gồm mốc 0"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const download = async (kind: "png" | "svg" | "csv") => {
+    setError("");
+    setSaving(true);
+    try {
+      const name =
+        "merchantpulse-" +
+        title
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/gi, "d")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      if (kind === "csv")
+        saveBlob(
+          new Blob(
+            [
+              csv(
+                visibleRows.map((row) =>
+                  Object.fromEntries(
+                    [x, ...series].map((key) => [key, row[key]]),
+                  ),
+                ),
+              ),
+            ],
+            { type: "text/csv;charset=utf-8" },
+          ),
+          name + ".csv",
+        );
+      else {
+        const svg = widget.current?.querySelector<SVGSVGElement>(
+          ".recharts-wrapper > svg.recharts-surface",
+        );
+        if (!svg) throw new Error("Biểu đồ chưa sẵn sàng.");
+        const source = chartSvg(
+          svg,
+          title,
+          exportScope,
+          series.map((key, index) => ({
+            label: labelFor(key),
+            color: color(key, index),
+            dashed: !bar && dashed(key),
+          })),
+        );
+        saveBlob(
+          kind === "svg"
+            ? new Blob([source], { type: "image/svg+xml;charset=utf-8" })
+            : await pngFromSvg(source),
+          name + "." + kind,
+        );
+      }
+    } catch {
+      setError("Không thể tải biểu đồ. Vui lòng thử lại.");
+    } finally {
+      setSaving(false);
+    }
   };
   const common = {
     data: plot,
@@ -82,6 +232,14 @@ export function Chart({
         tickLine={false}
         axisLine={false}
         width={60}
+        domain={
+          fitY
+            ? ["auto", "auto"]
+            : [
+                (minimum: number) => Math.min(0, minimum),
+                (maximum: number) => Math.max(0, maximum),
+              ]
+        }
         tickFormatter={(v) =>
           new Intl.NumberFormat("vi-VN", { notation: "compact" }).format(v)
         }
@@ -93,9 +251,9 @@ export function Chart({
           return (
             <div className="chart-tooltip">
               <strong>{String(label)}</strong>
-              {series.map((k) => (
-                <p key={k}>
-                  {labelFor(k)}: {format(k, raw?.[k])}
+              {series.map((key, index) => (
+                <p key={key} style={{ color: color(key, index) }}>
+                  {labelFor(key)}: {format(key, raw?.[key])}
                 </p>
               ))}
             </div>
@@ -105,33 +263,118 @@ export function Chart({
       <Legend formatter={(key) => labelFor(String(key))} />
     </>
   );
-  return (
-    <>
+  const body = (
+    <div className="chart-widget" ref={widget} role="group" aria-label={title}>
+      {expanded && (
+        <div className="chart-dialog-heading">
+          <h2 id={titleId}>{title}</h2>
+          <p>{scope}</p>
+        </div>
+      )}
+      <div className="chart-toolbar" aria-label="Công cụ biểu đồ">
+        <div className="chart-tool-group">
+          <span>Tải xuống</span>
+          {(["png", "svg", "csv"] as const).map((kind) => (
+            <button
+              type="button"
+              key={kind}
+              disabled={!rows.length || saving}
+              aria-label={`Tải ${kind.toUpperCase()}`}
+              onClick={() => download(kind)}
+            >
+              <Download size={13} />
+              {kind.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <div className="chart-tool-group">
+          <button
+            type="button"
+            aria-label="Thu phóng vào"
+            title="Thu phóng vào vùng dữ liệu"
+            disabled={visibleRows.length <= 2}
+            onClick={() => zoom(0.5)}
+          >
+            <ZoomIn size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="Thu phóng ra"
+            title="Thu phóng ra"
+            disabled={
+              !rows.length ||
+              (range.start === 0 && range.end === rows.length - 1)
+            }
+            onClick={() => zoom(2)}
+          >
+            <ZoomOut size={16} />
+          </button>
+          <button type="button" onClick={reset} aria-label="Khôi phục vùng xem">
+            <RotateCcw size={14} />
+            Khôi phục
+          </button>
+        </div>
+        <label className="chart-axis">
+          Trục Y
+          <select
+            aria-label="Thang trục Y"
+            value={fitY ? "auto" : "zero"}
+            onChange={(e) => setFitY(e.target.value === "auto")}
+          >
+            <option value="zero">Gồm mốc 0</option>
+            <option value="auto">Tự động theo dữ liệu</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          ref={expanded ? undefined : expandButton}
+          aria-label={expanded ? "Thu nhỏ biểu đồ" : "Phóng to biểu đồ"}
+          onClick={() => {
+            if (expanded) dialog.current?.close();
+            else {
+              restoreFocus.current = true;
+              setExpanded(true);
+            }
+          }}
+        >
+          {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{" "}
+          {expanded ? "Thu nhỏ" : "Phóng to"}
+        </button>
+      </div>
+      {error && (
+        <p className="feedback error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="chart">
         <ResponsiveContainer width="100%" height="100%">
           {bar ? (
             <BarChart {...common}>
               {content}
-              {series.map((k, i) => (
+              {series.map((key, index) => (
                 <Bar
-                  key={k}
-                  dataKey={k}
-                  fill={colors[i % colors.length]}
+                  key={key}
+                  dataKey={key}
+                  fill={color(key, index)}
                   radius={[5, 5, 0, 0]}
+                  isAnimationActive={false}
                 />
               ))}
             </BarChart>
           ) : (
             <LineChart {...common}>
               {content}
-              {series.map((k, i) => (
+              {series.map((key, index) => (
                 <Line
-                  key={k}
+                  key={key}
+                  className={`chart-series-${key}`}
                   type="linear"
-                  dataKey={k}
-                  stroke={colors[i % colors.length]}
+                  dataKey={key}
+                  stroke={color(key, index)}
                   strokeWidth={2.5}
-                  dot={false}
+                  strokeDasharray={dashed(key) ? "6 4" : undefined}
+                  legendType={dashed(key) ? "diamond" : "circle"}
+                  dot={visibleRows.length === 1 ? { r: 3 } : false}
                   activeDot={{ r: 5 }}
                   connectNulls={false}
                   isAnimationActive={false}
@@ -141,18 +384,61 @@ export function Chart({
           )}
         </ResponsiveContainer>
       </div>
+      <div className="chart-window">
+        <span className="chart-window-label">Đang xem {viewLabel}</span>
+        {rows.length > 1 && (
+          <>
+            <label>
+              Từ điểm
+              <input
+                type="range"
+                aria-label="Điểm bắt đầu"
+                min={0}
+                max={rows.length - 1}
+                value={range.start}
+                onChange={(e) =>
+                  setRange((r) => ({
+                    ...r,
+                    start: Math.min(Number(e.target.value), r.end),
+                  }))
+                }
+              />
+              <span>{String(rows[range.start]?.[x] ?? "—")}</span>
+            </label>
+            <label>
+              Đến điểm
+              <input
+                type="range"
+                aria-label="Điểm kết thúc"
+                min={0}
+                max={rows.length - 1}
+                value={range.end}
+                onChange={(e) =>
+                  setRange((r) => ({
+                    ...r,
+                    end: Math.max(Number(e.target.value), r.start),
+                  }))
+                }
+              />
+              <span>{String(rows[range.end]?.[x] ?? "—")}</span>
+            </label>
+          </>
+        )}
+      </div>
       <details className="chart-data">
-        <summary>Dữ liệu biểu đồ{onPick ? " · chọn dòng để lọc" : ""}</summary>
+        <summary>
+          Dữ liệu biểu đồ · vùng đang xem{onPick ? " · chọn dòng để lọc" : ""}
+        </summary>
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
                 <th>{labels[x] || x}</th>
-                {series.map((k) => (
+                {series.map((key) => (
                   <SortHeader
-                    key={k}
-                    column={k}
-                    label={labelFor(k)}
+                    key={key}
+                    column={key}
+                    label={labelFor(key)}
                     state={tableSort}
                     onSort={(column, direction) =>
                       setTableSort({ column, direction })
@@ -162,19 +448,22 @@ export function Chart({
               </tr>
             </thead>
             <tbody>
-              {tableRows.map((r, i) => (
-                <tr key={i}>
+              {tableRows.map((row, index) => (
+                <tr key={index}>
                   <td>
                     {onPick ? (
-                      <button className="text-button" onClick={() => onPick(r)}>
-                        {String(r[x] ?? "—")}
+                      <button
+                        className="text-button"
+                        onClick={() => onPick(row)}
+                      >
+                        {String(row[x] ?? "—")}
                       </button>
                     ) : (
-                      String(r[x] ?? "—")
+                      String(row[x] ?? "—")
                     )}
                   </td>
-                  {series.map((k) => (
-                    <td key={k}>{format(k, r[k])}</td>
+                  {series.map((key) => (
+                    <td key={key}>{format(key, row[key])}</td>
                   ))}
                 </tr>
               ))}
@@ -182,6 +471,29 @@ export function Chart({
           </table>
         </div>
       </details>
-    </>
+    </div>
+  );
+  return expanded ? (
+    <dialog
+      className="chart-dialog"
+      aria-labelledby={titleId}
+      ref={dialog}
+      onClose={() => setExpanded(false)}
+      onClick={(e) => {
+        if (e.target !== dialog.current) return;
+        const box = dialog.current.getBoundingClientRect();
+        if (
+          e.clientX < box.left ||
+          e.clientX > box.right ||
+          e.clientY < box.top ||
+          e.clientY > box.bottom
+        )
+          dialog.current.close();
+      }}
+    >
+      {body}
+    </dialog>
+  ) : (
+    body
   );
 }

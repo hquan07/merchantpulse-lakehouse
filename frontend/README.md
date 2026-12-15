@@ -45,11 +45,14 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 
 ## Tương tác và quy tắc dữ liệu
 
-- Nhấn tiêu đề cột số để đổi tăng/giảm; mũi tên và `aria-sort` thể hiện hướng hiện tại. Backend sắp xếp toàn bộ kết quả trước khi phân trang; null luôn ở cuối, các hạng MCC vẫn là hạng Gold đã tính. Dropdown Sắp xếp cũng có đủ 2 chiều cho từng cột. Bảng dữ liệu biểu đồ sắp xếp trên toàn bộ series đã tải mà không đổi đường biểu đồ.
+- Nhấn tiêu đề cột số để đổi tăng/giảm; mũi tên và `aria-sort` thể hiện hướng hiện tại. Backend sắp xếp toàn bộ kết quả trước khi phân trang; null luôn ở cuối, các hạng MCC vẫn là hạng Gold đã tính. Dropdown Sắp xếp cũng có đủ 2 chiều cho từng cột. Bảng dữ liệu biểu đồ sắp xếp trên vùng đang xem mà không đổi đường biểu đồ.
 - Filter theo ngữ cảnh, tìm tên, sort, page nằm trong URL; Back/Forward/reload khôi phục phạm vi. Đổi filter/sort trở lại trang 1. Chuyển route chỉ mang filter được route đích hỗ trợ.
 - Các màn hình theo kỳ chỉ chọn period thật từ metadata. Nếu khoảng ngày không khớp, UI chọn kỳ có sẵn và hiện thông báo.
 - KPI mở native dialog ở giữa viewport, cuộn nội dung khi cần; Escape đóng và trả focus. Chọn KPI có chuỗi ngày tương ứng thay biểu đồ; hộp chi tiết KPI sai lệch POS có nút **Xem nhóm sai lệch** để lọc `EXCEPTIONS`.
 - Click điểm/cột biểu đồ để lọc ngày/trạng thái/khu vực. Bảng dữ liệu biểu đồ là đường tương tác bằng bàn phím tương đương.
+- Doanh thu dùng xanh ngọc, nét liền; doanh thu ròng dùng vàng, nét đứt, ký hiệu chú giải hình thoi. Màu gắn với chỉ số nên không đổi khi chọn riêng một KPI. Core/Switch cũng dùng xanh ngọc/vàng và nét liền/nét đứt.
+- Mỗi biểu đồ có nút tải **PNG**, **SVG** và **CSV**. PNG độ phân giải 2× và SVG tự chứa màu/phông cơ bản, tiêu đề, kỳ, bộ lọc, vùng xem và chú giải; CSV chỉ chứa trục X và các chuỗi đang vẽ trong vùng xem, giữ giá trị gốc và bảo vệ formula injection như CSV bảng. Xuất hoàn toàn trên trình duyệt, không gọi thêm API hoặc thư viện bên ngoài.
+- Nút **+/−**, thanh **Từ điểm/Đến điểm** đổi vùng dữ liệu đang xem; **Trục Y** chọn gồm mốc 0 hoặc tự động theo dữ liệu. **Khôi phục** trả về toàn bộ vùng và mốc 0. **Phóng to** mở biểu đồ giữa màn hình, giữ vùng xem; Escape/Thu nhỏ đóng và trả focus. Các công cụ này không đổi bộ lọc hoặc KPI tổng; chọn điểm/dòng dữ liệu vẫn lọc báo cáo. Đổi dữ liệu, bộ lọc hoặc chuỗi chỉ số khôi phục vùng xem.
 - Bảng merchant/chart merchant giữ ranking API. Chart merchant chỉ gồm 10 dòng đầu của trang hiện tại. Region chỉ một cấp địa lý; từ tỉnh drill xuống quận/huyện.
 - Merchant 360 là snapshot latest/as-is, độc lập với kỳ ranking. Gợi ý sản phẩm lấy reason từ API.
 - KPI và bảng xử lý decimal string không qua số thực gây mất chính xác; Ticket TB/30 ngày hiển thị tối đa 2 chữ số thập phân, hover và chi tiết giữ giá trị chưa làm tròn. API/CSV giữ giá trị gốc. Null là `—` và ô so sánh thiếu dữ liệu dùng màu trung tính. Số thực chỉ dùng để vẽ chart; tiêu đề biểu đồ đi theo chuỗi KPI đang chọn. CSV chỉ xuất trang hiện tại và bảo vệ formula injection.
@@ -82,7 +85,7 @@ npm run test:e2e
 
 E2E chạy **Next production thật và proxy thật**, với **API fixture synthetic** trên 8090. Hai port 8090/8092 phải trống trước test; test không tái sử dụng API có sẵn. Fixture không được import vào application, không tự fallback vào UI. Playwright tự dừng các server test. Screenshot nằm trong `frontend/test-results/` (ignored).
 
-E2E kiểm mã lỗi 400/503 xuyên proxy, decimal, CSV, filter/page/history, 5 routes, latest profile, region drill-down, POS, coverage/null, empty/error, menu bàn phím, không tràn viewport tablet và request cùng origin. Unit kiểm precision, CSV, route filters/period fallback và cuộc đua response.
+E2E kiểm mã lỗi 400/503 xuyên proxy, decimal, CSV, filter/page/history, 5 routes, latest profile, region drill-down, POS, coverage/null, empty/error, menu bàn phím, không tràn viewport tablet và request cùng origin. Kiểm biểu đồ gồm màu/nét nhất quán, tải PNG/SVG/CSV ở cả 6 biểu đồ, zoom/khôi phục, thang Y, mở rộng/đóng/focus, độ chính xác CSV vùng xem và giao diện mobile. Unit kiểm precision, CSV, route filters/period fallback và cuộc đua response.
 
 Backend regression từ root:
 
