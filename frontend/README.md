@@ -52,7 +52,7 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 - Click điểm/cột biểu đồ để lọc ngày/trạng thái/khu vực. Bảng dữ liệu biểu đồ là đường tương tác bằng bàn phím tương đương.
 - Bảng merchant/chart merchant giữ ranking API. Chart merchant chỉ gồm 10 dòng đầu của trang hiện tại. Region chỉ một cấp địa lý; từ tỉnh drill xuống quận/huyện.
 - Merchant 360 là snapshot latest/as-is, độc lập với kỳ ranking. Gợi ý sản phẩm lấy reason từ API.
-- KPI và bảng giữ chính xác decimal string, null là `—`; số thực dùng để vẽ chart, tooltip lấy raw value. CSV chỉ xuất trang hiện tại và bảo vệ formula injection.
+- KPI và bảng xử lý decimal string không qua số thực gây mất chính xác; Ticket TB/30 ngày hiển thị tối đa 2 chữ số thập phân, hover và chi tiết giữ giá trị chưa làm tròn. API/CSV giữ giá trị gốc. Null là `—` và ô so sánh thiếu dữ liệu dùng màu trung tính. Số thực chỉ dùng để vẽ chart; tiêu đề biểu đồ đi theo chuỗi KPI đang chọn. CSV chỉ xuất trang hiện tại và bảo vệ formula injection.
 - Các component chia sẻ request đang xử lý theo URL + refresh identity, kể cả React Strict Mode. Khi subscriber cuối rời scope, request được hủy sau một event-loop tick; response cũ không được hiện cho filter mới. Không lưu business response đã hoàn tất ở frontend.
 - Freshness của bảng liên quan màn hình hiển thị riêng với `data_cob_dt` và ngày báo cáo; mở chi tiết xem toàn bộ bảng.
 - CSP cho local Next cho phép inline hydration/style, giữ `connect-src 'self'`, chặn object/frame embedding. Không tải font/CDN bên ngoài.

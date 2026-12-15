@@ -58,3 +58,17 @@ describe("business display contracts", () => {
     expect(result.notice).toContain("Gold");
   });
 });
+
+it("rounds ticket display to two decimals without altering raw money or CSV", () => {
+  expect(format("avg_ticket", "369893.224994")).toBe("369.893,22");
+  expect(format("avg_ticket_30d", "12345.235")).toBe("12.345,24");
+  expect(format("avg_ticket", "999.995")).toBe("1.000");
+  expect(format("avg_ticket", "-1.235")).toBe("-1,24");
+  expect(format("avg_ticket", "-0.004")).toBe("0");
+  expect(format("avg_ticket", null)).toBe("—");
+  expect(format("avg_ticket", "9007199254740993.995")).toBe(
+    "9.007.199.254.740.994",
+  );
+  expect(format("revenue", "369893.224994")).toBe("369.893,224994");
+  expect(csv([{ avg_ticket: "369893.224994" }])).toContain('"369893.224994"');
+});

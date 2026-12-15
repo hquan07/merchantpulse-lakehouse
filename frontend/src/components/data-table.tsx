@@ -94,7 +94,9 @@ export function DataTable({
                       <td
                         key={k}
                         className={
-                          k === "growth_pct" || k === "rank_change"
+                          (k === "growth_pct" || k === "rank_change") &&
+                          row[k] !== null &&
+                          row[k] !== undefined
                             ? Number(row[k]) < 0
                               ? "negative"
                               : "positive"

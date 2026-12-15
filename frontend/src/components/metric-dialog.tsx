@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef } from "react";
 import { ArrowUpRight, X } from "lucide-react";
-import { format, isMoney } from "@/lib/format";
+import { decimal, format, isMoney } from "@/lib/format";
 import { labels, metricHelp } from "@/lib/screens";
 import type { Value } from "@/lib/types";
 export function MetricCard({
@@ -23,6 +23,12 @@ export function MetricCard({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const displayValue = format(metric, value);
+  const ticket = metric === "avg_ticket" || metric === "avg_ticket_30d";
+  const rawValue =
+    ticket && value !== null && value !== undefined
+      ? decimal(String(value))
+      : displayValue;
   return (
     <>
       <button
@@ -38,11 +44,8 @@ export function MetricCard({
           {label || labels[metric] || metric}
           <ArrowUpRight size={16} />
         </span>
-        <strong
-          data-long={format(metric, value).length > 20}
-          title={format(metric, value)}
-        >
-          {format(metric, value)}
+        <strong data-long={displayValue.length > 20} title={rawValue}>
+          {displayValue}
         </strong>
         <small>
           {isMoney(metric) ? "VND · " : ""}
@@ -77,8 +80,11 @@ export function MetricCard({
           </button>
         </div>
         <div className="dialog-value">
-          {format(metric, value)} {isMoney(metric) && <small>VND</small>}
+          {displayValue} {isMoney(metric) && <small>VND</small>}
         </div>
+        {rawValue !== displayValue && (
+          <p className="muted">Giá trị chưa làm tròn: {rawValue} VND</p>
+        )}
         <p>
           {description ||
             metricHelp[metric] ||

@@ -83,6 +83,15 @@ export function Dashboard({ tab }: { tab: Tab }) {
     : tab === "pos"
       ? ["diff_amount"]
       : ["revenue", "net_revenue"];
+  const trendTitles: Record<string, string> = {
+    revenue: "Diễn biến doanh thu",
+    net_revenue: "Diễn biến doanh thu ròng",
+    txn_count: "Diễn biến giao dịch thành công",
+  };
+  const chartTitle =
+    ["overview", "sales"].includes(tab) && series.length === 1
+      ? trendTitles[series[0]] || config.chart
+      : config.chart;
   return (
     <>
       <div className="page-heading">
@@ -209,7 +218,7 @@ export function Dashboard({ tab }: { tab: Tab }) {
                 <h2>
                   {tab === "region"
                     ? `${metric === "txn_count" ? "GD thành công" : "Doanh thu"} · 12 khu vực dẫn đầu doanh thu`
-                    : config.chart}
+                    : chartTitle}
                 </h2>
                 <p>
                   {tab === "merchant"
