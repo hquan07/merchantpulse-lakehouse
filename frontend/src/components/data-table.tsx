@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { SortHeader } from "./sort-header";
+import { sortState } from "@/lib/sorting";
 import { format, csv } from "@/lib/format";
 import { labels } from "@/lib/screens";
 import type { Row, Tab } from "@/lib/types";
@@ -13,6 +15,9 @@ export function DataTable({
   onRegion,
   onPos,
   selected,
+  sort,
+  sortColumns,
+  onSort,
 }: {
   rows: Row[];
   tab: Tab;
@@ -23,7 +28,11 @@ export function DataTable({
   onRegion: (row: Row) => void;
   onPos: (id: string) => void;
   selected?: string;
+  sort: string;
+  sortColumns: string[];
+  onSort: (column: string, direction: "asc" | "desc") => void;
 }) {
+  const state = sortState(sort, sortColumns);
   const keys = Object.keys(rows[0] || {});
   const download = () => {
     const url = URL.createObjectURL(
@@ -40,7 +49,10 @@ export function DataTable({
       <div className="panel-heading">
         <div>
           <h2>{title}</h2>
-          <p>{total.toLocaleString("vi-VN")} dòng · 25 dòng / trang</p>
+          <p>
+            {total.toLocaleString("vi-VN")} dòng · 25 dòng / trang · Nhấn tiêu
+            đề cột số để sắp xếp
+          </p>
         </div>
         <button onClick={download} disabled={!rows.length}>
           CSV trang này
@@ -51,13 +63,23 @@ export function DataTable({
           <table>
             <thead>
               <tr>
-                {keys.map((k) => (
-                  <th key={k}>
-                    {tab === "pos" && k === "txn_count"
+                {keys.map((k) => {
+                  const label =
+                    tab === "pos" && k === "txn_count"
                       ? "GD đối soát"
-                      : labels[k] || k}
-                  </th>
-                ))}
+                      : labels[k] || k;
+                  return sortColumns.includes(k) ? (
+                    <SortHeader
+                      key={k}
+                      column={k}
+                      label={label}
+                      state={state}
+                      onSort={onSort}
+                    />
+                  ) : (
+                    <th key={k}>{label}</th>
+                  );
+                })}
                 {["sales", "region"].includes(tab) && <th>Chi tiết</th>}
               </tr>
             </thead>

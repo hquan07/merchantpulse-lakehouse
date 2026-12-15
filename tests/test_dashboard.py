@@ -32,6 +32,28 @@ class DashboardContract(unittest.TestCase):
             self.client.post("/api/dashboard/overview", json={"sql": "DROP TABLE x"}).mimetype, "application/json"
         )
 
+    def test_all_numeric_sort_columns_and_directions_are_allowlisted(self):
+        for tab, columns in queries.SORT_COLUMNS.items():
+            for column in columns:
+                for direction in ("asc", "desc"):
+                    with self.subTest(tab=tab, column=column, direction=direction):
+                        p = queries.parse(tab, {"sort": f"{column}_{direction}", "page": "2"})
+                        parts = queries.build(tab, p)
+                        order = parts["rows"].split("ORDER BY", 1)[-1]
+                        self.assertIn(f'"{column}"', order)
+                        self.assertIn(direction.upper() + " NULLS LAST", order)
+                        self.assertIn("OFFSET 25 ROWS", order)
+                        if column in ("prev_rank", "rank_change", "growth_pct", "growth_rank"):
+                            self.assertIn("current_complete AND previous_complete", order)
+                        base = queries.build(tab, queries.parse(tab, {}))
+                        self.assertEqual(parts["summary"], base["summary"])
+                        self.assertEqual(parts["count"], base["count"])
+        for tab in queries.TABS:
+            for sort in ("revenue_asc;DROP TABLE x", "owner_phone_asc", "random_desc", "revenue_desc NULLS FIRST"):
+                self.assertEqual(self.client.get(f"/api/dashboard/{tab}", query_string={"sort":sort}).status_code, 400)
+        # Legacy links and the absolute-difference POS shortcut keep their meaning.
+        self.assertEqual(queries.ordering("pos", queries.parse("pos", {"sort":"difference"})), "abs(diff_amount) DESC")
+
     def test_name_search_is_bounded_literal_and_view_scoped(self):
         for tab in queries.TABS:
             parsed = queries.parse(tab, {"search": "  Nhà hàng O'Reilly  "})

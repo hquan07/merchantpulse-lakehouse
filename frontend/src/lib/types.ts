@@ -7,6 +7,7 @@ export interface Freshness {
   gold_updated_at: string | null;
 }
 export interface Metadata {
+  sort_columns?: Record<Tab, string[]>;
   periods: Row[];
   mcc: Row[];
   provinces: Row[];

@@ -1,5 +1,36 @@
 // Explicit synthetic contract fixtures. Never imported by application code.
 import { createServer } from "node:http";
+const sortColumns = {
+  overview: ["revenue", "net_revenue"],
+  sales: [
+    "revenue",
+    "net_revenue",
+    "txn_count",
+    "avg_ticket",
+    "success_rate",
+    "refund_rate",
+    "growth_pct",
+  ],
+  merchant: [
+    "rank",
+    "prev_rank",
+    "rank_change",
+    "revenue",
+    "growth_pct",
+    "percentile",
+    "merchants_in_mcc",
+  ],
+  region: [
+    "revenue",
+    "txn_count",
+    "merchant_count",
+    "store_count",
+    "same_period_prev_revenue",
+    "growth_pct",
+    "growth_rank",
+  ],
+  pos: ["txn_count", "core_amount", "switch_amount", "diff_amount"],
+};
 const freshness = [
   { table_name: "rpt_store_daily", gold_updated_at: "2026-12-12 10:00:00" },
 ];
@@ -34,6 +65,7 @@ createServer((req, res) => {
   };
   if (u.pathname === "/api/metadata")
     body = {
+      sort_columns: sortColumns,
       periods,
       mcc: [{ mcc_code: "5812", mcc_name: "Ăn uống" }],
       provinces: [{ province_code: "HCM", province_name: "Hồ Chí Minh" }],
@@ -130,6 +162,9 @@ createServer((req, res) => {
                       diff_amount: "-10000",
                     },
                   ];
+      for (const row of rows)
+        for (const field of sortColumns[tab])
+          if (!(field in row)) row[field] = 1;
       body = {
         summary: [
           {

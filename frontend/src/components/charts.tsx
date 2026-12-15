@@ -11,6 +11,9 @@ import {
   BarChart,
   Bar,
 } from "recharts";
+import { useState } from "react";
+import { SortHeader } from "./sort-header";
+import { compareNumeric, type SortState } from "@/lib/sorting";
 import { format } from "@/lib/format";
 import { labels } from "@/lib/screens";
 import type { Row } from "@/lib/types";
@@ -30,6 +33,17 @@ export function Chart({
   onPick?: (row: Row) => void;
   labelOverrides?: Record<string, string>;
 }) {
+  const [tableSort, setTableSort] = useState<SortState>();
+  const tableRows =
+    tableSort && series.includes(tableSort.column)
+      ? [...rows].sort((a, b) =>
+          compareNumeric(
+            a[tableSort.column],
+            b[tableSort.column],
+            tableSort.direction,
+          ),
+        )
+      : rows;
   const labelFor = (key: string) => labelOverrides[key] || labels[key] || key;
   const plot = rows.map((r, index) => ({
     ...r,
@@ -135,12 +149,20 @@ export function Chart({
               <tr>
                 <th>{labels[x] || x}</th>
                 {series.map((k) => (
-                  <th key={k}>{labelFor(k)}</th>
+                  <SortHeader
+                    key={k}
+                    column={k}
+                    label={labelFor(k)}
+                    state={tableSort}
+                    onSort={(column, direction) =>
+                      setTableSort({ column, direction })
+                    }
+                  />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
+              {tableRows.map((r, i) => (
                 <tr key={i}>
                   <td>
                     {onPick ? (

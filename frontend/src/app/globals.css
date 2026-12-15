@@ -901,3 +901,21 @@ body:has(dialog[open]) {
   font-size: 18px;
   letter-spacing: -0.4px;
 }
+
+.sort-header {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.sort-header:hover {
+  color: var(--accent);
+  background: transparent;
+}
+.sort-header.active {
+  color: var(--accent);
+}

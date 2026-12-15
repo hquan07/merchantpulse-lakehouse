@@ -1,6 +1,6 @@
 "use client";
 import { SlidersHorizontal } from "lucide-react";
-import { fields, screens } from "@/lib/screens";
+import { fields, screens, labels } from "@/lib/screens";
 import type { Filters as State, Metadata, Tab } from "@/lib/types";
 export function FilterBar({
   tab,
@@ -160,7 +160,21 @@ export function FilterBar({
                 ],
             ),
           ])}
-        {select("sort", "Sắp xếp", Object.entries(screens[tab].sort), false)}
+        {select(
+          "sort",
+          "Sắp xếp",
+          [
+            ...Object.entries(screens[tab].sort),
+            ...(meta.sort_columns?.[tab] || []).flatMap(
+              (column) =>
+                [
+                  [`${column}_asc`, `${labels[column] || column} ↑`],
+                  [`${column}_desc`, `${labels[column] || column} ↓`],
+                ] as [string, string][],
+            ),
+          ],
+          false,
+        )}
         <button className="primary" type="submit">
           Áp dụng bộ lọc
         </button>

@@ -51,7 +51,7 @@ def index():
 
 @app.get("/api/metadata")
 def metadata():
-    return jsonify(cached("metadata", lambda: execute(queries.METADATA)))
+    return jsonify(cached("metadata", lambda: dict(execute(queries.METADATA), sort_columns=queries.SORT_COLUMNS)))
 
 
 @app.get("/api/dashboard/<tab>")

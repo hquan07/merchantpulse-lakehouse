@@ -289,6 +289,11 @@ export function Dashboard({ tab }: { tab: Tab }) {
           )}
           <DataTable
             rows={data.rows}
+            sort={filters!.sort}
+            sortColumns={metadata.data?.sort_columns?.[tab] || []}
+            onSort={(column, direction) =>
+              apply({ sort: `${column}_${direction}`, page: "1" })
+            }
             title={config.table}
             tab={tab}
             page={Number(filters?.page || 1)}

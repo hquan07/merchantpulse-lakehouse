@@ -29,6 +29,30 @@ ORDERS = {
     "pos": {"difference": "abs(diff_amount) DESC", "date": "txn_date DESC", "name": "merchant_name ASC"},
 }
 
+# Only numeric columns actually returned by each statistics table.
+SORT_COLUMNS = {
+    "overview": ("revenue", "net_revenue"),
+    "sales": ("revenue", "net_revenue", "txn_count", "avg_ticket", "success_rate", "refund_rate", "growth_pct"),
+    "merchant": ("rank", "prev_rank", "rank_change", "revenue", "growth_pct", "percentile", "merchants_in_mcc"),
+    "region": ("revenue", "txn_count", "merchant_count", "store_count", "same_period_prev_revenue", "growth_pct", "growth_rank"),
+    "pos": ("txn_count", "core_amount", "switch_amount", "diff_amount"),
+}
+for _tab, _columns in SORT_COLUMNS.items():
+    for _column in _columns:
+        for _direction in ("asc", "desc"):
+            ORDERS[_tab][f"{_column}_{_direction}"] = f'"{_column}" {_direction.upper()} NULLS LAST'
+
+
+def ordering(tab, p):
+    order = ORDERS[tab][p["sort"]]
+    column = order.split()[0].strip('"')
+    # Sort the displayed value: incomplete comparisons are NULL before pagination too.
+    if column in ("growth_pct", "prev_rank", "rank_change", "growth_rank"):
+        complete = f"(SELECT current_complete AND previous_complete FROM ({coverage_sql(p, True)}) c)"
+        direction = order.split()[1]
+        return f'CASE WHEN {complete} THEN "{column}" END {direction} NULLS LAST'
+    return order
+
 
 def literal(value):
     if not re.fullmatch(r"[\w .-]{1,64}", value, flags=re.ASCII):
@@ -129,7 +153,7 @@ SUMS = """coalesce(sum(revenue),0) revenue, coalesce(sum(net_revenue),0) net_rev
 def build(tab, p):
     clause = where(tab, p, daily=tab in ("overview", "pos"))
     limit = f" OFFSET {(p['page'] - 1) * 25} ROWS FETCH NEXT 25 ROWS ONLY"
-    order = ORDERS[tab][p["sort"]]
+    order = ordering(tab, p)
     if tab == "overview":
         source = f"{V}v_store_sales_daily WHERE {clause}"
         return {
