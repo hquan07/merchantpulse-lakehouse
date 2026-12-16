@@ -3,23 +3,39 @@
 from __future__ import annotations
 
 import logging
+import os
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from dashboard import queries
+from dashboard.analytics import ID
+from dashboard.analytics import report as analytics_report
 from dashboard.cache import ResultCache, SingleFlight
+from dashboard.producer import producer_status
+from dashboard.realtime import validated_series
 from dashboard.trino import QueryError, Trino
 
 app = Flask(__name__)
 app.json.sort_keys = False
 trino = Trino()
+# Optional separate read-only serving source for an isolated CDC demo.
+realtime_trino = (
+    Trino(os.environ["DASHBOARD_REALTIME_TRINO_URL"]) if os.getenv("DASHBOARD_REALTIME_TRINO_URL") else None
+)
 # Snapshot tokens invalidate immediately; TTL bounds reuse while the token is unchanged.
 REPORT_CACHE_SECONDS = 300
 METADATA_CACHE_SECONDS = 900
 _cache = ResultCache(max_entries=256)
 _requests = SingleFlight()
 _freshness = SingleFlight()
+REALTIME_PROJECTION = "lakehouse.serving.v_realtime_payment_dashboard"
+REALTIME_WINDOWS = (5, 15, 60)
+REALTIME_TIMEOUT_SECONDS = 5
+REALTIME_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 def execute(sqls, token, ttl=REPORT_CACHE_SECONDS):
@@ -83,6 +99,187 @@ def dashboard(tab):
         )
 
     return jsonify(cached((tab, tuple(sorted(p.items()))), load))
+
+
+def _realtime_scope():
+    label = os.getenv("DASHBOARD_REALTIME_SOURCE_LABEL", "").strip()
+    return "Chỉ giao dịch sau CDC cutover" + (f" · {label}" if label else "")
+
+
+def _realtime_unavailable(message, window_minutes, *, generated_at=None):
+    return {
+        "status": "unavailable",
+        "message": message,
+        "data": None,
+        "series": None,
+        "series_status": "unavailable",
+        "generated_at": generated_at or datetime.now(REALTIME_TIMEZONE).isoformat(),
+        "latest_event_at": None,
+        "source_watermark_at": None,
+        "projection_updated_at": None,
+        "cutover_at": None,
+        "lag_seconds": None,
+        "freshness_threshold_seconds": None,
+        "window_minutes": window_minutes,
+        "window_start": None,
+        "window_end": None,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "scope": _realtime_scope(),
+        "producer": producer_status(),
+    }
+
+
+def _realtime_timestamp(value):
+    if value is None:
+        return None
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("Projection timestamps must include an explicit timezone")
+    return parsed.astimezone(REALTIME_TIMEZONE).isoformat()
+
+
+def _realtime_freshness_threshold():
+    raw = os.getenv("DASHBOARD_REALTIME_STALE_AFTER_SECONDS", "")
+    if not raw.isdecimal():
+        return None
+    value = int(raw)
+    return value if 1 <= value <= 86_400 else None
+
+
+@app.get("/api/dashboard/realtime")
+def realtime_dashboard():
+    if set(request.args) - {"window_minutes"}:
+        raise ValueError("Unsupported realtime filter")
+    args = request.args.getlist("window_minutes")
+    if len(args) > 1 or (args and (not args[0].isdecimal() or int(args[0]) not in REALTIME_WINDOWS)):
+        raise ValueError("window_minutes must be one of 5, 15 or 60")
+    window_minutes = int(args[0]) if args else 15
+    return jsonify(_realtime_payload(window_minutes))
+
+
+def _realtime_payload(window_minutes, filters=None):
+    generated = datetime.now(REALTIME_TIMEZONE)
+    threshold = _realtime_freshness_threshold()
+    if threshold is None:
+        return (_realtime_unavailable(
+            "Chưa cấu hình ngưỡng freshness cho endpoint realtime.", window_minutes,
+            generated_at=generated.isoformat(),
+        ))
+    # This view is a dedicated, non-PII summary projection. Its ACL and writer are
+    # deliberately managed outside the dashboard/API deployment.
+    sql = f"""SELECT transaction_count, cast(amount_total AS varchar) amount_total, success_count, failed_count,
+        latest_event_at, source_watermark_at, projection_updated_at, cutover_at, series_json, analytics_json
+      FROM {REALTIME_PROJECTION}
+      WHERE window_minutes = {window_minutes}
+      LIMIT 2"""
+    try:
+        rows = (realtime_trino or trino).query(sql, timeout_seconds=REALTIME_TIMEOUT_SECONDS, max_rows=2)
+    except QueryError:
+        logging.warning("Realtime serving projection is unavailable")
+        return (_realtime_unavailable(
+            "Projection CDC chưa sẵn sàng hoặc API chưa có quyền đọc projection.", window_minutes,
+            generated_at=generated.isoformat(),
+        ))
+    if len(rows) != 1:
+        return (_realtime_unavailable(
+            "Projection chưa có đúng một bản tổng hợp cho cửa sổ này.", window_minutes,
+            generated_at=generated.isoformat(),
+        ))
+
+    row = rows[0]
+    try:
+        if isinstance(row["amount_total"], (float, bool)):
+            raise ValueError("Amount must be an exact decimal")
+        amount = Decimal(str(row["amount_total"]))
+        counts = [row[key] for key in ("transaction_count", "success_count", "failed_count")]
+        if any(type(count) is not int or count > 9_007_199_254_740_991 for count in counts):
+            raise ValueError("Invalid count")
+        latest = _realtime_timestamp(row.get("latest_event_at"))
+        watermark = _realtime_timestamp(row.get("source_watermark_at"))
+        updated = _realtime_timestamp(row.get("projection_updated_at"))
+        cutover = _realtime_timestamp(row.get("cutover_at"))
+        if not amount.is_finite() or min(counts) < 0 or not watermark or not updated or not cutover:
+            raise ValueError("invalid projection row")
+        if latest is None and counts[0] != 0:
+            raise ValueError("latest event missing")
+        if counts[1] + counts[2] != counts[0] or amount < 0:
+            raise ValueError("inconsistent aggregate")
+        if counts[0] == 0 and (amount != 0 or latest is not None):
+            raise ValueError("inconsistent empty aggregate")
+        if any(datetime.fromisoformat(value) > generated for value in (watermark, updated, cutover)):
+            raise ValueError("future projection timestamps")
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        return (_realtime_unavailable(
+            "Projection CDC trả contract không hợp lệ; số liệu chưa được hiển thị.", window_minutes,
+            generated_at=generated.isoformat(),
+        ))
+
+    updated_dt = datetime.fromisoformat(updated)
+    watermark_dt = datetime.fromisoformat(watermark)
+    lag_seconds = max(0, int((generated - watermark_dt).total_seconds()))
+    status = "stale" if max((generated - updated_dt).total_seconds(), lag_seconds) > threshold else "fresh"
+    payload = {
+        "status": status,
+        "message": "Dữ liệu đã cũ theo ngưỡng freshness cấu hình." if status == "stale" else None,
+        "data": {
+            "transaction_count": counts[0],
+            "amount_total": format(amount, "f"),
+            "success_count": counts[1],
+            "failed_count": counts[2],
+        },
+        "generated_at": generated.isoformat(),
+        "latest_event_at": latest,
+        "source_watermark_at": watermark,
+        "projection_updated_at": updated,
+        "cutover_at": cutover,
+        "lag_seconds": lag_seconds,
+        "freshness_threshold_seconds": threshold,
+        "window_minutes": window_minutes,
+        "window_start": (watermark_dt - timedelta(minutes=window_minutes)).isoformat(),
+        "window_end": watermark,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "scope": _realtime_scope(),
+        "producer": producer_status(),
+    }
+    try:
+        payload["series"] = validated_series(row.get("series_json"), window_minutes, watermark_dt, payload["data"])
+    except (ValueError, TypeError, KeyError, InvalidOperation, AttributeError):
+        payload["series"] = None
+    payload["series_status"] = "available" if payload["series"] is not None else "unavailable"
+    payload["series_message"] = None if payload["series"] is not None else "Dữ liệu biểu đồ chưa khớp với số tổng."
+    try:
+        payload["analytics"] = analytics_report(row.get("analytics_json"), window_minutes, watermark_dt,
+                                                payload["data"], filters or {})
+        payload["analytics_status"] = "available"
+    except (ValueError, TypeError, KeyError, InvalidOperation, AttributeError):
+        payload["analytics"] = None
+        payload["analytics_status"] = "unavailable"
+    return payload
+
+@app.get("/api/dashboard/realtime/analytics")
+def realtime_analytics():
+    if set(request.args) - {"window_minutes", "merchant_id", "store_id"}:
+        raise ValueError("Unsupported CDC analytics filter")
+    for key in request.args:
+        if len(request.args.getlist(key)) != 1:
+            raise ValueError("Duplicate CDC analytics filter")
+    minutes = request.args.get("window_minutes", "15")
+    if minutes not in ("5", "15", "60"):
+        raise ValueError("window_minutes must be 5/15/60")
+    filters = {key: request.args[key] for key in ("merchant_id", "store_id") if request.args.get(key)}
+    if any(not ID.fullmatch(value) for value in filters.values()):
+        raise ValueError("Invalid CDC merchant/store filter")
+    payload = _realtime_payload(int(minutes), filters)
+    data = payload.pop("analytics", None)
+    payload.pop("series", None)
+    payload.pop("data", None)
+    if payload.get("analytics_status") != "available":
+        payload.update(status="unavailable", message="Dữ liệu phân tích CDC chưa sẵn sàng.",
+                       summary=None, chart=[], merchants=[], stores=[], metadata=[], filters=filters)
+    else:
+        payload.update(data)
+    return jsonify(payload)
+
 
 
 @app.get("/api/merchant/<merchant_id>")

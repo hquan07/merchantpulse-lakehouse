@@ -1,0 +1,336 @@
+{
+  "passed": true,
+  "source_sql": {
+    "passed": true,
+    "checks": [
+      {
+        "minutes": 5,
+        "filters": {},
+        "summary": {
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null,
+          "merchants": 0,
+          "store_count": 0
+        }
+      },
+      {
+        "minutes": 5,
+        "filters": {
+          "merchant_id": "P8_MERCHANT"
+        },
+        "summary": {
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null,
+          "merchants": 0,
+          "store_count": 0
+        }
+      },
+      {
+        "minutes": 5,
+        "filters": {
+          "store_id": "P8_STORE"
+        },
+        "summary": {
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null,
+          "merchants": 0,
+          "store_count": 0
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {},
+        "summary": {
+          "txn_count": 28,
+          "failed_txn_count": 7,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 28,
+          "revenue": "91.00",
+          "refund_amount": "0.00",
+          "payment_amount": "113.75",
+          "net_revenue": "91.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "merchant_id": "P8_MERCHANT"
+        },
+        "summary": {
+          "txn_count": 28,
+          "failed_txn_count": 7,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 28,
+          "revenue": "91.00",
+          "refund_amount": "0.00",
+          "payment_amount": "113.75",
+          "net_revenue": "91.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P8_STORE"
+        },
+        "summary": {
+          "txn_count": 28,
+          "failed_txn_count": 7,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 28,
+          "revenue": "91.00",
+          "refund_amount": "0.00",
+          "payment_amount": "113.75",
+          "net_revenue": "91.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 60,
+        "filters": {},
+        "summary": {
+          "txn_count": 96,
+          "failed_txn_count": 24,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 96,
+          "revenue": "312.00",
+          "refund_amount": "0.00",
+          "payment_amount": "390.00",
+          "net_revenue": "312.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 60,
+        "filters": {
+          "merchant_id": "P8_MERCHANT"
+        },
+        "summary": {
+          "txn_count": 96,
+          "failed_txn_count": 24,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 96,
+          "revenue": "312.00",
+          "refund_amount": "0.00",
+          "payment_amount": "390.00",
+          "net_revenue": "312.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 60,
+        "filters": {
+          "store_id": "P8_STORE"
+        },
+        "summary": {
+          "txn_count": 96,
+          "failed_txn_count": 24,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 96,
+          "revenue": "312.00",
+          "refund_amount": "0.00",
+          "payment_amount": "390.00",
+          "net_revenue": "312.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      }
+    ]
+  },
+  "browser": {
+    "passed": true,
+    "views": [
+      {
+        "tab": "overview",
+        "summary": {
+          "txn_count": 16,
+          "failed_txn_count": 4,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 16,
+          "revenue": "52.00",
+          "refund_amount": "0.00",
+          "payment_amount": "65.00",
+          "net_revenue": "52.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "tab": "sales",
+        "summary": {
+          "txn_count": 16,
+          "failed_txn_count": 4,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 16,
+          "revenue": "52.00",
+          "refund_amount": "0.00",
+          "payment_amount": "65.00",
+          "net_revenue": "52.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "tab": "merchant",
+        "summary": {
+          "txn_count": 16,
+          "failed_txn_count": 4,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 16,
+          "revenue": "52.00",
+          "refund_amount": "0.00",
+          "payment_amount": "65.00",
+          "net_revenue": "52.00",
+          "avg_ticket": "3.25",
+          "success_rate": "0.8",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      }
+    ],
+    "requests": [
+      "http://127.0.0.1:28092/overview",
+      "http://127.0.0.1:28092/_next/static/css/e993536ebcd0d967.css",
+      "http://127.0.0.1:28092/_next/static/chunks/webpack-33774c35a7447999.js",
+      "http://127.0.0.1:28092/_next/static/chunks/f98c36f3-4ea4f8f11107da7a.js",
+      "http://127.0.0.1:28092/_next/static/chunks/488-51dc37489c7d27db.js",
+      "http://127.0.0.1:28092/_next/static/chunks/main-app-875b571f14b838dc.js",
+      "http://127.0.0.1:28092/_next/static/chunks/734-e4b999c30733b8fb.js",
+      "http://127.0.0.1:28092/_next/static/chunks/app/layout-0b32e2e4995bda66.js",
+      "http://127.0.0.1:28092/_next/static/chunks/560-4399d04ba5005a22.js",
+      "http://127.0.0.1:28092/_next/static/chunks/135-8c7dddbe310e4454.js",
+      "http://127.0.0.1:28092/_next/static/chunks/354-1866e6785e865939.js",
+      "http://127.0.0.1:28092/_next/static/chunks/app/overview/page-e6633088c7ba59ed.js",
+      "http://127.0.0.1:28092/api/dashboard/realtime?window_minutes=15",
+      "http://127.0.0.1:28092/api/metadata",
+      "http://127.0.0.1:28092/overview?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/overview?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/sales?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/merchants?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/regions?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/pos-reconciliation?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/overview?_rsc=9Yf_ssii--Dw9uTs",
+      "http://127.0.0.1:28092/sales?page=1&_rsc=6Nu_nU1X_P-a5Tad",
+      "http://127.0.0.1:28092/merchants?page=1&_rsc=2ovIOaJTNKcFT9oI",
+      "http://127.0.0.1:28092/regions?page=1&_rsc=uqltNMcu81fwdxO7",
+      "http://127.0.0.1:28092/pos-reconciliation?page=1&_rsc=e20TDZ8JT3F1yNm4",
+      "http://127.0.0.1:28092/_next/static/chunks/app/sales/page-ae55cd066652d4a4.js",
+      "http://127.0.0.1:28092/sales?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/_next/static/chunks/app/merchants/page-086e26672d16648a.js",
+      "http://127.0.0.1:28092/merchants?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/_next/static/chunks/app/regions/page-99b69c6d5ab6b3b1.js",
+      "http://127.0.0.1:28092/regions?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/_next/static/chunks/app/pos-reconciliation/page-64476d894300a529.js",
+      "http://127.0.0.1:28092/pos-reconciliation?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/api/dashboard/overview?start=2026-11-01&end=2026-11-30&period_type=M&page=1&sort=revenue",
+      "http://127.0.0.1:28092/api/dashboard/realtime/analytics?window_minutes=15",
+      "http://127.0.0.1:28092/api/dashboard/realtime/analytics?window_minutes=15",
+      "http://127.0.0.1:28092/api/dashboard/realtime/analytics?window_minutes=15&store_id=P8_STORE",
+      "http://127.0.0.1:28092/api/dashboard/realtime/analytics?window_minutes=15",
+      "http://127.0.0.1:28092/api/dashboard/realtime/analytics?window_minutes=15&merchant_id=P8_MERCHANT",
+      "http://127.0.0.1:28092/api/metadata",
+      "http://127.0.0.1:28092/api/dashboard/merchant?page=1&start=2026-11-01&end=2026-11-30&period_type=M&sort=revenue"
+    ],
+    "errors": [],
+    "batch_revenue": "165520930000.00"
+  },
+  "auto_refresh": {
+    "passed": true,
+    "before": "2026-12-16T11:23:42.777151+07:00",
+    "after": "2026-12-16T11:24:55.401576+07:00",
+    "revenue": "52.00",
+    "latest_event_at": "2026-12-16T11:24:10.969632+07:00",
+    "rendered_last_bucket": "11:23:55"
+  },
+  "baseline_unchanged": true,
+  "checks": {
+    "backend_and_aggregation_passed": 37,
+    "frontend_unit_passed": 25,
+    "lint": true,
+    "typecheck": true,
+    "build": true
+  },
+  "limitations": [
+    "one synthetic merchant/store in this isolated source",
+    "previous-period growth/MCC rank/Merchant360 remain batch-only"
+  ],
+  "sha256": {
+    "code_etl/streaming/analytics.py": "5f44293852f1cc4091d5a872c7b0e2088149cf358d38b7e683735eb7ed1dfebe",
+    "dashboard/analytics.py": "105248adc77fdb8b87c63621ab3e6fe4423d1717c25ddc25b58de7a3473d5e99",
+    "dashboard/app.py": "19629702aafbcef57df77415f67ba4ce7e64a554e259b9701a2feb7b96476fde",
+    "tools/cdc/p10_projection.py": "a4dd03c3ff508ccdabf96f02451a581c225931e5360c1ab27f406b58c7a0bdce",
+    "frontend/src/components/cdc-analytics.tsx": "334d5e660f7e210efca022ecd4b7f8439aa0166b7229c39715c764d0bd43fe25",
+    "frontend/src/components/analytics-source.tsx": "e3bb29ba0b5c582de2a1838d8d5362e22dabecaddc2041902be13c3e89941d75",
+    "frontend/src/components/dashboard.tsx": "cfc62b824dd06dcaae2a60ac4a819aefe2b796702038f82f6bc853716ccb693b"
+  }
+}

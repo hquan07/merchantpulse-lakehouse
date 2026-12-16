@@ -1,0 +1,395 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@/lib/api";
+import { csv, format } from "@/lib/format";
+import { labels, metricKeys, routes, screens } from "@/lib/screens";
+import { compareNumeric } from "@/lib/sorting";
+import type { CdcAnalyticsResponse, Tab } from "@/lib/types";
+import { Chart } from "./charts";
+import { MetricCard } from "./metric-dialog";
+import { CdcProducer } from "./cdc-producer";
+
+function local(value: string | null) {
+  return value
+    ? new Intl.DateTimeFormat("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "medium",
+        timeZone: "Asia/Ho_Chi_Minh",
+      }).format(new Date(value))
+    : "—";
+}
+export function CdcAnalytics({ tab }: { tab: Tab }) {
+  const router = useRouter(),
+    search = useSearchParams();
+  const windowMinutes = ["5", "15", "60"].includes(
+    search.get("window_minutes") || "",
+  )
+    ? search.get("window_minutes")!
+    : "15";
+  const merchant = search.get("merchant_id") || "",
+    store = search.get("store_id") || "";
+  const live = search.get("live_refresh") === "1";
+  const [refresh, setRefresh] = useState(0),
+    [metric, setMetric] = useState(""),
+    [page, setPage] = useState(1),
+    [sort, setSort] = useState("revenue");
+  const params = new URLSearchParams({ window_minutes: windowMinutes });
+  if (merchant) params.set("merchant_id", merchant);
+  if (store) params.set("store_id", store);
+  const request = useQuery<CdcAnalyticsResponse>(
+    `/api/dashboard/realtime/analytics?${params}`,
+    refresh,
+  );
+  const data = request.data;
+  const apply = (values: Record<string, string>) => {
+    const next = new URLSearchParams(search.toString());
+    next.set("source", "cdc");
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setPage(1);
+    router.replace(`${routes[tab]}?${next}`, { scroll: false });
+  };
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => setRefresh((v) => v + 1), 15000);
+    return () => clearInterval(timer);
+  }, [live]);
+  const rows = tab === "sales" ? data?.stores || [] : data?.merchants || [];
+  const sorted = [...rows].sort((a, b) =>
+    compareNumeric(a[sort], b[sort], "desc"),
+  );
+  const current = Math.min(page, Math.max(1, Math.ceil(sorted.length / 25)));
+  const shown = sorted.slice((current - 1) * 25, current * 25);
+  const merchants = [
+    ...new Set([
+      ...(data?.metadata.map((row) => row.merchant_id) || []),
+      ...(merchant ? [merchant] : []),
+    ]),
+  ];
+  const stores = [
+    ...new Set([
+      ...(data?.metadata
+        .filter((row) => !merchant || row.merchant_id === merchant)
+        .map((row) => row.store_id) || []),
+      ...(store ? [store] : []),
+    ]),
+  ];
+  const scope = `CDC ${windowMinutes} phút · ${local(data?.window_start || null)} → ${local(data?.window_end || null)}`;
+  const trend =
+    data?.chart.map((row) => ({
+      ...row,
+      time_bucket: new Intl.DateTimeFormat("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZone: "Asia/Ho_Chi_Minh",
+      }).format(new Date(String(row.bucket_start))),
+    })) || [];
+  const metricSeries =
+    metric && Object.hasOwn(trend[0] || {}, metric)
+      ? [metric]
+      : ["revenue", "net_revenue"];
+  const keys =
+    tab === "sales"
+      ? [
+          "merchant_id",
+          "store_id",
+          "revenue",
+          "net_revenue",
+          "txn_count",
+          "failed_txn_count",
+          "avg_ticket",
+          "success_rate",
+          "refund_amount",
+        ]
+      : [
+          "merchant_id",
+          "revenue",
+          "net_revenue",
+          "txn_count",
+          "failed_txn_count",
+          "refund_amount",
+        ];
+  const download = () => {
+    const selected = shown.map((row) =>
+      Object.fromEntries(keys.map((key) => [key, row[key] ?? null])),
+    );
+    const url = URL.createObjectURL(
+      new Blob([csv(selected)], { type: "text/csv;charset=utf-8" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `merchantpulse-cdc-${tab}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">PHÂN TÍCH / CDC GẦN REALTIME</p>
+          <h1>{screens[tab].title}</h1>
+          <p>
+            {data?.scope || "Chỉ giao dịch sau CDC cutover"} · {windowMinutes}{" "}
+            phút gần nhất
+          </p>
+        </div>
+        <div className="actions">
+          <button onClick={() => setRefresh((v) => v + 1)}>
+            Tải lại phân tích CDC
+          </button>
+          <button
+            aria-pressed={live}
+            onClick={() => apply({ live_refresh: live ? "" : "1" })}
+          >
+            {live ? "Tạm dừng làm mới CDC" : "Tự làm mới CDC · 15 giây"}
+          </button>
+        </div>
+      </div>
+      <section
+        className="panel cdc-analytics-filters"
+        aria-label="Phạm vi phân tích CDC"
+      >
+        <label>
+          Cửa sổ CDC
+          <select
+            aria-label="Cửa sổ phân tích CDC"
+            value={windowMinutes}
+            onChange={(e) => {
+              setMetric("");
+              apply({ window_minutes: e.target.value });
+            }}
+          >
+            {[5, 15, 60].map((value) => (
+              <option key={value} value={value}>
+                {value} phút
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Merchant
+          <select
+            aria-label="Merchant CDC"
+            value={merchant}
+            onChange={(e) =>
+              apply({ merchant_id: e.target.value, store_id: "" })
+            }
+          >
+            <option value="">Tất cả merchant CDC</option>
+            {merchants.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+        {tab !== "merchant" && (
+          <label>
+            Cửa hàng
+            <select
+              aria-label="Cửa hàng CDC"
+              value={store}
+              onChange={(e) => apply({ store_id: e.target.value })}
+            >
+              <option value="">Tất cả cửa hàng CDC</option>
+              {stores.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <p>{scope} · Asia/Ho_Chi_Minh. Cửa sổ CDC độc lập với kỳ Gold batch.</p>
+      </section>
+      <CdcProducer producer={data?.producer} />
+      {request.error ? (
+        <div className="feedback error" role="alert">
+          Không tải được phân tích CDC: {request.error}
+        </div>
+      ) : !data ? (
+        <p className="loading" role="status">
+          Đang tải phân tích CDC…
+        </p>
+      ) : data.status === "unavailable" || !data.summary ? (
+        <div className="feedback warning" role="status">
+          {data.message || "Phân tích CDC chưa sẵn sàng."}
+        </div>
+      ) : (
+        <>
+          <div
+            className={`feedback ${data.status === "stale" ? "warning" : ""}`}
+            role="status"
+          >
+            <strong>
+              {data.status === "stale" ? "Dữ liệu CDC đã cũ" : "CDC mới"}
+            </strong>{" "}
+            · Event mới nhất {local(data.latest_event_at)} · Projection{" "}
+            {local(data.projection_updated_at)} · Tuổi watermark{" "}
+            {data.lag_seconds ?? "—"} giây
+          </div>
+          <div className={`metric-grid metrics-${tab}`}>
+            {metricKeys[tab].map((key) => (
+              <MetricCard
+                key={key}
+                metric={key}
+                value={data.summary![key]}
+                scope={scope}
+                onSelect={() => setMetric(key)}
+                description={
+                  key === "merchants"
+                    ? "Số merchant có PAYMENT hoặc hoàn tiền thành công trong cửa sổ CDC."
+                    : undefined
+                }
+                label={
+                  key === "merchants" ? "Merchant có giao dịch CDC" : undefined
+                }
+              />
+            ))}
+          </div>
+          {data.summary.txn_count === 0 &&
+            data.summary.failed_txn_count === 0 &&
+            data.summary.refund_count === 0 && (
+              <p className="empty">
+                Chưa có giao dịch phù hợp trong cửa sổ CDC.
+              </p>
+            )}
+          <section className="panel cdc-analysis-chart">
+            <div className="panel-heading">
+              <div>
+                <h2>
+                  {tab === "merchant"
+                    ? "Merchant dẫn đầu theo doanh thu · CDC"
+                    : `${screens[tab].chart} · CDC`}
+                </h2>
+                <p>
+                  {tab === "merchant"
+                    ? "Top 10 merchant trong phạm vi CDC; không phải hạng MCC Gold."
+                    : "Doanh thu = PAYMENT thành công; doanh thu ròng trừ hoàn tiền thành công."}
+                </p>
+              </div>
+            </div>
+            <Chart
+              title={
+                tab === "merchant"
+                  ? "Merchant theo doanh thu CDC"
+                  : "Diễn biến doanh thu CDC"
+              }
+              rows={tab === "merchant" ? sorted.slice(0, 10) : trend}
+              x={tab === "merchant" ? "merchant_id" : "time_bucket"}
+              series={tab === "merchant" ? ["revenue"] : metricSeries}
+              bar={tab === "merchant"}
+              scope={`${scope} · ${data.status}`}
+              labelOverrides={{ time_bucket: "Giờ (VN)" }}
+            />
+          </section>
+          <section className="panel cdc-analysis-table">
+            <div className="panel-heading">
+              <div>
+                <h2>
+                  {tab === "sales"
+                    ? "Doanh thu cửa hàng · CDC"
+                    : "Merchant theo doanh thu · CDC"}
+                </h2>
+                <p>
+                  {sorted.length} dòng · {scope}
+                </p>
+              </div>
+              <div className="actions">
+                <label>
+                  Sắp xếp
+                  <select
+                    aria-label="Sắp xếp CDC"
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    {[
+                      "revenue",
+                      "net_revenue",
+                      "txn_count",
+                      "failed_txn_count",
+                    ].map((key) => (
+                      <option key={key} value={key}>
+                        {labels[key]} ↓
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button onClick={download} disabled={!shown.length}>
+                  CSV trang CDC
+                </button>
+              </div>
+            </div>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {keys.map((key) => (
+                      <th key={key}>{labels[key] || key}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((row, i) => (
+                    <tr key={i}>
+                      {keys.map((key) => (
+                        <td key={key}>
+                          {key === "merchant_id" ? (
+                            <button
+                              className="text-button"
+                              onClick={() =>
+                                apply({
+                                  merchant_id: String(row[key]),
+                                  store_id: "",
+                                })
+                              }
+                            >
+                              {String(row[key])}
+                            </button>
+                          ) : (
+                            format(key, row[key])
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="pagination">
+              <span>
+                Trang {current}/{Math.max(1, Math.ceil(sorted.length / 25))}
+              </span>
+              <div>
+                <button
+                  disabled={current <= 1}
+                  onClick={() => setPage((v) => v - 1)}
+                >
+                  ← Trước
+                </button>
+                <button
+                  disabled={current * 25 >= sorted.length}
+                  onClick={() => setPage((v) => v + 1)}
+                >
+                  Sau →
+                </button>
+              </div>
+            </div>
+          </section>
+          <p className="realtime-footnote">
+            Các chỉ số được tổng hợp lại từ cùng snapshot CDC sau cutover. Tăng
+            trưởng kỳ trước, hạng MCC và hồ sơ Merchant 360 chưa có trong nguồn
+            CDC. Demo hiện phát giao dịch từ các merchant/store tổng hợp có sẵn.
+          </p>
+        </>
+      )}
+    </>
+  );
+}

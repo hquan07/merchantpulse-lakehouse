@@ -63,6 +63,70 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 
 - Menu **Thao tác ⋯ → Sao chép liên kết bộ lọc** lưu tab, kỳ, filter đã áp dụng, sort và trang bảng. Thay đổi chưa bấm Áp dụng không được đưa vào liên kết. Thông báo “Đã sao chép” ở góc màn hình tự ẩn sau 3 giây; nếu clipboard lỗi thì hướng dẫn sao chép từ thanh địa chỉ, tự ẩn sau 5 giây. Menu hỗ trợ Escape, phím mũi tên và click ngoài; link localhost dùng trên cùng máy.
 
+## Panel CDC gần realtime — hợp đồng code hiện tại
+
+Tổng quan có panel riêng gọi `GET /api/dashboard/realtime?window_minutes=15` cùng origin.
+Trình duyệt không gọi Trino. Flask chỉ dùng `SELECT` trên
+`lakehouse.serving.v_realtime_payment_dashboard`, timeout 5 giây và nhận tối đa 2 dòng
+để xác nhận duy nhất một tổng hợp. Cửa sổ API được giới hạn ở 5, 15 hoặc 60 phút; mặc
+định là 15 phút. API không trả transaction ID hay trường PII. Amount đi qua JSON dạng
+decimal string để giữ chính xác.
+
+View phải trả đúng một dòng cho mỗi `window_minutes`, gồm `transaction_count`,
+`amount_total`, `success_count`, `failed_count`, `latest_event_at`,
+`source_watermark_at`, `projection_updated_at` và `cutover_at`. View không tồn tại,
+không có quyền, không có đúng một dòng, sai schema hoặc thiếu ngưỡng freshness đều trả
+`status: unavailable` và `data: null`; không thay dữ liệu thiếu bằng số 0. Dòng hợp lệ
+có tất cả bộ đếm bằng 0 biểu thị cửa sổ rỗng. `status: stale` vẫn giữ số liệu nhưng panel
+cảnh báo rõ và ghi nhãn stale. Timestamp trong API/UI dùng `Asia/Ho_Chi_Minh`.
+
+Khi chưa cấu hình ngưỡng freshness, API trả unavailable mà không truy vấn Trino.
+
+Trước khi tạo projection/runtime, cần chốt chính xác inclusion của `PAYMENT`/`REFUND`,
+định nghĩa success/failure, ranh giới cutover theo sealed LSN và event time, late-event
+window, nguồn watermark, threshold stale và cách rebuild projection sau retry/replay.
+Projection phải được xây từ P8 CDC state theo writer/recovery runbook và chỉ chứa các
+tổng hợp không PII. Projection writer/view/ACL đã được kiểm trong session test cô lập theo
+[P10 runbook](../tools/cdc/P10.md); baseline chưa được áp dụng các thay đổi này. Để bật đánh giá trạng
+thái tươi/cũ, backend cần `DASHBOARD_REALTIME_STALE_AFTER_SECONDS` trong phạm vi
+1–86400; biến này không có giá trị mặc định. Không cấp quyền SELECT Silver cho panel.
+
+Tự làm mới trên panel mặc định tắt. Người vận hành có thể bật polling 15 giây trong UI
+để demo rồi tạm dừng; nhịp này là giả thuyết thử nghiệm, không phải cấu hình dịch vụ hay
+SLA. Endpoint, UI states và decimal có unit/fixture checks; CDC end-to-end, API/ACL
+Trino thật và browser cùng origin được kiểm riêng trong session P10 cô lập. Bằng chứng
+và giới hạn nằm trong [P10 runbook](../tools/cdc/P10.md).
+
+- `fresh`: cả watermark và projection vừa cập nhật theo ngưỡng cấu hình.
+- `stale`: projection có số liệu nhưng watermark hoặc `projection_updated_at` vượt ngưỡng.
+- `unavailable`: projection/ACL/config/contract chưa sẵn sàng; API không công bố số liệu.
+
+Tự làm mới trên trình duyệt chỉ đọc snapshot mới nhất. Khi nguồn không có giao dịch
+mới và chưa có giao dịch rời cửa sổ, các chỉ số có thể giữ nguyên dù trạng thái là
+fresh. Để xem số liệu demo thay đổi theo giao dịch thật, dùng `p10_service` liên tục
+hoặc phiên `p10_demo live` hữu hạn trong [P10 runbook](../tools/cdc/P10.md); chế độ
+`watch` chỉ đối soát/publish và không phát thêm payment. Phiên cô lập hiện dùng 5
+payment/lô, cách ít nhất 60 giây, tối đa 300 payment/giờ, có pause/resume/stop; chu kỳ
+đối soát thực có thể lâu hơn một phút. Các tỷ lệ và số đếm trong cửa sổ trượt vẫn có
+thể giữ nguyên. Nguồn demo và KPI Gold batch có phạm vi riêng.
+
+Nếu API được cấu hình `DASHBOARD_CDC_STATE_FILE`, UI hiển thị riêng trạng thái nguồn
+phát đang chạy/tạm dừng/đã dừng/lỗi/đạt hạn mức. Bật polling không khởi động nguồn phát.
+Trạng thái này chỉ đọc, không lộ token/path/PID và không thêm quyền ghi từ browser.
+
+Biểu đồ CDC hiển thị riêng số giao dịch (tổng/thành công/thất bại) và amount theo
+bucket 60 giây. Bộ chọn 5/15/60 phút chỉ đổi phạm vi CDC; pause/refresh áp dụng cùng
+panel. API trả số tổng và series từ cùng snapshot, kiểm tổng bucket khớp KPI trước
+khi vẽ. Series thiếu/sai được báo chưa sẵn sàng; không biến thành đường số 0. Bảng
+biểu đồ, tooltip và CSV giữ decimal string chính xác. Có zoom, mở rộng và xuất ảnh.
+
+Trên Tổng quan, Doanh thu và Merchant, chọn **Nguồn phân tích → CDC gần realtime**
+để dùng chính các KPI/biểu đồ/bảng phân tích với cửa sổ 5/15/60 phút. Doanh thu CDC
+chỉ tính PAYMENT thành công; net trừ hoàn thành công. Bộ lọc merchant/store và tùy chọn
+làm mới được giữ khi đổi tab CDC. Chuyển lại Batch Gold sẽ bỏ ID merchant/store demo.
+Tăng trưởng kỳ trước, hạng MCC Gold và Merchant360 vẫn thuộc batch. Xem chi tiết trong
+[P10 business analytics](../tools/cdc/P10.md). Ví dụ: `/overview?source=cdc&window_minutes=15`.
+
 ## Cache và refresh
 
 - Backend cache từng kết quả SQL theo phiên Gold, không cache nguyên báo cáo theo sort/page. Với cùng bộ lọc, đổi trang hoặc sắp xếp chỉ chạy lại query dòng bảng; KPI/chart/count/coverage được tái dùng.

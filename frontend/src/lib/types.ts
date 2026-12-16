@@ -35,6 +35,40 @@ export interface Profile {
   coverage: Row[];
   freshness: Freshness[];
 }
+export interface RealtimeDashboard {
+  producer?: CdcProducerStatus | null;
+  status: "fresh" | "stale" | "unavailable";
+  message: string | null;
+  data: {
+    transaction_count: number;
+    amount_total: string;
+    success_count: number;
+    failed_count: number;
+  } | null;
+  generated_at: string;
+  latest_event_at: string | null;
+  source_watermark_at: string | null;
+  projection_updated_at: string | null;
+  cutover_at: string | null;
+  lag_seconds: number | null;
+  freshness_threshold_seconds: number | null;
+  window_minutes: number;
+  window_start?: string | null;
+  window_end?: string | null;
+  timezone: "Asia/Ho_Chi_Minh";
+  scope: string;
+  series?: RealtimePoint[] | null;
+  series_status?: "available" | "unavailable";
+  series_message?: string | null;
+}
+export interface RealtimePoint {
+  bucket_start: string;
+  bucket_end: string;
+  transaction_count: number;
+  amount_total: string;
+  success_count: number;
+  failed_count: number;
+}
 export interface Screen {
   title: string;
   subtitle: string;
@@ -42,4 +76,32 @@ export interface Screen {
   chart: string;
   note: string;
   sort: Record<string, string>;
+}
+export interface CdcAnalyticsResponse {
+  producer?: CdcProducerStatus | null;
+  status: "fresh" | "stale" | "unavailable";
+  message: string | null;
+  summary: Row | null;
+  chart: Row[];
+  merchants: Row[];
+  stores: Row[];
+  metadata: { merchant_id: string; store_id: string }[];
+  filters: Record<string, string>;
+  window_minutes: number;
+  window_start: string | null;
+  window_end: string | null;
+  latest_event_at: string | null;
+  projection_updated_at: string | null;
+  lag_seconds: number | null;
+  scope: string;
+}
+
+export interface CdcProducerStatus {
+  status:
+    "running" | "paused" | "stopped" | "faulted" | "rate_limited" | "unknown";
+  message: string;
+  batch_size?: number;
+  interval_seconds?: number;
+  hourly_limit?: number | null;
+  continuous?: boolean;
 }

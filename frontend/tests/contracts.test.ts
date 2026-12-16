@@ -72,3 +72,18 @@ it("rounds ticket display to two decimals without altering raw money or CSV", ()
   expect(format("revenue", "369893.224994")).toBe("369.893,224994");
   expect(csv([{ avg_ticket: "369893.224994" }])).toContain('"369893.224994"');
 });
+
+it("keeps CDC source across its analytic tabs and clears CDC identities for batch-only tabs", () => {
+  const current = new URLSearchParams(
+    "source=cdc&window_minutes=5&merchant_id=P8_MERCHANT&store_id=P8_STORE&live_refresh=1",
+  );
+  const sales = new URLSearchParams(navigationQuery("sales", current));
+  expect(sales.get("source")).toBe("cdc");
+  expect(sales.get("window_minutes")).toBe("5");
+  expect(sales.get("live_refresh")).toBe("1");
+  const merchant = new URLSearchParams(navigationQuery("merchant", current));
+  expect(merchant.has("store_id")).toBe(false);
+  const pos = new URLSearchParams(navigationQuery("pos", current));
+  expect(pos.has("source")).toBe(false);
+  expect(pos.has("merchant_id")).toBe(false);
+});

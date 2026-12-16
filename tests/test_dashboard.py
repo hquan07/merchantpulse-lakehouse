@@ -2,6 +2,8 @@
 
 import io
 import unittest
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from unittest.mock import patch
 
 from dashboard import queries
@@ -128,6 +130,99 @@ class DashboardContract(unittest.TestCase):
         self.assertEqual(result.status_code, 503)
         self.assertIn("connect-src 'self'", result.headers["Content-Security-Policy"])
         self.assertEqual(result.headers["Cache-Control"], "no-store")
+
+    def test_realtime_endpoint_is_bounded_read_only_and_preserves_decimal(self):
+        now = datetime.now(timezone.utc)
+        projection = [{
+            "transaction_count": 7,
+            "amount_total": Decimal("9007199254740993.25"),
+            "success_count": 5,
+            "failed_count": 2,
+            "latest_event_at": now.isoformat(),
+            "source_watermark_at": now.isoformat(),
+            "projection_updated_at": now.isoformat(),
+            "cutover_at": (now - timedelta(minutes=4)).isoformat(),
+        }]
+        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}), \
+                patch("dashboard.app.trino.query", return_value=projection) as query:
+            result = self.client.get("/api/dashboard/realtime?window_minutes=15")
+        self.assertEqual(result.status_code, 200)
+        body = result.get_json()
+        self.assertEqual(body["status"], "fresh")
+        self.assertEqual(body["data"]["amount_total"], "9007199254740993.25")
+        self.assertEqual(body["data"]["transaction_count"], 7)
+        self.assertEqual(body["scope"], "Chỉ giao dịch sau CDC cutover")
+        sql = query.call_args.args[0]
+        self.assertIn("FROM lakehouse.serving.v_realtime_payment_dashboard", sql)
+        self.assertNotIn("lakehouse.silver", sql.lower())
+        self.assertEqual(query.call_args.kwargs, {"timeout_seconds": 5, "max_rows": 2})
+
+    def test_realtime_endpoint_distinguishes_stale_and_unavailable_from_empty(self):
+        now = datetime.now(timezone.utc)
+        stale_row = [{
+            "transaction_count": 0,
+            "amount_total": Decimal("0.00"),
+            "success_count": 0,
+            "failed_count": 0,
+            "latest_event_at": None,
+            "source_watermark_at": (now - timedelta(minutes=5)).isoformat(),
+            "projection_updated_at": (now - timedelta(minutes=5)).isoformat(),
+            "cutover_at": (now - timedelta(hours=1)).isoformat(),
+        }]
+        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}), \
+                patch("dashboard.app.trino.query", return_value=stale_row):
+            stale = self.client.get("/api/dashboard/realtime").get_json()
+        self.assertEqual(stale["status"], "stale")
+        self.assertEqual(stale["data"]["transaction_count"], 0)
+        with patch("dashboard.app.trino.query", return_value=[]):
+            missing = self.client.get("/api/dashboard/realtime").get_json()
+        self.assertEqual(missing["status"], "unavailable")
+        self.assertIsNone(missing["data"])
+        with patch("dashboard.app.trino.query", side_effect=QueryError("missing projection")):
+            down = self.client.get("/api/dashboard/realtime").get_json()
+        self.assertEqual(down["status"], "unavailable")
+        self.assertIsNone(down["data"])
+
+    def test_realtime_rejects_unbounded_or_unsupported_window(self):
+        for query in ("window_minutes=4", "window_minutes=120", "window_minutes=5&window_minutes=60", "sql=SELECT"):
+            with self.subTest(query=query):
+                self.assertEqual(self.client.get(f"/api/dashboard/realtime?{query}").status_code, 400)
+
+    def test_separate_cdc_client_does_not_receive_batch_queries(self):
+        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180",
+                                      "DASHBOARD_REALTIME_SOURCE_LABEL": "Demo CDC cô lập"}), \
+                patch("dashboard.app.realtime_trino") as cdc, \
+                patch("dashboard.app.trino.query", return_value=[]) as batch:
+            cdc.query.return_value = []
+            self.assertEqual(self.client.get("/api/metadata").status_code, 200)
+            cdc.query.assert_not_called()
+            batch_calls = batch.call_count
+            body = self.client.get("/api/dashboard/realtime").get_json()
+            self.assertEqual(batch.call_count, batch_calls)
+            cdc.query.assert_called_once()
+            self.assertIn("lakehouse.serving.v_realtime_payment_dashboard", cdc.query.call_args.args[0])
+            self.assertIn("Demo CDC cô lập", body["scope"])
+            self.assertEqual(body["status"], "unavailable")
+
+    def test_realtime_without_config_does_not_query_any_runtime(self):
+        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": ""}), \
+                patch("dashboard.app.trino.query") as query:
+            body = self.client.get("/api/dashboard/realtime").get_json()
+        query.assert_not_called()
+        self.assertEqual(body["status"], "unavailable")
+        self.assertIsNone(body["data"])
+
+    def test_realtime_fresh_commit_does_not_hide_stale_source_watermark(self):
+        now = datetime.now(timezone.utc)
+        row = dict(transaction_count=0, amount_total="0.00", success_count=0, failed_count=0,
+                   latest_event_at=None, source_watermark_at=(now - timedelta(hours=1)).isoformat(),
+                   projection_updated_at=(now - timedelta(seconds=1)).isoformat(),
+                   cutover_at=(now - timedelta(days=1)).isoformat())
+        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}), \
+                patch("dashboard.app.trino.query", return_value=[row]):
+            body = self.client.get("/api/dashboard/realtime").get_json()
+        self.assertEqual(body["status"], "stale")
+        self.assertGreaterEqual(body["lag_seconds"], 3600)
 
     def test_unexpected_error_returns_generic_json_without_exception_details(self):
         with patch("dashboard.app.queries.parse", side_effect=RuntimeError("secret database detail")):

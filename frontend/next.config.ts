@@ -26,6 +26,14 @@ const config: NextConfig = {
         destination: `${upstream.origin}/api/dashboard/${tab}`,
       })),
       {
+        source: "/api/dashboard/realtime/analytics",
+        destination: `${upstream.origin}/api/dashboard/realtime/analytics`,
+      },
+      {
+        source: "/api/dashboard/realtime",
+        destination: `${upstream.origin}/api/dashboard/realtime`,
+      },
+      {
         source: "/api/merchant/:id",
         destination: `${upstream.origin}/api/merchant/:id`,
       },

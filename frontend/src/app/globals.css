@@ -435,6 +435,140 @@ main {
   gap: 16px;
   margin-bottom: 26px;
 }
+.realtime-panel {
+  margin: 22px 0 28px;
+  padding: 20px;
+  border-color: #24536a;
+  background: linear-gradient(135deg, #102333, #101a2b 58%);
+}
+.realtime-heading {
+  align-items: start;
+  margin: 0 0 18px;
+}
+.realtime-heading h2 {
+  margin: 4px 0;
+  font-size: 18px;
+}
+.realtime-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.realtime-controls button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.realtime-badge {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.realtime-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.realtime-controls select {
+  width: auto;
+  color: var(--text);
+  background: #142137;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.realtime-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+.realtime-chart {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #0d1828;
+  padding: 16px;
+}
+.realtime-chart h3 {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.realtime-chart > p {
+  font-size: 11px;
+  margin-bottom: 14px;
+}
+@media (max-width: 1200px) {
+  .realtime-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.state-fresh {
+  color: #7ee7c2;
+  border-color: #286e60;
+}
+.state-stale,
+.state-loading {
+  color: #f1d491;
+  border-color: #6b542b;
+}
+.state-unavailable {
+  color: #fda4af;
+  border-color: #76344b;
+}
+.realtime-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.realtime-metrics > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #0d1828;
+}
+.realtime-metrics span,
+.realtime-details dt {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.realtime-metrics strong {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: #d8f8ff;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.realtime-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.realtime-details > div {
+  min-width: 0;
+}
+.realtime-details dd {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.realtime-message {
+  margin-top: 10px;
+}
+.realtime-footnote {
+  margin-top: 16px;
+  font-size: 11px;
+}
 .metrics-merchant {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -850,6 +984,16 @@ body:has(dialog[open]) {
   .section-intro {
     flex-wrap: wrap;
   }
+  .realtime-heading {
+    flex-direction: column;
+  }
+  .realtime-controls {
+    justify-content: flex-start;
+  }
+  .realtime-metrics,
+  .realtime-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .freshness-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1104,5 +1248,76 @@ body:has(dialog[open]) {
   }
   .chart-window input {
     width: 90px;
+  }
+}
+.analytics-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  margin-bottom: 22px;
+  border: 1px solid #24536a;
+  border-radius: 12px;
+  background: #102333;
+}
+.analytics-source label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.analytics-source select,
+.cdc-analytics-filters select,
+.cdc-analysis-table select {
+  color: var(--text);
+  background: #142137;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+.analytics-source > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cdc-analytics-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 22px;
+}
+.cdc-analytics-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 180px;
+}
+.cdc-analytics-filters p {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.cdc-analysis-chart,
+.cdc-analysis-table {
+  padding: 20px;
+  margin: 24px 0;
+}
+@media (max-width: 800px) {
+  .analytics-source {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .analytics-source label {
+    flex-wrap: wrap;
+  }
+  .cdc-analytics-filters label {
+    min-width: 0;
+    width: 100%;
+  }
+  .cdc-analysis-table .panel-heading {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

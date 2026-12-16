@@ -1,0 +1,20 @@
+{
+  "data_generator/realtime.py": "36ab8145210e3b1c4d2c52e1b50d7702116f0df580192cb4c6a4c20fd0f6391a",
+  "airflow/dags/source/realtime_source_dag.py": "1edb0db2d89003b6085616970dcc69080f64011e48e0ee8216df31e686e0ebc2",
+  "dashboard/app.py": "68d9448724ba3cfc85ca25591b1d966fd2721fc8980fe4d0d6131db6877bd9ca",
+  "dashboard/trino.py": "27ae46f189b214ce2424675175ef36a6a8809835d53bbecd0bb385c5e29989f1",
+  "tools/cdc/p10_acceptance.py": "cd02e6106f9465a1301cf89e51a6507ee426f2f3529f6ee2aae028a094db9b0c",
+  "tools/cdc/p10_final_checks.py": "10f7f062879df7f18bff79d97b465463a8f53a3605e0ca057975560c352ddc1f",
+  "tools/cdc/p10_projection.py": "6b5f8246ec9fe429aabc2f870649f12b1624ed308daf98e6b5670cc903a34950",
+  "tools/cdc/p10_demo.py": "fa3f995950a22c1144f9c63e6dacc3e3286e3ba6499a68bdf4ad18da4ff07a9b",
+  "tools/cdc/p10_trino.py": "3d3305350d76a6d0de7bb8930c934e9dafc5ad161ed98a51e2194c9a80cd2ff2",
+  "tools/cdc/p10_baseline.py": "3db9eff7f493ff7e44428b6803cceba0eb033df83c41fab931ac953850c4cf1d",
+  "tests/test_p10_publication.py": "e292820d4b9211ca12d5f06abdda76d1fb74422589e6db16618cee5908a7ff3f",
+  "tests/test_p10_generator.py": "af974c83b054faf7301d60ba7bf4ddc860bbfd5cf5008cbd72e9e16cf8a6783b",
+  "frontend/src/components/realtime-panel.tsx": "f37622a6238a737099f195bb525894f0406cd68832f7c5c7c6fe04a341ad9859",
+  "frontend/src/lib/api.ts": "1b652e93f4f497953988a3049fe95546c62e4b5edc9d995a7af49ecbbfe7b3bf",
+  "frontend/next.config.ts": "3abfacb3a91ce4c03ffb350a8e58ed2b292dbe26c6a757d354a52ac4953ad5e5",
+  "frontend/src/lib/types.ts": "468f21832c2bfecb2b042a3f82459d4fe21c771d88840b04b667d38cb09b2aa3",
+  "frontend/src/app/globals.css": "081da2c30553ffe38dab84387b03e253ff0cebf0214df1503d27db4ad967eb79",
+  "frontend/src/components/dashboard.tsx": "be27aa3201c7004ba33d132f843117d9aefc95e3799c0e796f02da3de01e8b22"
+}

@@ -54,6 +54,31 @@ export function query(filters: Filters): string {
 }
 export function navigationQuery(tab: Tab, current: URLSearchParams): string {
   const next = new URLSearchParams();
+  if (
+    current.get("source") === "cdc" &&
+    ["overview", "sales", "merchant"].includes(tab)
+  ) {
+    for (const key of [
+      "source",
+      "window_minutes",
+      "merchant_id",
+      "store_id",
+      "live_refresh",
+    ]) {
+      const value = current.get(key);
+      if (value) next.set(key, value);
+    }
+    if (tab === "merchant") next.delete("store_id");
+    return next.toString();
+  }
+  if (current.get("source") === "cdc") {
+    for (const key of ["start", "end", "period_type"]) {
+      const value = current.get(key);
+      if (value) next.set(key, value);
+    }
+    next.set("page", "1");
+    return next.toString();
+  }
   for (const key of ["start", "end", "period_type", "search", ...fields[tab]]) {
     const value = current.get(key);
     if (value) next.set(key, value);

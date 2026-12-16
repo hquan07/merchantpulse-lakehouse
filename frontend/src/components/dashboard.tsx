@@ -12,7 +12,25 @@ import { MetricCard } from "./metric-dialog";
 import { Chart } from "./charts";
 import { DataTable } from "./data-table";
 import { ReportActions } from "./report-actions";
+import { RealtimePanel } from "./realtime-panel";
+import { AnalyticsSource } from "./analytics-source";
+import { CdcAnalytics } from "./cdc-analytics";
 export function Dashboard({ tab }: { tab: Tab }) {
+  const search = useSearchParams();
+  const supported = ["overview", "sales", "merchant"].includes(tab);
+  const source = supported && search.get("source") === "cdc" ? "cdc" : "batch";
+  return (
+    <>
+      {supported && <AnalyticsSource tab={tab} source={source} />}
+      {source === "cdc" ? (
+        <CdcAnalytics tab={tab} />
+      ) : (
+        <BatchDashboard tab={tab} />
+      )}
+    </>
+  );
+}
+function BatchDashboard({ tab }: { tab: Tab }) {
   const router = useRouter(),
     search = useSearchParams();
   const [refresh, setRefresh] = useState(0),
@@ -164,6 +182,9 @@ export function Dashboard({ tab }: { tab: Tab }) {
         <p className="feedback" role="status">
           {message}
         </p>
+      )}
+      {tab === "overview" && (
+        <RealtimePanel showCharts={search.get("cdc_detail") === "1"} />
       )}
       {error ? (
         <div className="feedback error" role="alert">

@@ -38,6 +38,10 @@ type ChartProps = {
   scope?: string;
 };
 const palette: Record<string, string> = {
+  transaction_count: "#22d3ee",
+  success_count: "#34d399",
+  failed_count: "#fb7185",
+  amount_total: "#fbbf24",
   revenue: "#22d3ee",
   net_revenue: "#fbbf24",
   txn_count: "#34d399",
@@ -48,7 +52,7 @@ const palette: Record<string, string> = {
 };
 const fallback = ["#22d3ee", "#fbbf24", "#c4b5fd"];
 const dashed = (key: string) =>
-  key === "net_revenue" || key === "switch_amount";
+  key === "net_revenue" || key === "switch_amount" || key === "failed_count";
 export function Chart(props: ChartProps) {
   // A new result/metric starts with the full range; zoom never leaks to another scope.
   return (
@@ -433,7 +437,7 @@ function InteractiveChart({
           <table>
             <thead>
               <tr>
-                <th>{labels[x] || x}</th>
+                <th>{labelFor(x)}</th>
                 {series.map((key) => (
                   <SortHeader
                     key={key}

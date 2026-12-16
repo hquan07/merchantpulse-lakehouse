@@ -13,15 +13,69 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
     );
   if (!body || typeof body !== "object")
     throw new Error("API trả dữ liệu không hợp lệ.");
-  const required = path.startsWith("/api/metadata")
-    ? ["periods", "mcc", "provinces", "areas", "statuses", "freshness"]
-    : path.startsWith("/api/dashboard/")
-      ? ["summary", "rows", "count", "freshness"]
-      : path.startsWith("/api/merchant/")
-        ? ["profile", "recommendations", "coverage", "freshness"]
-        : [];
-  if (required.some((key) => !Array.isArray(body[key])))
+  const analytics = path.startsWith("/api/dashboard/realtime/analytics");
+  const required = analytics
+    ? ["chart", "merchants", "stores", "metadata"]
+    : path.startsWith("/api/metadata")
+      ? ["periods", "mcc", "provinces", "areas", "statuses", "freshness"]
+      : path.startsWith("/api/dashboard/realtime")
+        ? ["status", "generated_at", "window_minutes", "scope"]
+        : path.startsWith("/api/dashboard/")
+          ? ["summary", "rows", "count", "freshness"]
+          : path.startsWith("/api/merchant/")
+            ? ["profile", "recommendations", "coverage", "freshness"]
+            : [];
+  if (analytics) {
+    if (
+      !["fresh", "stale", "unavailable"].includes(body.status) ||
+      required.some((key) => !Array.isArray(body[key])) ||
+      (body.status === "unavailable"
+        ? body.summary !== null
+        : !body.summary ||
+          typeof body.summary.revenue !== "string" ||
+          body.chart.length !== body.window_minutes)
+    )
+      throw new Error("API phân tích CDC trả contract không hợp lệ.");
+  } else if (path.startsWith("/api/dashboard/realtime")) {
+    if (required.some((key) => body[key] === undefined))
+      throw new Error("API realtime trả dữ liệu thiếu trường bắt buộc.");
+    if (
+      !["fresh", "stale", "unavailable"].includes(body.status) ||
+      (body.status === "unavailable" && body.data !== null) ||
+      (body.status !== "unavailable" &&
+        (!body.data ||
+          typeof body.data.amount_total !== "string" ||
+          !/^\d+(?:\.\d+)?$/.test(body.data.amount_total) ||
+          ["transaction_count", "success_count", "failed_count"].some(
+            (key) =>
+              !Number.isSafeInteger(body.data[key]) || body.data[key] < 0,
+          )))
+    )
+      throw new Error("API realtime trả contract không hợp lệ.");
+    if (
+      body.series_status === "available" &&
+      (!Array.isArray(body.series) ||
+        ![5, 15, 60].includes(body.window_minutes) ||
+        body.series.length !== body.window_minutes ||
+        body.series.some(
+          (point: Record<string, unknown>) =>
+            !point ||
+            typeof point.bucket_start !== "string" ||
+            !Number.isFinite(Date.parse(point.bucket_start)) ||
+            typeof point.bucket_end !== "string" ||
+            !Number.isFinite(Date.parse(point.bucket_end)) ||
+            typeof point.amount_total !== "string" ||
+            !/^\d+\.\d{2}$/.test(point.amount_total) ||
+            ["transaction_count", "success_count", "failed_count"].some(
+              (key) =>
+                !Number.isSafeInteger(point[key]) || (point[key] as number) < 0,
+            ),
+        ))
+    )
+      throw new Error("API realtime trả chuỗi thời gian không hợp lệ.");
+  } else if (required.some((key) => !Array.isArray(body[key]))) {
     throw new Error("API trả dữ liệu thiếu trường bắt buộc.");
+  }
   return body as T;
 }
 // Only in-flight requests are shared. Completed business responses are not cached here.
