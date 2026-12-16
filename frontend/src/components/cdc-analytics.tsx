@@ -63,6 +63,9 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
   );
   const current = Math.min(page, Math.max(1, Math.ceil(sorted.length / 25)));
   const shown = sorted.slice((current - 1) * 25, current * 25);
+  const topMerchants = [...(data?.merchants || [])]
+    .sort((a, b) => compareNumeric(a.revenue, b.revenue, "desc"))
+    .slice(0, 10);
   const merchants = [
     ...new Set([
       ...(data?.metadata.map((row) => row.merchant_id) || []),
@@ -268,7 +271,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                 </h2>
                 <p>
                   {tab === "merchant"
-                    ? "Top 10 merchant trong phạm vi CDC; không phải hạng MCC Gold."
+                    ? `${topMerchants.length} merchant trong phạm vi CDC · tối đa 10 theo doanh thu; không phải hạng MCC Gold.`
                     : "Doanh thu = PAYMENT thành công; doanh thu ròng trừ hoàn tiền thành công."}
                 </p>
               </div>
@@ -279,10 +282,11 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                   ? "Merchant theo doanh thu CDC"
                   : "Diễn biến doanh thu CDC"
               }
-              rows={tab === "merchant" ? sorted.slice(0, 10) : trend}
+              rows={tab === "merchant" ? topMerchants : trend}
               x={tab === "merchant" ? "merchant_id" : "time_bucket"}
               series={tab === "merchant" ? ["revenue"] : metricSeries}
               bar={tab === "merchant"}
+              maxBarSize={tab === "merchant" ? 64 : undefined}
               scope={`${scope} · ${data.status}`}
               labelOverrides={{ time_bucket: "Giờ (VN)" }}
             />

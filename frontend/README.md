@@ -173,3 +173,10 @@ Code frontend đã có đủ màn hình và workflow; lint/typecheck/unit/build/
 ## Quay lại UI Flask
 
 Dừng riêng Next bằng Ctrl+C, mở http://127.0.0.1:8090 khi API Flask đang chạy. Không cần thay SQL, nguồn hoặc volume. Không có merge/release do bước chạy frontend này.
+
+Demo CDC hiện có 5 merchant tổng hợp, mỗi merchant 2 cửa hàng, phát luân phiên trong
+cùng hạn mức 5 payment/lô và 300 payment/giờ. Cột Merchant giới hạn 64 px; chọn sort
+của bảng không làm thay đổi biểu đồ xếp hạng doanh thu. Merchant mới bắt đầu có dữ liệu
+từ lúc bổ sung; lịch sử P8_MERCHANT vẫn giữ nguyên, nên các cột có thể khác nhau rõ
+trong cửa sổ 15 phút đầu. Xem bước bổ sung master/dimension cô lập và bằng chứng trong
+[P10 runbook](../tools/cdc/P10.md).

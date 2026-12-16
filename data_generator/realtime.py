@@ -7,6 +7,24 @@ import os
 from datetime import UTC, datetime
 from decimal import Decimal
 
+MAX_PAIRS = 40
+
+
+def select_pairs(pairs, generated, count):
+    """Round-robin merchants, then stores, using the committed source sequence."""
+    if not pairs or len(pairs) > MAX_PAIRS:
+        raise ValueError("Require 1..40 active merchant/store pairs")
+    groups = {}
+    for store, merchant in sorted(pairs):
+        groups.setdefault(merchant, []).append(store)
+    merchants = sorted(groups)
+    result = []
+    for position in range(generated, generated + count):
+        merchant = merchants[position % len(merchants)]
+        stores = groups[merchant]
+        result.append((stores[(position // len(merchants)) % len(stores)], merchant))
+    return result
+
 
 def sample(run_id, index):
     """Stable synthetic variation; retries keep their original committed rows."""
@@ -55,13 +73,12 @@ def generate(conn, run_id, count, token):
                 raise ValueError("Session budget/rate exceeded")
             cur.execute(
                 "SELECT s.store_id,s.merchant_id FROM core.store s JOIN core.merchant m USING(merchant_id) "
-                "WHERE s.status='ACTIVE' AND m.status='ACTIVE' ORDER BY s.store_id LIMIT 1"
+                f"WHERE s.status='ACTIVE' AND m.status='ACTIVE' ORDER BY s.store_id LIMIT {MAX_PAIRS + 1}"
             )
-            pair = cur.fetchone()
-            if not pair:
-                raise ValueError("No valid merchant/store pair")
+            pairs = select_pairs(cur.fetchall(), total, count)
             ids = []
             for i in range(count):
+                pair = pairs[i]
                 txn_id = "P10_" + hashlib.sha256(f"{token}:{run_id}:{i}".encode()).hexdigest()[:32]
                 amount, status, channel = sample(run_id, i)
                 cur.execute(

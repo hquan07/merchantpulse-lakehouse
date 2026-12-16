@@ -6,10 +6,25 @@ import time
 import unittest
 from decimal import Decimal
 
-from data_generator.realtime import generate, sample
+from data_generator.realtime import generate, sample, select_pairs
 
 
 class GeneratorBounds(unittest.TestCase):
+    def test_round_robin_covers_merchants_then_both_stores_without_adding_load(self):
+        pool = [(f"S{m}_{s}", f"M{m}") for m in range(5) for s in range(2)]
+        first = select_pairs(pool, 189, 5)
+        second = select_pairs(list(reversed(pool)), 194, 5)
+        self.assertEqual(len(first), 5)
+        self.assertEqual({m for _, m in first}, {f"M{i}" for i in range(5)})
+        self.assertEqual(set(first + second), set(pool))
+        self.assertEqual(first, select_pairs(pool, 189, 5))
+
+    def test_single_pair_still_supported_and_oversized_pool_refused(self):
+        self.assertEqual(select_pairs([("S", "M")], 100, 3), [("S", "M")] * 3)
+        for pool in ([], [(str(i), "M") for i in range(41)]):
+            with self.assertRaises(ValueError):
+                select_pairs(pool, 0, 5)
+
     def test_samples_vary_exact_money_status_and_channel_but_are_repeatable(self):
         rows = [sample(f"run_{i}", j) for i in range(10) for j in range(5)]
         self.assertEqual(rows, [sample(f"run_{i}", j) for i in range(10) for j in range(5)])

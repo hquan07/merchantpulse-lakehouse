@@ -63,6 +63,17 @@ class PeriodicService(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "still owns"):
                 start(self.d, "job1", 5, 60, None, None, True, 300)
 
+    def test_restart_can_preserve_paused_mode_before_child_starts(self):
+        self.continuous()
+        self.d.path = self.d.out / "session.json"
+        with (
+            patch("tools.cdc.p10_service.alive", return_value=False),
+            patch("tools.cdc.p10_service.configure_policy"),
+            patch("tools.cdc.p10_service.subprocess.Popen", return_value=SimpleNamespace(pid=123)),
+        ):
+            start(self.d, "job1", 5, 60, None, None, True, 300, initial_mode="paused")
+        self.assertEqual(read(self.d.out / "periodic-control.json")["mode"], "paused")
+
     def test_hourly_cap_pauses_inserts_then_automatically_recovers(self):
         self.continuous()
         with (

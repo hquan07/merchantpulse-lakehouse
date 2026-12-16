@@ -1,0 +1,1207 @@
+{
+  "checked_at": "2026-12-16T05:57:12.068603+00:00",
+  "branch": "feature/realtime-dashboard",
+  "base_commit": "eb9dd6135c1ee5c715eb4613e15a5065e62ef371",
+  "handoff": {
+    "started_at": "2026-12-16T05:48:27.526629+00:00",
+    "prior_mode": "running",
+    "payment_before": {
+      "rows": 311,
+      "hash_sum": "24368946115807074846"
+    },
+    "kafka_end": 332,
+    "query_id": "c00151ff-501c-4d51-ae50-6f5f25a0ee37",
+    "passed": true,
+    "phase": "reconciled",
+    "merchants": [
+      "P8_MERCHANT",
+      "P10_MERCHANT_02",
+      "P10_MERCHANT_03",
+      "P10_MERCHANT_04",
+      "P10_MERCHANT_05"
+    ],
+    "pairs": [
+      [
+        "P8_STORE",
+        "P8_MERCHANT"
+      ],
+      [
+        "P10_STORE_01_02",
+        "P8_MERCHANT"
+      ],
+      [
+        "P10_STORE_02_01",
+        "P10_MERCHANT_02"
+      ],
+      [
+        "P10_STORE_02_02",
+        "P10_MERCHANT_02"
+      ],
+      [
+        "P10_STORE_03_01",
+        "P10_MERCHANT_03"
+      ],
+      [
+        "P10_STORE_03_02",
+        "P10_MERCHANT_03"
+      ],
+      [
+        "P10_STORE_04_01",
+        "P10_MERCHANT_04"
+      ],
+      [
+        "P10_STORE_04_02",
+        "P10_MERCHANT_04"
+      ],
+      [
+        "P10_STORE_05_01",
+        "P10_MERCHANT_05"
+      ],
+      [
+        "P10_STORE_05_02",
+        "P10_MERCHANT_05"
+      ]
+    ],
+    "payment_after": {
+      "rows": 311,
+      "hash_sum": "24368946115807074846"
+    },
+    "finished_at": "2026-12-16T05:49:45.960167+00:00"
+  },
+  "acceptance": {
+    "passed": true,
+    "checks": [
+      {
+        "minutes": 5,
+        "filters": {},
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 7,
+          "failed_txn_count": 3,
+          "refund_count": 0,
+          "pos_txn_count": 4,
+          "qr_txn_count": 3,
+          "revenue": "2196935.74",
+          "refund_amount": "0.00",
+          "payment_amount": "3172814.85",
+          "net_revenue": "2196935.74",
+          "avg_ticket": "313847.9628571428571428571429",
+          "success_rate": "0.7",
+          "refund_rate": "0",
+          "merchants": 5,
+          "store_count": 10
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {},
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 31,
+          "failed_txn_count": 14,
+          "refund_count": 0,
+          "pos_txn_count": 20,
+          "qr_txn_count": 11,
+          "revenue": "9208741.46",
+          "refund_amount": "0.00",
+          "payment_amount": "12863367.15",
+          "net_revenue": "9208741.46",
+          "avg_ticket": "297056.1761290322580645161290",
+          "success_rate": "0.6888888888888888888888888889",
+          "refund_rate": "0",
+          "merchants": 5,
+          "store_count": 10
+        }
+      },
+      {
+        "minutes": 60,
+        "filters": {},
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 98,
+          "failed_txn_count": 32,
+          "refund_count": 0,
+          "pos_txn_count": 53,
+          "qr_txn_count": 45,
+          "revenue": "27960450.14",
+          "refund_amount": "0.00",
+          "payment_amount": "36289673.06",
+          "net_revenue": "27960450.14",
+          "avg_ticket": "285310.7157142857142857142857",
+          "success_rate": "0.7538461538461538461538461538",
+          "refund_rate": "0",
+          "merchants": 5,
+          "store_count": 10
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "merchant_id": "P8_MERCHANT"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 26,
+          "failed_txn_count": 11,
+          "refund_count": 0,
+          "pos_txn_count": 17,
+          "qr_txn_count": 9,
+          "revenue": "7502117.30",
+          "refund_amount": "0.00",
+          "payment_amount": "10180863.88",
+          "net_revenue": "7502117.30",
+          "avg_ticket": "288542.9730769230769230769231",
+          "success_rate": "0.7027027027027027027027027027",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 2
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "merchant_id": "P10_MERCHANT_02"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "333868.42",
+          "refund_amount": "0.00",
+          "payment_amount": "735213.96",
+          "net_revenue": "333868.42",
+          "avg_ticket": "333868.42",
+          "success_rate": "0.5",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 2
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "merchant_id": "P10_MERCHANT_03"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 2,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 1,
+          "revenue": "895220.35",
+          "refund_amount": "0.00",
+          "payment_amount": "895220.35",
+          "net_revenue": "895220.35",
+          "avg_ticket": "447610.175",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 2
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "merchant_id": "P10_MERCHANT_04"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "212404.73",
+          "refund_amount": "0.00",
+          "payment_amount": "681853.84",
+          "net_revenue": "212404.73",
+          "avg_ticket": "212404.73",
+          "success_rate": "0.5",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 2
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "merchant_id": "P10_MERCHANT_05"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "265130.66",
+          "refund_amount": "0.00",
+          "payment_amount": "370215.12",
+          "net_revenue": "265130.66",
+          "avg_ticket": "265130.66",
+          "success_rate": "0.5",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 2
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P8_STORE"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 25,
+          "failed_txn_count": 11,
+          "refund_count": 0,
+          "pos_txn_count": 17,
+          "qr_txn_count": 8,
+          "revenue": "7452125.70",
+          "refund_amount": "0.00",
+          "payment_amount": "10130872.28",
+          "net_revenue": "7452125.70",
+          "avg_ticket": "298085.028",
+          "success_rate": "0.6944444444444444444444444444",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_01_02"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "49991.60",
+          "refund_amount": "0.00",
+          "payment_amount": "49991.60",
+          "net_revenue": "49991.60",
+          "avg_ticket": "49991.60",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_02_01"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 0,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "401345.54",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": "0",
+          "refund_rate": null,
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_02_02"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "333868.42",
+          "refund_amount": "0.00",
+          "payment_amount": "333868.42",
+          "net_revenue": "333868.42",
+          "avg_ticket": "333868.42",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_03_01"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "476043.70",
+          "refund_amount": "0.00",
+          "payment_amount": "476043.70",
+          "net_revenue": "476043.70",
+          "avg_ticket": "476043.70",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_03_02"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "419176.65",
+          "refund_amount": "0.00",
+          "payment_amount": "419176.65",
+          "net_revenue": "419176.65",
+          "avg_ticket": "419176.65",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_04_01"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 0,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "469449.11",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": "0",
+          "refund_rate": null,
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_04_02"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "212404.73",
+          "refund_amount": "0.00",
+          "payment_amount": "212404.73",
+          "net_revenue": "212404.73",
+          "avg_ticket": "212404.73",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_05_01"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 0,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "105084.46",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": "0",
+          "refund_rate": null,
+          "merchants": 1,
+          "store_count": 1
+        }
+      },
+      {
+        "minutes": 15,
+        "filters": {
+          "store_id": "P10_STORE_05_02"
+        },
+        "window_end": "2026-12-16T12:52:16.077218+07:00",
+        "summary": {
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "265130.66",
+          "refund_amount": "0.00",
+          "payment_amount": "265130.66",
+          "net_revenue": "265130.66",
+          "avg_ticket": "265130.66",
+          "success_rate": "1",
+          "refund_rate": "0",
+          "merchants": 1,
+          "store_count": 1
+        }
+      }
+    ],
+    "merchant_count": 5,
+    "store_count": 10,
+    "replay_identical": true,
+    "replay_added_rows": 0,
+    "source_rows_at_replay": 321,
+    "checked_at": "2026-12-16T05:52:42.318661+00:00"
+  },
+  "final_runtime": {
+    "checked_at": "2026-12-16T05:55:16.020176+00:00",
+    "worker": {
+      "job": "continuous_ui_20261216_01",
+      "count": 5,
+      "interval": 60,
+      "max_rows": null,
+      "max_minutes": null,
+      "started_at": "2026-12-16T05:15:37.424599+00:00",
+      "end_at": null,
+      "continuous": true,
+      "hourly_limit": 300,
+      "next_cycle": 27,
+      "failures": 0,
+      "phase": "publishing",
+      "hourly_rows": 135,
+      "auto_pause_reason": null,
+      "last_published_at": "2026-12-16T05:53:40.837969+00:00",
+      "last_kafka_end": 347,
+      "last_inserted": 5,
+      "job_rows": 140,
+      "desired": "running",
+      "process_alive": true
+    },
+    "api": {
+      "status": "fresh",
+      "message": null,
+      "generated_at": "2026-12-16T12:55:13.509377+07:00",
+      "latest_event_at": "2026-12-16T12:52:49.183014+07:00",
+      "source_watermark_at": "2026-12-16T12:53:40.837969+07:00",
+      "projection_updated_at": "2026-12-16T12:54:01.726109+07:00",
+      "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+      "lag_seconds": 92,
+      "freshness_threshold_seconds": 180,
+      "window_minutes": 15,
+      "window_start": "2026-12-16T12:38:40.837969+07:00",
+      "window_end": "2026-12-16T12:53:40.837969+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "scope": "Chỉ giao dịch sau CDC cutover · Demo CDC cô lập · dữ liệu tổng hợp",
+      "producer": {
+        "status": "running",
+        "message": "Nguồn phát đang chạy trong môi trường CDC cô lập.",
+        "batch_size": 5,
+        "interval_seconds": 60,
+        "hourly_limit": 300,
+        "continuous": true
+      },
+      "series_status": "available",
+      "series_message": null,
+      "analytics_status": "available",
+      "summary": {
+        "txn_count": 31,
+        "failed_txn_count": 14,
+        "refund_count": 0,
+        "pos_txn_count": 18,
+        "qr_txn_count": 13,
+        "revenue": "9605801.44",
+        "refund_amount": "0.00",
+        "payment_amount": "13507337.46",
+        "net_revenue": "9605801.44",
+        "avg_ticket": "309864.5625806451612903225806",
+        "success_rate": "0.6888888888888888888888888889",
+        "refund_rate": "0",
+        "merchants": 5,
+        "store_count": 10
+      },
+      "chart": [
+        {
+          "bucket_start": "2026-12-16T12:38:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:39:40.837969+07:00",
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null
+        },
+        {
+          "bucket_start": "2026-12-16T12:39:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:40:40.837969+07:00",
+          "txn_count": 4,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 3,
+          "qr_txn_count": 1,
+          "revenue": "1488494.35",
+          "refund_amount": "0.00",
+          "payment_amount": "1518654.92",
+          "net_revenue": "1488494.35",
+          "avg_ticket": "372123.5875",
+          "success_rate": "0.8",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:40:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:41:40.837969+07:00",
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null
+        },
+        {
+          "bucket_start": "2026-12-16T12:41:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:42:40.837969+07:00",
+          "txn_count": 4,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 2,
+          "qr_txn_count": 2,
+          "revenue": "1667780.86",
+          "refund_amount": "0.00",
+          "payment_amount": "1937132.66",
+          "net_revenue": "1667780.86",
+          "avg_ticket": "416945.215",
+          "success_rate": "0.8",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:42:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:43:40.837969+07:00",
+          "txn_count": 2,
+          "failed_txn_count": 3,
+          "refund_count": 0,
+          "pos_txn_count": 2,
+          "qr_txn_count": 0,
+          "revenue": "537263.57",
+          "refund_amount": "0.00",
+          "payment_amount": "1861277.12",
+          "net_revenue": "537263.57",
+          "avg_ticket": "268631.785",
+          "success_rate": "0.4",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:43:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:44:40.837969+07:00",
+          "txn_count": 3,
+          "failed_txn_count": 2,
+          "refund_count": 0,
+          "pos_txn_count": 2,
+          "qr_txn_count": 1,
+          "revenue": "639970.59",
+          "refund_amount": "0.00",
+          "payment_amount": "1366553.06",
+          "net_revenue": "639970.59",
+          "avg_ticket": "213323.53",
+          "success_rate": "0.6",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:44:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:45:40.837969+07:00",
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null
+        },
+        {
+          "bucket_start": "2026-12-16T12:45:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:46:40.837969+07:00",
+          "txn_count": 4,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 2,
+          "qr_txn_count": 2,
+          "revenue": "1133260.90",
+          "refund_amount": "0.00",
+          "payment_amount": "1220888.78",
+          "net_revenue": "1133260.90",
+          "avg_ticket": "283315.225",
+          "success_rate": "0.8",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:46:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:47:40.837969+07:00",
+          "txn_count": 3,
+          "failed_txn_count": 2,
+          "refund_count": 0,
+          "pos_txn_count": 2,
+          "qr_txn_count": 1,
+          "revenue": "811662.85",
+          "refund_amount": "0.00",
+          "payment_amount": "1013843.20",
+          "net_revenue": "811662.85",
+          "avg_ticket": "270554.2833333333333333333333",
+          "success_rate": "0.6",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:47:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:48:40.837969+07:00",
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null
+        },
+        {
+          "bucket_start": "2026-12-16T12:48:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:49:40.837969+07:00",
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null
+        },
+        {
+          "bucket_start": "2026-12-16T12:49:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:50:40.837969+07:00",
+          "txn_count": 2,
+          "failed_txn_count": 3,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 1,
+          "revenue": "916363.68",
+          "refund_amount": "0.00",
+          "payment_amount": "1892242.79",
+          "net_revenue": "916363.68",
+          "avg_ticket": "458181.84",
+          "success_rate": "0.4",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:50:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:51:40.837969+07:00",
+          "txn_count": 5,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 3,
+          "qr_txn_count": 2,
+          "revenue": "1280572.06",
+          "refund_amount": "0.00",
+          "payment_amount": "1280572.06",
+          "net_revenue": "1280572.06",
+          "avg_ticket": "256114.412",
+          "success_rate": "1",
+          "refund_rate": "0"
+        },
+        {
+          "bucket_start": "2026-12-16T12:51:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:52:40.837969+07:00",
+          "txn_count": 0,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 0,
+          "revenue": "0.00",
+          "refund_amount": "0.00",
+          "payment_amount": "0.00",
+          "net_revenue": "0.00",
+          "avg_ticket": null,
+          "success_rate": null,
+          "refund_rate": null
+        },
+        {
+          "bucket_start": "2026-12-16T12:52:40.837969+07:00",
+          "bucket_end": "2026-12-16T12:53:40.837969+07:00",
+          "txn_count": 4,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 3,
+          "revenue": "1130432.58",
+          "refund_amount": "0.00",
+          "payment_amount": "1416172.87",
+          "net_revenue": "1130432.58",
+          "avg_ticket": "282608.145",
+          "success_rate": "0.8",
+          "refund_rate": "0"
+        }
+      ],
+      "merchants": [
+        {
+          "merchant_id": "P8_MERCHANT",
+          "txn_count": 23,
+          "failed_txn_count": 10,
+          "refund_count": 0,
+          "pos_txn_count": 15,
+          "qr_txn_count": 8,
+          "revenue": "6895498.02",
+          "refund_amount": "0.00",
+          "payment_amount": "9535414.64",
+          "net_revenue": "6895498.02",
+          "avg_ticket": "299804.2617391304347826086957",
+          "success_rate": "0.6969696969696969696969696970",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_03",
+          "txn_count": 2,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 1,
+          "revenue": "895220.35",
+          "refund_amount": "0.00",
+          "payment_amount": "1180960.64",
+          "net_revenue": "895220.35",
+          "avg_ticket": "447610.175",
+          "success_rate": "0.6666666666666666666666666667",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_04",
+          "txn_count": 2,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 1,
+          "revenue": "680587.63",
+          "refund_amount": "0.00",
+          "payment_amount": "1150036.74",
+          "net_revenue": "680587.63",
+          "avg_ticket": "340293.815",
+          "success_rate": "0.6666666666666666666666666667",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_02",
+          "txn_count": 2,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 1,
+          "revenue": "583820.97",
+          "refund_amount": "0.00",
+          "payment_amount": "985166.51",
+          "net_revenue": "583820.97",
+          "avg_ticket": "291910.485",
+          "success_rate": "0.6666666666666666666666666667",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_05",
+          "txn_count": 2,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 2,
+          "revenue": "550674.47",
+          "refund_amount": "0.00",
+          "payment_amount": "655758.93",
+          "net_revenue": "550674.47",
+          "avg_ticket": "275337.235",
+          "success_rate": "0.6666666666666666666666666667",
+          "refund_rate": "0"
+        }
+      ],
+      "stores": [
+        {
+          "merchant_id": "P8_MERCHANT",
+          "store_id": "P8_STORE",
+          "txn_count": 22,
+          "failed_txn_count": 10,
+          "refund_count": 0,
+          "pos_txn_count": 15,
+          "qr_txn_count": 7,
+          "revenue": "6845506.42",
+          "refund_amount": "0.00",
+          "payment_amount": "9485423.04",
+          "net_revenue": "6845506.42",
+          "avg_ticket": "311159.3827272727272727272727",
+          "success_rate": "0.6875",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_03",
+          "store_id": "P10_STORE_03_01",
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "476043.70",
+          "refund_amount": "0.00",
+          "payment_amount": "761783.99",
+          "net_revenue": "476043.70",
+          "avg_ticket": "476043.70",
+          "success_rate": "0.5",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_04",
+          "store_id": "P10_STORE_04_01",
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "468182.90",
+          "refund_amount": "0.00",
+          "payment_amount": "937632.01",
+          "net_revenue": "468182.90",
+          "avg_ticket": "468182.90",
+          "success_rate": "0.5",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_03",
+          "store_id": "P10_STORE_03_02",
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "419176.65",
+          "refund_amount": "0.00",
+          "payment_amount": "419176.65",
+          "net_revenue": "419176.65",
+          "avg_ticket": "419176.65",
+          "success_rate": "1",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_02",
+          "store_id": "P10_STORE_02_02",
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "333868.42",
+          "refund_amount": "0.00",
+          "payment_amount": "333868.42",
+          "net_revenue": "333868.42",
+          "avg_ticket": "333868.42",
+          "success_rate": "1",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_05",
+          "store_id": "P10_STORE_05_01",
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "285543.81",
+          "refund_amount": "0.00",
+          "payment_amount": "390628.27",
+          "net_revenue": "285543.81",
+          "avg_ticket": "285543.81",
+          "success_rate": "0.5",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_05",
+          "store_id": "P10_STORE_05_02",
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "265130.66",
+          "refund_amount": "0.00",
+          "payment_amount": "265130.66",
+          "net_revenue": "265130.66",
+          "avg_ticket": "265130.66",
+          "success_rate": "1",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_02",
+          "store_id": "P10_STORE_02_01",
+          "txn_count": 1,
+          "failed_txn_count": 1,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "249952.55",
+          "refund_amount": "0.00",
+          "payment_amount": "651298.09",
+          "net_revenue": "249952.55",
+          "avg_ticket": "249952.55",
+          "success_rate": "0.5",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_04",
+          "store_id": "P10_STORE_04_02",
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 1,
+          "qr_txn_count": 0,
+          "revenue": "212404.73",
+          "refund_amount": "0.00",
+          "payment_amount": "212404.73",
+          "net_revenue": "212404.73",
+          "avg_ticket": "212404.73",
+          "success_rate": "1",
+          "refund_rate": "0"
+        },
+        {
+          "merchant_id": "P8_MERCHANT",
+          "store_id": "P10_STORE_01_02",
+          "txn_count": 1,
+          "failed_txn_count": 0,
+          "refund_count": 0,
+          "pos_txn_count": 0,
+          "qr_txn_count": 1,
+          "revenue": "49991.60",
+          "refund_amount": "0.00",
+          "payment_amount": "49991.60",
+          "net_revenue": "49991.60",
+          "avg_ticket": "49991.60",
+          "success_rate": "1",
+          "refund_rate": "0"
+        }
+      ],
+      "metadata": [
+        {
+          "merchant_id": "P10_MERCHANT_02",
+          "store_id": "P10_STORE_02_01"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_02",
+          "store_id": "P10_STORE_02_02"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_03",
+          "store_id": "P10_STORE_03_01"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_03",
+          "store_id": "P10_STORE_03_02"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_04",
+          "store_id": "P10_STORE_04_01"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_04",
+          "store_id": "P10_STORE_04_02"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_05",
+          "store_id": "P10_STORE_05_01"
+        },
+        {
+          "merchant_id": "P10_MERCHANT_05",
+          "store_id": "P10_STORE_05_02"
+        },
+        {
+          "merchant_id": "P8_MERCHANT",
+          "store_id": "P10_STORE_01_02"
+        },
+        {
+          "merchant_id": "P8_MERCHANT",
+          "store_id": "P8_STORE"
+        }
+      ],
+      "filters": {}
+    },
+    "batch_revenue": "165520930000.00"
+  },
+  "browser": {
+    "passed": true,
+    "window_end": "2026-12-16T12:52:16.077218+07:00",
+    "merchants": [
+      {
+        "merchant_id": "P8_MERCHANT",
+        "txn_count": 26,
+        "failed_txn_count": 11,
+        "refund_count": 0,
+        "pos_txn_count": 17,
+        "qr_txn_count": 9,
+        "revenue": "7502117.30",
+        "refund_amount": "0.00",
+        "payment_amount": "10180863.88",
+        "net_revenue": "7502117.30",
+        "avg_ticket": "288542.9730769230769230769231",
+        "success_rate": "0.7027027027027027027027027027",
+        "refund_rate": "0"
+      },
+      {
+        "merchant_id": "P10_MERCHANT_03",
+        "txn_count": 2,
+        "failed_txn_count": 0,
+        "refund_count": 0,
+        "pos_txn_count": 1,
+        "qr_txn_count": 1,
+        "revenue": "895220.35",
+        "refund_amount": "0.00",
+        "payment_amount": "895220.35",
+        "net_revenue": "895220.35",
+        "avg_ticket": "447610.175",
+        "success_rate": "1",
+        "refund_rate": "0"
+      },
+      {
+        "merchant_id": "P10_MERCHANT_02",
+        "txn_count": 1,
+        "failed_txn_count": 1,
+        "refund_count": 0,
+        "pos_txn_count": 1,
+        "qr_txn_count": 0,
+        "revenue": "333868.42",
+        "refund_amount": "0.00",
+        "payment_amount": "735213.96",
+        "net_revenue": "333868.42",
+        "avg_ticket": "333868.42",
+        "success_rate": "0.5",
+        "refund_rate": "0"
+      },
+      {
+        "merchant_id": "P10_MERCHANT_05",
+        "txn_count": 1,
+        "failed_txn_count": 1,
+        "refund_count": 0,
+        "pos_txn_count": 0,
+        "qr_txn_count": 1,
+        "revenue": "265130.66",
+        "refund_amount": "0.00",
+        "payment_amount": "370215.12",
+        "net_revenue": "265130.66",
+        "avg_ticket": "265130.66",
+        "success_rate": "0.5",
+        "refund_rate": "0"
+      },
+      {
+        "merchant_id": "P10_MERCHANT_04",
+        "txn_count": 1,
+        "failed_txn_count": 1,
+        "refund_count": 0,
+        "pos_txn_count": 1,
+        "qr_txn_count": 0,
+        "revenue": "212404.73",
+        "refund_amount": "0.00",
+        "payment_amount": "681853.84",
+        "net_revenue": "212404.73",
+        "avg_ticket": "212404.73",
+        "success_rate": "0.5",
+        "refund_rate": "0"
+      }
+    ],
+    "bar_widths": [
+      63.99999237060547,
+      64,
+      64,
+      64,
+      64
+    ],
+    "filtered_merchant": "P10_MERCHANT_02",
+    "filtered_bar_widths": [
+      64
+    ],
+    "exact_revenue_csv": true,
+    "source_filter": true,
+    "chart_rank_independent_of_table_sort": true,
+    "same_origin": true,
+    "mobile_overflow": false,
+    "page_errors": []
+  },
+  "baseline": {
+    "fingerprints_equal": true,
+    "core_tables": 4,
+    "silver_gold_snapshot_tables": 18
+  },
+  "checks": {
+    "backend_tests": 72,
+    "backend_passed": 70,
+    "backend_skipped": 2,
+    "frontend_unit_passed": 27,
+    "ruff": "passed",
+    "eslint": "passed",
+    "typescript": "passed",
+    "isolated_production_build": "passed"
+  },
+  "limits": {
+    "batch_size": 5,
+    "minimum_interval_seconds": 60,
+    "rolling_hourly_limit": 300,
+    "active_store_pool_bound": 40
+  },
+  "limitations": [
+    "Interrupted master-expansion mode recovery unit-tested; no fault-injection expansion drill",
+    "Multi-hour soak, large-history performance and host-reboot recovery not proven",
+    "Historical P8 payments remain in each rolling window; new merchant amounts are not redistributed"
+  ]
+}

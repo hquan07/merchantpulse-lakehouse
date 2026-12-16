@@ -130,8 +130,10 @@ def control(d, mode):
     return status(d)
 
 
-def start(d, job, count, interval, max_rows, max_minutes, continuous=False, hourly_limit=None):
+def start(d, job, count, interval, max_rows, max_minutes, continuous=False, hourly_limit=None, initial_mode="running"):
     validate(job, count, interval, max_rows, max_minutes, continuous, hourly_limit)
+    if initial_mode not in ("running", "paused"):
+        raise ValueError("Initial mode must be running or paused")
     with lock(d.out / "periodic-launch.lock"):
         if alive(d):
             raise ValueError("A periodic worker already owns this session; use pause/resume/status")
@@ -191,7 +193,7 @@ def start(d, job, count, interval, max_rows, max_minutes, continuous=False, hour
         with lock(d.out / "p10-publisher.lock", True):
             configure_policy(d, continuous, hourly_limit)
             atomic(statefile, state)
-            atomic(d.out / "periodic-control.json", {"mode": "running", "requested_at": now.isoformat()})
+            atomic(d.out / "periodic-control.json", {"mode": initial_mode, "requested_at": now.isoformat()})
         log = d.out / f"periodic-{job}.log"
         with log.open("a") as handle:
             child = subprocess.Popen(

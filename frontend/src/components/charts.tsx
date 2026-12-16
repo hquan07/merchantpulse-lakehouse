@@ -32,6 +32,7 @@ type ChartProps = {
   series: string[];
   x: string;
   bar?: boolean;
+  maxBarSize?: number;
   onPick?: (row: Row) => void;
   labelOverrides?: Record<string, string>;
   title?: string;
@@ -67,6 +68,7 @@ function InteractiveChart({
   series,
   x,
   bar = false,
+  maxBarSize,
   onPick,
   labelOverrides = {},
   title = "Biểu đồ MerchantPulse",
@@ -361,6 +363,7 @@ function InteractiveChart({
                   dataKey={key}
                   fill={color(key, index)}
                   radius={[5, 5, 0, 0]}
+                  maxBarSize={maxBarSize}
                   isAnimationActive={false}
                 />
               ))}

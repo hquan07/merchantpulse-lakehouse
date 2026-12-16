@@ -15,14 +15,22 @@ vi.mock("../src/components/charts", () => ({
     title,
     x,
     bar,
+    maxBarSize,
     rows,
   }: {
     title: string;
     x: string;
     bar?: boolean;
+    maxBarSize?: number;
     rows: unknown[];
   }) => (
-    <div role="group" aria-label={title} data-x={x} data-bar={String(!!bar)}>
+    <div
+      role="group"
+      aria-label={title}
+      data-x={x}
+      data-bar={String(!!bar)}
+      data-max-bar-size={maxBarSize}
+    >
       {JSON.stringify(rows)}
     </div>
   ),
@@ -96,12 +104,48 @@ it("merchant analytics groups merchant revenue without linking to batch Merchant
   });
   expect(chart).toHaveAttribute("data-x", "merchant_id");
   expect(chart).toHaveAttribute("data-bar", "true");
+  expect(chart).toHaveAttribute("data-max-bar-size", "64");
+  expect(screen.getByText(/1 merchant trong phạm vi CDC/)).toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "P8_MERCHANT" }));
   expect(nav.replace).toHaveBeenCalledWith(
     expect.stringContaining("merchant_id=P8_MERCHANT"),
     { scroll: false },
   );
+});
+
+it("merchant revenue ranking stays ordered by revenue when the table sorts failures", async () => {
+  const body = fixture();
+  body.merchants = [
+    {
+      ...summary,
+      merchant_id: "HIGH_REVENUE",
+      revenue: "100.00",
+      failed_txn_count: 0,
+    },
+    {
+      ...summary,
+      merchant_id: "HIGH_FAILURES",
+      revenue: "10.00",
+      failed_txn_count: 9,
+    },
+  ];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify(body))),
+  );
+  render(<CdcAnalytics tab="merchant" />);
+  const chart = await screen.findByRole("group", {
+    name: "Merchant theo doanh thu CDC",
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Sắp xếp CDC" }), {
+    target: { value: "failed_txn_count" },
+  });
+  const rows = JSON.parse(chart.textContent || "[]");
+  expect(rows.map((row: { merchant_id: string }) => row.merchant_id)).toEqual([
+    "HIGH_REVENUE",
+    "HIGH_FAILURES",
+  ]);
 });
 it("sales keeps window and store filters in the CDC source scope", async () => {
   vi.stubGlobal(
