@@ -12,6 +12,7 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 from code_etl.streaming.analytics import analytics_json
+from code_etl.streaming.catalog import validate as validate_catalog
 from code_etl.streaming.contract import boundary, digest
 from code_etl.streaming.realtime import MAX_EVENTS, projection_rows
 
@@ -63,8 +64,14 @@ events = [
     ).collect()
 ]
 rows = projection_rows(events, observed, proof["cutover_at"], datetime.now(UTC))
+catalog = None
+if s.catalog.tableExists("lakehouse.realtime.dashboard_catalog"):
+    catalogs = s.table("lakehouse.realtime.dashboard_catalog").limit(2).collect()
+    assert len(catalogs) == 1 and len(catalogs[0].catalog_json) <= 64_000, "Invalid catalog snapshot"
+    catalog = json.loads(catalogs[0].catalog_json)
+    validate_catalog(catalog)
 for row in rows:
-    row["analytics_json"] = analytics_json(events, row["window_minutes"], observed)
+    row["analytics_json"] = analytics_json(events, row["window_minutes"], observed, catalog)
 schema = (
     "window_minutes int, transaction_count long, amount_total decimal(28,2), "
     "success_count long, failed_count long, latest_event_at timestamp, "

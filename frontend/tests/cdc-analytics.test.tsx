@@ -219,3 +219,46 @@ it("explains that polling a stopped producer does not create new payments", asyn
     await screen.findByText(/Phiên phát đã hết thời gian/),
   ).toHaveTextContent("Tự làm mới chỉ đọc lại dữ liệu CDC.");
 });
+
+it("shows original names with stable IDs, filters by ID and links to the actual batch profile", async () => {
+  const body = {
+    ...fixture(),
+    merchants: [
+      {
+        ...summary,
+        merchant_id: "M000001",
+        merchant_name: "Tạp hóa An Khang",
+        catalog_source: "baseline_copy",
+      },
+    ],
+    metadata: [
+      {
+        merchant_id: "M000001",
+        merchant_name: "Tạp hóa An Khang",
+        store_id: "S000001",
+        store_name: "Tạp hóa An Khang 31",
+        catalog_source: "baseline_copy",
+      },
+    ],
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify(body))),
+  );
+  render(<CdcAnalytics tab="merchant" />);
+  await screen.findByRole("group", { name: "Merchant theo doanh thu CDC" });
+  expect(
+    screen.getByRole("option", { name: "Tạp hóa An Khang · M000001" }),
+  ).toHaveValue("M000001");
+  expect(
+    screen.getByRole("link", { name: "Hồ sơ batch M000001" }),
+  ).toHaveAttribute("href", "/merchants/M000001");
+  expect(
+    screen.getByText("Tạp hóa An Khang", { exact: true }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "M000001" }));
+  expect(nav.replace).toHaveBeenCalledWith(
+    expect.stringContaining("merchant_id=M000001"),
+    { scroll: false },
+  );
+});

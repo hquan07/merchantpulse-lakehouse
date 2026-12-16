@@ -180,3 +180,11 @@ của bảng không làm thay đổi biểu đồ xếp hạng doanh thu. Mercha
 từ lúc bổ sung; lịch sử P8_MERCHANT vẫn giữ nguyên, nên các cột có thể khác nhau rõ
 trong cửa sổ 15 phút đầu. Xem bước bổ sung master/dimension cô lập và bằng chứng trong
 [P10 runbook](../tools/cdc/P10.md).
+
+CDC hiện dùng danh mục chọn lọc từ baseline, giữ ID và tên gốc, ví dụ
+**Tạp hóa An Khang · M000001**. Bộ lọc dùng ID; bảng và CSV chứa riêng tên/mã,
+biểu đồ hiện tên và tooltip kèm ID. Link **Hồ sơ batch** chỉ có cho các mã đã
+đối chiếu, mở trang Gold tương ứng. Tên danh mục được chụp theo thời điểm ghi rõ
+trên UI; giao dịch CDC vẫn là dữ liệu demo độc lập, không cộng vào KPI batch.
+Các giao dịch P8/P10 cũ được giữ nguyên và tự rời cửa sổ; generator chỉ phát cho
+5 merchant/10 store gốc đã chọn. Xem [original catalog runbook](../tools/cdc/P10.md).

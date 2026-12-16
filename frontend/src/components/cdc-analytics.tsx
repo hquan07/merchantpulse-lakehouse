@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@/lib/api";
 import { csv, format } from "@/lib/format";
@@ -42,6 +43,18 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
     refresh,
   );
   const data = request.data;
+  const merchantNames = Object.fromEntries(
+    (data?.metadata || [])
+      .filter((row) => row.merchant_name)
+      .map((row) => [row.merchant_id, row.merchant_name!]),
+  );
+  const storeNames = Object.fromEntries(
+    (data?.metadata || [])
+      .filter((row) => row.store_name)
+      .map((row) => [row.store_id, row.store_name!]),
+  );
+  const identityLabel = (id: string, names: Record<string, string>) =>
+    names[id] ? `${names[id]} · ${id}` : id;
   const apply = (values: Record<string, string>) => {
     const next = new URLSearchParams(search.toString());
     next.set("source", "cdc");
@@ -99,7 +112,9 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
     tab === "sales"
       ? [
           "merchant_id",
+          "merchant_name",
           "store_id",
+          "store_name",
           "revenue",
           "net_revenue",
           "txn_count",
@@ -110,6 +125,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
         ]
       : [
           "merchant_id",
+          "merchant_name",
           "revenue",
           "net_revenue",
           "txn_count",
@@ -185,7 +201,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
             <option value="">Tất cả merchant CDC</option>
             {merchants.map((id) => (
               <option key={id} value={id}>
-                {id}
+                {identityLabel(id, merchantNames)}
               </option>
             ))}
           </select>
@@ -201,7 +217,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               <option value="">Tất cả cửa hàng CDC</option>
               {stores.map((id) => (
                 <option key={id} value={id}>
-                  {id}
+                  {identityLabel(id, storeNames)}
                 </option>
               ))}
             </select>
@@ -210,6 +226,13 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
         <p>{scope} · Asia/Ho_Chi_Minh. Cửa sổ CDC độc lập với kỳ Gold batch.</p>
       </section>
       <CdcProducer producer={data?.producer} />
+      {data?.catalog && (
+        <p className="realtime-footnote">
+          Tên và mã gốc được đối chiếu theo danh mục batch chụp lúc{" "}
+          {local(data.catalog.captured_at)}. Giao dịch CDC vẫn là dữ liệu tổng
+          hợp riêng. Giao dịch demo cũ được giữ và tự rời cửa sổ thời gian.
+        </p>
+      )}
       {request.error ? (
         <div className="feedback error" role="alert">
           Không tải được phân tích CDC: {request.error}
@@ -287,8 +310,15 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               series={tab === "merchant" ? ["revenue"] : metricSeries}
               bar={tab === "merchant"}
               maxBarSize={tab === "merchant" ? 64 : undefined}
+              xLabels={tab === "merchant" ? merchantNames : undefined}
+              contextColumns={
+                tab === "merchant" ? ["merchant_name"] : undefined
+              }
               scope={`${scope} · ${data.status}`}
-              labelOverrides={{ time_bucket: "Giờ (VN)" }}
+              labelOverrides={{
+                time_bucket: "Giờ (VN)",
+                merchant_name: "Tên merchant",
+              }}
             />
           </section>
           <section className="panel cdc-analysis-table">
@@ -336,7 +366,16 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                 <thead>
                   <tr>
                     {keys.map((key) => (
-                      <th key={key}>{labels[key] || key}</th>
+                      <th key={key}>
+                        {(
+                          {
+                            merchant_name: "Tên merchant",
+                            store_name: "Tên cửa hàng",
+                          } as Record<string, string>
+                        )[key] ||
+                          labels[key] ||
+                          key}
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -346,17 +385,34 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                       {keys.map((key) => (
                         <td key={key}>
                           {key === "merchant_id" ? (
-                            <button
-                              className="text-button"
-                              onClick={() =>
-                                apply({
-                                  merchant_id: String(row[key]),
-                                  store_id: "",
-                                })
-                              }
-                            >
-                              {String(row[key])}
-                            </button>
+                            <>
+                              <button
+                                className="text-button"
+                                onClick={() =>
+                                  apply({
+                                    merchant_id: String(row[key]),
+                                    store_id: "",
+                                  })
+                                }
+                              >
+                                {String(row[key])}
+                              </button>
+                              {row.catalog_source === "baseline_copy" && (
+                                <>
+                                  <span aria-hidden="true"> · </span>
+                                  <Link
+                                    href={`/merchants/${encodeURIComponent(String(row[key]))}`}
+                                    aria-label={`Hồ sơ batch ${String(row[key])}`}
+                                    className="text-button"
+                                  >
+                                    Hồ sơ batch ↗
+                                  </Link>
+                                </>
+                              )}
+                              {row.catalog_source === "isolated_demo" && (
+                                <small> · Demo cũ</small>
+                              )}
+                            </>
                           ) : (
                             format(key, row[key])
                           )}
@@ -389,8 +445,9 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
           </section>
           <p className="realtime-footnote">
             Các chỉ số được tổng hợp lại từ cùng snapshot CDC sau cutover. Tăng
-            trưởng kỳ trước, hạng MCC và hồ sơ Merchant 360 chưa có trong nguồn
-            CDC. Demo hiện phát giao dịch từ các merchant/store tổng hợp có sẵn.
+            trưởng kỳ trước và hạng MCC thuộc batch. Liên kết Hồ sơ batch mở dữ
+            liệu Gold riêng, không cộng vào KPI CDC. Giao dịch CDC là dữ liệu
+            tổng hợp.
           </p>
         </>
       )}

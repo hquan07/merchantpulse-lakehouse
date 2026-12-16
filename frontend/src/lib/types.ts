@@ -85,7 +85,15 @@ export interface CdcAnalyticsResponse {
   chart: Row[];
   merchants: Row[];
   stores: Row[];
-  metadata: { merchant_id: string; store_id: string }[];
+  metadata: {
+    merchant_id: string;
+    store_id: string;
+    merchant_name?: string | null;
+    store_name?: string | null;
+    catalog_source?: string | null;
+  }[];
+  catalog?: CdcCatalog | null;
+  catalog_status?: "available" | "unavailable" | "partial";
   filters: Record<string, string>;
   window_minutes: number;
   window_start: string | null;
@@ -94,6 +102,22 @@ export interface CdcAnalyticsResponse {
   projection_updated_at: string | null;
   lag_seconds: number | null;
   scope: string;
+}
+
+export interface CdcCatalog {
+  catalog_id: string;
+  captured_at: string;
+  merchants: {
+    merchant_id: string;
+    merchant_name: string;
+    source_kind: "baseline_copy" | "isolated_demo";
+  }[];
+  stores: {
+    store_id: string;
+    merchant_id: string;
+    store_name: string;
+    source_kind: "baseline_copy" | "isolated_demo";
+  }[];
 }
 
 export interface CdcProducerStatus {

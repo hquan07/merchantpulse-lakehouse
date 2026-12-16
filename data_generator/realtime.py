@@ -47,8 +47,8 @@ def generate(conn, run_id, count, token):
             if cur.fetchone() != ("p8_test", "core_db"):
                 raise ValueError("Only the isolated P9 source is supported")
             cur.execute(
-                "SELECT token,expires_at,paused,budget,min_interval_seconds,continuous,hourly_limit "
-                "FROM p10.session_guard WHERE id=1 FOR UPDATE"
+                "SELECT token,expires_at,paused,budget,min_interval_seconds,continuous,hourly_limit,"
+                "to_jsonb(g)->>'catalog_id' FROM p10.session_guard g WHERE id=1 FOR UPDATE"
             )
             guard = cur.fetchone()
             now = datetime.now(UTC)
@@ -71,10 +71,20 @@ def generate(conn, run_id, count, token):
             over_budget = hourly + count > guard[6] if guard[5] else total + count > guard[3]
             if over_budget or (last and (now - last).total_seconds() < guard[4]):
                 raise ValueError("Session budget/rate exceeded")
-            cur.execute(
-                "SELECT s.store_id,s.merchant_id FROM core.store s JOIN core.merchant m USING(merchant_id) "
-                f"WHERE s.status='ACTIVE' AND m.status='ACTIVE' ORDER BY s.store_id LIMIT {MAX_PAIRS + 1}"
-            )
+            if guard[7]:
+                cur.execute(
+                    "SELECT s.store_id,s.merchant_id FROM p10.generator_pairs p "
+                    "JOIN core.store s ON s.store_id=p.store_id AND s.merchant_id=p.merchant_id "
+                    "JOIN core.merchant m ON m.merchant_id=s.merchant_id "
+                    "WHERE p.catalog_id=%s AND s.status='ACTIVE' AND m.status='ACTIVE' "
+                    f"ORDER BY s.store_id LIMIT {MAX_PAIRS + 1}",
+                    (guard[7],),
+                )
+            else:
+                cur.execute(
+                    "SELECT s.store_id,s.merchant_id FROM core.store s JOIN core.merchant m USING(merchant_id) "
+                    f"WHERE s.status='ACTIVE' AND m.status='ACTIVE' ORDER BY s.store_id LIMIT {MAX_PAIRS + 1}"
+                )
             pairs = select_pairs(cur.fetchall(), total, count)
             ids = []
             for i in range(count):

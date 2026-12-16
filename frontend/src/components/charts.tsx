@@ -33,6 +33,8 @@ type ChartProps = {
   x: string;
   bar?: boolean;
   maxBarSize?: number;
+  xLabels?: Record<string, string>;
+  contextColumns?: string[];
   onPick?: (row: Row) => void;
   labelOverrides?: Record<string, string>;
   title?: string;
@@ -69,6 +71,8 @@ function InteractiveChart({
   x,
   bar = false,
   maxBarSize,
+  xLabels = {},
+  contextColumns = [],
   onPick,
   labelOverrides = {},
   title = "Biểu đồ MerchantPulse",
@@ -107,6 +111,11 @@ function InteractiveChart({
         )
       : visibleRows;
   const labelFor = (key: string) => labelOverrides[key] || labels[key] || key;
+  const xText = (value: unknown) => {
+    const id = String(value ?? "—");
+    return xLabels[id] ? `${xLabels[id]} · ${id}` : id;
+  };
+  const exportKeys = [...new Set([x, ...contextColumns, ...series])];
   const color = (key: string, index: number) =>
     palette[key] || fallback[index % fallback.length];
   const plot = visibleRows.map((r, index) => ({
@@ -178,9 +187,7 @@ function InteractiveChart({
             [
               csv(
                 visibleRows.map((row) =>
-                  Object.fromEntries(
-                    [x, ...series].map((key) => [key, row[key]]),
-                  ),
+                  Object.fromEntries(exportKeys.map((key) => [key, row[key]])),
                 ),
               ),
             ],
@@ -231,6 +238,11 @@ function InteractiveChart({
         tickLine={false}
         axisLine={false}
         minTickGap={22}
+        tickFormatter={(value) => {
+          if (!xLabels[String(value)]) return String(value);
+          const text = xLabels[String(value)];
+          return text.length > 24 ? text.slice(0, 23) + "…" : text;
+        }}
       />
       <YAxis
         stroke="#95a5ba"
@@ -256,7 +268,7 @@ function InteractiveChart({
           const raw = rows[Number(payload[0]?.payload?.__rowIndex)];
           return (
             <div className="chart-tooltip">
-              <strong>{String(label)}</strong>
+              <strong>{xText(label)}</strong>
               {series.map((key, index) => (
                 <p key={key} style={{ color: color(key, index) }}>
                   {labelFor(key)}: {format(key, raw?.[key])}
@@ -441,6 +453,9 @@ function InteractiveChart({
             <thead>
               <tr>
                 <th>{labelFor(x)}</th>
+                {contextColumns.map((key) => (
+                  <th key={key}>{labelFor(key)}</th>
+                ))}
                 {series.map((key) => (
                   <SortHeader
                     key={key}
@@ -469,6 +484,9 @@ function InteractiveChart({
                       String(row[x] ?? "—")
                     )}
                   </td>
+                  {contextColumns.map((key) => (
+                    <td key={key}>{format(key, row[key])}</td>
+                  ))}
                   {series.map((key) => (
                     <td key={key}>{format(key, row[key])}</td>
                   ))}

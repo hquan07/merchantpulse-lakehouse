@@ -4,6 +4,7 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
+from code_etl.streaming.catalog import validate as validate_catalog
 from code_etl.streaming.realtime import MAX_EVENTS, utc
 
 COUNTS = ("txn_count", "failed_txn_count", "refund_count", "pos_txn_count", "qr_txn_count")
@@ -49,7 +50,7 @@ def encoded(metrics):
     return {**{key: metrics[key] for key in COUNTS}, **{key: format(metrics[key], ".2f") for key in MONEY}}
 
 
-def analytics_json(events, minutes, as_of):
+def analytics_json(events, minutes, as_of, catalog=None):
     if len(events) > MAX_EVENTS:
         raise ValueError("Bounded demo events exceeded")
     end = utc(as_of)
@@ -78,4 +79,8 @@ def analytics_json(events, minutes, as_of):
         dict(bucket_index=index, merchant_id=merchant, store_id=store, **encoded(metrics))
         for (index, merchant, store), metrics in sorted(groups.items())
     ]
-    return json.dumps(dict(version=1, control=encoded(control), buckets=buckets), separators=(",", ":"))
+    payload = dict(version=1, control=encoded(control), buckets=buckets)
+    if catalog is not None:
+        validate_catalog(catalog)
+        payload.update(version=2, catalog=catalog)
+    return json.dumps(payload, separators=(",", ":"))

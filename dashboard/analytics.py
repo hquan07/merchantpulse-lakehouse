@@ -6,6 +6,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from code_etl.streaming.analytics import COUNTS, FIELDS, MONEY, add, empty
+from code_etl.streaming.catalog import validate as validate_catalog
 
 ID = re.compile(r"[A-Za-z0-9_-]{1,40}", re.ASCII)
 
@@ -43,8 +44,25 @@ def report(raw, minutes, end, raw_summary, filters):
     if not isinstance(raw, str) or len(raw) > 256_000:
         raise ValueError("Analytics unavailable or too large")
     value = json.loads(raw)
-    if value.get("version") != 1 or not isinstance(value.get("buckets"), list) or len(value["buckets"]) > 500:
+    if value.get("version") not in (1, 2) or not isinstance(value.get("buckets"), list) or len(value["buckets"]) > 500:
         raise ValueError("Invalid analytic projection")
+    catalog = value.get("catalog") if value["version"] == 2 else None
+    merchant_names, store_names = validate_catalog(catalog) if catalog is not None else ({}, {})
+    if value["version"] == 2 and catalog is None:
+        raise ValueError("Version 2 requires its catalog")
+
+    def identity(merchant, store=None):
+        name = merchant_names.get(merchant, {})
+        result = dict(
+            merchant_id=merchant, merchant_name=name.get("merchant_name"), catalog_source=name.get("source_kind")
+        )
+        if store is not None:
+            shop = store_names.get(store, {})
+            if shop and shop["merchant_id"] != merchant:
+                raise ValueError("Store/merchant catalog mismatch")
+            result.update(store_id=store, store_name=shop.get("store_name"))
+        return result
+
     control = metrics(value["control"])
     all_values = empty()
     points = []
@@ -97,8 +115,8 @@ def report(raw, minutes, end, raw_summary, filters):
         )
         for i, data in enumerate(series)
     ]
-    merchant_rows = [dict(merchant_id=key, **finish(data)) for key, data in merchants.items()]
-    store_rows = [dict(merchant_id=key[0], store_id=key[1], **finish(data)) for key, data in stores.items()]
+    merchant_rows = [dict(identity(key), **finish(data)) for key, data in merchants.items()]
+    store_rows = [dict(identity(key[0], key[1]), **finish(data)) for key, data in stores.items()]
     for rows in (merchant_rows, store_rows):
         rows.sort(key=lambda r: (-Decimal(r["revenue"]), r["merchant_id"], r.get("store_id", "")))
     summary = dict(
@@ -109,6 +127,15 @@ def report(raw, minutes, end, raw_summary, filters):
         chart=chart,
         merchants=merchant_rows,
         stores=store_rows,
-        metadata=[dict(merchant_id=m, store_id=s) for m, s in sorted(metadata)],
+        metadata=[
+            identity(m, s)
+            for m, s in sorted(metadata | {(row["merchant_id"], row["store_id"]) for row in store_names.values()})
+        ],
+        catalog=catalog,
+        catalog_status=(
+            "partial" if any(m not in merchant_names or s not in store_names for m, s in metadata) else "available"
+        )
+        if catalog
+        else "unavailable",
         filters=filters,
     )
