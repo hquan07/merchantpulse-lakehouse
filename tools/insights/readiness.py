@@ -1,4 +1,5 @@
 """Read-only I0 profiling. Run with python -m tools.insights.readiness --output PATH."""
+
 from __future__ import annotations
 
 import argparse
@@ -49,17 +50,23 @@ QUERIES = {
     "merchant_history": """SELECT count_if(effective_from>onboard_date) truncated_versions,
       count_if(is_current) current_versions FROM lakehouse.silver.dim_merchant""",
 }
-TABLES = ("gold.rpt_store_daily", "gold.mart_merchant_360", "gold.rpt_pos_recon_daily",
-          "silver.fact_payment_txn", "silver.dim_merchant")
+TABLES = (
+    "gold.rpt_store_daily",
+    "gold.mart_merchant_360",
+    "gold.rpt_pos_recon_daily",
+    "silver.fact_payment_txn",
+    "silver.dim_merchant",
+)
 
 
 def snapshots(client):
     result = {}
     for name in TABLES:
-        schema, table = name.split('.')
+        schema, table = name.split(".")
         result[name] = client.query(
-            f'SELECT cast(snapshot_id AS varchar) snapshot_id,cast(committed_at AS varchar) committed_at '
-            f'FROM lakehouse.{schema}."{table}$snapshots" ORDER BY committed_at DESC LIMIT 1')
+            f"SELECT cast(snapshot_id AS varchar) snapshot_id,cast(committed_at AS varchar) committed_at "
+            f'FROM lakehouse.{schema}."{table}$snapshots" ORDER BY committed_at DESC LIMIT 1'
+        )
     return result
 
 
@@ -67,41 +74,49 @@ def profile(client):
     before = snapshots(client)
     data = {name: client.query(sql) for name, sql in QUERIES.items()}
     after = snapshots(client)
-    days = [r['data_date'] for r in data['daily']]
-    coverage = {r['data_date']: r['is_complete'] for r in data['coverage']}
+    days = [r["data_date"] for r in data["daily"]]
+    coverage = {r["data_date"]: r["is_complete"] for r in data["coverage"]}
     gates = {
-        'stable_snapshots': before == after,
-        'daily_coverage': bool(days) and all(coverage.get(day, False) for day in days),
-        'unique_store_day': data['duplicates'][0]['duplicate_keys'] == 0,
-        'silver_gold_parity': data['reconciliation'][0]['mismatched_days'] == 0,
+        "stable_snapshots": before == after,
+        "daily_coverage": bool(days) and all(coverage.get(day, False) for day in days),
+        "unique_store_day": data["duplicates"][0]["duplicate_keys"] == 0,
+        "silver_gold_parity": data["reconciliation"][0]["mismatched_days"] == 0,
     }
     memory = {}
-    for line in Path('/proc/meminfo').read_text().splitlines():
-        if line.split(':')[0] in ('MemTotal', 'MemAvailable', 'SwapTotal', 'SwapFree'):
-            key, value = line.split(':')
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.split(":")[0] in ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree"):
+            key, value = line.split(":")
             memory[key] = value.strip()
-    disk = shutil.disk_usage('.')
-    return dict(schema_version=1, captured_at=datetime.now(UTC).isoformat(),
-                evaluation_mode='reconstructed_history', source_snapshots=before,
-                gates=gates, ready=all(gates.values()), data=data,
-                resources=dict(logical_cpus=os.cpu_count(), memory=memory, disk_free_bytes=disk.free),
-                limits=dict(threads=2, worker_memory_mib=1024, concurrent_jobs=1),
-                git_revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-                limitations=['Batch coverage view checks ingestion-day presence, not an upstream completeness manifest.',
-                             'Historical knowledge-time reconstruction is not established.',
-                             'Synthetic data has no independently verified fraud labels.'])
+    disk = shutil.disk_usage(".")
+    return dict(
+        schema_version=1,
+        captured_at=datetime.now(UTC).isoformat(),
+        evaluation_mode="reconstructed_history",
+        source_snapshots=before,
+        gates=gates,
+        ready=all(gates.values()),
+        data=data,
+        resources=dict(logical_cpus=os.cpu_count(), memory=memory, disk_free_bytes=disk.free),
+        limits=dict(threads=2, worker_memory_mib=1024, concurrent_jobs=1),
+        git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        limitations=[
+            "Batch coverage view checks ingestion-day presence, not an upstream completeness manifest.",
+            "Historical knowledge-time reconstruction is not established.",
+            "Synthetic data has no independently verified fraud labels.",
+        ],
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    report = profile(Trino(user='ml_readiness_observer'))
+    report = profile(Trino(user="ml_readiness_observer"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(dict(ready=report['ready'], gates=report['gates'], days=len(report['data']['daily']))))
-    return 0 if report['ready'] else 2
+    args.output.write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(dict(ready=report["ready"], gates=report["gates"], days=len(report["data"]["daily"]))))
+    return 0 if report["ready"] else 2
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

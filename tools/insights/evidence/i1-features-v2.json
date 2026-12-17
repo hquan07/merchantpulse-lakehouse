@@ -1,0 +1,49 @@
+{
+  "feature_version": "merchant_daily_v2",
+  "input_fingerprint": "d2a49934ba544b6f32d7b7f72f324930de34d9711c233a45f3acd7e356ae0e73",
+  "source_snapshots": {
+    "gold.rpt_store_daily": [
+      {
+        "snapshot_id": "4182561240839921311",
+        "committed_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.mart_merchant_360": [
+      {
+        "snapshot_id": "8806098883768130692",
+        "committed_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.rpt_pos_recon_daily": [
+      {
+        "snapshot_id": "6164636783822360462",
+        "committed_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "silver.fact_payment_txn": [
+      {
+        "snapshot_id": "7841741820797502513",
+        "committed_at": "2026-12-12 03:55:44.770 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "silver.dim_merchant": [
+      {
+        "snapshot_id": "4263203597930289652",
+        "committed_at": "2026-12-11 23:26:30.980 Asia/Ho_Chi_Minh"
+      }
+    ]
+  },
+  "evaluation_mode": "reconstructed_history",
+  "created_at": "2026-12-17T04:17:13.016690+00:00",
+  "row_counts": {
+    "insufficient_history": 57226,
+    "eligible": 59713,
+    "low_volume": 5106,
+    "inactive": 42745
+  },
+  "parity": {
+    "revenue": "325184120000.00",
+    "successful_payments": 880503
+  },
+  "sha256": "fe335989eca488975751c26253224a2c2d5292160377ddf21206ac98b0c54300"
+}

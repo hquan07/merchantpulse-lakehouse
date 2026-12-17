@@ -1,0 +1,224 @@
+{
+  "train_rows": 5274,
+  "validation_rows": 37789,
+  "holdout_rows": 12972,
+  "train_end": "2026-10-31",
+  "validation_fixture": {
+    "kind": "feature_level_spike_fixture",
+    "seed": 43,
+    "controls": 200,
+    "injected": 40,
+    "baseline": {
+      "k": 20,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.5
+    },
+    "isolation_forest": {
+      "k": 20,
+      "precision_at_k": 0.85,
+      "recall_at_k": 0.425
+    },
+    "caveat": "Control alerts are not false-positive estimates on real labeled data."
+  },
+  "holdout_fixture": {
+    "kind": "feature_level_spike_fixture",
+    "seed": 91,
+    "controls": 200,
+    "injected": 40,
+    "baseline": {
+      "k": 20,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.5
+    },
+    "isolation_forest": {
+      "k": 20,
+      "precision_at_k": 0.85,
+      "recall_at_k": 0.425
+    },
+    "caveat": "Control alerts are not false-positive estimates on real labeled data."
+  },
+  "production_detector": "median_mad_v1",
+  "selection_reason": "Isolation Forest remains a candidate pending independent alert review.",
+  "real_data_accuracy": null,
+  "feature_order": [
+    "revenue_delta",
+    "txn_delta",
+    "failed_rate",
+    "refund_amount_rate",
+    "pos_share",
+    "volatility_prior"
+  ],
+  "segmentation": {
+    "snapshot": "2026-11-30",
+    "selected": {
+      "k": 4,
+      "silhouette": 0.26127369291473634,
+      "min_cluster_size": 51,
+      "stability": 0.998125857650235
+    },
+    "candidates": [
+      {
+        "k": 3,
+        "silhouette": 0.24812219253642587,
+        "min_cluster_size": 232,
+        "stability": 1.0
+      },
+      {
+        "k": 4,
+        "silhouette": 0.26127369291473634,
+        "min_cluster_size": 51,
+        "stability": 0.998125857650235
+      },
+      {
+        "k": 5,
+        "silhouette": 0.22407366394606992,
+        "min_cluster_size": 49,
+        "stability": 0.9825561224004071
+      },
+      {
+        "k": 6,
+        "silhouette": 0.22655505499563594,
+        "min_cluster_size": 4,
+        "stability": 0.773898414665514
+      }
+    ],
+    "groups": [
+      {
+        "cluster_id": 0,
+        "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+        "size": 534,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 65509000.0,
+            "q1": 33138750.0,
+            "q3": 108521000.0
+          },
+          "active_days_30d_prior": {
+            "median": 30.0,
+            "q1": 30.0,
+            "q3": 30.0
+          },
+          "growth_7d_prior": {
+            "median": 0.0032532205134208777,
+            "q1": -0.14655859047872616,
+            "q3": 0.15328736748762303
+          },
+          "volatility_prior": {
+            "median": 0.45065713258811346,
+            "q1": 0.36300380787087816,
+            "q3": 0.5672584404607502
+          },
+          "pos_share": {
+            "median": 0.5,
+            "q1": 0.4,
+            "q3": 0.6363636363636364
+          }
+        }
+      },
+      {
+        "cluster_id": 1,
+        "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+        "size": 1046,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 57681000.0,
+            "q1": 34771750.0,
+            "q3": 101242250.0
+          },
+          "active_days_30d_prior": {
+            "median": 30.0,
+            "q1": 30.0,
+            "q3": 30.0
+          },
+          "growth_7d_prior": {
+            "median": 0.005233101317555415,
+            "q1": -0.13225772515208478,
+            "q3": 0.18035705123950077
+          },
+          "volatility_prior": {
+            "median": 0.45943519953876,
+            "q1": 0.36273753835365796,
+            "q3": 0.5719586099015479
+          },
+          "pos_share": {
+            "median": 0.0,
+            "q1": 0.0,
+            "q3": 0.16666666666666666
+          }
+        }
+      },
+      {
+        "cluster_id": 2,
+        "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+        "size": 234,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 19189000.0,
+            "q1": 9455750.0,
+            "q3": 37696750.0
+          },
+          "active_days_30d_prior": {
+            "median": 24.0,
+            "q1": 22.0,
+            "q3": 26.0
+          },
+          "growth_7d_prior": {
+            "median": -0.05786786188711515,
+            "q1": -0.2738280051579213,
+            "q3": 0.2824251739449978
+          },
+          "volatility_prior": {
+            "median": 0.9083744346138171,
+            "q1": 0.8207199276160462,
+            "q3": 1.0600308512770087
+          },
+          "pos_share": {
+            "median": 0.0,
+            "q1": 0.0,
+            "q3": 0.0
+          }
+        }
+      },
+      {
+        "cluster_id": 3,
+        "label": "Doanh thu thấp, hoạt động đều (nhóm 4)",
+        "size": 51,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 24621000.0,
+            "q1": 13010500.0,
+            "q3": 92088000.0
+          },
+          "active_days_30d_prior": {
+            "median": 27.0,
+            "q1": 23.0,
+            "q3": 29.5
+          },
+          "growth_7d_prior": {
+            "median": 1.5434233425026667,
+            "q1": 1.2347032155621762,
+            "q3": 2.0714765055182065
+          },
+          "volatility_prior": {
+            "median": 0.8922175572879175,
+            "q1": 0.7127181126848636,
+            "q3": 1.0307806122153953
+          },
+          "pos_share": {
+            "median": 0.2,
+            "q1": 0.0,
+            "q3": 0.5
+          }
+        }
+      }
+    ],
+    "rule_comparison_ari": 0.03250465565388123,
+    "fields": [
+      "revenue_30d_prior",
+      "active_days_30d_prior",
+      "growth_7d_prior",
+      "volatility_prior",
+      "pos_share"
+    ]
+  }
+}
