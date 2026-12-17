@@ -28,6 +28,7 @@ import { labels } from "@/lib/screens";
 import type { Row } from "@/lib/types";
 
 type ChartProps = {
+  showTitle?: boolean;
   rows: Row[];
   series: string[];
   x: string;
@@ -41,6 +42,11 @@ type ChartProps = {
   scope?: string;
 };
 const palette: Record<string, string> = {
+  anomaly_revenue: "#fb7185",
+  revenue_actual: "#22d3ee",
+  revenue_forecast: "#fbbf24",
+  transactions_actual: "#34d399",
+  transactions_forecast: "#c4b5fd",
   transaction_count: "#22d3ee",
   success_count: "#34d399",
   failed_count: "#fb7185",
@@ -55,6 +61,7 @@ const palette: Record<string, string> = {
 };
 const fallback = ["#22d3ee", "#fbbf24", "#c4b5fd"];
 const dashed = (key: string) =>
+  key.endsWith("_forecast") ||
   key === "revenue_baseline" ||
   key === "forecast" ||
   key === "net_revenue" ||
@@ -81,6 +88,7 @@ function InteractiveChart({
   labelOverrides = {},
   title = "Biểu đồ MerchantPulse",
   scope = "",
+  showTitle = false,
 }: ChartProps) {
   const [tableSort, setTableSort] = useState<SortState>();
   const [range, setRange] = useState({
@@ -287,6 +295,12 @@ function InteractiveChart({
   );
   const body = (
     <div className="chart-widget" ref={widget} role="group" aria-label={title}>
+      {showTitle && !expanded && (
+        <div className="insights-chart-title">
+          <h2>{title}</h2>
+          {scope && <p>{scope}</p>}
+        </div>
+      )}
       {expanded && (
         <div className="chart-dialog-heading">
           <h2 id={titleId}>{title}</h2>
@@ -393,11 +407,24 @@ function InteractiveChart({
                   className={`chart-series-${key}`}
                   type="linear"
                   dataKey={key}
-                  stroke={color(key, index)}
+                  stroke={
+                    key === "anomaly_revenue" ? "none" : color(key, index)
+                  }
                   strokeWidth={2.5}
                   strokeDasharray={dashed(key) ? "6 4" : undefined}
                   legendType={dashed(key) ? "diamond" : "circle"}
-                  dot={visibleRows.length === 1 ? { r: 3 } : false}
+                  dot={
+                    key === "anomaly_revenue"
+                      ? {
+                          r: 4,
+                          fill: "#fb7185",
+                          stroke: "#101a2b",
+                          strokeWidth: 2,
+                        }
+                      : visibleRows.length === 1
+                        ? { r: 3 }
+                        : false
+                  }
                   activeDot={{ r: 5 }}
                   connectNulls={false}
                   isAnimationActive={false}

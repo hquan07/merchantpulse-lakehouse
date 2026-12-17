@@ -1702,3 +1702,102 @@ body:has(dialog[open]) {
     border-bottom: 1px solid var(--border);
   }
 }
+.insights-profile-details > summary {
+  padding: 18px 24px;
+  cursor: pointer;
+  font-weight: 500;
+  color: #c6d7ea;
+}
+.insights-dual-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.insights-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.insights-chart-controls button {
+  padding: 6px 9px;
+  font-size: 10px;
+}
+.insights-forecast-heading {
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.insights-forecast-heading label {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.insights-forecast-heading select {
+  max-width: 100%;
+  padding: 9px;
+  background: #0b1424;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.insights-heatmap-legend {
+  padding: 0 24px 12px;
+  font-size: 11px;
+}
+.insights-heatmap td {
+  padding: 6px;
+}
+.insights-heatmap th {
+  padding: 8px 6px;
+}
+.heat-cell {
+  display: block;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+.heat-alert {
+  background: #c95073;
+}
+.heat-clear {
+  background: #1a5d59;
+}
+.heat-unscored {
+  background: #3a465a;
+}
+@media (max-width: 900px) {
+  .insights-dual-charts {
+    grid-template-columns: 1fr;
+  }
+  .insights-chart-controls {
+    justify-content: flex-start;
+  }
+  .insights-forecast-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+.insights-chart-title {
+  padding: 12px 0 18px;
+}
+.insights-chart-title p {
+  font-size: 11px;
+  margin-top: 6px;
+}
+.insights-dual-charts .chart-widget {
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+@media (min-width: 1201px) {
+  .insights-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .insights-filter-grid > .primary {
+    grid-column: 4;
+  }
+}

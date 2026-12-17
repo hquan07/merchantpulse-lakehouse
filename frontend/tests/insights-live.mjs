@@ -38,7 +38,7 @@ try {
     page.getByRole("button", { name: "Áp dụng bộ lọc" }).click(),
   ]);
   await page.getByRole("table").waitFor();
-  const desktopRows = await page.locator("tbody tr").count();
+  const desktopRows = await page.locator(".insights-results tbody tr").count();
   await Promise.all([
     page.waitForResponse(
       (r) => r.url().includes("/api/insights/segments?") && r.status() === 200,
@@ -48,7 +48,7 @@ try {
   await page.getByText("Quy mô nhóm tại snapshot").waitFor();
   await page.getByRole("table").waitFor();
   await page.screenshot({ path: "/tmp/insights-segments.png", fullPage: true });
-  await page.locator("tbody tr a").first().click();
+  await page.locator(".insights-results tbody tr a").first().click();
   await page
     .getByRole("heading", { name: "Insight merchant", exact: true })
     .waitFor();

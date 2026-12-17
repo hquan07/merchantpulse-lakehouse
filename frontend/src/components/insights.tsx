@@ -16,18 +16,20 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { decimal } from "@/lib/format";
-import {
-  ResponsiveContainer,
-  ScatterChart,
-  Scatter,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Cell,
-} from "recharts";
 import { useEffect, useState } from "react";
 import { Chart } from "./charts";
+import {
+  ClusterProfiles,
+  ClusterScatter,
+  ForecastPanel,
+  Heatmap,
+  PeerPanel,
+  type Profile,
+  type Segment,
+  type Forecast,
+} from "./insight-details";
+import { csv } from "@/lib/format";
+import { saveBlob } from "@/lib/chart-export";
 import type { Row } from "@/lib/types";
 
 type Insight = {
@@ -44,18 +46,31 @@ type Insight = {
   revenue_30d?: string;
   growth?: number;
   series?: Row[];
+  segment?: Segment;
+  eligible_status?: string;
+  duration_days?: number;
+  first_date?: string;
 };
 type Result = {
+  view?: string;
   status: string;
   run_id: string;
   model_version?: string;
+  deep_learning?: { architecture: number[]; promoted: boolean; reason: string };
   data_date?: string;
+  data_start?: string;
   rows?: Insight[];
   count?: number;
   counts?: { kind: string; n: number }[];
   merchants_to_review?: number;
   segmentation?: {
-    groups: { cluster_id: number; label: string; size: number }[];
+    groups: {
+      cluster_id: number;
+      label: string;
+      size: number;
+      profile?: Profile;
+      revenue_total?: string;
+    }[];
   };
 };
 export function Insights({ merchantId }: { merchantId?: string }) {
@@ -64,17 +79,21 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     start: "2026-11-01",
     end: "2026-11-30",
     mcc: "",
+    merchant: "",
     severity: "",
   });
   const [refresh, setRefresh] = useState(0);
   const [kind, setKind] = useState("alerts");
   const [severity, setSeverity] = useState("");
   const [mcc, setMcc] = useState("");
+  const [merchant, setMerchant] = useState("");
   const [start, setStart] = useState("2026-11-01");
   const [end, setEnd] = useState("2026-11-30");
+  const [sort, setSort] = useState("date");
   const [page, setPage] = useState(1);
   const [metadata, setMetadata] = useState<Result>();
-  const [data, setData] = useState<Result>();
+  const [dataState, setData] = useState<Result>();
+  const data = dataState?.view === kind ? dataState : undefined;
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -96,24 +115,27 @@ export function Insights({ merchantId }: { merchantId?: string }) {
         if (controller.signal.aborted) return;
         setMetadata(meta);
         if (!meta.run_id) {
-          setData(meta);
+          setData({ ...meta, view: kind });
           return;
         }
         const params = new URLSearchParams({
           run_id: meta.run_id,
           page: String(page),
+          sort,
         });
         if (!merchantId) {
           params.set("start", start);
           params.set("end", end);
           if (severity && kind === "alerts") params.set("severity", severity);
           if (mcc) params.set("mcc_code", mcc);
+          if (merchant && kind !== "forecasts")
+            params.set("merchant_id", merchant);
         }
         const url = merchantId
           ? `/api/merchant/${encodeURIComponent(merchantId)}/insights`
           : `/api/insights/${kind}`;
         const result = await read(`${url}?${params}`);
-        if (!controller.signal.aborted) setData(result);
+        if (!controller.signal.aborted) setData({ ...result, view: kind });
       } catch (e) {
         if (!controller.signal.aborted)
           setError(e instanceof Error ? e.message : "Không tải được insight");
@@ -121,7 +143,18 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     }
     void load();
     return () => controller.abort();
-  }, [kind, severity, mcc, start, end, page, merchantId, refresh]);
+  }, [
+    kind,
+    severity,
+    mcc,
+    start,
+    end,
+    page,
+    merchantId,
+    refresh,
+    sort,
+    merchant,
+  ]);
   const available = data && data.status !== "unavailable";
   const loading = !data && !error;
   const counts = (type: string) =>
@@ -146,7 +179,11 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       return `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(Number(value) * 100)}%`;
     return (
       decimal(String(value), 2) +
-      (r.metric === "revenue" || r.reason?.startsWith("REVENUE") ? " ₫" : "")
+      (r.metric === "revenue" ||
+      r.metric === "pos_difference" ||
+      r.reason?.startsWith("REVENUE")
+        ? " ₫"
+        : "")
     );
   };
   const reasons: Record<string, string> = {
@@ -157,6 +194,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     FAILED_RATE_SPIKE: "Tỷ lệ thất bại tăng",
     REFUND_SPIKE: "Hoàn tiền tăng",
     ACTIVITY_GAP: "Gián đoạn hoạt động",
+    POS_MISSING_IN_CORE: "POS thiếu phía Core",
+    POS_MISSING_IN_SWITCH: "POS thiếu phía Switch",
+    POS_AMOUNT_MISMATCH: "POS lệch số tiền",
   };
   const palette = ["#22d3ee", "#fbbf24", "#c4b5fd", "#34d399"];
   return (
@@ -182,7 +222,11 @@ export function Insights({ merchantId }: { merchantId?: string }) {
         <span className="insights-status">
           <i /> Dữ liệu mô phỏng
         </span>
-        <span>Snapshot {displayDate(metadata?.data_date)}</span>
+        <span>
+          Snapshot{" "}
+          {metadata?.data_start ? `${displayDate(metadata.data_start)} – ` : ""}
+          {displayDate(metadata?.data_date)}
+        </span>
         <span>Phân tích theo ngày</span>
       </div>
       {(data?.status === "stale" || metadata?.status === "stale") && (
@@ -205,7 +249,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               <span>Tín hiệu cảnh báo</span>
               <BellRing size={18} />
             </div>
-            <strong>{number(counts("alerts"))}</strong>
+            <strong>{number(counts("anomalies") ?? counts("alerts"))}</strong>
             <p>Tổng tín hiệu theo ngày trong snapshot</p>
           </article>
           <article className="insights-stat">
@@ -229,6 +273,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
             setStart(draft.start);
             setEnd(draft.end);
             setMcc(draft.mcc.trim());
+            setMerchant(draft.merchant.trim());
             setSeverity(draft.severity);
             setPage(1);
           }}
@@ -265,6 +310,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               >
                 <option value="alerts">Cảnh báo</option>
                 <option value="segments">Phân nhóm</option>
+                <option value="forecasts">Dự báo 7 ngày</option>
               </select>
             </label>
             <label>
@@ -296,6 +342,20 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 onChange={(e) => setDraft({ ...draft, mcc: e.target.value })}
               />
             </label>
+            {kind !== "forecasts" && (
+              <label>
+                Mã merchant
+                <input
+                  aria-label="Mã merchant"
+                  placeholder="Ví dụ M000025"
+                  maxLength={64}
+                  value={draft.merchant}
+                  onChange={(e) =>
+                    setDraft({ ...draft, merchant: e.target.value })
+                  }
+                />
+              </label>
+            )}
             {kind === "alerts" && (
               <label>
                 Mức cảnh báo
@@ -312,6 +372,29 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 </select>
               </label>
             )}
+            <label>
+              Sắp xếp
+              <select
+                aria-label="Sắp xếp"
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="date">Ngày mới nhất</option>
+                <option value="merchant">Mã merchant</option>
+                {kind === "alerts" && (
+                  <option value="severity">Mức ưu tiên</option>
+                )}
+                {kind === "segments" && (
+                  <>
+                    <option value="revenue">Doanh thu giảm dần</option>
+                    <option value="growth">Tăng trưởng giảm dần</option>
+                  </>
+                )}
+              </select>
+            </label>
             <button className="primary" type="submit">
               Áp dụng bộ lọc
             </button>
@@ -321,9 +404,10 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       <div className="insights-note">
         <CircleHelp size={16} />
         <p>
-          Cảnh báo giúp xác định merchant cần xem xét thêm. Điểm bất thường thể
-          hiện mức lệch so với tham chiếu, hiệu quả trên dữ liệu gốc chưa có
-          nhãn xác nhận.
+          Các tín hiệu cùng loại ở các ngày liên tiếp được gom thành một sự
+          kiện. Cảnh báo giúp xác định merchant cần xem xét thêm. Điểm bất
+          thường thể hiện mức lệch so với tham chiếu, hiệu quả trên dữ liệu gốc
+          chưa có nhãn xác nhận.
         </p>
       </div>
       {error && (
@@ -356,9 +440,15 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       )}
       {merchantId && data?.rows?.[0]?.series && (
         <Chart
+          showTitle
           title="Doanh thu và tham chiếu"
           rows={data.rows[0].series}
-          series={["revenue", "revenue_baseline"]}
+          series={["revenue", "revenue_baseline", "anomaly_revenue"]}
+          labelOverrides={{
+            revenue: "Thực tế",
+            revenue_baseline: "Tham chiếu",
+            anomaly_revenue: "Doanh thu bất thường",
+          }}
           x="data_date"
         />
       )}
@@ -390,68 +480,61 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           </div>
         </section>
       )}
-      {!merchantId && kind === "segments" && !!data?.rows?.length && (
-        <section className="panel" aria-label="Doanh thu và tăng trưởng">
-          <div className="panel-heading">
-            <div>
-              <h2>Doanh thu × tăng trưởng</h2>
-              <p>Merchant trên trang hiện tại · màu theo nhóm</p>
-            </div>
-          </div>
-          <div className="insights-scatter">
-            <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart
-                margin={{ top: 16, right: 20, left: 10, bottom: 16 }}
-              >
-                <CartesianGrid stroke="#243148" strokeDasharray="3 3" />
-                <XAxis
-                  type="number"
-                  dataKey="revenue"
-                  name="Doanh thu 30 ngày trước"
-                  tick={{ fill: "#98a9c1", fontSize: 11 }}
-                  tickFormatter={(v) =>
-                    new Intl.NumberFormat("vi-VN", {
-                      notation: "compact",
-                    }).format(v)
-                  }
-                />
-                <YAxis
-                  type="number"
-                  dataKey="growth"
-                  name="Tăng trưởng"
-                  tick={{ fill: "#98a9c1", fontSize: 11 }}
-                  tickFormatter={(v) => percent(v)}
-                />
-                <Tooltip
-                  cursor={{ strokeDasharray: "3 3" }}
-                  contentStyle={{
-                    background: "#101a2b",
-                    border: "1px solid #243148",
-                    borderRadius: 10,
-                  }}
-                  formatter={(value, name) =>
-                    name === "Tăng trưởng"
-                      ? percent(Number(value))
-                      : `${decimal(String(value), 2)} ₫`
-                  }
-                />
-                <Scatter
-                  data={data.rows
-                    .filter((r) => r.growth != null)
-                    .map((r) => ({ ...r, revenue: Number(r.revenue_30d) }))}
-                >
-                  {data.rows
-                    .filter((r) => r.growth != null)
-                    .map((r, i) => (
-                      <Cell key={i} fill={palette[(r.cluster_id || 0) % 4]} />
-                    ))}
-                </Scatter>
-              </ScatterChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+      {merchantId && data?.rows?.[0] && (
+        <PeerPanel
+          segment={data.rows[0].segment}
+          status={data.rows[0].eligible_status}
+        />
       )}
-      {!merchantId && !!data?.rows?.length && (
+      {!merchantId && kind === "alerts" && metadata?.run_id && (
+        <Heatmap
+          key={`${metadata.run_id}-${mcc}-${merchant}`}
+          runId={metadata.run_id}
+          mcc={mcc}
+          merchant={merchant}
+        />
+      )}
+      {!merchantId && kind === "segments" && metadata?.segmentation && (
+        <>
+          <ClusterProfiles groups={metadata.segmentation.groups} />
+          <div className="insights-dual-charts">
+            <Chart
+              bar
+              showTitle
+              title="Số merchant theo nhóm"
+              rows={metadata.segmentation.groups.map((g) => ({
+                group: `Nhóm ${g.cluster_id + 1}`,
+                merchant_count: g.size,
+              }))}
+              x="group"
+              series={["merchant_count"]}
+              labelOverrides={{ merchant_count: "Merchant" }}
+            />
+            <Chart
+              bar
+              showTitle
+              title="Đóng góp doanh thu 30 ngày trước"
+              rows={metadata.segmentation.groups.map((g) => ({
+                group: `Nhóm ${g.cluster_id + 1}`,
+                revenue_total: g.revenue_total || null,
+              }))}
+              x="group"
+              series={["revenue_total"]}
+              labelOverrides={{ revenue_total: "Doanh thu" }}
+            />
+          </div>
+        </>
+      )}
+      {!merchantId && kind === "segments" && !!data?.rows?.length && (
+        <ClusterScatter
+          key={`${page}-${sort}-${mcc}-${merchant}-${start}-${end}-${data.run_id}`}
+          rows={data.rows}
+        />
+      )}
+      {!merchantId && kind === "forecasts" && data?.rows && (
+        <ForecastPanel rows={data.rows as unknown as Forecast[]} />
+      )}
+      {!merchantId && kind !== "forecasts" && !!data?.rows?.length && (
         <section className="panel insights-results">
           <div className="panel-heading">
             <div>
@@ -471,7 +554,24 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 {mcc ? ` · MCC ${mcc}` : " · Tất cả ngành MCC"}
               </p>
             </div>
-            <span className="insights-caption">50 kết quả / trang</span>
+            <button
+              onClick={() => {
+                const rows = (data.rows || []).map(
+                  (r) =>
+                    Object.fromEntries(
+                      Object.entries(r).filter(
+                        ([, v]) => v == null || typeof v !== "object",
+                      ),
+                    ) as Row,
+                );
+                saveBlob(
+                  new Blob([csv(rows)], { type: "text/csv;charset=utf-8" }),
+                  `insights-${kind}-page-${page}.csv`,
+                );
+              }}
+            >
+              Tải CSV trang này
+            </button>
           </div>
           <p className="insights-scroll-hint">
             Vuốt ngang để xem đầy đủ các cột.
@@ -530,6 +630,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                             <ArrowUpRight size={16} />
                           )}{" "}
                           {reasons[r.reason || ""] || r.reason}
+                          {(r.duration_days || 0) > 1 && (
+                            <small> · {r.duration_days} ngày</small>
+                          )}
                         </span>
                       ) : (
                         <span
@@ -611,6 +714,20 @@ export function Insights({ merchantId }: { merchantId?: string }) {
             </div>
           </footer>
         </section>
+      )}
+      {metadata?.deep_learning && (
+        <details className="insights-provenance">
+          <summary>Kết quả thí nghiệm Deep Learning</summary>
+          <p>
+            Dense Autoencoder {metadata.deep_learning.architecture.join(" → ")}{" "}
+            ·{" "}
+            {metadata.deep_learning.promoted
+              ? "Đạt điều kiện phục vụ"
+              : "Giữ ở chế độ thí nghiệm, baseline tiếp tục phục vụ"}
+            . Kết quả được đánh giá trên fixture kiểm soát và holdout theo thời
+            gian.
+          </p>
+        </details>
       )}
       <details className="insights-provenance">
         <summary>Thông tin dữ liệu và phương pháp</summary>
