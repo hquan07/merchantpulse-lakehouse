@@ -68,6 +68,16 @@ def register(app, get_client):
                 freshness=freshness,
                 cache_seconds=2,
             )
+            if kind == "evaluation":
+                # Read the evaluation belonging to this published run only.
+                # Never load offline models or local evidence in a request.
+                evaluation = manifest.get("evaluation", {})
+                fields = (
+                    "train_end", "validation_end", "holdout_start", "train_rows",
+                    "validation_rows", "holdout_rows", "production_detector",
+                    "scenario_validation", "scenario_holdout", "deep_learning",
+                )
+                return jsonify(dict(metadata, evaluation={k: evaluation[k] for k in fields if k in evaluation}))
             if kind is None:
                 counts = query(
                     f"SELECT kind,count(*) n FROM {V}v_insights_results "
@@ -142,6 +152,7 @@ def register(app, get_client):
             return jsonify(status="unavailable", rows=[], count=0, run_id=None)
 
     app.add_url_rule("/api/insights/metadata", "insights_metadata", lambda: load())
+    app.add_url_rule("/api/insights/evaluation", "insights_evaluation", lambda: load("evaluation"))
     app.add_url_rule("/api/insights/alerts", "insights_alerts", lambda: load("alerts"))
     app.add_url_rule("/api/insights/anomalies", "insights_anomalies", lambda: load("anomalies"))
     app.add_url_rule("/api/insights/forecasts", "insights_forecasts", lambda: load("forecasts"))

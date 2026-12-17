@@ -18,6 +18,7 @@ import {
 import { decimal } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { Chart } from "./charts";
+import { ModelEvaluationPanel, type ModelEvaluation } from "./model-evaluation";
 import {
   ClusterProfiles,
   ClusterScatter,
@@ -53,6 +54,7 @@ type Insight = {
 };
 type Result = {
   view?: string;
+  evaluation?: ModelEvaluation;
   status: string;
   run_id: string;
   model_version?: string;
@@ -103,6 +105,12 @@ export function Insights({ merchantId }: { merchantId?: string }) {
   });
   const [refresh, setRefresh] = useState(0);
   const [kind, setKind] = useState("alerts");
+  const views = [
+    { id: "alerts", label: "Cảnh báo" },
+    { id: "segments", label: "Phân nhóm" },
+    { id: "forecasts", label: "Dự báo" },
+    { id: "evaluation", label: "Đánh giá model", badge: "ML / DL" },
+  ];
   const [severity, setSeverity] = useState("");
   const [mcc, setMcc] = useState("");
   const [merchant, setMerchant] = useState("");
@@ -112,6 +120,22 @@ export function Insights({ merchantId }: { merchantId?: string }) {
   const [page, setPage] = useState(1);
   const [metadata, setMetadata] = useState<Result>();
   const [dataState, setData] = useState<Result>();
+  useEffect(() => {
+    if (merchantId) return;
+    const sync = () => {
+      const view = new URLSearchParams(window.location.search).get("view");
+      setKind(
+        view && ["alerts", "segments", "forecasts", "evaluation"].includes(view)
+          ? view
+          : "alerts",
+      );
+      setPage(1);
+      setSort("date");
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [merchantId]);
   const data = dataState?.view === kind ? dataState : undefined;
   const [error, setError] = useState("");
   useEffect(() => {
@@ -142,7 +166,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           page: String(page),
           sort,
         });
-        if (!merchantId) {
+        if (!merchantId && kind !== "evaluation") {
           params.set("start", start);
           params.set("end", end);
           if (severity && kind === "alerts") params.set("severity", severity);
@@ -320,6 +344,34 @@ export function Insights({ merchantId }: { merchantId?: string }) {
         </div>
       )}
       {!merchantId && (
+        <nav className="insights-view-tabs" aria-label="Chế độ phân tích">
+          {views.map((view) => (
+            <a
+              key={view.id}
+              href={`/insights?view=${view.id}`}
+              aria-current={kind === view.id ? "page" : undefined}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                window.history.pushState(null, "", `/insights?view=${view.id}`);
+                setKind(view.id);
+                setPage(1);
+                setSort("date");
+              }}
+            >
+              {view.label}
+              {view.badge && <small>{view.badge}</small>}
+            </a>
+          ))}
+        </nav>
+      )}
+      {!merchantId && kind !== "evaluation" && (
         <form
           className="panel insights-filters"
           onSubmit={(e) => {
@@ -352,21 +404,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
             id="insights-filter-fields"
             hidden={collapsed}
           >
-            <label>
-              Nội dung
-              <select
-                aria-label="Nội dung"
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="alerts">Cảnh báo</option>
-                <option value="segments">Phân nhóm</option>
-                <option value="forecasts">Dự báo 7 ngày</option>
-              </select>
-            </label>
             <label>
               Từ ngày
               <input
@@ -455,15 +492,17 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           </div>
         </form>
       )}
-      <div className="insights-note">
-        <CircleHelp size={16} />
-        <p>
-          Các tín hiệu cùng loại ở các ngày liên tiếp được gom thành một sự
-          kiện. Cảnh báo giúp xác định merchant cần xem xét thêm. Điểm bất
-          thường thể hiện mức lệch so với tham chiếu, hiệu quả trên dữ liệu gốc
-          chưa có nhãn xác nhận.
-        </p>
-      </div>
+      {kind === "alerts" && (
+        <div className="insights-note">
+          <CircleHelp size={16} />
+          <p>
+            Các tín hiệu cùng loại ở các ngày liên tiếp được gom thành một sự
+            kiện. Cảnh báo giúp xác định merchant cần xem xét thêm. Điểm bất
+            thường thể hiện mức lệch so với tham chiếu, hiệu quả trên dữ liệu
+            gốc chưa có nhãn xác nhận.
+          </p>
+        </div>
+      )}
       {error && (
         <div className="feedback error" role="alert">
           {error}
@@ -482,7 +521,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           <p>Thử tải lại để kiểm tra dữ liệu mới nhất.</p>
         </div>
       )}
-      {available && !data.rows?.length && (
+      {available && kind !== "evaluation" && !data.rows?.length && (
         <div className="panel insights-state">
           <SlidersHorizontal size={24} />
           <h2>Không có kết quả phù hợp</h2>
@@ -491,6 +530,13 @@ export function Insights({ merchantId }: { merchantId?: string }) {
             dịch để phân tích.
           </p>
         </div>
+      )}
+      {!merchantId && kind === "evaluation" && available && (
+        <ModelEvaluationPanel
+          key={data.run_id}
+          evaluation={data.evaluation}
+          runId={data.run_id}
+        />
       )}
       {merchantId && data?.rows?.[0]?.series && (
         <Chart

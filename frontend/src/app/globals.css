@@ -1733,8 +1733,27 @@ body:has(dialog[open]) {
   border-radius: 7px;
 }
 .insights-heatmap-legend {
-  padding: 0 24px 12px;
-  font-size: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+  padding: 0 24px 18px;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.insights-heatmap-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.heat-legend-swatch {
+  display: inline-block;
+  width: 42px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffff12;
 }
 .insights-heatmap td {
   padding: 6px;
@@ -1793,6 +1812,204 @@ body:has(dialog[open]) {
 
 .insights-heading > div:first-child {
   min-width: 0;
+}
+
+.insights-view-tabs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: #0e1829;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.insights-view-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+.insights-view-tabs a:hover {
+  background: #17263b;
+  color: var(--text);
+}
+.insights-view-tabs a[aria-current="page"] {
+  background: #123448;
+  color: #50dcf0;
+}
+.insights-view-tabs small {
+  font-size: 10px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #44365e;
+  color: #e0d1ff;
+}
+.model-evaluation {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.model-decision {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+.model-decision h2 {
+  margin: 12px 0 8px;
+  font-size: 22px;
+}
+.model-decision p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.model-decision p strong {
+  color: var(--text);
+}
+.model-experiment {
+  display: inline-block;
+  color: #e1d3ff;
+  background: #b998ff18;
+  border: 1px solid #b998ff44;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.model-architecture {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.model-architecture > span {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  padding: 14px 13px;
+  background: #162239;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.model-architecture strong {
+  font-size: 22px;
+  color: #c9b7f6;
+}
+.model-architecture small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.model-architecture > .model-bottleneck {
+  border-color: #a78bfa;
+  background: #a78bfa18;
+}
+.model-metrics {
+  margin: 0;
+}
+.model-metrics .insights-stat strong {
+  font-size: 30px;
+  color: #d4c5f8;
+}
+.model-evaluation-notice {
+  padding: 0 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.model-chart-panel {
+  padding: 22px;
+  min-width: 0;
+}
+.model-chart-panel > .insights-caption {
+  display: block;
+  line-height: 1.8;
+  margin: 16px 0;
+}
+.model-chart-panel caption {
+  text-align: left;
+  padding: 16px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.model-chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.model-chart-filters label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 180px;
+}
+.model-split-panel {
+  padding: 24px;
+}
+.model-split-panel h2 {
+  font-size: 15px;
+  margin-bottom: 18px;
+}
+.model-split-panel > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.model-split-panel p {
+  display: grid;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 2px solid #a78bfa;
+  padding-left: 14px;
+}
+.model-split-panel strong {
+  color: var(--text);
+}
+@media (max-width: 1100px) {
+  .model-decision {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 760px) {
+  .insights-view-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insights-view-tabs a {
+    flex: 1 1 40%;
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+  .model-decision,
+  .model-chart-panel,
+  .model-split-panel {
+    padding: 16px;
+  }
+  .model-architecture {
+    gap: 5px;
+    width: 100%;
+  }
+  .model-architecture > span {
+    flex: 1;
+    padding: 12px 5px;
+  }
+  .model-split-panel > div {
+    grid-template-columns: 1fr;
+  }
+  .model-chart-filters label {
+    flex: 1;
+    min-width: 120px;
+  }
 }
 .insights-heading-actions {
   display: flex;

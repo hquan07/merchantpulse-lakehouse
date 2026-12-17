@@ -149,6 +149,22 @@ and seven-day forecast charts with origin and holdout comparisons. Existing char
 zoom, CSV/SVG/PNG downloads and filter collapse remain available. Default forecast
 selection is system revenue. The snapshot date stays explicit for historical data.
 
+The Alert Center exposes visible navigation for Cảnh báo, Phân nhóm, Dự báo and
+Đánh giá model. Direct links use `/insights?view=evaluation` (or `alerts`, `segments`,
+`forecasts`) and survive reload/back navigation. The model evaluation view reads
+`/api/insights/evaluation?run_id=…` from the same published manifest as the other
+insights, without loading local artifacts or retraining models. Its scope is the
+whole run and is independent of merchant/MCC filters.
+
+Evaluation charts compare baseline, Isolation Forest and Autoencoder macro-average
+Precision@20 on validation/holdout and per-scenario Precision@20 or Recall@20.
+Both Autoencoder seeds have validation reconstruction MSE curves, epoch counts and
+best checkpoint loss. Top-20 seed Jaccard, architecture, chronological split counts
+and serving status accompany the charts. These are controlled feature-level fixture
+results on synthetic data, not fraud accuracy estimates. A legacy published run
+without evaluation fields shows an explicit empty state. The default published
+Autoencoder remains an offline experiment and the baseline continues serving.
+
 ```bash
 .venv/bin/python -m unittest discover -s tests/insights -v
 .insights-local/venv/bin/python -m unittest discover -s tests/insights -p 'test_models_completion.py' -v
@@ -160,6 +176,7 @@ npm run typecheck
 npm run lint
 node tests/insights-live.mjs
 node tests/insights-complete-live.mjs
+node tests/insights-model-live.mjs
 ```
 
 The lightweight test environment deliberately skips the ML test module. Its tests run

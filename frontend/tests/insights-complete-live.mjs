@@ -42,7 +42,7 @@ try {
   await page.locator(".heat-cell").first().waitFor();
   const heatCells = await page.locator(".heat-cell").count();
   if (heatCells > 168 || heatCells === 0) throw Error("Heatmap bounds failed");
-  await page.getByLabel("Nội dung", { exact: true }).selectOption("forecasts");
+  await page.getByRole("link", { name: "Dự báo", exact: true }).click();
   await page
     .getByLabel("Chuỗi dự báo", { exact: true })
     .waitFor({ timeout: 60000 });
@@ -57,7 +57,7 @@ try {
     path: "/tmp/insights-forecast-complete.png",
     fullPage: true,
   });
-  await page.getByLabel("Nội dung", { exact: true }).selectOption("segments");
+  await page.getByRole("link", { name: "Phân nhóm", exact: true }).click();
   await page.getByText("Median và IQR theo nhóm", { exact: true }).waitFor();
   await page.getByText("Median và IQR theo nhóm", { exact: true }).click();
   await page
@@ -82,7 +82,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/insights");
   await page.getByRole("table").first().waitFor({ timeout: 60000 });
-  await page.getByLabel("Nội dung", { exact: true }).selectOption("forecasts");
+  await page.getByRole("link", { name: "Dự báo", exact: true }).click();
   await page
     .getByLabel("Chuỗi dự báo", { exact: true })
     .waitFor({ timeout: 60000 });

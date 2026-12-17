@@ -43,7 +43,7 @@ try {
     page.waitForResponse(
       (r) => r.url().includes("/api/insights/segments?") && r.status() === 200,
     ),
-    page.getByLabel("Nội dung").selectOption("segments"),
+    page.getByRole("link", { name: "Phân nhóm", exact: true }).click(),
   ]);
   await page.getByText("Quy mô nhóm tại snapshot").waitFor();
   await page.getByRole("table").waitFor();

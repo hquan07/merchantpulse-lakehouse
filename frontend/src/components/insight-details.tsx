@@ -303,10 +303,32 @@ export function Heatmap({
         <p className="feedback">Đang tải heatmap…</p>
       ) : (
         <>
-          <p className="insights-heatmap-legend">
-            Hồng · có tín hiệu | Xanh · không có tín hiệu | Xám · không đủ điều
-            kiện chấm điểm
-          </p>
+          <ul
+            className="insights-heatmap-legend"
+            aria-label="Chú thích heatmap"
+          >
+            <li>
+              <span
+                className="heat-legend-swatch heat-alert"
+                aria-hidden="true"
+              />
+              Có tín hiệu
+            </li>
+            <li>
+              <span
+                className="heat-legend-swatch heat-clear"
+                aria-hidden="true"
+              />
+              Không có tín hiệu
+            </li>
+            <li>
+              <span
+                className="heat-legend-swatch heat-unscored"
+                aria-hidden="true"
+              />
+              Không đủ điều kiện chấm điểm
+            </li>
+          </ul>
           <div className="table-scroll">
             <table className="insights-heatmap">
               <thead>

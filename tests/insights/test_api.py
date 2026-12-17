@@ -10,6 +10,7 @@ from dashboard.trino import QueryError
 class Client:
     def __init__(self):
         self.sql = []
+        self.evaluation = {"segmentation": {}}
 
     def query(self, sql, **kwargs):
         self.sql.append(sql)
@@ -24,7 +25,7 @@ class Client:
                             published_at="2026-12-17",
                             evaluation_mode="reconstructed_history",
                             source_snapshots={"gold.rpt_store_daily": [dict(committed_at="expected")]},
-                            evaluation={"segmentation": {}},
+                            evaluation=self.evaluation,
                         )
                     ),
                 )
@@ -54,6 +55,27 @@ class ApiTests(unittest.TestCase):
         for params in ("sql=x", "page=0", "merchant_id=%27", "start=bad", "severity=critical"):
             self.assertEqual(self.http.get("/api/insights/alerts?" + params).status_code, 400)
         self.assertEqual(self.client.sql, [])
+
+    def test_evaluation_is_published_run_scoped_without_local_artifacts(self):
+        self.client.evaluation.update(
+            scenario_holdout={"results": {"REVENUE_DROP": {"methods": {"autoencoder": {"precision_at_k": 0.25}}}}},
+            deep_learning={"promoted": False, "validation_curve": [1.1, 0.2],
+                           "second_seed": {"seed": 43, "validation_curve": [1.2, 0.3]}},
+            artifact_sha256="internal", forecast={"unrelated": True},
+        )
+        result = self.http.get("/api/insights/evaluation?run_id=abc").get_json()
+        self.assertEqual(result["run_id"], "abc")
+        self.assertEqual(result["evaluation"]["deep_learning"]["second_seed"]["validation_curve"], [1.2, 0.3])
+        self.assertEqual(result["evaluation"]["scenario_holdout"], self.client.evaluation["scenario_holdout"])
+        self.assertNotIn("artifact_sha256", result["evaluation"])
+        self.assertNotIn("forecast", result["evaluation"])
+        self.assertFalse(any("v_insights_results" in sql for sql in self.client.sql))
+        self.assertTrue(any("run_id='abc'" in sql for sql in self.client.sql))
+
+    def test_old_run_without_evaluation_remains_available(self):
+        result = self.http.get("/api/insights/evaluation?run_id=abc").get_json()
+        self.assertEqual(result["evaluation"], {})
+        self.assertEqual(result["status"], "historical")
 
     def test_unavailable(self):
         def fail(*args, **kwargs):

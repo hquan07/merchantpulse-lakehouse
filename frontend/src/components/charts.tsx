@@ -34,6 +34,7 @@ type ChartProps = {
   x: string;
   bar?: boolean;
   maxBarSize?: number;
+  yDomain?: [number, number];
   xLabels?: Record<string, string>;
   contextColumns?: string[];
   onPick?: (row: Row) => void;
@@ -42,6 +43,11 @@ type ChartProps = {
   scope?: string;
 };
 const palette: Record<string, string> = {
+  baseline: "#22d3ee",
+  isolation_forest: "#fbbf24",
+  autoencoder: "#c4b5fd",
+  seed_primary: "#c4b5fd",
+  seed_secondary: "#34d399",
   anomaly_revenue: "#fb7185",
   revenue_actual: "#22d3ee",
   revenue_forecast: "#fbbf24",
@@ -82,6 +88,7 @@ function InteractiveChart({
   x,
   bar = false,
   maxBarSize,
+  yDomain,
   xLabels = {},
   contextColumns = [],
   onPick,
@@ -265,7 +272,7 @@ function InteractiveChart({
         domain={
           fitY
             ? ["auto", "auto"]
-            : [
+            : yDomain || [
                 (minimum: number) => Math.min(0, minimum),
                 (maximum: number) => Math.max(0, maximum),
               ]
