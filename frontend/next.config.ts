@@ -18,6 +18,14 @@ const config: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/api/insights/:path*",
+        destination: `${upstream.origin}/api/insights/:path*`,
+      },
+      {
+        source: "/api/merchant/:id/insights",
+        destination: `${upstream.origin}/api/merchant/:id/insights`,
+      },
+      {
         source: "/api/metadata",
         destination: `${upstream.origin}/api/metadata`,
       },

@@ -55,7 +55,11 @@ const palette: Record<string, string> = {
 };
 const fallback = ["#22d3ee", "#fbbf24", "#c4b5fd"];
 const dashed = (key: string) =>
-  key === "net_revenue" || key === "switch_amount" || key === "failed_count";
+  key === "revenue_baseline" ||
+  key === "forecast" ||
+  key === "net_revenue" ||
+  key === "switch_amount" ||
+  key === "failed_count";
 export function Chart(props: ChartProps) {
   // A new result/metric starts with the full range; zoom never leaks to another scope.
   return (

@@ -1,0 +1,21 @@
+{
+  "insights_unit_tests": 14,
+  "existing_dashboard_tests": 26,
+  "existing_frontend_unit_tests": 28,
+  "python_ruff": "passed",
+  "typescript": "passed",
+  "eslint": "passed",
+  "production_build": "passed",
+  "runtime": "i4-runtime-v2.json",
+  "browser": "i4-browser.json",
+  "preview_url": "http://127.0.0.1:8097/insights",
+  "active_run": "85dce2161dbbdfdd5f08eb79",
+  "remaining": [
+    "broader anomaly fixtures and real-alert sample review",
+    "POS reconciliation signals and incident grouping",
+    "complete peer comparison and cluster profile UI",
+    "Airflow orchestration",
+    "I5 forecasting",
+    "I6 deep learning experiments"
+  ]
+}

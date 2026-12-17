@@ -1,4 +1,10 @@
 import { Dashboard } from "@/components/dashboard";
+import { InsightsSummary } from "@/components/insights";
 export default function Page() {
-  return <Dashboard tab="overview" />;
+  return (
+    <>
+      <InsightsSummary />
+      <Dashboard tab="overview" />
+    </>
+  );
 }

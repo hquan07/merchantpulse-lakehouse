@@ -15,6 +15,7 @@ from dashboard import queries
 from dashboard.analytics import ID
 from dashboard.analytics import report as analytics_report
 from dashboard.cache import ResultCache, SingleFlight
+from dashboard.insights import register as register_insights
 from dashboard.producer import producer_status
 from dashboard.realtime import validated_series
 from dashboard.trino import QueryError, Trino
@@ -343,3 +344,5 @@ def headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "no-store"
     return response
+
+register_insights(app, lambda: trino)

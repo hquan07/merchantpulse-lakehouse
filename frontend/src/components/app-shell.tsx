@@ -49,6 +49,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         );
       })}
+      <Link
+        href="/insights"
+        onClick={() => drawer.current?.close()}
+        aria-current={pathname === "/insights" ? "page" : undefined}
+      >
+        <Activity size={20} />
+        <span>Alert Center</span>
+      </Link>
     </nav>
   );
   return (
