@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -15,9 +16,11 @@ from tools.insights.readiness import snapshots
 def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--rollback-probe", action="store_true")
+    parser.add_argument("--readiness", type=Path, default=Path("tools/insights/evidence/i0-complete.json"))
+    parser.add_argument("--output", type=Path, default=Path("tools/insights/evidence/completion-runtime.json"))
     args = parser.parse_args()
     q = Trino(user="ml_readiness_observer")
-    expected = json.loads(Path("tools/insights/evidence/i0-readiness.json").read_text())["source_snapshots"]
+    expected = json.loads(args.readiness.read_text())["source_snapshots"]
     assert snapshots(q) == expected
 
     def fetch(path):
@@ -26,6 +29,14 @@ def main():
 
     def metadata():
         return fetch("/api/insights/metadata")["body"]
+
+    def wait_active(expected):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if metadata()["run_id"] == expected:
+                return
+            time.sleep(0.25)
+        raise AssertionError("Serving active run did not change within cache bound")
 
     current = metadata()["run_id"]
     assert current and metadata()["status"] == "historical"
@@ -37,18 +48,20 @@ def main():
             execute(
                 "INSERT INTO lakehouse.ml.insight_activations VALUES (" + literal(old) + ",current_timestamp)", q.url
             )
-            assert metadata()["run_id"] == old
+            wait_active(old)
         finally:
             execute(
                 "INSERT INTO lakehouse.ml.insight_activations VALUES (" + literal(current) + ",current_timestamp)",
                 q.url,
             )
-        assert metadata()["run_id"] == current
+        wait_active(current)
     result = dict(rollback_and_restore=args.rollback_probe, source_snapshots_unchanged=True, active=metadata())
     previous = json.loads(Path("tools/insights/evidence/i4-runtime.json").read_text())
     for path in [
         "/api/insights/alerts?severity=high",
         "/api/insights/segments",
+        "/api/insights/forecasts",
+        "/api/insights/heatmap",
         "/api/dashboard/overview?start=2026-11-01&end=2026-11-30",
     ]:
         result[path] = fetch(path)
@@ -67,9 +80,7 @@ def main():
         except QueryError as exc:
             assert str(exc) == "PERMISSION_DENIED" and not table.startswith("serving.")
             result[table] = str(exc)
-    Path("tools/insights/evidence/i4-runtime-v2.json").write_text(
-        json.dumps(result, indent=2, ensure_ascii=False) + "\n"
-    )
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps({k: v for k, v in result.items() if isinstance(v, bool)}))
 
 

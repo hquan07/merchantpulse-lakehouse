@@ -6,7 +6,6 @@ import argparse
 import hashlib
 import json
 import statistics
-import subprocess
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -14,8 +13,9 @@ from pathlib import Path
 
 from dashboard.trino import Trino
 from tools.insights.readiness import snapshots
+from tools.insights.runtime import stream_query
 
-VERSION = "merchant_daily_v2"
+VERSION = "merchant_daily_v3"
 COUNTS = ("txn_count", "failed_txn_count", "refund_count", "pos_txn_count", "qr_txn_count")
 AMOUNTS = ("revenue", "refund_amount")
 
@@ -109,6 +109,13 @@ def build_features(rows, complete_days):
                 row[name] = None
             row["denominator_zero"] = []
         row["revenue_30d_prior"] = str(sum((Decimal(r["revenue"]) for r in valid), Decimal(0)))
+        for field in COUNTS:
+            row[field + "_30d_prior"] = sum(r[field] for r in valid)
+        row["refund_amount_30d_prior"] = str(sum((Decimal(r["refund_amount"]) for r in valid), Decimal(0)))
+        row["pos_share_30d_prior"] = ratio(
+            row["pos_txn_count_30d_prior"], row["pos_txn_count_30d_prior"] + row["qr_txn_count_30d_prior"]
+        )
+        row["avg_ticket_30d_prior"] = ratio(Decimal(row["revenue_30d_prior"]), row["txn_count_30d_prior"])
         row["active_days_30d_prior"] = sum(r["txn_count"] > 0 for r in valid)
         for lag in (7, 14):
             window = [r for r in valid if lag - 6 <= (day - date.fromisoformat(r["data_date"])).days <= lag]
@@ -131,6 +138,7 @@ def build_features(rows, complete_days):
             values = [float(r[metric]) for r in refs if r.get(metric) is not None]
             median = statistics.median(values) if values else None
             mad = statistics.median(abs(v - median) for v in values) if values else None
+            row[f"{metric}_reference_support"] = len(values)
             row[f"{metric}_baseline"] = median
             row[f"{metric}_mad"] = mad
         if complete and row["txn_count"] > 0:
@@ -170,22 +178,8 @@ def main():
         root = Path(temporary)
         raw = root / "aggregate.jsonl"
         with raw.open("w") as output:
-            subprocess.run(
-                [
-                    "docker",
-                    "exec",
-                    args.container,
-                    "trino",
-                    "--user",
-                    "ml_feature_observer",
-                    "--output-format",
-                    "JSON",
-                    "--execute",
-                    sql,
-                ],
-                stdout=output,
-                check=True,
-            )
+            for record in stream_query(sql):
+                output.write(json.dumps(record) + "\n")
         complete = {r["data_date"] for r in report["data"]["coverage"] if r["is_complete"]}
         status = defaultdict(int)
         total_revenue, total_txn = Decimal(0), 0
@@ -205,6 +199,8 @@ def main():
         checksum = hashlib.sha256((root / "features.jsonl").read_bytes()).hexdigest()
         manifest = dict(
             feature_version=VERSION,
+            data_start=report["data"]["daily"][0]["data_date"],
+            data_end=report["data"]["daily"][-1]["data_date"],
             input_fingerprint=fingerprint,
             source_snapshots=report["source_snapshots"],
             evaluation_mode="reconstructed_history",

@@ -18,7 +18,7 @@ def signals(row):
         ("refund_amount_rate", 0.2, 0.5),
     ):
         actual, baseline, mad = row.get(metric), row.get(metric + "_baseline"), row.get(metric + "_mad")
-        if actual is None or baseline is None:
+        if actual is None or baseline is None or row.get(metric + "_reference_support", 3) < 3:
             continue
         actual = float(actual)
         delta = actual - baseline

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import subprocess
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from dashboard.trino import Trino
@@ -56,6 +57,11 @@ TABLES = (
     "gold.rpt_pos_recon_daily",
     "silver.fact_payment_txn",
     "silver.dim_merchant",
+    "silver.fact_pos_recon",
+    "gold.rpt_store_period",
+    "gold.rpt_merchant_period",
+    "gold.rpt_merchant_rank_mcc",
+    "gold.rpt_region_period",
 )
 
 
@@ -70,6 +76,14 @@ def snapshots(client):
     return result
 
 
+def code_revision():
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        paths = sorted(Path("tools/insights").glob("*.py"))
+        return "source-sha256:" + hashlib.sha256(b"".join(p.read_bytes() for p in paths)).hexdigest()
+
+
 def profile(client):
     before = snapshots(client)
     data = {name: client.query(sql) for name, sql in QUERIES.items()}
@@ -79,6 +93,8 @@ def profile(client):
     gates = {
         "stable_snapshots": before == after,
         "daily_coverage": bool(days) and all(coverage.get(day, False) for day in days),
+        "continuous_calendar": bool(days)
+        and len(days) == (date.fromisoformat(days[-1]) - date.fromisoformat(days[0])).days + 1,
         "unique_store_day": data["duplicates"][0]["duplicate_keys"] == 0,
         "silver_gold_parity": data["reconciliation"][0]["mismatched_days"] == 0,
     }
@@ -98,7 +114,7 @@ def profile(client):
         data=data,
         resources=dict(logical_cpus=os.cpu_count(), memory=memory, disk_free_bytes=disk.free),
         limits=dict(threads=2, worker_memory_mib=1024, concurrent_jobs=1),
-        git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        git_revision=code_revision(),
         limitations=[
             "Batch coverage view checks ingestion-day presence, not an upstream completeness manifest.",
             "Historical knowledge-time reconstruction is not established.",

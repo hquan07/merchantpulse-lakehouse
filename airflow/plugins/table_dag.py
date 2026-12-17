@@ -8,11 +8,12 @@ from __future__ import annotations
 from datetime import timedelta
 
 from airflow import DAG
+from airflow.datasets import Dataset
 from airflow.utils.task_group import TaskGroup
 
 from code_etl.shared.utils.yaml_loader import load_job_spec
 from common import DEFAULT_ARGS, START_DATE
-from etl_flag import make_source_sensors, make_flag_task
+from etl_flag import make_flag_task, make_source_sensors
 from spark_task import make_spark_task
 
 
@@ -44,9 +45,12 @@ def build_table_dag(config: str, schedule: str, *, depends_on_past: bool = False
     ) as dag:
         with TaskGroup(group_id="check_source") as check_source:
             make_source_sensors(spec)
+        end_flag=make_flag_task("end_flag",spec,status="S",job_name=dag_id)
+        if spec.schema=='gold' and spec.table in ('rpt_store_daily','rpt_pos_recon_daily','mart_merchant_360'):
+            end_flag.outlets=[Dataset('merchantpulse://gold/'+spec.table)]
         (check_source
          >> make_flag_task("start_flag", spec, status="R", job_name=dag_id)
          >> make_spark_task(f"spark_{spec.table}", configs=spec.config, depends_on_past=depends_on_past,
                             conf=spark_conf, sla=sla)
-         >> make_flag_task("end_flag", spec, status="S", job_name=dag_id))
+         >> end_flag)
     return dag

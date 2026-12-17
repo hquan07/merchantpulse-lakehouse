@@ -6,6 +6,8 @@ import argparse
 import fcntl
 import hashlib
 import json
+import os
+import subprocess
 import time
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -22,21 +24,31 @@ def literal(value):
 
 
 def execute(sql, url):
-    request = Request(url + "/v1/statement", data=sql.encode(), headers={"X-Trino-User": "ml_publisher"}, method="POST")
+    headers = {"X-Trino-User": "ml_publisher", "X-Trino-Session": "query_max_run_time=45s"}
+    request = Request(url + "/v1/statement", data=sql.encode(), headers=headers, method="POST")
     deadline = time.monotonic() + 50
-    while True:
-        with urlopen(request, timeout=10) as response:
-            body = json.load(response)
-        if "error" in body:
-            raise RuntimeError(body["error"]["message"])
-        if not body.get("nextUri"):
-            return
-        if time.monotonic() > deadline:
-            raise TimeoutError("ML publish statement timed out")
-        part = urlsplit(body["nextUri"])
-        request = Request(
-            url + part.path + ("?" + part.query if part.query else ""), headers={"X-Trino-User": "ml_publisher"}
-        )
+    continuation = None
+    complete = False
+    try:
+        while True:
+            with urlopen(request, timeout=min(10, max(0.1, deadline - time.monotonic()))) as response:
+                body = json.load(response)
+            if "error" in body:
+                raise RuntimeError(body["error"]["message"])
+            if not body.get("nextUri"):
+                complete = True
+                return
+            part = urlsplit(body["nextUri"])
+            continuation = url + part.path + ("?" + part.query if part.query else "")
+            if time.monotonic() > deadline:
+                raise TimeoutError("ML publish statement timed out")
+            request = Request(continuation, headers=headers)
+    finally:
+        if continuation and not complete:
+            try:
+                urlopen(Request(continuation, headers=headers, method="DELETE"), timeout=3).close()
+            except OSError:
+                pass
 
 
 SOURCE_MATCHES = " AND ".join(
@@ -67,23 +79,93 @@ DDL = [
 
 
 def records(root, features):
-    for kind, filename in [("alerts", "alerts.json"), ("segments", "segments.json")]:
+    for kind, filename in [
+        ("alerts", "alerts.json"),
+        ("anomalies", "daily_signals.json"),
+        ("segments", "segments.json"),
+        ("forecasts", "forecasts.json"),
+    ]:
         for r in json.loads((root / filename).read_text()):
             yield kind, r
     series = defaultdict(list)
+    daily = json.loads((root / "daily_signals.json").read_text())
+    anomalies = defaultdict(list)
+    for signal in daily:
+        anomalies[(signal["merchant_id"], signal["data_date"])].append(signal["reason"])
+    segments = {r["merchant_id"]: r for r in json.loads((root / "segments.json").read_text())}
     with (features / "features.jsonl").open() as stream:
         for line in stream:
             r = json.loads(line)
-            series[r["merchant_id"]].append(
-                {k: r[k] for k in ("data_date", "revenue", "txn_count", "revenue_baseline", "eligibility", "mcc_code")}
-            )
+            point = {
+                k: r[k] for k in ("data_date", "revenue", "txn_count", "revenue_baseline", "eligibility", "mcc_code")
+            }
+            reasons = anomalies.get((r["merchant_id"], r["data_date"]), [])
+            point["anomaly_revenue"] = r["revenue"] if any(reason.startswith("REVENUE") for reason in reasons) else None
+            point["signal_reasons"] = ",".join(reasons)
+            series[r["merchant_id"]].append(point)
     for merchant, points in series.items():
         yield (
             "merchant",
             dict(
-                merchant_id=merchant, data_date=points[-1]["data_date"], mcc_code=points[-1]["mcc_code"], series=points
+                merchant_id=merchant,
+                data_date=points[-1]["data_date"],
+                mcc_code=points[-1]["mcc_code"],
+                series=points,
+                segment=segments.get(merchant),
+                eligible_status=points[-1]["eligibility"],
+                anomaly_days=sum(bool(p["signal_reasons"]) for p in points),
             ),
         )
+
+
+def bulk_write(models, features, run_id):
+    staging = models.parent / (run_id + "-staging.jsonl")
+    count = 0
+    with staging.open("w") as output:
+        for kind, record in records(models, features):
+            row = dict(
+                run_id=run_id,
+                kind=kind,
+                merchant_id=record["merchant_id"],
+                data_date=record["data_date"],
+                mcc_code=record["mcc_code"],
+                severity=record.get("severity", ""),
+                payload=json.dumps(record, ensure_ascii=False, allow_nan=False),
+            )
+            output.write(json.dumps(row, ensure_ascii=False) + "\n")
+            count += 1
+    spark = Path(os.getenv("SPARK_HOME", "/opt/spark")) / "bin/spark-submit"
+    if not spark.exists():
+        raise RuntimeError("Run ML publication through tools/insights/run_airflow.sh with bundled Spark")
+    try:
+        subprocess.run(
+            [
+                str(spark),
+                "--master",
+                "local[2]",
+                "--driver-memory",
+                "512m",
+                "--conf",
+                "spark.executor.memory=512m",
+                "tools/insights/bulk_writer.py",
+                "--input",
+                str(staging),
+                "--run-id",
+                run_id,
+                "--rows",
+                str(count),
+            ],
+            check=True,
+            timeout=600,
+            env=dict(
+                os.environ,
+                PYSPARK_PYTHON=os.getenv("INSIGHTS_PYTHON", "/opt/insights-venv/bin/python"),
+                PYSPARK_DRIVER_PYTHON=os.getenv("INSIGHTS_PYTHON", "/opt/insights-venv/bin/python"),
+            ),
+        )
+    finally:
+        staging.unlink(missing_ok=True)
+    return count
 
 
 def main():
@@ -98,6 +180,9 @@ def main():
         raise ValueError("Unverified model run")
     if hashlib.sha256((args.features / "features.jsonl").read_bytes()).hexdigest() != feature["sha256"]:
         raise ValueError("Feature checksum mismatch")
+    for name, expected in report.get("score_checksums", {}).items():
+        if hashlib.sha256((args.models / name).read_bytes()).hexdigest() != expected:
+            raise ValueError("Scored artifact checksum mismatch")
     client = Trino(url=args.url, user="ml_readiness_observer")
     if snapshots(client) != feature["source_snapshots"]:
         raise ValueError("Source changed, create a new revision")
@@ -107,7 +192,9 @@ def main():
         if p.is_file() and p.name != "published.json"
     }
     run_id = hashlib.sha256(json.dumps(checksums, sort_keys=True).encode()).hexdigest()[:24]
-    with (args.models.parent / "publish.lock").open("w") as lock:
+    lock_path = Path(os.getenv("INSIGHTS_LOCK_PATH", ".insights-local/publish.lock"))
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         for sql in DDL:
             execute(sql, args.url)
@@ -127,33 +214,12 @@ def main():
                     "INSERT INTO lakehouse.ml.insight_activations VALUES (" + literal(run_id) + ",current_timestamp)",
                     args.url,
                 )
+            (args.models / "published.json").write_text(
+                json.dumps(json.loads(existing[0]["manifest"]), indent=2) + "\n"
+            )
             print(json.dumps(dict(run_id=run_id, status="already_published")))
             return
-        execute(f"DELETE FROM lakehouse.ml.insight_results WHERE run_id={literal(run_id)}", args.url)
-        count = 0
-        batch = []
-        for kind, r in records(args.models, args.features):
-            batch.append(
-                "("
-                + ",".join(
-                    [
-                        literal(run_id),
-                        literal(kind),
-                        literal(r["merchant_id"]),
-                        "DATE " + literal(r["data_date"]),
-                        literal(r["mcc_code"]),
-                        literal(r.get("severity", "")),
-                        literal(json.dumps(r, ensure_ascii=False, allow_nan=False)),
-                    ]
-                )
-                + ")"
-            )
-            count += 1
-            if len(batch) >= 100 or sum(len(item) for item in batch) > 150000:
-                execute("INSERT INTO lakehouse.ml.insight_results VALUES " + ",".join(batch), args.url)
-                batch = []
-        if batch:
-            execute("INSERT INTO lakehouse.ml.insight_results VALUES " + ",".join(batch), args.url)
+        count = bulk_write(args.models, args.features, run_id)
         actual = client.query(f"SELECT count(*) n FROM lakehouse.ml.insight_results WHERE run_id={literal(run_id)}")[0][
             "n"
         ]
@@ -165,9 +231,10 @@ def main():
             status="PUBLISHED",
             artifact_checksums=checksums,
             source_snapshots=feature["source_snapshots"],
-            data_date="2026-11-30",
+            data_date=feature["data_end"],
+            data_start=feature["data_start"],
             row_count=count,
-            model_version="median_mad_v1+kmeans_v1",
+            model_version="median_mad_v1+pos_recon_v1+kmeans_v2+forecast_v1",
             published_at=datetime.now(UTC).isoformat(),
         )
         execute(
