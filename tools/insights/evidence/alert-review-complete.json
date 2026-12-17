@@ -1,0 +1,282 @@
+[
+  {
+    "merchant_id": "M002688",
+    "data_date": "2026-11-25",
+    "reason": "REVENUE_SPIKE",
+    "actual": "2723000.0",
+    "sql_actual": 2723000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000073",
+    "data_date": "2026-11-26",
+    "reason": "REVENUE_SPIKE",
+    "actual": "3193000.0",
+    "sql_actual": 3193000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000825",
+    "data_date": "2026-11-29",
+    "reason": "REVENUE_SPIKE",
+    "actual": "10988000.0",
+    "sql_actual": 10988000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000854",
+    "data_date": "2026-11-18",
+    "reason": "REVENUE_SPIKE",
+    "actual": "7136000.0",
+    "sql_actual": 7136000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M001658",
+    "data_date": "2026-11-09",
+    "reason": "REVENUE_SPIKE",
+    "actual": "7873000.0",
+    "sql_actual": 7873000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000813",
+    "data_date": "2026-11-19",
+    "reason": "REVENUE_SPIKE",
+    "actual": "6389000.0",
+    "sql_actual": 6389000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M002332",
+    "data_date": "2026-11-24",
+    "reason": "REVENUE_SPIKE",
+    "actual": "4237000.0",
+    "sql_actual": 4237000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000838",
+    "data_date": "2026-11-30",
+    "reason": "REVENUE_SPIKE",
+    "actual": "31689000.0",
+    "sql_actual": 31689000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M001479",
+    "data_date": "2026-11-22",
+    "reason": "REVENUE_DROP",
+    "actual": "238000.0",
+    "sql_actual": 238000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M002375",
+    "data_date": "2026-11-06",
+    "reason": "REVENUE_SPIKE",
+    "actual": "9770000.0",
+    "sql_actual": 9770000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000162",
+    "data_date": "2026-11-06",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "10.0",
+    "sql_actual": 10,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000273",
+    "data_date": "2026-11-23",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "16.0",
+    "sql_actual": 16,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000619",
+    "data_date": "2026-11-07",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "18.0",
+    "sql_actual": 18,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000669",
+    "data_date": "2026-11-19",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "17.0",
+    "sql_actual": 17,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000812",
+    "data_date": "2026-11-08",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "10.0",
+    "sql_actual": 10,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000885",
+    "data_date": "2026-11-16",
+    "reason": "TRANSACTION_DROP",
+    "actual": "2.0",
+    "sql_actual": 2,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000932",
+    "data_date": "2026-11-20",
+    "reason": "REVENUE_SPIKE",
+    "actual": "1000000.0",
+    "sql_actual": 1000000.0,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M000984",
+    "data_date": "2026-11-06",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "10.0",
+    "sql_actual": 10,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M001255",
+    "data_date": "2026-11-25",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "13.0",
+    "sql_actual": 13,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  },
+  {
+    "merchant_id": "M001553",
+    "data_date": "2026-11-07",
+    "reason": "TRANSACTION_SPIKE",
+    "actual": "25.0",
+    "sql_actual": 25,
+    "review": "aggregate_evidence_verified",
+    "criteria": [
+      "pinned Gold merchant/day aggregate",
+      "consistent numerator and denominator",
+      "eligibility and reference support checked by policy"
+    ],
+    "fraud_label": null
+  }
+]

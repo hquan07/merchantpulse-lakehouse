@@ -1,21 +1,40 @@
 {
-  "insights_unit_tests": 14,
-  "existing_dashboard_tests": 26,
-  "existing_frontend_unit_tests": 28,
-  "python_ruff": "passed",
+  "status": "accepted_for_61_day_synthetic_demo",
+  "implemented_phases": [
+    "I0",
+    "I1",
+    "I2",
+    "I3",
+    "I4",
+    "I5",
+    "I6"
+  ],
+  "active_run": "d17ec9bd0670b014692c6213",
+  "insights_unit_passed": 17,
+  "ml_unit_passed": 4,
+  "lightweight_ml_module_skipped": 1,
+  "existing_dashboard_passed": 26,
+  "frontend_unit_passed": 31,
+  "ruff": "passed",
   "typescript": "passed",
   "eslint": "passed",
   "production_build": "passed",
-  "runtime": "i4-runtime-v2.json",
-  "browser": "i4-browser.json",
-  "preview_url": "http://127.0.0.1:8097/insights",
-  "active_run": "85dce2161dbbdfdd5f08eb79",
-  "remaining": [
-    "broader anomaly fixtures and real-alert sample review",
-    "POS reconciliation signals and incident grouping",
-    "complete peer comparison and cluster profile UI",
-    "Airflow orchestration",
-    "I5 forecasting",
-    "I6 deep learning experiments"
+  "airflow": "two successful seven-task DAG runs with isolated SQLite metadata",
+  "runtime": "completion-runtime.json",
+  "browser": "completion-browser.json",
+  "automatic_schedule_enabled": false,
+  "push_performed": false,
+  "merge_performed": false,
+  "gated_out": [
+    "DL promotion did not meet quality evidence",
+    "HistGradientBoosting has only 47 lagged daily samples",
+    "LSTM/N-BEATS data eligibility",
+    "uncalibrated prediction intervals"
+  ],
+  "limitations": [
+    "synthetic data",
+    "reconstructed history, not historical knowledge-time replay",
+    "no independently verified fraud labels",
+    "no persistent scheduler Dataset-event acceptance"
   ]
 }

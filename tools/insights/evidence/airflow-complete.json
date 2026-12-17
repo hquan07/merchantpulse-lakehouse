@@ -1,0 +1,33 @@
+{
+  "runs": [
+    {
+      "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+      "state": "success",
+      "tasks": {
+        "readiness": "success",
+        "features": "success",
+        "train": "success",
+        "evaluate": "success",
+        "score": "success",
+        "publish": "success",
+        "verify": "success"
+      }
+    },
+    {
+      "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+      "state": "success",
+      "tasks": {
+        "readiness": "success",
+        "features": "success",
+        "train": "success",
+        "evaluate": "success",
+        "score": "success",
+        "publish": "success",
+        "verify": "success"
+      }
+    }
+  ],
+  "metadata": "isolated_sqlite",
+  "scheduler": "dag.test one-shot",
+  "automatic_schedule_enabled": false
+}

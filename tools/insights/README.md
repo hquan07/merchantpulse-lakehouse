@@ -1,134 +1,170 @@
-# MerchantPulse insights implementation
+# MerchantPulse insights
 
-Branch `feature/dashboard-ml-dl` starts from `8b01ccc`. User changes to
-`frontend/next-env.d.ts` and untracked `frontend/AGENTS.md` are preserved.
+The I0–I6 implementation uses the existing 61-day synthetic batch window, October 1
+through November 30, 2026. It serves rule-based alerts, POS exceptions, merchant
+segments and accepted seven-day forecasts. Isolation Forest and a Dense Autoencoder
+are evaluated offline. The serving baseline remains selected because the experiments
+have not demonstrated a consistent advantage.
 
-## Delivered scope
+## Implementation and evidence
 
-I0 profiling, I1 causal features, baseline alerts, Isolation Forest evaluation and
-K-Means assignments run against existing lakehouse data. Initial I4 integration
-publishes separate ML tables, SELECT-only serving views, Flask endpoints and Next.js
-Alert Center with merchant drill-down. This is a partial delivery of the I0–I6 plan.
+| Phase | Delivered behavior | Evidence |
+|---|---|---|
+| I0 | Schema/coverage/density/resource profiling, contiguous calendar, Silver/Gold reconciliation and ten source snapshot checks | `evidence/i0-complete.json` |
+| I1 | Versioned merchant/day features, causal prior windows, numerator/denominator handling, missing/zero/inactive states and immutable fingerprints | `features.py`, `evidence/features-complete.json` |
+| I2 | Revenue/count/failed/refund/activity signals, POS evidence, stable consecutive-day incident IDs, controlled scenarios and independent SQL sample audit | `incidents.py`, `evidence/evaluation-complete.json`, `evidence/alert-review-complete.json` |
+| I3 | K-Means grid, silhouette/size/seed checks, raw median/IQR profiles, assignments, cluster peers and revenue percentile | `models.py`, published segment payloads |
+| I4 | Published-run views, bounded API, Alert Center, heatmap, cluster charts, sorting/downloads and Merchant 360 comparison | `evidence/completion-browser.json`, `evidence/completion-runtime.json` |
+| I5 | Seasonal naïve/ETS comparison, chronological validation, locked candidate selection, final holdout, per-horizon MAE/WAPE and seven-day projections | `forecast.py`, `evidence/evaluation-complete.json` |
+| I6 | CPU Autoencoder, train-only scaler, temporal validation early stopping, two seeds, shared baseline/ML/DL fixtures, checksums and measured resources | `autoencoder.py`, `evidence/evaluation-complete.json` |
 
-Outstanding work includes POS reconciliation alerts, broader anomaly fixtures and
-sample review, incident persistence/deduplication, complete cluster profile and peer
-comparison UI, full scatter controls, Airflow orchestration, I5 forecasts and I6 DL.
-Heatmap has not been implemented. No automatic schedule has been enabled.
+Feature version `merchant_daily_v3` retains 164,790 merchant/day rows. Of these,
+59,713 are eligible, 5,106 low volume, 42,745 inactive and 57,226 insufficient history.
+Totals reconcile to 880,503 successful payments and VND 325,184,120,000 revenue.
+CLOSED/SUSPENDED merchant dates remain in the reconciliation data and are excluded
+from behavioral scoring. POS reconciliation exceptions retain their own eligibility.
 
-## Runtime results
+The alert source contains 5,761 daily signals, including 433 POS exceptions. Grouping
+consecutive days produces 5,008 incidents. Raw daily evidence remains separately
+available through the anomalies endpoint. Alert IDs are deterministic for merchant,
+signal, first date and policy version. A late-data revision rebuilds the full feature
+window and creates a new published run, preserving previous results.
 
-| Measure | Verified result |
-|---|---|
-| Gold coverage | 61 days, October 1 through November 30, 2026 |
-| Dimension population | 2,776 merchants, 12 MCCs |
-| Merchants with daily records | 2,164 |
-| Successful payments | 880,503 |
-| Revenue | VND 325,184,120,000 |
-| Feature rows | 164,790 |
-| Eligible merchant/day rows | 59,713 |
-| Insufficient history / low volume / inactive | 57,226 / 5,106 / 42,745 |
-| Feature runtime / peak RSS | 31.69 seconds / 485.7 MiB |
-| Alert candidates | 5,328 daily signals across November |
-| Merchants with alert candidates | 1,513 distinct across November |
-| Segment assignments | 1,865 merchants on November 30 |
-| K-Means | k=4, silhouette 0.2613, minimum cluster size 51 |
-| Seed stability | Adjusted Rand index 0.9981 |
-| Active run | `85dce2161dbbdfdd5f08eb79` |
+K-Means evaluates k=3..6 and seeds 42/43. Profiles describe original observed values,
+excluding nulls while retaining real zeros. Feature support counts are saved. Peers
+are members of the assigned behavior cluster at the published snapshot. Filtering a
+page never retrains or reassigns clusters. Cluster scores describe structure, not
+predictive accuracy or creditworthiness.
 
-I0 verifies stable source snapshots, daily ingestion coverage, unique store/day keys
-and independent Silver/Gold revenue, refund, successful and failed payment totals.
-Silver additionally contains the boundary day September 30, outside the Gold window.
-The coverage view establishes ingestion-day presence. An independent upstream
-completeness manifest is unavailable. Evaluations use reconstructed history.
+## Model decisions
 
-Features are built from pinned Gold daily and SCD2 snapshots. Calendar rows are zero
-filled only on covered days for merchants already onboarded with a valid dimension
-version. Missing remains null. CLOSED/SUSPENDED dates are excluded from model scope.
-Prior rolling and weekday references exclude the scoring day. IDs remain join keys
-and never enter model vectors. Refund amount rates can exceed one. Model training
-and artifact loading occur offline.
+Anomaly train/validation/holdout dates are derived from the source window. For this
+window training ends October 31, validation ends November 21 and final holdout spans
+November 24–30. The scaler is fit only on training data. Merchant IDs and PII are
+excluded from all model vectors. Null flags preserve the distinction between missing
+ratios and numerical zero in the anomaly vector.
 
-Isolation Forest uses 100 trees, maximum sample size 256 and seed 42. The scaler fits
-only training rows through October 31. Validation covers November 1–21 and holdout
-covers November 24–30. Separate feature-level spike fixture seeds use 40 injected
-samples and 200 unlabeled controls. Precision@20 is 1.00 for baseline and 0.85 for
-Isolation Forest on both splits. This evidence supports serving the rule baseline.
-It does not establish fraud detection accuracy or real-world false-positive rates.
-K-Means evaluates k=3..6 with silhouette, cluster size and stability checks. Median/IQR
-profiles and a comparison against rule size bands remain in evaluation evidence.
+The controlled evaluation has seven feature-level scenarios covering revenue decrease
+and increase, transaction decrease and increase, failed-rate/refund spikes and activity
+gaps. Each scenario uses 100 controls, 30 injected cases and a top-20 review budget.
+Validation and holdout use different seeds. Reports include volume strata and alerts
+on synthetic controls. These perturb aggregate features and do not establish fraud
+precision or replay raw payments. Twenty real-data alert samples are checked against
+independent pinned Gold aggregation SQL. This is an automated evidence review, without
+human fraud labels.
 
-## Run commands
+The Dense Autoencoder has architecture 9 → 16 → 4 → 16 → 9. It uses Adam, chronological
+validation loss, patience 8, at most 80 epochs and seeds 42/43. Shared fixture scores and
+seed stability do not support promoting it. Its artifacts and results are retained.
+The worker measured approximately 566–576 MiB peak RSS after scope-limited loading.
 
-Run from the repository root with Python 3.11. Trino must be reachable on loopback
-8085. The feature exporter uses the existing Trino Docker CLI. It never writes to
-source, Bronze, Silver, Gold or CDC state.
+Forecasting compares a weekly seasonal naïve baseline with damped-trend additive ETS.
+Three temporal validation origins select ETS only after at least a 5% validation MAE
+improvement. Final holdout results are reported separately. MCC forecasts additionally
+require full coverage, at least 3,000 successful historical payments, validation gain
+and no holdout regression against seasonal naïve. The system revenue holdout WAPE was
+approximately 1.86% for ETS versus 2.81% for seasonal naïve. Transaction-count WAPE was
+approximately 0.59% versus 1.29%. Results apply to this synthetic window.
+
+HistGradientBoosting is gated out with only 47 lagged daily samples against the initial
+100-sample threshold. LSTM/N-BEATS are deferred under the plan's data-eligibility gate.
+Prediction intervals are omitted because interval calibration has not been established.
+
+## Run the pipeline
+
+Run from the repository root. The four existing lakehouse storage/query services must
+be available. The launcher uses the local `mp-v020-airflow:rc` image, which includes
+Airflow 2.10, Spark 3.5 and Iceberg dependencies. Override `INSIGHTS_AIRFLOW_IMAGE` to use
+an equivalent built image. It creates an isolated metadata database and logs, caps the
+container at two CPUs and 1,536 MiB and executes two finite DAG runs for acceptance.
+It does not start or modify another project's scheduler.
 
 ```bash
-.venv/bin/python -m tools.insights.readiness --output tools/insights/evidence/i0-readiness.json
-.venv/bin/python -m tools.insights.features --readiness tools/insights/evidence/i0-readiness.json --output .insights-local/features
-python3.11 -m venv /tmp/merchantpulse-ml311
-/tmp/merchantpulse-ml311/bin/python -m pip install -r tools/insights/requirements.lock
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 /tmp/merchantpulse-ml311/bin/python -m tools.insights.models --features .insights-local/features/d2a49934ba544b6f32d7b7f72f324930de34d9711c233a45f3acd7e356ae0e73 --output .insights-local/models/run-v2
-.venv/bin/python -m tools.insights.publish --models .insights-local/models/run-v2 --features .insights-local/features/d2a49934ba544b6f32d7b7f72f324930de34d9711c233a45f3acd7e356ae0e73
-.venv/bin/python -m flask --app dashboard.app run --host 127.0.0.1 --port 8096
+python3.11 -m venv .insights-local/venv
+.insights-local/venv/bin/python -m pip install -r tools/insights/requirements.lock
+tools/insights/run_airflow.sh
 ```
 
-Feature retries validate an existing checksum. The model command requires a new output
-directory. The example model directory already exists after this implementation.
-Choose a new run directory for a new experiment and pass that directory to publish.
-The feature fingerprint changes when source snapshots or feature version change.
-Training dates are currently fixed to this 61-day demo window.
+The launcher scopes storage credentials from the existing lakehouse catalog to the
+worker environment. It does not print credentials, write them into tracked files or
+send them to the browser. A read-only passwd mapping makes the host UID usable by
+Java/Spark without changing image users or host ownership.
 
-Start the frontend from `frontend/` with `API_INTERNAL_URL=http://127.0.0.1:8096 npm run dev -- --port 8097`.
-The validated production preview uses the same origin with `npm run start -- --port 8097`.
-The Flask process is a local development server. It is not configured for public hosting.
+Airflow runs `readiness → features → train → evaluate → score → publish → verify`.
+All stages are finite. The DAG allows one active run and one active task with bounded
+retries. The seven tasks were executed successfully twice. Repeating the same input
+and implementation reuses immutable artifacts and the same published run.
 
-## Publication, API and rollback
+Gold's store-daily, POS-reconciliation and Merchant 360 end flags emit matching Dataset
+URIs. The ML DAG consumes all three. Producer definitions were parsed and validated.
+The standalone acceptance uses `dag.test()` with isolated SQLite metadata. A persistent
+scheduler reacting to live Gold Dataset events has not been run. The DAG remains
+paused by default, and no recurring production schedule was enabled.
 
-Local outputs live in ignored `.insights-local/`. Tracked evidence contains aggregate
-reports and checksums. The publisher creates `lakehouse.ml.insight_results`,
-`insight_runs` and `insight_activations`, plus two views under `lakehouse.serving`.
-Staging remains hidden until a run manifest is published. An activation selects the
-current run. Interrupted insertion can retry its unpublished run without duplicates.
-An interrupted activation can retry after the manifest exists. Published result count
-is verified on retry. The local publisher lock permits one writer at a time.
+## Storage, publication and recovery
 
-API requests pin published run IDs and allow bounded date/MCC/merchant/severity/page
-filters. Reads have an eight-second per-query timeout and 50-row pages. Source snapshot
-changes, including dimensions, mark results stale. Historical data retains its date.
-The dashboard principal can SELECT the two serving views and is denied ML backing
-and Silver tables. Browser code receives no model artifacts or credentials.
+Outputs stay in ignored `.insights-local/`. `pipeline/acceptance/paths.json` identifies
+the current feature and model directories. Training, evaluation and scoring have
+separate artifacts and checksums. Readiness and final verification pin all seven Gold
+tables plus relevant Silver inputs. No source, Bronze, Silver, Gold, CDC offset, slot
+or checkpoint writes are part of these jobs.
 
-Rollback appends the previous published run ID and `current_timestamp` to
-`lakehouse.ml.insight_activations`. Roll forward appends the desired current run ID.
-The runtime probe tested both and restored the current v2 run. Historical manifests
-and results remain available for pinned requests. No source or checkpoint reset is
-part of model rollback.
+Results use dedicated `lakehouse.ml.insight_results`, `insight_runs` and
+`insight_activations` tables. A finite Spark job writes the result rows in one atomic
+Iceberg append after removing only that unpublished run's previous staging rows.
+Counts and source snapshots are checked before the run manifest and activation are
+committed. Partial results remain invisible through serving views. A project-wide
+publisher lock prevents concurrent local writers. Retry after a manifest/activation
+interruption verifies existing counts and completes the activation without reinserting
+scores. Model rollback changes only the active published run ID.
 
-## Validation and limits
+A SQL-VALUES bulk publisher exhausted Trino's 1 GiB JVM heap during acceptance. Trino
+was restarted without resetting volumes or source data. The publisher was replaced by
+the Spark batch writer and successful acceptance was rerun. Only the much smaller run
+manifest and activation metadata are written through Trino SQL.
+
+The SELECT-only API reads `v_insights_runs` and `v_insights_results`, pins a published
+run per response and exposes freshness, model version and publication time. Queries
+have an eight-second timeout, 50-row pages, an allowlisted sort order and two-second
+cache/single-flight coordination. The heatmap is bounded to 12 merchants × 14 days.
+Direct dashboard reads of ML backing tables and Silver remain denied.
+
+After source changes, old runs become stale, including when dimensions change.
+Scoring a new fingerprint recomputes rolling-window dependencies and publishes a new
+revision. Historical runs and artifacts remain available for audit and rollback.
+
+## Dashboard and verification
+
+```bash
+.venv/bin/python -m flask --app dashboard.app run --host 127.0.0.1 --port 8096
+cd frontend
+API_INTERNAL_URL=http://127.0.0.1:8096 npm run dev -- --port 8097
+```
+
+Production preview at port 8097 uses a build made with the same API origin. Dashboard
+features include Overview review count, translated severity/reasons, dated incidents,
+merchant history with anomaly markers, bounded heatmap, cluster size/revenue charts,
+median/IQR tables, cluster peers, scatter zoom/export, server sorting, page CSV exports
+and seven-day forecast charts with origin and holdout comparisons. Existing chart
+zoom, CSV/SVG/PNG downloads and filter collapse remain available. Default forecast
+selection is system revenue. The snapshot date stays explicit for historical data.
 
 ```bash
 .venv/bin/python -m unittest discover -s tests/insights -v
+.insights-local/venv/bin/python -m unittest discover -s tests/insights -p 'test_models_completion.py' -v
 .venv/bin/python -m unittest discover -s tests -p 'test_dashboard*.py'
-.venv/bin/python -m tools.insights.verify_runtime
-# Explicit optional rollback probe changes only ML activation records.
 .venv/bin/python -m tools.insights.verify_runtime --rollback-probe
 cd frontend
 npm run test:unit
 npm run typecheck
 npm run lint
 node tests/insights-live.mjs
+node tests/insights-complete-live.mjs
 ```
 
-Fourteen insights unit tests and 26 existing dashboard tests pass. Existing frontend
-unit tests pass (28 tests), along with typecheck, ESLint and production build.
-Browser checks use the real API, 1440px desktop and 390px mobile viewports, 50-row
-pagination and Merchant 360 drill-down. They detect no page errors or page overflow.
-Five relevant source snapshots and the November batch summary match the earlier
-baseline after publication. This is not a complete fresh acceptance run of every
-batch/CDC recovery scenario.
-
-The UI count represents merchants with candidates across the full November snapshot.
-It does not count confirmed incidents. K-Means scatter shows only the current page.
-No fraud labels, churn target, DL model, prediction interval or forecasting accuracy
-claim is supplied. All evidence is from synthetic data.
+The lightweight test environment deliberately skips the ML test module. Its tests run
+separately under the isolated ML dependencies. Unit tests, isolated Airflow/Spark
+integration, real API/ACL/rollback checks and browser tests are reported separately.
+See `evidence/completion-runtime.json`, `evidence/completion-browser.json` and
+`evidence/airflow-complete.json`. This is a single-host synthetic demo without a
+production SLA, verified fraud labels or knowledge-time historical reconstruction.
