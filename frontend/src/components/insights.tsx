@@ -16,7 +16,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { decimal } from "@/lib/format";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chart } from "./charts";
 import {
   ClusterProfiles,
@@ -74,6 +74,25 @@ type Result = {
   };
 };
 export function Insights({ merchantId }: { merchantId?: string }) {
+  const info = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (info.current && !info.current.contains(event.target as Node))
+        info.current.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && info.current?.open) {
+        info.current.open = false;
+        info.current.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const [draft, setDraft] = useState({
     start: "2026-11-01",
@@ -213,10 +232,45 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           </h1>
           <p>Theo dõi tín hiệu bất thường và khám phá hành vi kinh doanh.</p>
         </div>
-        <button onClick={() => setRefresh(refresh + 1)} disabled={loading}>
-          <RefreshCw size={15} className={loading ? "insights-spin" : ""} /> Tải
-          lại insight
-        </button>
+        <div className="insights-heading-actions">
+          <details className="insights-info" ref={info}>
+            <summary>
+              <CircleHelp size={15} aria-hidden="true" /> Thông tin phân tích{" "}
+              <ChevronDown size={14} aria-hidden="true" />
+            </summary>
+            <div className="insights-info-panel">
+              {metadata?.deep_learning && (
+                <section>
+                  <h2>Kết quả thí nghiệm Deep Learning</h2>
+                  <p>
+                    Dense Autoencoder{" "}
+                    {metadata.deep_learning.architecture.join(" → ")} ·{" "}
+                    {metadata.deep_learning.promoted
+                      ? "Đạt điều kiện phục vụ"
+                      : "Giữ ở chế độ thí nghiệm, baseline tiếp tục phục vụ"}
+                    . Kết quả được đánh giá trên fixture kiểm soát và holdout
+                    theo thời gian.
+                  </p>
+                </section>
+              )}
+              <section>
+                <h2>Thông tin dữ liệu và phương pháp</h2>
+                <p>
+                  Snapshot {displayDate(metadata?.data_date)} ·{" "}
+                  <span className="insights-info-version">
+                    {metadata?.model_version || "Chưa có model"}
+                  </span>
+                  . Các số tổng quan áp dụng cho toàn bộ snapshot, bảng dữ liệu
+                  áp dụng bộ lọc đang chọn.
+                </p>
+              </section>
+            </div>
+          </details>
+          <button onClick={() => setRefresh(refresh + 1)} disabled={loading}>
+            <RefreshCw size={15} className={loading ? "insights-spin" : ""} />{" "}
+            Tải lại insight
+          </button>
+        </div>
       </header>
       <div className="insights-context">
         <span className="insights-status">
@@ -715,28 +769,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           </footer>
         </section>
       )}
-      {metadata?.deep_learning && (
-        <details className="insights-provenance">
-          <summary>Kết quả thí nghiệm Deep Learning</summary>
-          <p>
-            Dense Autoencoder {metadata.deep_learning.architecture.join(" → ")}{" "}
-            ·{" "}
-            {metadata.deep_learning.promoted
-              ? "Đạt điều kiện phục vụ"
-              : "Giữ ở chế độ thí nghiệm, baseline tiếp tục phục vụ"}
-            . Kết quả được đánh giá trên fixture kiểm soát và holdout theo thời
-            gian.
-          </p>
-        </details>
-      )}
-      <details className="insights-provenance">
-        <summary>Thông tin dữ liệu và phương pháp</summary>
-        <p>
-          Snapshot {displayDate(metadata?.data_date)} ·{" "}
-          {metadata?.model_version || "Chưa có model"}. Các số tổng quan áp dụng
-          cho toàn bộ snapshot, bảng dữ liệu áp dụng bộ lọc đang chọn.
-        </p>
-      </details>
     </section>
   );
 }
