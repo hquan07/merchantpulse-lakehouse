@@ -53,6 +53,7 @@ try {
     .getByRole("combobox", { name: "Sắp xếp CDC" })
     .selectOption("failed_txn_count");
   const download = page.waitForEvent("download");
+  await chart.locator(".chart-download summary").click();
   await chart.getByRole("button", { name: "Tải CSV", exact: true }).click();
   const data = await (await download).path();
   const csv = await readFile(data, "utf8");

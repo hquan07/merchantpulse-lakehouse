@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("chart headings follow the plotted metric after selecting KPI cards", async ({
+test("chart headings follow the plotted metric using explicit chart metric controls", async ({
   page,
 }) => {
   for (const path of ["/overview", "/sales"]) {
@@ -33,8 +33,19 @@ test("chart headings follow the plotted metric after selecting KPI cards", async
         .getByRole("dialog")
         .getByRole("button", { name: "Đóng chi tiết" })
         .click();
+      await page
+        .getByLabel("Chỉ số biểu đồ", { exact: true })
+        .selectOption(
+          label === "GD thành công"
+            ? "txn_count"
+            : label === "Doanh thu ròng"
+              ? "net_revenue"
+              : "revenue",
+        );
       await expect(page.locator(".chart-panel h2")).toHaveText(title);
-      await expect(page.locator(".recharts-legend-wrapper")).toHaveText(legend);
+      await expect(
+        page.locator(".chart-panel .recharts-legend-wrapper"),
+      ).toHaveText(legend);
     }
   }
 });

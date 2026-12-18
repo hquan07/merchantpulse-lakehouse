@@ -12,6 +12,7 @@ export function MetricCard({
   label,
   action,
   description,
+  comparison,
 }: {
   metric: string;
   value: Value | undefined;
@@ -19,6 +20,7 @@ export function MetricCard({
   onSelect?: () => void;
   label?: string;
   description?: string;
+  comparison?: string;
   action?: { label: string; onClick: () => void };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -51,6 +53,7 @@ export function MetricCard({
           {isMoney(metric) ? "VND · " : ""}
           {scope}
         </small>
+        {comparison && <small>{comparison}</small>}
         <span className="metric-action">Chi tiết chỉ số →</span>
       </button>
       <dialog

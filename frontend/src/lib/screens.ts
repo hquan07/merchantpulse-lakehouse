@@ -1,5 +1,6 @@
 import type { Screen, Tab } from "./types";
 export const labels: Record<string, string> = {
+  decline: "Giảm mạnh nhất",
   revenue_30d: "Doanh thu 30 ngày",
   txn_count_30d: "GD thành công 30 ngày",
   avg_ticket_30d: "Ticket TB 30 ngày",
@@ -80,7 +81,7 @@ export const screens: Record<Tab, Screen> = {
     title: "Xếp hạng merchant",
     subtitle: "So sánh trong ngành MCC và mở hồ sơ Merchant 360.",
     table: "Bảng xếp hạng trong MCC",
-    chart: "Merchant dẫn đầu trang này",
+    chart: "Top merchant trong phạm vi lọc",
     note: "Hạng được tính sẵn trong cùng MCC và kỳ, giữ nguyên khi lọc merchant. Rank change dương nghĩa là lên hạng. Nhấn mã merchant để xem snapshot 360 mới nhất và gợi ý sản phẩm; snapshot này độc lập với kỳ ranking.",
     sort: {
       revenue: "Doanh thu ↓",

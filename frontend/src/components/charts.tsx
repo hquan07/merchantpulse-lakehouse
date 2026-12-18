@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
+  ReferenceLine,
   BarChart,
   Bar,
 } from "recharts";
@@ -33,6 +34,8 @@ type ChartProps = {
   series: string[];
   x: string;
   bar?: boolean;
+  horizontal?: boolean;
+  forecastOrigin?: string;
   maxBarSize?: number;
   yDomain?: [number, number];
   xLabels?: Record<string, string>;
@@ -87,6 +90,8 @@ function InteractiveChart({
   series,
   x,
   bar = false,
+  horizontal = false,
+  forecastOrigin,
   maxBarSize,
   yDomain,
   xLabels = {},
@@ -247,39 +252,91 @@ function InteractiveChart({
     onClick: pick,
     margin: { top: 14, right: 20, left: 0, bottom: 12 },
   };
+  const axisUnit = series.every((k) => /revenue|amount|diff/.test(k))
+    ? "VND"
+    : series.some((k) => /rate|growth/.test(k))
+      ? "%"
+      : series.some((k) => /seed/.test(k))
+        ? "MSE"
+        : "Giá trị";
+  const axisNumber = (value: number) => {
+    if (series.some((k) => /rate|growth/.test(k)))
+      return `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(value * 100)}%`;
+    const scale =
+      Math.abs(value) >= 1e9
+        ? 1e9
+        : Math.abs(value) >= 1e6
+          ? 1e6
+          : Math.abs(value) >= 1e3
+            ? 1e3
+            : 1;
+    return (
+      new Intl.NumberFormat("vi-VN", {
+        maximumFractionDigits: scale === 1 ? 3 : 1,
+      }).format(value / scale) +
+      ({ 1000000000: " tỷ", 1000000: " triệu", 1000: " nghìn", 1: "" }[scale] ||
+        "")
+    );
+  };
   const content = (
     <>
       <CartesianGrid stroke="#273247" strokeDasharray="3 5" vertical={false} />
+      {horizontal && series.some((k) => /growth/.test(k)) && (
+        <ReferenceLine x={0} stroke="#b5c8df" />
+      )}
+      {forecastOrigin && (
+        <ReferenceLine
+          x={forecastOrigin}
+          stroke="#b998ff"
+          label="Bắt đầu dự báo"
+        />
+      )}
       <XAxis
-        dataKey={x}
+        type={horizontal ? "number" : "category"}
+        dataKey={horizontal ? undefined : x}
         stroke="#95a5ba"
         fontSize={11}
         tickLine={false}
         axisLine={false}
         minTickGap={22}
         tickFormatter={(value) => {
+          if (horizontal) return axisNumber(Number(value));
           if (!xLabels[String(value)]) return String(value);
           const text = xLabels[String(value)];
           return text.length > 24 ? text.slice(0, 23) + "…" : text;
         }}
       />
       <YAxis
+        type={horizontal ? "category" : "number"}
+        dataKey={horizontal ? x : undefined}
         stroke="#95a5ba"
         fontSize={11}
         tickLine={false}
         axisLine={false}
-        width={60}
+        width={horizontal ? 160 : 70}
+        label={
+          horizontal
+            ? undefined
+            : {
+                value: axisUnit,
+                position: "insideLeft",
+                angle: -90,
+                offset: 0,
+                fill: "#95a5ba",
+                fontSize: 10,
+              }
+        }
         domain={
-          fitY
-            ? ["auto", "auto"]
-            : yDomain || [
-                (minimum: number) => Math.min(0, minimum),
-                (maximum: number) => Math.max(0, maximum),
-              ]
+          horizontal
+            ? undefined
+            : fitY
+              ? ["auto", "auto"]
+              : yDomain || [
+                  (minimum: number) => Math.min(0, minimum),
+                  (maximum: number) => Math.max(0, maximum),
+                ]
         }
-        tickFormatter={(v) =>
-          new Intl.NumberFormat("vi-VN", { notation: "compact" }).format(v)
-        }
+        tickFormatter={(v) => (horizontal ? String(v) : axisNumber(Number(v)))}
       />
       <Tooltip
         content={({ active, payload, label }) => {
@@ -315,8 +372,9 @@ function InteractiveChart({
         </div>
       )}
       <div className="chart-toolbar" aria-label="Công cụ biểu đồ">
-        <div className="chart-tool-group">
-          <span>Tải xuống</span>
+        <details className="chart-download">
+          <summary>Tải xuống</summary>
+
           {(["png", "svg", "csv"] as const).map((kind) => (
             <button
               type="button"
@@ -329,7 +387,7 @@ function InteractiveChart({
               {kind.toUpperCase()}
             </button>
           ))}
-        </div>
+        </details>
         <div className="chart-tool-group">
           <button
             type="button"
@@ -392,7 +450,10 @@ function InteractiveChart({
       <div className="chart">
         <ResponsiveContainer width="100%" height="100%">
           {bar ? (
-            <BarChart {...common}>
+            <BarChart
+              {...common}
+              layout={horizontal ? "vertical" : "horizontal"}
+            >
               {content}
               {series.map((key, index) => (
                 <Bar

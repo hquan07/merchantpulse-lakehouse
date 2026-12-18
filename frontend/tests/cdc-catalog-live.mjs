@@ -56,6 +56,7 @@ try {
   });
   await chart.locator(".recharts-wrapper > svg.recharts-surface").waitFor();
   const download = page.waitForEvent("download");
+  await chart.locator(".chart-download summary").click();
   await chart.getByRole("button", { name: "Tải CSV", exact: true }).click();
   const csv = await readFile(await (await download).path(), "utf8");
   assert(csv.includes('"merchant_id","merchant_name","revenue"'));

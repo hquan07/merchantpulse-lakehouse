@@ -28,7 +28,7 @@ class Trino:
     def query(self, sql, *, timeout_seconds=50, max_rows=500):
         if not re.match(r"^\s*(SELECT|WITH)\b", sql, re.IGNORECASE) or ";" in sql:
             raise ValueError("Only one SELECT is allowed")
-        if not 1 <= timeout_seconds <= 50 or not 1 <= max_rows <= 500:
+        if not 1 <= timeout_seconds <= 50 or not 1 <= max_rows <= 5000:
             raise ValueError("Trino query limits are outside the allowed range")
         rows, columns, next_url = [], [], None
         deadline = time.monotonic() + timeout_seconds

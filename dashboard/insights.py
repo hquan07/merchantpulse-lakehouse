@@ -40,7 +40,7 @@ def register(app, get_client):
     cache = ResultCache(max_entries=128)
 
     def query(sql):
-        return cache.get_or_load(sql, 2, lambda: get_client().query(sql, timeout_seconds=8, max_rows=100))
+        return cache.get_or_load(sql, 2, lambda: get_client().query(sql, timeout_seconds=8, max_rows=5000))
 
     def load(kind=None, merchant=None):
         try:
@@ -73,9 +73,16 @@ def register(app, get_client):
                 # Never load offline models or local evidence in a request.
                 evaluation = manifest.get("evaluation", {})
                 fields = (
-                    "train_end", "validation_end", "holdout_start", "train_rows",
-                    "validation_rows", "holdout_rows", "production_detector",
-                    "scenario_validation", "scenario_holdout", "deep_learning",
+                    "train_end",
+                    "validation_end",
+                    "holdout_start",
+                    "train_rows",
+                    "validation_rows",
+                    "holdout_rows",
+                    "production_detector",
+                    "scenario_validation",
+                    "scenario_holdout",
+                    "deep_learning",
                 )
                 return jsonify(dict(metadata, evaluation={k: evaluation[k] for k in fields if k in evaluation}))
             if kind is None:
@@ -117,6 +124,12 @@ def register(app, get_client):
                         data_start=manifest.get("data_start"),
                     )
                 )
+            if kind == "segments_all":
+                kind = "segments"
+                p["page"] = 1
+                all_segments = True
+            else:
+                all_segments = False
             where = f"run_id={literal(run['run_id'])} AND kind={literal('merchant' if kind == 'heatmap' else kind)}"
             for field in ("merchant_id", "mcc_code", "severity"):
                 if p.get(field):
@@ -124,6 +137,16 @@ def register(app, get_client):
             for field, op in [("start", ">="), ("end", "<=")]:
                 if p.get(field):
                     where += f" AND data_date{op}DATE {literal(p[field])}"
+            if kind == "alert-trend":
+                where = where.replace("kind='alert-trend'", "kind='anomalies'")
+                rows = query(
+                    f"SELECT cast(data_date AS varchar) data_date, "
+                    f"count(distinct CASE WHEN severity='high' THEN merchant_id END) high, "
+                    f"count(distinct CASE WHEN severity='medium' THEN merchant_id END) medium, "
+                    f"count(distinct CASE WHEN severity='low' THEN merchant_id END) low "
+                    f"FROM {V}v_insights_results WHERE {where} GROUP BY 1 ORDER BY 1"
+                )
+                return jsonify(dict(metadata, rows=rows))
             count = query(f"SELECT count(*) n FROM {V}v_insights_results WHERE {where}")[0]["n"]
             ordering = {
                 "date": "data_date DESC,merchant_id,payload",
@@ -137,12 +160,42 @@ def register(app, get_client):
                 "growth": "try_cast(json_extract_scalar(payload,'$.growth') AS double) DESC NULLS LAST,merchant_id",
                 "merchant": "merchant_id,data_date DESC,payload",
             }[p.get("sort", "date")]
-            page_size = 12 if kind == "heatmap" else 50
+            if kind == "heatmap":
+                ordering = (
+                    "cardinality(filter(slice(cast(json_extract(payload,'$.series') AS array(json)),-14,14), "
+                    "x -> coalesce(json_extract_scalar(x,'$.signal_reasons'),'')<>'')) DESC,merchant_id"
+                )
+            page_size = 5000 if all_segments else (12 if kind == "heatmap" else 50)
             rows = query(
                 f"SELECT payload FROM {V}v_insights_results WHERE {where} "
                 f"ORDER BY {ordering} OFFSET {(p['page'] - 1) * page_size} LIMIT {page_size}"
             )
             decoded = [json.loads(r["payload"]) for r in rows]
+            if kind == "forecasts" and decoded:
+                from datetime import timedelta
+
+                origin = date.fromisoformat(manifest["data_date"])
+                last = origin + timedelta(days=7)
+                daily = query(
+                    "SELECT cast(txn_date AS varchar) data_date,mcc_code,sum(revenue) revenue,sum(txn_count) txn_count "
+                    f"FROM {V}v_store_sales_daily WHERE txn_date>DATE '{origin}' AND txn_date<=DATE '{last}' "
+                    "GROUP BY 1,2"
+                )
+                for forecast in decoded:
+                    by_date = {}
+                    for item in daily:
+                        if forecast["series_id"] != "SYSTEM" and forecast["series_id"] != "MCC_" + str(
+                            item["mcc_code"]
+                        ):
+                            continue
+                        field = "revenue" if forecast["metric"] == "revenue" else "txn_count"
+                        by_date[item["data_date"]] = by_date.get(item["data_date"], 0) + float(item[field])
+                    for point in forecast["chart"]:
+                        if point["data_date"] in by_date:
+                            point["actual"] = by_date[point["data_date"]]
+                    forecast["observed_future_days"] = len(by_date)
+            if all_segments and count > 5000:
+                return jsonify(error="Quá 5.000 merchant, hãy lọc MCC"), 400
             if kind == "heatmap":
                 decoded = [dict(merchant_id=r["merchant_id"], series=r["series"][-14:]) for r in decoded]
             return jsonify(dict(metadata, rows=decoded, count=count, page=p["page"], page_size=page_size))
@@ -151,12 +204,14 @@ def register(app, get_client):
         except (QueryError, KeyError, TypeError):
             return jsonify(status="unavailable", rows=[], count=0, run_id=None)
 
+    app.add_url_rule("/api/insights/alert-trend", "insights_alert_trend", lambda: load("alert-trend"))
     app.add_url_rule("/api/insights/metadata", "insights_metadata", lambda: load())
     app.add_url_rule("/api/insights/evaluation", "insights_evaluation", lambda: load("evaluation"))
     app.add_url_rule("/api/insights/alerts", "insights_alerts", lambda: load("alerts"))
     app.add_url_rule("/api/insights/anomalies", "insights_anomalies", lambda: load("anomalies"))
     app.add_url_rule("/api/insights/forecasts", "insights_forecasts", lambda: load("forecasts"))
     app.add_url_rule("/api/insights/heatmap", "insights_heatmap", lambda: load("heatmap"))
+    app.add_url_rule("/api/insights/segments-all", "insights_segments_all", lambda: load("segments_all"))
     app.add_url_rule("/api/insights/segments", "insights_segments", lambda: load("segments"))
     app.add_url_rule(
         "/api/merchant/<merchant>/insights", "merchant_insights", lambda merchant: load("merchant", merchant)

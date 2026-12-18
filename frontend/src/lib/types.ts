@@ -16,6 +16,12 @@ export interface Metadata {
   freshness: Freshness[];
 }
 export interface Report {
+  leaders_growth?: Row[];
+  leaders_decline?: Row[];
+  region_growth?: Row[];
+  previous?: Row[];
+  comparison_coverage?: Row[];
+  previous_chart?: Row[];
   summary: Row[];
   rows: Row[];
   count: Row[];

@@ -34,20 +34,18 @@ test("overview filters, page, URL history, precision, dialog and CSV", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await page.getByRole("button", { name: "Sau →" }).click();
-  await expect(page).toHaveURL(/page=2/);
-  await expect(page.getByText("Trang 2 / 2")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sau →" })).toBeDisabled();
   await page
     .getByRole("textbox", { name: "Mã merchant", exact: true })
     .fill("M000001");
   await page.getByRole("button", { name: "Áp dụng bộ lọc" }).click();
   await expect(page).toHaveURL(/page=1/);
   await page.goBack();
-  await expect(page).toHaveURL(/page=2/);
-  await expect(page.getByText("Trang 2 / 2")).toBeVisible();
+  await expect(page).not.toHaveURL(/merchant_id=M000001/);
+  await expect(page.getByText("Trang 1 / 1")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "CSV trang này" }).click();
-  expect((await download).suggestedFilename()).toContain("page-2");
+  expect((await download).suggestedFilename()).toContain("page-1");
   expect([...origins]).toEqual(["http://127.0.0.1:8092"]);
   expect(errors).toEqual([]);
 });

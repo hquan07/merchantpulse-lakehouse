@@ -154,25 +154,6 @@ export function ModelEvaluationPanel({
             <strong>{evaluation?.production_detector || "Chưa công bố"}</strong>
           </p>
         </div>
-        <div
-          className="model-architecture"
-          aria-label={`Kiến trúc ${dl.architecture.join(" → ")}`}
-        >
-          {dl.architecture.map((size, i) => (
-            <span key={i} className={i === 2 ? "model-bottleneck" : ""}>
-              <strong>{size}</strong>
-              <small>
-                {i === 0
-                  ? "Đầu vào"
-                  : i === dl.architecture.length - 1
-                    ? "Tái tạo"
-                    : i === 2
-                      ? "Nén"
-                      : "Ẩn"}
-              </small>
-            </span>
-          ))}
-        </div>
       </section>
       <div className="insights-stats model-metrics">
         <article className="insights-stat">
@@ -289,7 +270,27 @@ export function ModelEvaluationPanel({
           </table>
         </div>
       </section>
-      <section className="panel model-chart-panel">
+      <details className="panel model-chart-panel">
+        <summary>Chi tiết thí nghiệm Autoencoder</summary>{" "}
+        <div
+          className="model-architecture"
+          aria-label={`Kiến trúc ${dl.architecture.join(" → ")}`}
+        >
+          {dl.architecture.map((size, i) => (
+            <span key={i} className={i === 2 ? "model-bottleneck" : ""}>
+              <strong>{size}</strong>
+              <small>
+                {i === 0
+                  ? "Đầu vào"
+                  : i === dl.architecture.length - 1
+                    ? "Tái tạo"
+                    : i === 2
+                      ? "Nén"
+                      : "Ẩn"}
+              </small>
+            </span>
+          ))}
+        </div>
         <Chart
           showTitle
           title="Lỗi tái tạo trên validation theo epoch"
@@ -342,7 +343,7 @@ export function ModelEvaluationPanel({
             : "Holdout được tách riêng và không dùng để huấn luyện."}{" "}
           Độ trùng top-20 được đo trên các dòng holdout gốc giữa hai seed.
         </p>
-      </section>
+      </details>
       <section className="panel model-split-panel">
         <h2>Phân tách dữ liệu theo thời gian</h2>
         <div>

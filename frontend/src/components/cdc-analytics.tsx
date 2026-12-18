@@ -77,7 +77,9 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
   const current = Math.min(page, Math.max(1, Math.ceil(sorted.length / 25)));
   const shown = sorted.slice((current - 1) * 25, current * 25);
   const topMerchants = [...(data?.merchants || [])]
-    .sort((a, b) => compareNumeric(a.revenue, b.revenue, "desc"))
+    .sort((a, b) =>
+      compareNumeric(a[metric || "revenue"], b[metric || "revenue"], "desc"),
+    )
     .slice(0, 10);
   const merchants = [
     ...new Set([
@@ -225,14 +227,17 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
         )}
         <p>{scope} · Asia/Ho_Chi_Minh. Cửa sổ CDC độc lập với kỳ Gold batch.</p>
       </section>
-      <CdcProducer producer={data?.producer} />
-      {data?.catalog && (
-        <p className="realtime-footnote">
-          Tên và mã gốc được đối chiếu theo danh mục batch chụp lúc{" "}
-          {local(data.catalog.captured_at)}. Giao dịch CDC vẫn là dữ liệu tổng
-          hợp riêng. Giao dịch demo cũ được giữ và tự rời cửa sổ thời gian.
-        </p>
-      )}
+      <details className="panel cdc-diagnostics">
+        <summary>Trạng thái nguồn và phạm vi CDC</summary>
+        <CdcProducer producer={data?.producer} />
+        {data?.catalog && (
+          <p className="realtime-footnote">
+            Tên và mã gốc được đối chiếu theo danh mục batch chụp lúc{" "}
+            {local(data.catalog.captured_at)}. Giao dịch CDC vẫn là dữ liệu tổng
+            hợp riêng. Giao dịch demo cũ được giữ và tự rời cửa sổ thời gian.
+          </p>
+        )}
+      </details>
       {request.error ? (
         <div className="feedback error" role="alert">
           Không tải được phân tích CDC: {request.error}
@@ -265,7 +270,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                 metric={key}
                 value={data.summary![key]}
                 scope={scope}
-                onSelect={() => setMetric(key)}
+
                 description={
                   key === "merchants"
                     ? "Số merchant có PAYMENT hoặc hoàn tiền thành công trong cửa sổ CDC."
@@ -285,6 +290,27 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               </p>
             )}
           <section className="panel cdc-analysis-chart">
+            <label>
+              Chỉ số biểu đồ CDC
+              <select
+                aria-label="Chỉ số biểu đồ CDC"
+                value={metric}
+                onChange={(e) => setMetric(e.target.value)}
+              >
+                <option value="">Doanh thu / ròng</option>
+                {[
+                  "revenue",
+                  "net_revenue",
+                  "txn_count",
+                  "failed_txn_count",
+                  "success_rate",
+                ].map((k) => (
+                  <option key={k} value={k}>
+                    {labels[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="panel-heading">
               <div>
                 <h2>
@@ -307,7 +333,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               }
               rows={tab === "merchant" ? topMerchants : trend}
               x={tab === "merchant" ? "merchant_id" : "time_bucket"}
-              series={tab === "merchant" ? ["revenue"] : metricSeries}
+              series={tab === "merchant" ? [metric || "revenue"] : metricSeries}
               bar={tab === "merchant"}
               maxBarSize={tab === "merchant" ? 64 : undefined}
               xLabels={tab === "merchant" ? merchantNames : undefined}

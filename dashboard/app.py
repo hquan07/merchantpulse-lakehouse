@@ -41,8 +41,7 @@ REALTIME_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 
 def execute(sqls, token, ttl=REPORT_CACHE_SECONDS):
     return {
-        key: _cache.get_or_load((token, ttl, sql), ttl, lambda sql=sql: trino.query(sql))
-        for key, sql in sqls.items()
+        key: _cache.get_or_load((token, ttl, sql), ttl, lambda sql=sql: trino.query(sql)) for key, sql in sqls.items()
     }
 
 
@@ -60,6 +59,7 @@ def cached(key, loader, ttl=REPORT_CACHE_SECONDS):
         if after != freshness:
             raise QueryError("Gold vừa cập nhật. Vui lòng tải lại để đọc cùng một phiên dữ liệu.")
         return dict(data, freshness=freshness, cache_seconds=ttl)
+
     # A completed response is never reused here: every request checks Gold again.
     return _requests.run(key, load)
 
@@ -71,14 +71,83 @@ def index():
 
 @app.get("/api/metadata")
 def metadata():
-    return jsonify(cached(
-        "metadata",
-        lambda token: dict(
-            execute(queries.METADATA, token, METADATA_CACHE_SECONDS),
-            sort_columns=queries.SORT_COLUMNS,
-        ),
-        METADATA_CACHE_SECONDS,
-    ))
+    return jsonify(
+        cached(
+            "metadata",
+            lambda token: dict(
+                execute(queries.METADATA, token, METADATA_CACHE_SECONDS),
+                sort_columns=queries.SORT_COLUMNS,
+            ),
+            METADATA_CACHE_SECONDS,
+        )
+    )
+
+
+@app.get("/api/service-status")
+def service_status():
+    result = {"API": "Sẵn sàng"}
+    try:
+        trino.query("SELECT 1 ok", timeout_seconds=3, max_rows=1)
+        result["Trino batch"] = "Sẵn sàng"
+    except QueryError:
+        result["Trino batch"] = "Không kết nối được hoặc quá thời gian chờ"
+    data = _realtime_payload(15)
+    result["CDC"] = data.get("message") or data["status"]
+    result["Nguồn phát"] = (data.get("producer") or {}).get("message", "Chưa cấu hình")
+    return jsonify(result)
+
+
+@app.get("/api/dashboard/<tab>/export")
+def export_dashboard(tab):
+    import csv
+    import io
+
+    from flask import Response
+
+    p = queries.parse(tab, request.args)
+    before = read_freshness()
+    import time
+
+    deadline = time.monotonic() + 120
+    rows = []
+    comparison = (
+        (trino.query(queries.coverage_sql(p, True)) or [{}])[0] if tab in ("sales", "merchant", "region") else {}
+    )
+    complete = comparison.get("current_complete", True) and comparison.get("previous_complete", True)
+    for page in range(1, 2001):
+        if time.monotonic() > deadline:
+            raise QueryError("Xuất dữ liệu quá thời gian, hãy thu hẹp bộ lọc")
+        page_params = dict(p, page=page)
+        sql = queries._build(tab, page_params)["rows"]
+        batch = trino.query(sql)
+        if not complete:
+            for item in batch:
+                for field in ("growth_pct", "prev_rank", "rank_change", "growth_rank", "is_fast_growing"):
+                    if field in item:
+                        item[field] = None
+        rows.extend(batch)
+        if len(batch) < 25:
+            break
+    else:
+        raise ValueError("Phạm vi vượt 50.000 dòng, hãy thu hẹp bộ lọc trước khi xuất")
+    if read_freshness() != before:
+        raise QueryError("Gold vừa cập nhật trong khi xuất, vui lòng thử lại")
+    output = io.StringIO()
+    if rows:
+        writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {
+                    k: ("'" + v if isinstance(v, str) and v.lstrip().startswith(("=", "+", "-", "@")) else v)
+                    for k, v in row.items()
+                }
+            )
+    return Response(
+        "\ufeff" + output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=merchantpulse-{tab}.csv"},
+    )
 
 
 @app.get("/api/dashboard/<tab>")
@@ -91,7 +160,11 @@ def dashboard(tab):
         coverage = data.get("coverage", [{}])[0]
         complete = coverage.get("current_complete", True) and coverage.get("previous_complete", True)
         if not complete:
-            for row in data["rows"]:
+            for row in [
+                r
+                for part in ("rows", "chart", "leaders_growth", "leaders_decline", "region_growth")
+                for r in data.get(part, [])
+            ]:
                 for field in ("growth_pct", "rank_change", "prev_rank", "growth_rank", "is_fast_growing"):
                     if field in row:
                         row[field] = None
@@ -162,10 +235,11 @@ def _realtime_payload(window_minutes, filters=None):
     generated = datetime.now(REALTIME_TIMEZONE)
     threshold = _realtime_freshness_threshold()
     if threshold is None:
-        return (_realtime_unavailable(
-            "Chưa cấu hình ngưỡng freshness cho endpoint realtime.", window_minutes,
+        return _realtime_unavailable(
+            "Chưa cấu hình ngưỡng freshness cho endpoint realtime.",
+            window_minutes,
             generated_at=generated.isoformat(),
-        ))
+        )
     # This view is a dedicated, non-PII summary projection. Its ACL and writer are
     # deliberately managed outside the dashboard/API deployment.
     sql = f"""SELECT transaction_count, cast(amount_total AS varchar) amount_total, success_count, failed_count,
@@ -177,15 +251,17 @@ def _realtime_payload(window_minutes, filters=None):
         rows = (realtime_trino or trino).query(sql, timeout_seconds=REALTIME_TIMEOUT_SECONDS, max_rows=2)
     except QueryError:
         logging.warning("Realtime serving projection is unavailable")
-        return (_realtime_unavailable(
-            "Projection CDC chưa sẵn sàng hoặc API chưa có quyền đọc projection.", window_minutes,
+        return _realtime_unavailable(
+            "Projection CDC chưa sẵn sàng hoặc API chưa có quyền đọc projection.",
+            window_minutes,
             generated_at=generated.isoformat(),
-        ))
+        )
     if len(rows) != 1:
-        return (_realtime_unavailable(
-            "Projection chưa có đúng một bản tổng hợp cho cửa sổ này.", window_minutes,
+        return _realtime_unavailable(
+            "Projection chưa có đúng một bản tổng hợp cho cửa sổ này.",
+            window_minutes,
             generated_at=generated.isoformat(),
-        ))
+        )
 
     row = rows[0]
     try:
@@ -210,10 +286,11 @@ def _realtime_payload(window_minutes, filters=None):
         if any(datetime.fromisoformat(value) > generated for value in (watermark, updated, cutover)):
             raise ValueError("future projection timestamps")
     except (KeyError, TypeError, ValueError, InvalidOperation):
-        return (_realtime_unavailable(
-            "Projection CDC trả contract không hợp lệ; số liệu chưa được hiển thị.", window_minutes,
+        return _realtime_unavailable(
+            "Projection CDC trả contract không hợp lệ; số liệu chưa được hiển thị.",
+            window_minutes,
             generated_at=generated.isoformat(),
-        ))
+        )
 
     updated_dt = datetime.fromisoformat(updated)
     watermark_dt = datetime.fromisoformat(watermark)
@@ -249,13 +326,15 @@ def _realtime_payload(window_minutes, filters=None):
     payload["series_status"] = "available" if payload["series"] is not None else "unavailable"
     payload["series_message"] = None if payload["series"] is not None else "Dữ liệu biểu đồ chưa khớp với số tổng."
     try:
-        payload["analytics"] = analytics_report(row.get("analytics_json"), window_minutes, watermark_dt,
-                                                payload["data"], filters or {})
+        payload["analytics"] = analytics_report(
+            row.get("analytics_json"), window_minutes, watermark_dt, payload["data"], filters or {}
+        )
         payload["analytics_status"] = "available"
     except (ValueError, TypeError, KeyError, InvalidOperation, AttributeError):
         payload["analytics"] = None
         payload["analytics_status"] = "unavailable"
     return payload
+
 
 @app.get("/api/dashboard/realtime/analytics")
 def realtime_analytics():
@@ -275,12 +354,19 @@ def realtime_analytics():
     payload.pop("series", None)
     payload.pop("data", None)
     if payload.get("analytics_status") != "available":
-        payload.update(status="unavailable", message="Dữ liệu phân tích CDC chưa sẵn sàng.",
-                       summary=None, chart=[], merchants=[], stores=[], metadata=[], filters=filters)
+        payload.update(
+            status="unavailable",
+            message="Dữ liệu phân tích CDC chưa sẵn sàng.",
+            summary=None,
+            chart=[],
+            merchants=[],
+            stores=[],
+            metadata=[],
+            filters=filters,
+        )
     else:
         payload.update(data)
     return jsonify(payload)
-
 
 
 @app.get("/api/merchant/<merchant_id>")
@@ -344,5 +430,6 @@ def headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "no-store"
     return response
+
 
 register_insights(app, lambda: trino)

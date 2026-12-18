@@ -34,7 +34,15 @@ SORT_COLUMNS = {
     "overview": ("revenue", "net_revenue"),
     "sales": ("revenue", "net_revenue", "txn_count", "avg_ticket", "success_rate", "refund_rate", "growth_pct"),
     "merchant": ("rank", "prev_rank", "rank_change", "revenue", "growth_pct", "percentile", "merchants_in_mcc"),
-    "region": ("revenue", "txn_count", "merchant_count", "store_count", "same_period_prev_revenue", "growth_pct", "growth_rank"),
+    "region": (
+        "revenue",
+        "txn_count",
+        "merchant_count",
+        "store_count",
+        "same_period_prev_revenue",
+        "growth_pct",
+        "growth_rank",
+    ),
     "pos": ("txn_count", "core_amount", "switch_amount", "diff_amount"),
 }
 for _tab, _columns in SORT_COLUMNS.items():
@@ -150,7 +158,7 @@ SUMS = """coalesce(sum(revenue),0) revenue, coalesce(sum(net_revenue),0) net_rev
     cast(sum(refund_amount) AS double)/nullif(sum(revenue),0) refund_rate"""
 
 
-def build(tab, p):
+def _build(tab, p):
     clause = where(tab, p, daily=tab in ("overview", "pos"))
     limit = f" OFFSET {(p['page'] - 1) * 25} ROWS FETCH NEXT 25 ROWS ONLY"
     order = ordering(tab, p)
@@ -275,3 +283,50 @@ def merchant_queries(merchant_id):
             {V}v_merchant_360_latest))) ORDER BY period_type,period_start
             """,
     }
+
+
+def build(tab, p):
+    from datetime import timedelta
+
+    queries = _build(tab, p)
+    if tab == "merchant":
+        source = f"{V}v_merchant_rank_mcc WHERE {where(tab, p)}"
+        queries["chart"] = (
+            f"SELECT merchant_id,merchant_name,revenue,growth_pct"
+            f" FROM {source} ORDER BY revenue DESC,merchant_id LIMIT 10"
+        )
+        queries["leaders_growth"] = (
+            f"SELECT merchant_id,merchant_name,revenue,growth_pct"
+            f" FROM {source} ORDER BY {ordering(tab, dict(p, sort='growth'))},merchant_id LIMIT 10"
+        )
+        queries["leaders_decline"] = (
+            f"SELECT merchant_id,merchant_name,revenue,growth_pct FROM {source} "
+            f"ORDER BY {ordering(tab, dict(p, sort='growth_pct_asc'))},merchant_id LIMIT 10"
+        )
+    if tab in ("overview", "sales"):
+        source = f"{V}v_store_sales_daily WHERE {where(tab, p, daily=True)}"
+        queries["chart"] = (
+            f"SELECT txn_date,{SUMS},sum(pos_txn_count) pos_txn_count,sum(qr_txn_count) qr_txn_count"
+            f" FROM {source} GROUP BY 1 ORDER BY 1"
+        )
+        previous = dict(p)
+        days = (date.fromisoformat(p["end"]) - date.fromisoformat(p["start"])).days + 1
+        previous["end"] = str(date.fromisoformat(p["start"]) - timedelta(days=1))
+        previous["start"] = str(date.fromisoformat(p["start"]) - timedelta(days=days))
+        prior = f"{V}v_store_sales_daily WHERE {where(tab, previous, daily=True)}"
+        queries["previous"] = (
+            f"SELECT {SUMS},sum(pos_txn_count) pos_txn_count,sum(qr_txn_count) qr_txn_count FROM {prior}"
+        )
+        queries["comparison_coverage"] = coverage_sql(previous)
+        queries["previous_chart"] = f"SELECT txn_date,sum(revenue) revenue FROM {prior} GROUP BY 1 ORDER BY 1"
+    if tab == "region":
+        source = f"{V}v_region_sales_period WHERE {where(tab, p)}"
+        queries["chart"] = (
+            f"SELECT geo_name,geo_code,geo_level,revenue,txn_count,growth_pct"
+            f" FROM {source} ORDER BY revenue DESC,geo_code LIMIT 12"
+        )
+        queries["region_growth"] = (
+            f"SELECT geo_name,geo_code,geo_level,revenue,txn_count,growth_pct"
+            f" FROM {source} ORDER BY {ordering(tab, dict(p, sort='growth'))},geo_code LIMIT 12"
+        )
+    return queries

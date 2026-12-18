@@ -15,6 +15,9 @@ try {
     exact: true,
   });
   await section.waitFor({ timeout: 60000 });
+  await page
+    .getByText("Chi tiết thí nghiệm Autoencoder", { exact: true })
+    .click();
   const nav = page.getByRole("navigation", { name: "Chế độ phân tích" });
   assert.equal(
     await nav.locator('a[aria-current="page"]').innerText(),
@@ -58,6 +61,9 @@ try {
     exact: true,
   });
   const exportRows = async (widget) => {
+    const menu = widget.locator(".chart-download");
+    if (!(await menu.evaluate((el) => el.open)))
+      await menu.locator("summary").click();
     const downloadEvent = page.waitForEvent("download");
     await widget.getByRole("button", { name: "Tải CSV", exact: true }).click();
     const file = await downloadEvent;

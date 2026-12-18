@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -47,7 +48,7 @@ export type Forecast = {
 };
 const palette = ["#22d3ee", "#fbbf24", "#c4b5fd", "#34d399"];
 const labels: Record<string, string> = {
-  revenue_30d_prior: "Doanh thu 30 ngày",
+  revenue_30d_prior: "Doanh thu 30 ngày trước snapshot",
   active_days_30d_prior: "Ngày hoạt động",
   growth_7d_prior: "Tăng trưởng 7 ngày",
   volatility_prior: "Độ biến động",
@@ -61,9 +62,11 @@ function value(key: string, n: unknown) {
     : decimal(String(n), 2) + (key.includes("revenue") ? " ₫" : "");
 }
 export function PeerPanel({
+  snapshot,
   segment,
   status,
 }: {
+  snapshot?: string;
   segment?: Segment | null;
   status?: string;
 }) {
@@ -76,9 +79,25 @@ export function PeerPanel({
     );
   return (
     <section className="panel">
+      <p>
+        Cửa sổ peer dùng 30 ngày trước snapshot, không bao gồm ngày snapshot;
+        chỉ số hồ sơ 360 bao gồm ngày snapshot.
+      </p>
       <div className="panel-heading">
         <div>
           <h2>Nhóm hành vi & so sánh peer</h2>
+          {snapshot && (
+            <p>
+              Cửa sổ 30 ngày trước snapshot:{" "}
+              {new Date(Date.parse(snapshot) - 30 * 86400000)
+                .toISOString()
+                .slice(0, 10)}{" "}
+              →{" "}
+              {new Date(Date.parse(snapshot) - 86400000)
+                .toISOString()
+                .slice(0, 10)}
+            </p>
+          )}
           <p>
             {segment.label} · {segment.peer_count} merchant cùng nhóm ·
             percentile doanh thu{" "}
@@ -209,6 +228,7 @@ export function ForecastPanel({ rows }: { rows: Forecast[] }) {
         title={
           revenue ? "Dự báo doanh thu (VND)" : "Dự báo giao dịch thành công"
         }
+        forecastOrigin={selected.forecast_origin}
         rows={chart}
         x="data_date"
         series={[actual, forecast]}
@@ -295,7 +315,8 @@ export function Heatmap({
   return (
     <details className="panel insights-profile-details">
       <summary>
-        Heatmap merchant × ngày · 12 merchant đầu theo mã, 14 ngày cuối snapshot
+        Heatmap merchant × ngày · 12 merchant ưu tiên theo số ngày có tín hiệu,
+        14 ngày cuối snapshot
       </summary>
       {error ? (
         <p className="feedback">Heatmap chưa sẵn sàng.</p>
@@ -379,6 +400,7 @@ export function ClusterScatter({
     cluster_id?: number;
   }[];
 }) {
+  const router = useRouter();
   const [zoom, setZoom] = useState(1),
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
@@ -406,7 +428,7 @@ export function ClusterScatter({
             ],
             { type: "text/csv;charset=utf-8" },
           ),
-          "merchant-segments-page.csv",
+          "merchant-segments-cohort.csv",
         );
       } else {
         const svg = root.current?.querySelector<SVGSVGElement>(
@@ -416,7 +438,7 @@ export function ClusterScatter({
         const source = chartSvg(
           svg,
           "Doanh thu × tăng trưởng",
-          "Merchant trên trang hiện tại",
+          "Toàn bộ merchant trong phạm vi lọc",
           palette.map((color, i) => ({
             label: `Nhóm ${i + 1}`,
             color,
@@ -427,7 +449,7 @@ export function ClusterScatter({
           kind === "svg"
             ? new Blob([source], { type: "image/svg+xml" })
             : await pngFromSvg(source),
-          `merchant-segments-page.${kind}`,
+          `merchant-segments-cohort.${kind}`,
         );
       }
     } catch {
@@ -441,7 +463,7 @@ export function ClusterScatter({
       <div className="panel-heading">
         <div>
           <h2>Doanh thu × tăng trưởng</h2>
-          <p>Merchant trên trang hiện tại · màu theo nhóm</p>
+          <p>Toàn bộ merchant trong phạm vi lọc · màu theo nhóm</p>
         </div>
         <div className="insights-chart-controls">
           <button
@@ -502,7 +524,16 @@ export function ClusterScatter({
             />
             <Scatter data={points} isAnimationActive={false}>
               {points.map((r, i) => (
-                <Cell key={i} fill={palette[(r.cluster_id || 0) % 4]} />
+                <Cell
+                  key={i}
+                  cursor="pointer"
+                  onClick={() =>
+                    router.push(
+                      `/merchants/${encodeURIComponent(r.merchant_id)}`,
+                    )
+                  }
+                  fill={palette[(r.cluster_id || 0) % 4]}
+                />
               ))}
             </Scatter>
           </ScatterChart>

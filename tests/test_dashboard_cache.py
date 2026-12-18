@@ -159,7 +159,7 @@ class EndpointCacheContracts(unittest.TestCase):
         with patch("dashboard.app.trino.query", side_effect=query):
             jobs = concurrent_calls(get, release)
             self.assertEqual([job.result() for job in jobs], [200] * 3)
-        self.assertEqual(len(self.calls), 7)
+        self.assertEqual(len(self.calls), 10)
         self.assertFalse(_cache._flights._pending)
 
     def test_report_and_metadata_survive_30_seconds_but_have_independent_expiry(self):
@@ -179,7 +179,7 @@ class EndpointCacheContracts(unittest.TestCase):
             self.assertEqual(len(self.calls) - n, 2)
             n = len(self.calls)
             self.assertEqual(client.get("/api/dashboard/overview").status_code, 200)
-            self.assertEqual(len(self.calls) - n, 7)
+            self.assertEqual(len(self.calls) - n, 10)
 
     def test_cached_data_does_not_bypass_freshness_failure(self):
         with patch("dashboard.app.trino.query", side_effect=self.query):

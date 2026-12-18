@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PersonalTools } from "./personal-tools";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import {
@@ -55,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-current={pathname === "/insights" ? "page" : undefined}
       >
         <Activity size={20} />
-        <span>Alert Center</span>
+        <span>Phân tích merchant</span>
       </Link>
     </nav>
   );
@@ -115,6 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </header>
         <main id="main" tabIndex={-1}>
+          <PersonalTools />
           {children}
         </main>
         <footer>

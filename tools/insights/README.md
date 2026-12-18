@@ -185,3 +185,32 @@ integration, real API/ACL/rollback checks and browser tests are reported separat
 See `evidence/completion-runtime.json`, `evidence/completion-browser.json` and
 `evidence/airflow-complete.json`. This is a single-host synthetic demo without a
 production SLA, verified fraud labels or knowledge-time historical reconstruction.
+
+## Dashboard analysis improvements
+
+Business dashboards now expose chart metric controls independently of KPI help,
+previous-period comparison (equal-length preceding dates, gated by coverage), refund
+trends, scope-wide merchant leaders, regional growth and POS exception-only bars.
+Overview previews ten rows and links to the full report. Merchant 360 keeps six
+primary metrics and collapses supporting metrics. Shared chart downloads use a menu;
+axes show units and categorical leader charts use horizontal bars.
+
+The Insights cohort endpoint returns at most 5,000 published segment assignments
+and refuses an oversized cohort. Heatmaps prioritize merchants with signal days in
+the final 14 snapshot days. Alert trends count distinct merchants per day/severity
+(a merchant may appear under multiple severities). Incident investigation opens a
+native dialog with merchant history and personal status, owner and notes. Model
+training details are collapsed; forecasts mark their origin and overlay future
+observations from serving daily data when those dates become available. Source
+changes still mark the old run stale.
+
+Saved report links, watchlists and incident handling are browser-local personal
+features, not a shared team workflow. No server-side case write API or shared user
+identity is introduced. Clearing browser storage removes these personal entries.
+The personal workspace also exposes a read-only API/Trino/CDC status check.
+
+Business CSV export reads up to 50,000 filtered rows, checks the Gold freshness token
+before/after, and fails instead of delivering a partial file if data changes or the
+120-second budget expires. Insight exports pin every page to one published run.
+Tests: `node frontend/tests/dashboard-upgrade-live.mjs` from an environment where
+Playwright dependencies resolve (normally run from frontend as `node tests/dashboard-upgrade-live.mjs`).

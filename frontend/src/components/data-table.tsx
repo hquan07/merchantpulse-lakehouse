@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { SortHeader } from "./sort-header";
 import { sortState } from "@/lib/sorting";
@@ -33,7 +34,39 @@ export function DataTable({
   onSort: (column: string, direction: "asc" | "desc") => void;
 }) {
   const state = sortState(sort, sortColumns);
-  const keys = Object.keys(rows[0] || {});
+  const [hidden, setHidden] = useState<string[]>([]),
+    [exporting, setExporting] = useState(false),
+    [exportError, setExportError] = useState("");
+  const allKeys = Object.keys(rows[0] || {});
+  const keys = allKeys.filter((k) => !hidden.includes(k));
+  const exportAll = async () => {
+    setExporting(true);
+    setExportError("");
+    try {
+      const params = new URLSearchParams(location.search);
+      params.delete("source");
+      params.delete("live_refresh");
+      params.delete("window_minutes");
+      params.delete("page");
+      const response = await fetch(`/api/dashboard/${tab}/export?${params}`);
+      if (!response.ok) {
+        const body = await response.json();
+        throw Error(body.error || "Xuất dữ liệu thất bại");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `merchantpulse-${tab}-all.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setExportError(
+        e instanceof Error ? e.message : "Không xuất được dữ liệu",
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
   const download = () => {
     const url = URL.createObjectURL(
       new Blob([csv(rows)], { type: "text/csv;charset=utf-8" }),
@@ -54,10 +87,33 @@ export function DataTable({
             đề cột số để sắp xếp
           </p>
         </div>
+        <details>
+          <summary>Chọn cột</summary>
+          {allKeys.map((k) => (
+            <label key={k}>
+              <input
+                type="checkbox"
+                checked={!hidden.includes(k)}
+                onChange={() =>
+                  setHidden(
+                    hidden.includes(k)
+                      ? hidden.filter((x) => x !== k)
+                      : [...hidden, k],
+                  )
+                }
+              />
+              {labels[k] || k}
+            </label>
+          ))}
+        </details>
+        <button onClick={exportAll} disabled={exporting || !rows.length}>
+          {exporting ? "Đang xuất…" : "CSV toàn bộ bộ lọc"}
+        </button>
         <button onClick={download} disabled={!rows.length}>
           CSV trang này
         </button>
       </div>
+      {exportError && <p role="alert">{exportError}</p>}
       {rows.length ? (
         <div className="table-scroll">
           <table>

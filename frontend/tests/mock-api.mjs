@@ -105,7 +105,18 @@ createServer((req, res) => {
       coverage: [],
       freshness,
     };
-  else if (u.pathname.startsWith("/api/dashboard/")) {
+  else if (u.pathname === "/api/dashboard/realtime") {
+    body = {
+      status: "unavailable",
+      generated_at: new Date().toISOString(),
+      window_minutes: 15,
+      scope: "Fixture CDC",
+      data: null,
+      series: null,
+      series_status: "unavailable",
+      message: "Fixture không có CDC",
+    };
+  } else if (u.pathname.startsWith("/api/dashboard/")) {
     const tab = u.pathname.split("/").at(-1);
     const filters = Object.fromEntries(u.searchParams);
     const page = Number(filters.page || 1);
@@ -202,7 +213,7 @@ createServer((req, res) => {
         chart:
           filters.merchant_id === "EMPTY"
             ? []
-            : tab === "region"
+            : ["region", "merchant"].includes(tab)
               ? rows
               : tab === "pos"
                 ? [{ recon_status: "AMOUNT_MISMATCH", txn_count: 2 }]

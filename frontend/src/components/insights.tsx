@@ -1,4 +1,5 @@
 "use client";
+import { AlertInvestigation } from "./alert-investigation";
 import Link from "next/link";
 import {
   Activity,
@@ -76,6 +77,18 @@ type Result = {
   };
 };
 export function Insights({ merchantId }: { merchantId?: string }) {
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const [investigation, setInvestigation] = useState<Insight>();
+  const [cohortResult, setCohortResult] = useState<{
+    key: string;
+    rows: Insight[];
+  }>();
+  const [cohortError, setCohortError] = useState("");
+  const [trendResult, setTrendResult] = useState<{
+    key: string;
+    rows: Row[];
+  }>();
   const info = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -136,6 +149,16 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [merchantId]);
+  const cohortKey = JSON.stringify([
+    metadata?.run_id,
+    mcc,
+    merchant,
+    start,
+    end,
+    severity,
+  ]);
+  const alertTrend = trendResult?.key === cohortKey ? trendResult.rows : [];
+  const cohort = cohortResult?.key === cohortKey ? cohortResult.rows : [];
   const data = dataState?.view === kind ? dataState : undefined;
   const [error, setError] = useState("");
   useEffect(() => {
@@ -198,6 +221,103 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     sort,
     merchant,
   ]);
+  useEffect(() => {
+    if (
+      !metadata?.run_id ||
+      merchantId ||
+      !["segments", "alerts"].includes(kind)
+    )
+      return;
+    const c = new AbortController();
+
+    const params = new URLSearchParams({ run_id: metadata.run_id, start, end });
+    if (mcc) params.set("mcc_code", mcc);
+    if (merchant) params.set("merchant_id", merchant);
+    if (severity && kind === "alerts") params.set("severity", severity);
+    const endpoint = kind === "segments" ? "segments-all" : "alert-trend";
+    fetch(`/api/insights/${endpoint}?${params}`, { signal: c.signal })
+      .then(async (r) => {
+        const b = await r.json();
+        if (!r.ok || b.status === "unavailable")
+          throw Error(b.error || "Không tải được toàn bộ phạm vi");
+        return b;
+      })
+      .then((b) => {
+        if (kind === "segments")
+          setCohortResult({ key: cohortKey, rows: b.rows });
+        else setTrendResult({ key: cohortKey, rows: b.rows });
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          setCohortResult(undefined);
+          setTrendResult(undefined);
+          setCohortError(e.message);
+        }
+      });
+    return () => c.abort();
+  }, [
+    metadata?.run_id,
+    merchantId,
+    kind,
+    mcc,
+    merchant,
+    start,
+    end,
+    cohortKey,
+    severity,
+  ]);
+  const exportScope = async () => {
+    setExporting(true);
+    setExportError("");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 120000);
+    try {
+      if (total > 50000) throw Error("Quá 50.000 dòng, hãy thu hẹp bộ lọc");
+      const params = new URLSearchParams({
+        run_id: data!.run_id,
+        start,
+        end,
+        sort,
+      });
+      if (mcc) params.set("mcc_code", mcc);
+      if (merchant) params.set("merchant_id", merchant);
+      if (severity && kind === "alerts") params.set("severity", severity);
+      const rows: Row[] = [];
+      for (let n = 1; n <= Math.ceil(total / 50); n++) {
+        params.set("page", String(n));
+        const response = await fetch(`/api/insights/${kind}?${params}`, {
+          signal: controller.signal,
+        });
+        const body = await response.json();
+        if (
+          !response.ok ||
+          body.run_id !== data!.run_id ||
+          body.count !== total
+        )
+          throw Error("Run thay đổi hoặc không xuất được dữ liệu");
+        rows.push(
+          ...body.rows.map((r: Insight) =>
+            Object.fromEntries(
+              Object.entries(r).filter(
+                ([, v]) => v == null || typeof v !== "object",
+              ),
+            ),
+          ),
+        );
+      }
+      saveBlob(
+        new Blob([csv(rows)], { type: "text/csv;charset=utf-8" }),
+        `insights-${kind}-all.csv`,
+      );
+    } catch (e) {
+      setExportError(
+        e instanceof Error ? e.message : "Không xuất được phạm vi",
+      );
+    } finally {
+      clearTimeout(timer);
+      setExporting(false);
+    }
+  };
   const available = data && data.status !== "unavailable";
   const loading = !data && !error;
   const counts = (type: string) =>
@@ -582,6 +702,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       )}
       {merchantId && data?.rows?.[0] && (
         <PeerPanel
+          snapshot={metadata?.data_date}
           segment={data.rows[0].segment}
           status={data.rows[0].eligible_status}
         />
@@ -601,18 +722,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
             <Chart
               bar
               showTitle
-              title="Số merchant theo nhóm"
-              rows={metadata.segmentation.groups.map((g) => ({
-                group: `Nhóm ${g.cluster_id + 1}`,
-                merchant_count: g.size,
-              }))}
-              x="group"
-              series={["merchant_count"]}
-              labelOverrides={{ merchant_count: "Merchant" }}
-            />
-            <Chart
-              bar
-              showTitle
               title="Đóng góp doanh thu 30 ngày trước"
               rows={metadata.segmentation.groups.map((g) => ({
                 group: `Nhóm ${g.cluster_id + 1}`,
@@ -627,8 +736,28 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       )}
       {!merchantId && kind === "segments" && !!data?.rows?.length && (
         <ClusterScatter
-          key={`${page}-${sort}-${mcc}-${merchant}-${start}-${end}-${data.run_id}`}
-          rows={data.rows}
+          key={`${mcc}-${merchant}-${start}-${end}-${data.run_id}`}
+          rows={cohort}
+        />
+      )}
+      {cohortError && <p role="alert">{cohortError}</p>}
+      {!merchantId && kind === "alerts" && alertTrend.length > 0 && (
+        <Chart
+          showTitle
+          bar
+          title="Merchant có cảnh báo theo ngày và mức độ"
+          scope="Đếm riêng merchant theo từng mức độ; một merchant có thể xuất hiện ở nhiều mức độ cùng ngày"
+          rows={alertTrend}
+          x="data_date"
+          series={["high", "medium", "low"]}
+          labelOverrides={{ high: "Cao", medium: "Trung bình", low: "Thấp" }}
+        />
+      )}
+      {investigation && metadata?.run_id && (
+        <AlertInvestigation
+          alert={investigation}
+          runId={metadata.run_id}
+          onClose={() => setInvestigation(undefined)}
         />
       )}
       {!merchantId && kind === "forecasts" && data?.rows && (
@@ -654,6 +783,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 {mcc ? ` · MCC ${mcc}` : " · Tất cả ngành MCC"}
               </p>
             </div>
+            <button disabled={exporting} onClick={exportScope}>
+              {exporting ? "Đang xuất…" : "CSV toàn bộ bộ lọc"}
+            </button>
             <button
               onClick={() => {
                 const rows = (data.rows || []).map(
@@ -673,6 +805,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               Tải CSV trang này
             </button>
           </div>
+          {exportError && <p role="alert">{exportError}</p>}
           <p className="insights-scroll-hint">
             Vuốt ngang để xem đầy đủ các cột.
           </p>
@@ -722,7 +855,10 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                     </td>
                     <td>
                       {kind === "alerts" ? (
-                        <span className="insights-signal">
+                        <button
+                          className="insights-signal text-button"
+                          onClick={() => setInvestigation(r)}
+                        >
                           {r.reason?.endsWith("DROP") ||
                           r.reason === "ACTIVITY_GAP" ? (
                             <ArrowDownRight size={16} />
@@ -733,7 +869,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                           {(r.duration_days || 0) > 1 && (
                             <small> · {r.duration_days} ngày</small>
                           )}
-                        </span>
+                        </button>
                       ) : (
                         <span
                           className="insights-cluster-label"
@@ -833,7 +969,7 @@ export function InsightsSummary() {
     <p className="panel">
       <Link href="/insights">
         {data?.merchants_to_review === undefined
-          ? "Xem Alert Center"
+          ? "Xem Phân tích merchant"
           : `${data.merchants_to_review} merchant cần kiểm tra · dữ liệu ${data.data_date}`}
       </Link>
     </p>

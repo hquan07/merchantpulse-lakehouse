@@ -15,6 +15,8 @@ for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [path, count] of screens) {
       await page.goto(path);
+      if (path.includes("/merchants/"))
+        await page.locator(".profile-more summary").click();
       const cards = page.locator(".metric-card");
       await expect(cards).toHaveCount(count, { timeout: 90000 });
       for (let i = 0; i < count; i++) {

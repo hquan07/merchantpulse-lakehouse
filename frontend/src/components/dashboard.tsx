@@ -37,6 +37,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
     [metric, setMetric] = useState(""),
     [selected, setSelected] = useState(""),
     [message, setMessage] = useState("");
+  const [chartMode, setChartMode] = useState("revenue");
   const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const metadata = useQuery<Metadata>("/api/metadata", refresh);
   const normalized = metadata.data
@@ -96,11 +97,21 @@ function BatchDashboard({ tab }: { tab: Tab }) {
   const trendable =
     tab === "pos"
       ? ["core_amount", "switch_amount", "diff_amount", "absolute_group_diff"]
-      : ["revenue", "net_revenue", "txn_count"];
+      : [
+          "revenue",
+          "net_revenue",
+          "txn_count",
+          "failed_txn_count",
+          "success_rate",
+          "refund_amount",
+          "refund_rate",
+          "pos_txn_count",
+          "qr_txn_count",
+        ];
   const series = trendable.includes(metric)
     ? [metric]
     : tab === "pos"
-      ? ["diff_amount"]
+      ? ["absolute_group_diff"]
       : ["revenue", "net_revenue"];
   const trendTitles: Record<string, string> = {
     revenue: "Diễn biến doanh thu",
@@ -113,7 +124,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
       : config.chart;
   const mainChartTitle =
     tab === "region"
-      ? `${metric === "txn_count" ? "GD thành công" : "Doanh thu"} · 12 khu vực dẫn đầu doanh thu`
+      ? `${metric === "txn_count" ? "GD thành công" : metric === "growth_pct" ? "Tăng trưởng" : "Doanh thu"} · 12 khu vực trong phạm vi`
       : chartTitle;
   const chartScope = [
     names[tab],
@@ -184,7 +195,10 @@ function BatchDashboard({ tab }: { tab: Tab }) {
         </p>
       )}
       {tab === "overview" && (
-        <RealtimePanel showCharts={search.get("cdc_detail") === "1"} />
+        <details className="panel">
+          <summary>Trạng thái CDC · mở chi tiết</summary>
+          <RealtimePanel showCharts={search.get("cdc_detail") === "1"} />
+        </details>
       )}
       {error ? (
         <div className="feedback error" role="alert">
@@ -245,7 +259,14 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                     ? "Số bản ghi đối soát Core/Switch trong phạm vi đã lọc; không phải số PAYMENT thành công."
                     : undefined
                 }
-                onSelect={() => setMetric(k)}
+                comparison={
+                  data.comparison_coverage?.[0]?.is_complete === true &&
+                  !covered &&
+                  data.previous?.[0]?.[k] != null &&
+                  Number(data.previous[0][k]) !== 0
+                    ? `${((Number(summary[k]) / Number(data.previous[0][k]) - 1) * 100).toFixed(1)}% so kỳ trước`
+                    : undefined
+                }
                 action={
                   tab === "pos" && k === "exception_count"
                     ? {
@@ -259,27 +280,73 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             ))}
           </div>
           <section className="panel chart-panel">
+            <div className="analysis-controls">
+              <label>
+                Chỉ số biểu đồ
+                <select
+                  aria-label="Chỉ số biểu đồ"
+                  value={metric}
+                  onChange={(e) => setMetric(e.target.value)}
+                >
+                  <option value="">Mặc định</option>
+                  {(tab === "region"
+                    ? ["revenue", "txn_count", "growth_pct"]
+                    : tab === "merchant"
+                      ? ["revenue", "growth_pct", "decline"]
+                      : trendable
+                  ).map((k) => (
+                    <option key={k} value={k}>
+                      {labels[k] || k}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {["overview", "sales"].includes(tab) && (
+                <label>
+                  Đối chiếu
+                  <select
+                    aria-label="Đối chiếu"
+                    value={chartMode}
+                    onChange={(e) => setChartMode(e.target.value)}
+                  >
+                    <option value="revenue">Trong kỳ</option>
+                    <option value="previous">So kỳ trước</option>
+                  </select>
+                </label>
+              )}
+            </div>
             <div className="panel-heading">
               <div>
                 <h2>{mainChartTitle}</h2>
                 <p>
                   {tab === "merchant"
-                    ? "10 merchant đầu của trang hiện tại"
+                    ? "Top 10 trong toàn bộ phạm vi lọc"
                     : tab === "pos"
                       ? "Chọn trạng thái để lọc"
                       : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
                 </p>
               </div>
               <span className="chart-tag">
-                {tab === "merchant" ? "TRANG HIỆN TẠI" : names[tab]}
+                {tab === "merchant" ? "TOÀN PHẠM VI" : names[tab]}
               </span>
             </div>
             {tab === "merchant" ? (
               <Chart
                 title={mainChartTitle}
                 scope={chartScope}
-                rows={data.rows.slice(0, 10)}
-                series={["revenue"]}
+                rows={
+                  metric === "decline"
+                    ? data.leaders_decline || []
+                    : metric === "growth_pct"
+                      ? data.leaders_growth || []
+                      : data.chart || []
+                }
+                series={[
+                  ["growth_pct", "decline"].includes(metric)
+                    ? "growth_pct"
+                    : "revenue",
+                ]}
+                horizontal
                 x="merchant_name"
                 bar
                 onPick={(r) => {
@@ -293,8 +360,19 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               <Chart
                 title={mainChartTitle}
                 scope={chartScope}
-                rows={data.chart || []}
-                series={[metric === "txn_count" ? "txn_count" : "revenue"]}
+                rows={
+                  metric === "growth_pct"
+                    ? data.region_growth || []
+                    : data.chart || []
+                }
+                horizontal
+                series={[
+                  metric === "growth_pct"
+                    ? "growth_pct"
+                    : metric === "txn_count"
+                      ? "txn_count"
+                      : "revenue",
+                ]}
                 x="geo_name"
                 bar
                 onPick={selectRegion}
@@ -303,7 +381,10 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               <Chart
                 title={mainChartTitle}
                 scope={chartScope}
-                rows={data.chart || []}
+                rows={(data.chart || []).filter(
+                  (r) => r.recon_status !== "MATCHED",
+                )}
+                horizontal
                 series={["txn_count"]}
                 x="recon_status"
                 labelOverrides={{ txn_count: "GD đối soát" }}
@@ -316,13 +397,79 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               <Chart
                 title={mainChartTitle}
                 scope={chartScope}
-                rows={data.chart || []}
-                series={series}
+                rows={(data.chart || []).map((r) => ({
+                  ...r,
+                  previous_revenue:
+                    data.comparison_coverage?.[0]?.is_complete === true &&
+                    !covered
+                      ? (data.previous_chart?.find(
+                          (prior) =>
+                            prior.txn_date ===
+                            new Date(
+                              Date.parse(String(r.txn_date)) -
+                                ((Date.parse(filters!.end) -
+                                  Date.parse(filters!.start)) /
+                                  86400000 +
+                                  1) *
+                                  86400000,
+                            )
+                              .toISOString()
+                              .slice(0, 10),
+                        )?.revenue ?? null)
+                      : null,
+                }))}
+                series={
+                  chartMode === "previous"
+                    ? ["revenue", "previous_revenue"]
+                    : series
+                }
+                labelOverrides={{ previous_revenue: "Doanh thu kỳ trước" }}
                 x="txn_date"
                 onPick={selectDay}
               />
             )}
           </section>
+          {tab === "overview" && (
+            <section className="panel attention-panel">
+              <h2>Cần chú ý</h2>
+              <Link href="/insights?view=alerts">
+                Xem merchant có cảnh báo →
+              </Link>
+              <Link
+                href={`/pos-reconciliation?start=${filters!.start}&end=${filters!.end}&recon_status=EXCEPTIONS`}
+              >
+                Kiểm tra sai lệch POS →
+              </Link>
+              <p>
+                Độ đầy đủ dữ liệu:{" "}
+                {covered ? "Cần kiểm tra coverage" : "Đủ trong phạm vi báo cáo"}
+              </p>
+              <Link href="/merchants">Xem toàn bộ merchant →</Link>
+            </section>
+          )}
+          {tab === "sales" && (
+            <Chart
+              showTitle
+              title="Diễn biến tiền hoàn"
+              rows={data.chart || []}
+              x="txn_date"
+              series={["refund_amount"]}
+            />
+          )}
+          {tab === "pos" && (
+            <p>
+              Tỷ lệ khớp trong phạm vi{" "}
+              {Number(summary.txn_count)
+                ? (
+                    (1 -
+                      Number(summary.exception_count) /
+                        Number(summary.txn_count)) *
+                    100
+                  ).toFixed(2) + "%"
+                : "—"}{" "}
+              · Biểu đồ chỉ hiển thị nhóm sai lệch.
+            </p>
+          )}
           {tab === "pos" && (
             <section className="panel">
               <div className="panel-heading">
@@ -340,7 +487,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             </section>
           )}
           <DataTable
-            rows={data.rows}
+            rows={tab === "overview" ? data.rows.slice(0, 10) : data.rows}
             sort={filters!.sort}
             sortColumns={metadata.data?.sort_columns?.[tab] || []}
             onSort={(column, direction) =>
@@ -349,7 +496,11 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             title={config.table}
             tab={tab}
             page={Number(filters?.page || 1)}
-            total={Number(data.count[0]?.total || 0)}
+            total={
+              tab === "overview"
+                ? Math.min(10, Number(data.count[0]?.total || 0))
+                : Number(data.count[0]?.total || 0)
+            }
             selected={selected}
             onPage={(p) => apply({ page: String(p) })}
             onRegion={selectRegion}
@@ -359,14 +510,15 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               )
             }
           />
-          <div className="contract">
+          <details className="contract">
+            <summary>Thông tin kỹ thuật & định nghĩa</summary>
             <span>NGUỒN & ĐỊNH NGHĨA</span>
             <p>
               {data.query_contract} · Cache phía API {data.cache_seconds}s · Chỉ
               truy vấn đọc
             </p>
             <Link href="/merchants">Khám phá merchant →</Link>
-          </div>
+          </details>
         </>
       )}
     </>

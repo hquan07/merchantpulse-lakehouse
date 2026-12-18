@@ -1,4 +1,5 @@
 "use client";
+import { WatchButton } from "./personal-tools";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Lightbulb, RefreshCw } from "lucide-react";
@@ -13,6 +14,20 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
   );
   const data = request.data;
   const row = data?.profile[0];
+  const profileScope = (metric: string) => {
+    if (!row?.cob_dt) return "Chưa có snapshot";
+    const end = String(row.cob_dt).slice(0, 10);
+    if (metric === "active_store_count") return `Snapshot ${end}`;
+    if (metric === "revenue_15d_prev")
+      return `${new Date(Date.parse(end) - 29 * 86400000).toISOString().slice(0, 10)} → ${new Date(Date.parse(end) - 15 * 86400000).toISOString().slice(0, 10)}`;
+    const days = metric.includes("15d") ? 15 : 30;
+    const start = new Date(Date.parse(end) - (days - 1) * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    return metric.includes("mtd")
+      ? `${end.slice(0, 7)}-01 → ${end}`
+      : `${start} → ${end}`;
+  };
   return (
     <>
       <Link className="back-link" href="/merchants">
@@ -63,29 +78,62 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
               thị “—”.
             </p>
           )}
+          <WatchButton merchantId={merchantId} />
           <div className="metric-grid metrics-profile">
             {[
               "revenue_30d",
               "txn_count_30d",
               "avg_ticket_30d",
-              "revenue_15d",
-              "revenue_15d_prev",
               "growth_15d",
-              "revenue_mtd",
-              "growth_mtd",
               "active_store_count",
-              "pos_store_count",
               "net_settlement_30d",
-              "fee_30d",
             ].map((k) => (
               <MetricCard
                 key={k}
                 metric={k}
                 value={row[k]}
-                scope={`Latest / ${row.cob_dt}`}
+                scope={profileScope(k)}
               />
             ))}
           </div>
+          <details className="profile-more">
+            <summary>Chỉ số kinh doanh, cửa hàng và quyết toán</summary>
+            <div className="metric-grid metrics-profile">
+              {[
+                "revenue_30d",
+                "txn_count_30d",
+                "avg_ticket_30d",
+                "revenue_15d",
+                "revenue_15d_prev",
+                "growth_15d",
+                "revenue_mtd",
+                "growth_mtd",
+                "active_store_count",
+                "pos_store_count",
+                "net_settlement_30d",
+                "fee_30d",
+              ]
+                .filter(
+                  (k) =>
+                    ![
+                      "revenue_30d",
+                      "txn_count_30d",
+                      "avg_ticket_30d",
+                      "growth_15d",
+                      "active_store_count",
+                      "net_settlement_30d",
+                    ].includes(k),
+                )
+                .map((k) => (
+                  <MetricCard
+                    key={k}
+                    metric={k}
+                    value={row[k]}
+                    scope={profileScope(k)}
+                  />
+                ))}
+            </div>
+          </details>
           <section className="panel">
             <div className="panel-heading">
               <h2>

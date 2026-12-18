@@ -23,6 +23,9 @@ test("revenue and net revenue have contrasting stable colors and stroke patterns
     })
     .click();
   await page.keyboard.press("Escape");
+  await page
+    .getByLabel("Chỉ số biểu đồ", { exact: true })
+    .selectOption("net_revenue");
   await expect(
     page.locator(".chart-series-net_revenue .recharts-line-curve"),
   ).toHaveAttribute("stroke", "#fbbf24");
@@ -96,6 +99,7 @@ test("download PNG SVG and CSV for every chart, including POS trend", async ({
     const widgets = page.locator(".chart-widget");
     for (let i = 0; i < (await widgets.count()); i++) {
       const widget = widgets.nth(i);
+      await widget.locator(".chart-download summary").click();
       for (const kind of ["SVG", "PNG", "CSV"]) {
         const pending = page.waitForEvent("download");
         await widget
@@ -144,6 +148,7 @@ test("zoomed CSV preserves raw values and choosing a visible day uses the correc
   await widget
     .getByRole("button", { name: "Thu phóng vào", exact: true })
     .click();
+  await widget.locator(".chart-download summary").click();
   const pending = page.waitForEvent("download");
   await widget.getByRole("button", { name: "Tải CSV", exact: true }).click();
   const csv = await readFile((await (await pending).path())!, "utf8");
@@ -196,6 +201,7 @@ test("a single-point window exports from the expanded plot and resets for a new 
   );
   await expect(widget.locator(".recharts-line-dot")).toHaveCount(2);
   await widget.getByRole("button", { name: "Phóng to biểu đồ" }).click();
+  await page.getByRole("dialog").locator(".chart-download summary").click();
   const pending = page.waitForEvent("download");
   await page
     .getByRole("dialog")
@@ -214,6 +220,7 @@ test("a single-point window exports from the expanded plot and resets for a new 
   );
   await page.goto("/overview?merchant_id=EMPTY");
   const empty = page.locator(".chart-widget").first();
+  await empty.locator(".chart-download summary").click();
   for (const kind of ["PNG", "SVG", "CSV"])
     await expect(
       empty.getByRole("button", { name: "Tải " + kind, exact: true }),

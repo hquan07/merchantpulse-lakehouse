@@ -18,6 +18,10 @@ const config: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/api/service-status",
+        destination: `${upstream.origin}/api/service-status`,
+      },
+      {
         source: "/api/insights/:path*",
         destination: `${upstream.origin}/api/insights/:path*`,
       },
@@ -28,6 +32,10 @@ const config: NextConfig = {
       {
         source: "/api/metadata",
         destination: `${upstream.origin}/api/metadata`,
+      },
+      {
+        source: "/api/dashboard/:tab/export",
+        destination: `${upstream.origin}/api/dashboard/:tab/export`,
       },
       ...["overview", "sales", "merchant", "region", "pos"].map((tab) => ({
         source: `/api/dashboard/${tab}`,
