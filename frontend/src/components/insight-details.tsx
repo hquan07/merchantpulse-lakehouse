@@ -291,7 +291,9 @@ export function Heatmap({
 }) {
   const [data, setData] = useState<{ merchant_id: string; series: Row[] }[]>();
   const [error, setError] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
+    if (!open) return;
     const c = new AbortController();
     const params = new URLSearchParams({ run_id: runId });
     if (mcc) params.set("mcc_code", mcc);
@@ -299,16 +301,27 @@ export function Heatmap({
     fetch(`/api/insights/heatmap?${params}`, { signal: c.signal })
       .then((r) => r.json())
       .then((body) => {
-        if (body.status === "unavailable") setError(true);
+        if (
+          body.status === "unavailable" ||
+          !Array.isArray(body.rows) ||
+          body.rows.some(
+            (row: { series?: unknown }) => !Array.isArray(row.series),
+          )
+        )
+          setError(true);
         else setData(body.rows);
       })
       .catch(() => {
         if (!c.signal.aborted) setError(true);
       });
     return () => c.abort();
-  }, [runId, mcc, merchant]);
+  }, [runId, mcc, merchant, open]);
   return (
-    <details className="panel insights-profile-details">
+    <details
+      className="panel insights-profile-details"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>
         Heatmap merchant × ngày · 12 merchant ưu tiên theo số ngày có tín hiệu,
         14 ngày cuối snapshot

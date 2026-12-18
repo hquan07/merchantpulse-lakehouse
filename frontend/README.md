@@ -61,7 +61,6 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 - Freshness của bảng liên quan màn hình hiển thị riêng với `data_cob_dt` và ngày báo cáo; mở chi tiết xem toàn bộ bảng.
 - CSP cho local Next cho phép inline hydration/style, giữ `connect-src 'self'`, chặn object/frame embedding. Không tải font/CDN bên ngoài.
 
-
 ## Panel CDC gần realtime — hợp đồng code hiện tại
 
 Tổng quan có panel riêng gọi `GET /api/dashboard/realtime?window_minutes=15` cùng origin.
@@ -187,3 +186,15 @@ biểu đồ hiện tên và tooltip kèm ID. Link **Hồ sơ batch** chỉ có 
 trên UI; giao dịch CDC vẫn là dữ liệu demo độc lập, không cộng vào KPI batch.
 Các giao dịch P8/P10 cũ được giữ nguyên và tự rời cửa sổ; generator chỉ phát cho
 5 merchant/10 store gốc đã chọn. Xem [original catalog runbook](../tools/cdc/P10.md).
+
+## Luồng sử dụng dashboard
+
+Phạm vi báo cáo hiển thị thẻ điều kiện đã áp dụng và báo các thay đổi chưa áp dụng. Mã merchant/cửa hàng cùng các điều kiện ít dùng nằm trong **Bộ lọc nâng cao**. Xóa từng thẻ giữ các điều kiện còn lại. **Đặt lại bộ lọc** khôi phục kỳ mặc định từ metadata. Trạng thái thu gọn lưu trong sessionStorage theo trang, mặc định thu gọn trên màn hình nhỏ.
+
+Trang Tổng quan đặt **Cần chú ý** cạnh biểu đồ trên màn hình rộng. Bảng merchant ban đầu hiển thị 5 dòng, có thể mở thêm các dòng thuộc trang hiện tại và phân trang đầy đủ. Trang Doanh thu giữ xu hướng tiền hoàn cạnh phần phân tích doanh thu. Đối soát POS có tỷ lệ khớp và nhóm Core/Switch thu gọn. Khu vực có đường dẫn quay lại tỉnh hoặc phạm vi toàn bộ.
+
+Trang Merchant có chế độ doanh thu/tăng trưởng/suy giảm và ô chọn so sánh 2–4 merchant. Lựa chọn lưu trong phiên trình duyệt. Bảng so sánh lấy summary từ API Sales hiện có trong cùng kỳ và các điều kiện chung. Chỉ hiển thị khi kỳ và fingerprint freshness khớp giữa các kết quả. Chỉ số chưa được API công bố hoặc thiếu dữ liệu hiển thị “—”.
+
+Phân tích merchant ưu tiên bảng cảnh báo trước biểu đồ và heatmap thu gọn. **Cảnh báo đang xử lý** đọc các sự kiện Đã xác nhận/Đang xử lý của run hiện tại từ localStorage. Ghi chú cũ vẫn đọc được. Dữ liệu này chỉ tồn tại trên trình duyệt đã lưu. Bộ lọc, chế độ, sort và trang insight đồng bộ URL và hỗ trợ Back/Forward. Merchant 360 đặt cảnh báo và xu hướng trước phần chỉ số bổ sung.
+
+Công cụ trục Y và phạm vi nằm trong **Tùy chỉnh biểu đồ**. Zoom, khôi phục, tải PNG/SVG/CSV và phóng to tiếp tục sử dụng chung cho các biểu đồ.

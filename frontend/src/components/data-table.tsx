@@ -19,7 +19,13 @@ export function DataTable({
   sort,
   sortColumns,
   onSort,
+  compact = false,
+  compareIds,
+  onCompare,
 }: {
+  compact?: boolean;
+  compareIds?: string[];
+  onCompare?: (id: string) => void;
   rows: Row[];
   tab: Tab;
   title: string;
@@ -38,6 +44,8 @@ export function DataTable({
     [exporting, setExporting] = useState(false),
     [exportError, setExportError] = useState("");
   const allKeys = Object.keys(rows[0] || {});
+  const [expanded, setExpanded] = useState(false);
+  const visibleRows = compact && !expanded ? rows.slice(0, 5) : rows;
   const keys = allKeys.filter((k) => !hidden.includes(k));
   const exportAll = async () => {
     setExporting(true);
@@ -119,6 +127,7 @@ export function DataTable({
           <table>
             <thead>
               <tr>
+                {onCompare && <th>So sánh</th>}
                 {keys.map((k) => {
                   const label =
                     tab === "pos" && k === "txn_count"
@@ -140,12 +149,29 @@ export function DataTable({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, i) => (
+              {visibleRows.map((row, i) => (
                 <tr
                   key={i}
                   data-selected={selected && row.merchant_id === selected}
                 >
                   <>
+                    {onCompare && (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`So sánh ${row.merchant_id}`}
+                          checked={
+                            compareIds?.includes(String(row.merchant_id)) ||
+                            false
+                          }
+                          disabled={
+                            !compareIds?.includes(String(row.merchant_id)) &&
+                            (compareIds?.length || 0) >= 4
+                          }
+                          onChange={() => onCompare(String(row.merchant_id))}
+                        />
+                      </td>
+                    )}
                     {keys.map((k) => (
                       <td
                         key={k}
@@ -197,6 +223,14 @@ export function DataTable({
         </div>
       ) : (
         <p className="empty">Không có dữ liệu phù hợp. Hãy đổi bộ lọc.</p>
+      )}
+      {compact && rows.length > 5 && (
+        <button
+          className="table-expand"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "Thu gọn top merchant" : "Xem thêm merchant trên trang"}
+        </button>
       )}
       <div className="pagination">
         <span>

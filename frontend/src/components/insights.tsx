@@ -1,4 +1,6 @@
 "use client";
+import { usePanelState } from "@/lib/panel-state";
+import { CaseQueue } from "./case-queue";
 import { AlertInvestigation } from "./alert-investigation";
 import Link from "next/link";
 import {
@@ -108,7 +110,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       document.removeEventListener("keydown", escape);
     };
   }, []);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, toggleCollapsed] = usePanelState("mp-filters-insights");
   const [draft, setDraft] = useState({
     start: "2026-11-01",
     end: "2026-11-30",
@@ -142,13 +144,53 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           ? view
           : "alerts",
       );
-      setPage(1);
-      setSort("date");
+      const params = new URLSearchParams(window.location.search);
+      const next = {
+        start: params.get("start") || "2026-11-01",
+        end: params.get("end") || "2026-11-30",
+        mcc: params.get("mcc_code") || "",
+        merchant: params.get("merchant_id") || "",
+        severity: params.get("severity") || "",
+      };
+      setStart(next.start);
+      setEnd(next.end);
+      setMcc(next.mcc);
+      setMerchant(next.merchant);
+      setSeverity(next.severity);
+      setDraft(next);
+      setPage(Math.max(1, Number(params.get("page")) || 1));
+      setSort(params.get("sort") || "date");
     };
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [merchantId]);
+  const writeUrl = (values: Record<string, string>) => {
+    const params = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(values)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    window.history.pushState(null, "", `/insights?${params}`);
+  };
+  const applyScope = (values: Partial<typeof draft>) => {
+    const next = { start, end, mcc, merchant, severity, ...values };
+    setStart(next.start);
+    setEnd(next.end);
+    setMcc(next.mcc);
+    setMerchant(next.merchant);
+    setSeverity(next.severity);
+    setDraft(next);
+    setPage(1);
+    writeUrl({
+      start: next.start,
+      end: next.end,
+      mcc_code: next.mcc,
+      merchant_id: next.merchant,
+      severity: next.severity,
+      page: "1",
+    });
+  };
   const cohortKey = JSON.stringify([
     metadata?.run_id,
     mcc,
@@ -364,7 +406,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
   const palette = ["#22d3ee", "#fbbf24", "#c4b5fd", "#34d399"];
   return (
     <section
-      className="insights-workspace"
+      className={`insights-workspace insights-view-${kind}`}
       aria-label="Merchant insights"
       aria-busy={loading}
     >
@@ -499,7 +541,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 )
                   return;
                 event.preventDefault();
-                window.history.pushState(null, "", `/insights?view=${view.id}`);
+                writeUrl({ view: view.id, page: "1", sort: "date" });
                 setKind(view.id);
                 setPage(1);
                 setSort("date");
@@ -516,12 +558,11 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           className="panel insights-filters"
           onSubmit={(e) => {
             e.preventDefault();
-            setStart(draft.start);
-            setEnd(draft.end);
-            setMcc(draft.mcc.trim());
-            setMerchant(draft.merchant.trim());
-            setSeverity(draft.severity);
-            setPage(1);
+            applyScope({
+              ...draft,
+              mcc: draft.mcc.trim(),
+              merchant: draft.merchant.trim(),
+            });
           }}
         >
           <div className="panel-heading filter-heading">
@@ -533,12 +574,63 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               className="filter-toggle"
               aria-expanded={!collapsed}
               aria-controls="insights-filter-fields"
-              onClick={() => setCollapsed(!collapsed)}
+              onClick={() => toggleCollapsed()}
             >
               {collapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
               {collapsed ? "Hiện bộ lọc" : "Thu gọn"}
             </button>
           </div>
+          <div
+            className="applied-filters"
+            aria-label="Bộ lọc insight đã áp dụng"
+          >
+            <span>
+              Đã áp dụng · {start} → {end}
+            </span>
+            {(
+              [
+                ["mcc", mcc],
+                ["merchant", merchant],
+                ["severity", severity],
+              ] as const
+            )
+              .filter(([, value]) => value)
+              .map(([key, value]) => (
+                <button
+                  type="button"
+                  key={key}
+                  onClick={() => applyScope({ [key]: "" })}
+                >
+                  {key === "mcc"
+                    ? "MCC"
+                    : key === "merchant"
+                      ? "Merchant"
+                      : "Mức độ"}{" "}
+                  · {value} ×
+                </button>
+              ))}
+            <button
+              type="button"
+              onClick={() =>
+                applyScope({
+                  start: "2026-11-01",
+                  end: "2026-11-30",
+                  mcc: "",
+                  merchant: "",
+                  severity: "",
+                })
+              }
+            >
+              Đặt lại bộ lọc
+            </button>
+            {JSON.stringify(draft) !==
+              JSON.stringify({ start, end, mcc, merchant, severity }) && (
+              <strong role="status">Có thay đổi chưa áp dụng</strong>
+            )}
+          </div>
+          <details className="advanced-switch">
+            <summary>Bộ lọc nâng cao</summary>
+          </details>
           <div
             className="filter-grid insights-filter-grid"
             id="insights-filter-fields"
@@ -563,7 +655,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 onChange={(e) => setDraft({ ...draft, end: e.target.value })}
               />
             </label>
-            <label>
+            <label className="advanced-field">
               Ngành MCC
               <input
                 aria-label="Ngành MCC"
@@ -574,7 +666,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               />
             </label>
             {kind !== "forecasts" && (
-              <label>
+              <label className="advanced-field">
                 Mã merchant
                 <input
                   aria-label="Mã merchant"
@@ -610,6 +702,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value);
+                  writeUrl({ sort: e.target.value, page: "1" });
                   setPage(1);
                 }}
               >
@@ -635,6 +728,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       {error && (
         <div className="feedback error" role="alert">
           {error}
+          <button onClick={() => setRefresh((value) => value + 1)}>
+            Thử lại phân tích
+          </button>
         </div>
       )}
       {loading && (
@@ -761,6 +857,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           series={["high", "medium", "low"]}
           labelOverrides={{ high: "Cao", medium: "Trung bình", low: "Thấp" }}
         />
+      )}
+      {!merchantId && kind === "alerts" && metadata?.run_id && (
+        <CaseQueue runId={metadata.run_id} onOpen={setInvestigation} />
       )}
       {investigation && metadata?.run_id && (
         <AlertInvestigation
@@ -942,7 +1041,10 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               <button
                 aria-label="Trang trước"
                 disabled={page <= 1 || loading}
-                onClick={() => setPage(page - 1)}
+                onClick={() => {
+                  setPage(page - 1);
+                  writeUrl({ page: String(page - 1) });
+                }}
               >
                 <ChevronLeft size={15} />
               </button>
@@ -952,7 +1054,10 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               <button
                 aria-label="Trang sau"
                 disabled={page >= pages || loading}
-                onClick={() => setPage(page + 1)}
+                onClick={() => {
+                  setPage(page + 1);
+                  writeUrl({ page: String(page + 1) });
+                }}
               >
                 <ChevronRight size={15} />
               </button>

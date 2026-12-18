@@ -108,6 +108,7 @@ function InteractiveChart({
     end: Math.max(0, rows.length - 1),
   });
   const [fitY, setFitY] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -321,7 +322,7 @@ function InteractiveChart({
                 value: axisUnit,
                 position: "insideLeft",
                 angle: -90,
-                offset: 0,
+                offset: 12,
                 fill: "#95a5ba",
                 fontSize: 10,
               }
@@ -348,6 +349,11 @@ function InteractiveChart({
               {series.map((key, index) => (
                 <p key={key} style={{ color: color(key, index) }}>
                   {labelFor(key)}: {format(key, raw?.[key])}
+                  {/revenue|amount|ticket|settlement|fee|diff/.test(key)
+                    ? " VND"
+                    : /count/.test(key)
+                      ? " giao dịch"
+                      : ""}
                 </p>
               ))}
             </div>
@@ -415,7 +421,14 @@ function InteractiveChart({
             Khôi phục
           </button>
         </div>
-        <label className="chart-axis">
+        <button
+          type="button"
+          aria-expanded={customizing}
+          onClick={() => setCustomizing((value) => !value)}
+        >
+          Tùy chỉnh biểu đồ
+        </button>
+        <label className="chart-axis" hidden={!customizing}>
           Trục Y
           <select
             aria-label="Thang trục Y"
@@ -445,6 +458,11 @@ function InteractiveChart({
       {error && (
         <p className="feedback error" role="alert">
           {error}
+        </p>
+      )}
+      {!rows.length && (
+        <p className="empty" role="status">
+          Không có dữ liệu biểu đồ trong phạm vi này.
         </p>
       )}
       <div className="chart">
@@ -502,7 +520,7 @@ function InteractiveChart({
           )}
         </ResponsiveContainer>
       </div>
-      <div className="chart-window">
+      <div className="chart-window" hidden={!customizing}>
         <span className="chart-window-label">Đang xem {viewLabel}</span>
         {rows.length > 1 && (
           <>

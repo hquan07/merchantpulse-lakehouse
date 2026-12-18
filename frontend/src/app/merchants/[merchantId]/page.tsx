@@ -1,5 +1,4 @@
 import { MerchantProfile } from "@/components/merchant-profile";
-import { Insights } from "@/components/insights";
 export default async function Page({
   params,
 }: {
@@ -9,7 +8,6 @@ export default async function Page({
   return (
     <>
       <MerchantProfile merchantId={merchantId} />
-      <Insights merchantId={merchantId} />
     </>
   );
 }

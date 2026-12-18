@@ -1,4 +1,6 @@
 "use client";
+import { MerchantSignals } from "./merchant-signals";
+import { Insights } from "./insights";
 import { WatchButton } from "./personal-tools";
 import { ReportInfo } from "./report-info";
 import Link from "next/link";
@@ -63,6 +65,9 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
       {request.error ? (
         <div className="feedback error" role="alert">
           {request.error}
+          <button onClick={() => setRefresh((value) => value + 1)}>
+            Thử lại hồ sơ
+          </button>
         </div>
       ) : request.loading ? (
         <p className="loading" role="status">
@@ -109,6 +114,8 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
               />
             ))}
           </div>
+          <MerchantSignals merchantId={merchantId} />
+          <Insights merchantId={merchantId} />
           <details className="profile-more">
             <summary>Chỉ số kinh doanh, cửa hàng và quyết toán</summary>
             <div className="metric-grid metrics-profile">

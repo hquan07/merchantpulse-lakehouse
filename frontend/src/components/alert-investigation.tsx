@@ -114,12 +114,14 @@ export function AlertInvestigation({
             localStorage.setItem(
               key,
               JSON.stringify({
+                alert,
                 status,
                 owner,
                 note,
                 updatedAt: new Date().toISOString(),
               }),
             );
+            window.dispatchEvent(new Event("mp-cases"));
             setMessage("Đã lưu xử lý cá nhân.");
           } catch {
             setMessage("Không lưu được xử lý cá nhân.");

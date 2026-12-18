@@ -40,6 +40,7 @@ test("zoom, axis scale, expanded view and reset only affect the chart view", asy
   ).toBeEnabled();
   const widget = page.locator(".chart-widget").first();
   const url = page.url();
+  await widget.getByRole("button", { name: "Tùy chỉnh biểu đồ" }).click();
   await widget
     .getByRole("button", { name: "Thu phóng vào", exact: true })
     .click();
@@ -71,6 +72,8 @@ test("zoom, axis scale, expanded view and reset only affect the chart view", asy
   await expect(
     widget.getByRole("combobox", { name: "Thang trục Y" }),
   ).toHaveValue("zero");
+  if (!(await widget.getByRole("slider", { name: "Điểm bắt đầu" }).isVisible()))
+    await widget.getByRole("button", { name: "Tùy chỉnh biểu đồ" }).click();
   await widget.getByRole("slider", { name: "Điểm bắt đầu" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(widget.locator(".chart-window-label")).toHaveText(
@@ -194,6 +197,8 @@ test("a single-point window exports from the expanded plot and resets for a new 
     page.getByRole("button", { name: "CSV trang này" }),
   ).toBeEnabled();
   const widget = page.locator(".chart-widget").first();
+  if (!(await widget.getByRole("slider", { name: "Điểm bắt đầu" }).isVisible()))
+    await widget.getByRole("button", { name: "Tùy chỉnh biểu đồ" }).click();
   await widget.getByRole("slider", { name: "Điểm bắt đầu" }).focus();
   await page.keyboard.press("End");
   await expect(widget.locator(".chart-window-label")).toHaveText(
@@ -211,6 +216,7 @@ test("a single-point window exports from the expanded plot and resets for a new 
   expect(svg).toContain("recharts-line-dots");
   expect(svg).toContain("Ngày giao dịch: 2026-11-07 → 2026-11-07");
   await page.keyboard.press("Escape");
+  await page.locator(".advanced-switch summary").click();
   await page
     .getByRole("textbox", { name: "Mã merchant", exact: true })
     .fill("M000001");

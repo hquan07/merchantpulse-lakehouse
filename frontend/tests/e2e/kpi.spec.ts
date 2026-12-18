@@ -5,11 +5,11 @@ const screens = [
   ["/sales", 6],
   ["/merchants", 2],
   ["/regions", 3],
-  ["/pos-reconciliation", 6],
+  ["/pos-reconciliation", 7],
   ["/merchants/M000001", 12],
 ] as const;
 for (const width of [1440, 768, 390]) {
-  test(`all 35 KPI details are centered and usable at ${width}px`, async ({
+  test(`all 36 KPI details are centered and usable at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -17,6 +17,8 @@ for (const width of [1440, 768, 390]) {
       await page.goto(path);
       if (path.includes("/merchants/"))
         await page.locator(".profile-more summary").click();
+      if (path === "/pos-reconciliation")
+        await page.locator(".supplemental-metrics summary").click();
       const cards = page.locator(".metric-card");
       await expect(cards).toHaveCount(count, { timeout: 90000 });
       for (let i = 0; i < count; i++) {
@@ -66,7 +68,10 @@ test("dialog padding, backdrop, keyboard and POS action", async ({ page }) => {
   await dialog.getByRole("button", { name: "Đóng chi tiết" }).click();
   await expect(card).toBeFocused();
   await page.goto("/pos-reconciliation");
-  await page.locator(".metric-card").first().click();
+  await page
+    .locator(".metric-card")
+    .filter({ has: page.getByText("GD sai lệch", { exact: true }) })
+    .click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Xem nhóm sai lệch" }).click();
   await expect(dialog).not.toBeVisible();

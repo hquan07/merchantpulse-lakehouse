@@ -1,4 +1,6 @@
 "use client";
+import { usePanelState } from "@/lib/panel-state";
+import { MerchantComparison } from "./merchant-comparison";
 import { ReportInfo } from "./report-info";
 import { InsightsSummary } from "./insights";
 import Link from "next/link";
@@ -39,7 +41,8 @@ function BatchDashboard({ tab }: { tab: Tab }) {
     [selected, setSelected] = useState(""),
     [message, setMessage] = useState("");
   const [chartMode, setChartMode] = useState("revenue");
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, toggleFilters] = usePanelState(`mp-filters-${tab}`);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
   const metadata = useQuery<Metadata>("/api/metadata", refresh);
   const normalized = metadata.data
     ? normalize(tab, new URLSearchParams(search.toString()), metadata.data)
@@ -126,7 +129,13 @@ function BatchDashboard({ tab }: { tab: Tab }) {
   const mainChartTitle =
     tab === "region"
       ? `${metric === "txn_count" ? "GD thành công" : metric === "growth_pct" ? "Tăng trưởng" : "Doanh thu"} · 12 khu vực trong phạm vi`
-      : chartTitle;
+      : tab === "merchant"
+        ? metric === "decline"
+          ? "Merchant suy giảm trong phạm vi"
+          : metric === "growth_pct"
+            ? "Merchant tăng trưởng trong phạm vi"
+            : "Merchant dẫn đầu doanh thu trong phạm vi"
+        : chartTitle;
   const chartScope = [
     names[tab],
     scope,
@@ -136,9 +145,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           !["start", "end", "period_type", "sort", "page"].includes(key),
       )
       .map(([key, value]) => `${labels[key] || key}: ${value}`),
-    tab === "merchant"
-      ? `Trang ${filters?.page || 1} · 10 merchant đầu trang`
-      : "",
+    tab === "merchant" ? "Top 10 merchant trong toàn bộ phạm vi lọc" : "",
     data?.summary[0]?.data_cob_dt
       ? `cob_dt ${data.summary[0].data_cob_dt}`
       : "",
@@ -154,6 +161,17 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           </p>
           <h1>{config.title}</h1>
           <p>{config.subtitle}</p>
+          {data && (
+            <p className="source-meta">
+              Gold batch · Ngày dữ liệu {String(summary.data_cob_dt || "—")} ·
+              Cập nhật{" "}
+              {data.freshness
+                .map((row) => row.gold_updated_at)
+                .filter(Boolean)
+                .sort()
+                .at(-1) || "Chưa xác định"}
+            </p>
+          )}
         </div>
         <div className="actions">
           <ReportInfo>
@@ -194,7 +212,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           meta={metadata.data}
           filters={filters}
           collapsed={filtersCollapsed}
-          onToggle={() => setFiltersCollapsed((value) => !value)}
+          onToggle={toggleFilters}
           onApply={(v) => {
             setMessage("");
             setSelected("");
@@ -262,206 +280,328 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             <span className="scope-pill">{scope}</span>
           </div>
           <div className={`metric-grid metrics-${tab}`}>
-            {metricKeys[tab].map((k) => (
+            {tab === "pos" && (
               <MetricCard
-                key={k}
-                metric={k}
-                value={summary[k]}
-                label={
-                  tab === "pos" && k === "txn_count" ? "GD đối soát" : undefined
+                metric="recon_match_rate"
+                label="Tỷ lệ khớp"
+                value={
+                  summary.txn_count != null &&
+                  Number(summary.txn_count) > 0 &&
+                  summary.exception_count != null
+                    ? 1 -
+                      Number(summary.exception_count) /
+                        Number(summary.txn_count)
+                    : null
                 }
                 scope={scope}
-                description={
-                  tab === "pos" && k === "txn_count"
-                    ? "Số bản ghi đối soát Core/Switch trong phạm vi đã lọc; không phải số PAYMENT thành công."
-                    : undefined
-                }
-                comparison={
-                  data.comparison_coverage?.[0]?.is_complete === true &&
-                  !covered &&
-                  data.previous?.[0]?.[k] != null &&
-                  Number(data.previous[0][k]) !== 0
-                    ? `${((Number(summary[k]) / Number(data.previous[0][k]) - 1) * 100).toFixed(1)}% so kỳ trước`
-                    : undefined
-                }
-                action={
-                  tab === "pos" && k === "exception_count"
-                    ? {
-                        label: "Xem nhóm sai lệch",
-                        onClick: () =>
-                          apply({ recon_status: "EXCEPTIONS", page: "1" }),
-                      }
-                    : undefined
-                }
-              />
-            ))}
-          </div>
-          <section className="panel chart-panel">
-            <div className="analysis-controls">
-              <label>
-                Chỉ số biểu đồ
-                <select
-                  aria-label="Chỉ số biểu đồ"
-                  value={metric}
-                  onChange={(e) => setMetric(e.target.value)}
-                >
-                  <option value="">Mặc định</option>
-                  {(tab === "region"
-                    ? ["revenue", "txn_count", "growth_pct"]
-                    : tab === "merchant"
-                      ? ["revenue", "growth_pct", "decline"]
-                      : trendable
-                  ).map((k) => (
-                    <option key={k} value={k}>
-                      {labels[k] || k}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {["overview", "sales"].includes(tab) && (
-                <label>
-                  Đối chiếu
-                  <select
-                    aria-label="Đối chiếu"
-                    value={chartMode}
-                    onChange={(e) => setChartMode(e.target.value)}
-                  >
-                    <option value="revenue">Trong kỳ</option>
-                    <option value="previous">So kỳ trước</option>
-                  </select>
-                </label>
-              )}
-            </div>
-            <div className="panel-heading chart-panel-heading">
-              <div>
-                <h2>{mainChartTitle}</h2>
-                <p>
-                  {tab === "merchant"
-                    ? "Top 10 trong toàn bộ phạm vi lọc"
-                    : tab === "pos"
-                      ? "Chọn trạng thái để lọc"
-                      : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
-                </p>
-              </div>
-              <span className="chart-tag">
-                {tab === "merchant" ? "TOÀN PHẠM VI" : names[tab]}
-              </span>
-            </div>
-            {tab === "merchant" ? (
-              <Chart
-                title={mainChartTitle}
-                scope={chartScope}
-                rows={
-                  metric === "decline"
-                    ? data.leaders_decline || []
-                    : metric === "growth_pct"
-                      ? data.leaders_growth || []
-                      : data.chart || []
-                }
-                series={[
-                  ["growth_pct", "decline"].includes(metric)
-                    ? "growth_pct"
-                    : "revenue",
-                ]}
-                horizontal
-                x="merchant_name"
-                bar
-                onPick={(r) => {
-                  setSelected(String(r.merchant_id));
-                  setMessage(
-                    `Đã chọn ${r.merchant_name} trong bảng. Mở mã merchant để xem hồ sơ.`,
-                  );
-                }}
-              />
-            ) : tab === "region" ? (
-              <Chart
-                title={mainChartTitle}
-                scope={chartScope}
-                rows={
-                  metric === "growth_pct"
-                    ? data.region_growth || []
-                    : data.chart || []
-                }
-                horizontal
-                series={[
-                  metric === "growth_pct"
-                    ? "growth_pct"
-                    : metric === "txn_count"
-                      ? "txn_count"
-                      : "revenue",
-                ]}
-                x="geo_name"
-                bar
-                onPick={selectRegion}
-              />
-            ) : tab === "pos" ? (
-              <Chart
-                title={mainChartTitle}
-                scope={chartScope}
-                rows={(data.chart || []).filter(
-                  (r) => r.recon_status !== "MATCHED",
-                )}
-                horizontal
-                series={["txn_count"]}
-                x="recon_status"
-                labelOverrides={{ txn_count: "GD đối soát" }}
-                bar
-                onPick={(r) =>
-                  apply({ recon_status: String(r.recon_status), page: "1" })
-                }
-              />
-            ) : (
-              <Chart
-                title={mainChartTitle}
-                scope={chartScope}
-                rows={(data.chart || []).map((r) => ({
-                  ...r,
-                  previous_revenue:
-                    data.comparison_coverage?.[0]?.is_complete === true &&
-                    !covered
-                      ? (data.previous_chart?.find(
-                          (prior) =>
-                            prior.txn_date ===
-                            new Date(
-                              Date.parse(String(r.txn_date)) -
-                                ((Date.parse(filters!.end) -
-                                  Date.parse(filters!.start)) /
-                                  86400000 +
-                                  1) *
-                                  86400000,
-                            )
-                              .toISOString()
-                              .slice(0, 10),
-                        )?.revenue ?? null)
-                      : null,
-                }))}
-                series={
-                  chartMode === "previous"
-                    ? ["revenue", "previous_revenue"]
-                    : series
-                }
-                labelOverrides={{ previous_revenue: "Doanh thu kỳ trước" }}
-                x="txn_date"
-                onPick={selectDay}
+                description="Số bản ghi khớp / tổng số bản ghi đối soát trong phạm vi."
               />
             )}
-          </section>
-          {tab === "overview" && (
-            <section className="panel attention-panel">
-              <h2>Cần chú ý</h2>
-              <InsightsSummary />
-              <Link
-                href={`/pos-reconciliation?start=${filters!.start}&end=${filters!.end}&recon_status=EXCEPTIONS`}
-              >
-                Kiểm tra sai lệch POS →
-              </Link>
-              <p>
-                Độ đầy đủ dữ liệu:{" "}
-                {covered ? "Cần kiểm tra coverage" : "Đủ trong phạm vi báo cáo"}
-              </p>
-              <Link href="/merchants">Xem toàn bộ merchant →</Link>
-            </section>
+            {metricKeys[tab]
+              .filter(
+                (key) =>
+                  tab !== "pos" ||
+                  !["core_amount", "switch_amount"].includes(key),
+              )
+              .map((k) => (
+                <MetricCard
+                  key={k}
+                  metric={k}
+                  value={summary[k]}
+                  label={
+                    tab === "pos" && k === "txn_count"
+                      ? "GD đối soát"
+                      : undefined
+                  }
+                  scope={scope}
+                  description={
+                    tab === "pos" && k === "txn_count"
+                      ? "Số bản ghi đối soát Core/Switch trong phạm vi đã lọc; không phải số PAYMENT thành công."
+                      : undefined
+                  }
+                  comparison={
+                    data.comparison_coverage?.[0]?.is_complete === true &&
+                    !covered &&
+                    data.previous?.[0]?.[k] != null &&
+                    Number(data.previous[0][k]) !== 0
+                      ? `${((Number(summary[k]) / Number(data.previous[0][k]) - 1) * 100).toFixed(1)}% so kỳ trước`
+                      : undefined
+                  }
+                  action={
+                    tab === "pos" && k === "exception_count"
+                      ? {
+                          label: "Xem nhóm sai lệch",
+                          onClick: () =>
+                            apply({ recon_status: "EXCEPTIONS", page: "1" }),
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+          </div>
+          {tab === "pos" && (
+            <details className="panel supplemental-metrics">
+              <summary>Tiền Core / Switch</summary>
+              <div className="metric-grid">
+                {["core_amount", "switch_amount"].map((key) => (
+                  <MetricCard
+                    key={key}
+                    metric={key}
+                    value={summary[key]}
+                    scope={scope}
+                  />
+                ))}
+              </div>
+            </details>
           )}
+          {tab === "region" && (
+            <nav className="region-path" aria-label="Phạm vi khu vực">
+              <button
+                onClick={() =>
+                  apply({
+                    geo_level: "PROVINCE",
+                    geo_code: "",
+                    province_code: "",
+                    area: "",
+                    page: "1",
+                  })
+                }
+              >
+                Toàn bộ tỉnh / thành
+              </button>
+              {filters?.province_code && (
+                <>
+                  <span>→</span>
+                  <button
+                    onClick={() =>
+                      apply({ geo_level: "DISTRICT", geo_code: "", page: "1" })
+                    }
+                  >
+                    Tỉnh {filters.province_code}
+                  </button>
+                </>
+              )}
+              <span>
+                →{" "}
+                {filters?.geo_level === "DISTRICT"
+                  ? "Quận / huyện"
+                  : filters?.geo_level === "BRANCH"
+                    ? "Chi nhánh"
+                    : "Tỉnh / thành"}{" "}
+                {filters?.geo_code || ""}
+              </span>
+            </nav>
+          )}
+          {tab === "merchant" && (
+            <>
+              <div className="ranking-modes" aria-label="Chế độ xếp hạng">
+                {[
+                  ["revenue", "Doanh thu"],
+                  ["growth_pct", "Tăng trưởng"],
+                  ["decline", "Suy giảm"],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    aria-pressed={
+                      metric === key || (!metric && key === "revenue")
+                    }
+                    onClick={() => {
+                      setMetric(key);
+                      apply({
+                        sort:
+                          key === "decline"
+                            ? "growth_pct_asc"
+                            : key === "growth_pct"
+                              ? "growth_pct_desc"
+                              : "revenue_desc",
+                        page: "1",
+                      });
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <MerchantComparison
+                filters={filters!}
+                ids={compareIds}
+                onChange={setCompareIds}
+              />
+            </>
+          )}
+          <div
+            className={
+              tab === "overview" ? "overview-analysis" : "main-analysis"
+            }
+          >
+            <section className="panel chart-panel">
+              <div className="analysis-controls">
+                <label>
+                  Chỉ số biểu đồ
+                  <select
+                    aria-label="Chỉ số biểu đồ"
+                    value={metric}
+                    onChange={(e) => setMetric(e.target.value)}
+                  >
+                    <option value="">Mặc định</option>
+                    {(tab === "region"
+                      ? ["revenue", "txn_count", "growth_pct"]
+                      : tab === "merchant"
+                        ? ["revenue", "growth_pct", "decline"]
+                        : trendable
+                    ).map((k) => (
+                      <option key={k} value={k}>
+                        {labels[k] || k}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {["overview", "sales"].includes(tab) && (
+                  <label>
+                    Đối chiếu
+                    <select
+                      aria-label="Đối chiếu"
+                      value={chartMode}
+                      onChange={(e) => setChartMode(e.target.value)}
+                    >
+                      <option value="revenue">Trong kỳ</option>
+                      <option value="previous">So kỳ trước</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              <div className="panel-heading chart-panel-heading">
+                <div>
+                  <h2>{mainChartTitle}</h2>
+                  <p>
+                    {tab === "merchant"
+                      ? "Top 10 trong toàn bộ phạm vi lọc"
+                      : tab === "pos"
+                        ? "Chọn trạng thái để lọc"
+                        : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
+                  </p>
+                </div>
+                <span className="chart-tag">
+                  {tab === "merchant" ? "TOÀN PHẠM VI" : names[tab]}
+                </span>
+              </div>
+              {tab === "merchant" ? (
+                <Chart
+                  title={mainChartTitle}
+                  scope={chartScope}
+                  rows={
+                    metric === "decline"
+                      ? data.leaders_decline || []
+                      : metric === "growth_pct"
+                        ? data.leaders_growth || []
+                        : data.chart || []
+                  }
+                  series={[
+                    ["growth_pct", "decline"].includes(metric)
+                      ? "growth_pct"
+                      : "revenue",
+                  ]}
+                  horizontal
+                  x="merchant_name"
+                  bar
+                  onPick={(r) => {
+                    router.push(
+                      `/merchants/${encodeURIComponent(String(r.merchant_id))}`,
+                    );
+                  }}
+                />
+              ) : tab === "region" ? (
+                <Chart
+                  title={mainChartTitle}
+                  scope={chartScope}
+                  rows={
+                    metric === "growth_pct"
+                      ? data.region_growth || []
+                      : data.chart || []
+                  }
+                  horizontal
+                  series={[
+                    metric === "growth_pct"
+                      ? "growth_pct"
+                      : metric === "txn_count"
+                        ? "txn_count"
+                        : "revenue",
+                  ]}
+                  x="geo_name"
+                  bar
+                  onPick={selectRegion}
+                />
+              ) : tab === "pos" ? (
+                <Chart
+                  title={mainChartTitle}
+                  scope={chartScope}
+                  rows={(data.chart || []).filter(
+                    (r) => r.recon_status !== "MATCHED",
+                  )}
+                  horizontal
+                  series={["txn_count"]}
+                  x="recon_status"
+                  labelOverrides={{ txn_count: "GD đối soát" }}
+                  bar
+                  onPick={(r) =>
+                    apply({ recon_status: String(r.recon_status), page: "1" })
+                  }
+                />
+              ) : (
+                <Chart
+                  title={mainChartTitle}
+                  scope={chartScope}
+                  rows={(data.chart || []).map((r) => ({
+                    ...r,
+                    previous_revenue:
+                      data.comparison_coverage?.[0]?.is_complete === true &&
+                      !covered
+                        ? (data.previous_chart?.find(
+                            (prior) =>
+                              prior.txn_date ===
+                              new Date(
+                                Date.parse(String(r.txn_date)) -
+                                  ((Date.parse(filters!.end) -
+                                    Date.parse(filters!.start)) /
+                                    86400000 +
+                                    1) *
+                                    86400000,
+                              )
+                                .toISOString()
+                                .slice(0, 10),
+                          )?.revenue ?? null)
+                        : null,
+                  }))}
+                  series={
+                    chartMode === "previous"
+                      ? ["revenue", "previous_revenue"]
+                      : series
+                  }
+                  labelOverrides={{ previous_revenue: "Doanh thu kỳ trước" }}
+                  x="txn_date"
+                  onPick={selectDay}
+                />
+              )}
+            </section>
+            {tab === "overview" && (
+              <section className="panel attention-panel">
+                <h2>Cần chú ý</h2>
+                <InsightsSummary />
+                <Link
+                  href={`/pos-reconciliation?start=${filters!.start}&end=${filters!.end}&recon_status=EXCEPTIONS`}
+                >
+                  Kiểm tra sai lệch POS →
+                </Link>
+                <p>
+                  Độ đầy đủ dữ liệu:{" "}
+                  {covered
+                    ? "Cần kiểm tra coverage"
+                    : "Đủ trong phạm vi báo cáo"}
+                </p>
+                <Link href="/merchants">Xem toàn bộ merchant →</Link>
+              </section>
+            )}
+          </div>
           {tab === "sales" && (
             <Chart
               showTitle
@@ -470,20 +610,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               x="txn_date"
               series={["refund_amount"]}
             />
-          )}
-          {tab === "pos" && (
-            <p>
-              Tỷ lệ khớp trong phạm vi{" "}
-              {Number(summary.txn_count)
-                ? (
-                    (1 -
-                      Number(summary.exception_count) /
-                        Number(summary.txn_count)) *
-                    100
-                  ).toFixed(2) + "%"
-                : "—"}{" "}
-              · Biểu đồ chỉ hiển thị nhóm sai lệch.
-            </p>
           )}
           {tab === "pos" && (
             <section className="panel">
@@ -502,7 +628,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             </section>
           )}
           <DataTable
-            rows={tab === "overview" ? data.rows.slice(0, 10) : data.rows}
+            rows={data.rows}
             sort={filters!.sort}
             sortColumns={metadata.data?.sort_columns?.[tab] || []}
             onSort={(column, direction) =>
@@ -511,10 +637,20 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             title={config.table}
             tab={tab}
             page={Number(filters?.page || 1)}
-            total={
-              tab === "overview"
-                ? Math.min(10, Number(data.count[0]?.total || 0))
-                : Number(data.count[0]?.total || 0)
+            total={Number(data.count[0]?.total || 0)}
+            compact={tab === "overview"}
+            compareIds={tab === "merchant" ? compareIds : undefined}
+            onCompare={
+              tab === "merchant"
+                ? (id) =>
+                    setCompareIds((ids) =>
+                      ids.includes(id)
+                        ? ids.filter((value) => value !== id)
+                        : ids.length < 4
+                          ? [...ids, id]
+                          : ids,
+                    )
+                : undefined
             }
             selected={selected}
             onPage={(p) => apply({ page: String(p) })}

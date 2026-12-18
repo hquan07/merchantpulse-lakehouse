@@ -24,7 +24,9 @@ for (const [tab, path] of Object.entries(tabs)) {
       const index = Object.keys(
         (await (await request.get(`/api/dashboard/${tab}`)).json()).rows[0],
       ).indexOf(column);
-      const th = section.locator("th").nth(index);
+      const th = section
+        .locator("th")
+        .nth(index + (tab === "merchant" ? 1 : 0));
       // Active legacy revenue/rank may initially use the opposite direction; reach ASC explicitly.
       if ((await th.getAttribute("aria-sort")) === "ascending") {
         await th.getByRole("button").click();

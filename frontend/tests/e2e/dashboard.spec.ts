@@ -34,7 +34,8 @@ test("overview filters, page, URL history, precision, dialog and CSV", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Sau →" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Sau →" })).toBeEnabled();
+  await page.locator(".advanced-switch summary").click();
   await page
     .getByRole("textbox", { name: "Mã merchant", exact: true })
     .fill("M000001");
@@ -42,7 +43,7 @@ test("overview filters, page, URL history, precision, dialog and CSV", async ({
   await expect(page).toHaveURL(/page=1/);
   await page.goBack();
   await expect(page).not.toHaveURL(/merchant_id=M000001/);
-  await expect(page.getByText("Trang 1 / 1")).toBeVisible();
+  await expect(page.getByText("Trang 1 / 2")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "CSV trang này" }).click();
   expect((await download).suggestedFilename()).toContain("page-1");
@@ -76,7 +77,9 @@ test("all screens, latest profile, region drill-down, POS and null coverage", as
   await expect(page).toHaveURL(/geo_level=DISTRICT/);
   await page.goto("/merchants");
   await page.getByRole("link", { name: "M000001", exact: true }).click();
-  await expect(page.getByText(/Snapshot mới nhất \(as-is\)/)).toBeVisible();
+  await expect(page.locator(".profile-banner .scope-pill")).toContainText(
+    "2026-11-30",
+  );
   await expect(page.getByText("Dòng tiền ổn định (fixture)")).toBeVisible();
   await page.goto("/sales");
   await expect(page.getByText(/Chưa đủ dữ liệu kỳ/)).toBeVisible();

@@ -1,4 +1,5 @@
 "use client";
+import { usePanelState } from "@/lib/panel-state";
 import { ReportInfo } from "./report-info";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ function local(value: string | null) {
     : "—";
 }
 export function CdcAnalytics({ tab }: { tab: Tab }) {
+  const [collapsed, toggleCollapsed] = usePanelState(`mp-filters-cdc-${tab}`);
   const router = useRouter(),
     search = useSearchParams();
   const windowMinutes = ["5", "15", "60"].includes(
@@ -202,57 +204,95 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
         className="panel cdc-analytics-filters"
         aria-label="Phạm vi phân tích CDC"
       >
-        <label>
-          Cửa sổ CDC
-          <select
-            aria-label="Cửa sổ phân tích CDC"
-            value={windowMinutes}
-            onChange={(e) => {
-              setMetric("");
-              apply({ window_minutes: e.target.value });
-            }}
+        <div className="panel-heading">
+          <h2>Phạm vi CDC</h2>
+          <button
+            aria-expanded={!collapsed}
+            aria-controls="cdc-filter-fields"
+            onClick={toggleCollapsed}
           >
-            {[5, 15, 60].map((value) => (
-              <option key={value} value={value}>
-                {value} phút
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Merchant
-          <select
-            aria-label="Merchant CDC"
-            value={merchant}
-            onChange={(e) =>
-              apply({ merchant_id: e.target.value, store_id: "" })
+            {collapsed ? "Hiện bộ lọc CDC" : "Ẩn bộ lọc CDC"}
+          </button>
+        </div>
+        <div className="applied-filters">
+          <span>
+            Đã áp dụng · {windowMinutes} phút · cập nhật ngay khi chọn
+          </span>
+          {merchant && (
+            <button onClick={() => apply({ merchant_id: "", store_id: "" })}>
+              Merchant {merchant} ×
+            </button>
+          )}
+          {store && (
+            <button onClick={() => apply({ store_id: "" })}>
+              Cửa hàng {store} ×
+            </button>
+          )}
+          <button
+            onClick={() =>
+              apply({ window_minutes: "15", merchant_id: "", store_id: "" })
             }
           >
-            <option value="">Tất cả merchant CDC</option>
-            {merchants.map((id) => (
-              <option key={id} value={id}>
-                {identityLabel(id, merchantNames)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {tab !== "merchant" && (
+            Đặt lại phạm vi CDC
+          </button>
+        </div>
+        <div
+          className="cdc-filter-fields"
+          id="cdc-filter-fields"
+          hidden={collapsed}
+        >
           <label>
-            Cửa hàng
+            Cửa sổ CDC
             <select
-              aria-label="Cửa hàng CDC"
-              value={store}
-              onChange={(e) => apply({ store_id: e.target.value })}
+              aria-label="Cửa sổ phân tích CDC"
+              value={windowMinutes}
+              onChange={(e) => {
+                setMetric("");
+                apply({ window_minutes: e.target.value });
+              }}
             >
-              <option value="">Tất cả cửa hàng CDC</option>
-              {stores.map((id) => (
-                <option key={id} value={id}>
-                  {identityLabel(id, storeNames)}
+              {[5, 15, 60].map((value) => (
+                <option key={value} value={value}>
+                  {value} phút
                 </option>
               ))}
             </select>
           </label>
-        )}
+          <label>
+            Merchant
+            <select
+              aria-label="Merchant CDC"
+              value={merchant}
+              onChange={(e) =>
+                apply({ merchant_id: e.target.value, store_id: "" })
+              }
+            >
+              <option value="">Tất cả merchant CDC</option>
+              {merchants.map((id) => (
+                <option key={id} value={id}>
+                  {identityLabel(id, merchantNames)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {tab !== "merchant" && (
+            <label>
+              Cửa hàng
+              <select
+                aria-label="Cửa hàng CDC"
+                value={store}
+                onChange={(e) => apply({ store_id: e.target.value })}
+              >
+                <option value="">Tất cả cửa hàng CDC</option>
+                {stores.map((id) => (
+                  <option key={id} value={id}>
+                    {identityLabel(id, storeNames)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
         <p>{scope} · Asia/Ho_Chi_Minh. Cửa sổ CDC độc lập với kỳ Gold batch.</p>
       </section>
       <details className="panel cdc-diagnostics">
@@ -262,6 +302,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
       {request.error ? (
         <div className="feedback error" role="alert">
           Không tải được phân tích CDC: {request.error}
+          <button onClick={() => setRefresh((v) => v + 1)}>Thử lại CDC</button>
         </div>
       ) : !data ? (
         <p className="loading" role="status">

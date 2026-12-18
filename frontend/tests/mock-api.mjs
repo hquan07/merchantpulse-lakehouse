@@ -81,7 +81,65 @@ createServer((req, res) => {
       ].map((recon_status) => ({ recon_status })),
       freshness,
     };
-  else if (u.pathname.startsWith("/api/merchant/"))
+  else if (
+    u.pathname.startsWith("/api/insights/") ||
+    /\/api\/merchant\/[^/]+\/insights$/.test(u.pathname)
+  ) {
+    const alert = {
+      merchant_id: "M000001",
+      data_date: "2026-11-30",
+      first_date: "2026-11-30",
+      reason: "REVENUE_DROP",
+      metric: "revenue",
+      actual: "4000000",
+      baseline: 10000000,
+      severity: "high",
+      transaction_support: 100,
+    };
+    body = {
+      status: "available",
+      run_id: "ux-fixture",
+      data_date: "2026-11-30",
+      data_start: "2026-11-01",
+      merchants_to_review: 1,
+      counts: [
+        { kind: "alerts", n: 1 },
+        { kind: "segments", n: 1 },
+      ],
+      rows: u.pathname.endsWith("/metadata")
+        ? []
+        : u.pathname.endsWith("/heatmap")
+          ? [
+              {
+                merchant_id: "M000001",
+                series: daily.map((row) => ({
+                  ...row,
+                  data_date: row.txn_date,
+                  eligibility: "eligible",
+                  signal_reasons: "REVENUE_DROP",
+                })),
+              },
+            ]
+          : u.pathname.endsWith("/alert-trend")
+            ? [{ data_date: "2026-11-30", high: 1, medium: 0, low: 0 }]
+            : u.pathname.startsWith("/api/merchant/")
+              ? [
+                  {
+                    merchant_id: "M000001",
+                    data_date: "2026-11-30",
+                    series: daily.map((row) => ({
+                      ...row,
+                      data_date: row.txn_date,
+                      revenue_baseline: "10000000",
+                      anomaly_revenue: null,
+                    })),
+                    eligible_status: "insufficient_history",
+                  },
+                ]
+              : [alert],
+      count: 1,
+    };
+  } else if (u.pathname.startsWith("/api/merchant/"))
     body = {
       profile: u.pathname.endsWith("/EMPTY")
         ? []
@@ -177,6 +235,17 @@ createServer((req, res) => {
                       diff_amount: "-10000",
                     },
                   ];
+      if (tab === "merchant") {
+        const template = rows[0];
+        rows.splice(
+          0,
+          rows.length,
+          ...Array.from({ length: page === 1 ? 25 : 1 }, (_, i) => ({
+            ...template,
+            merchant_id: `M${String(i + 1 + (page - 1) * 25).padStart(6, "0")}`,
+          })),
+        );
+      }
       for (const row of rows)
         for (const field of sortColumns[tab])
           if (!(field in row)) row[field] = 1;
@@ -207,7 +276,11 @@ createServer((req, res) => {
         count: [
           {
             total:
-              filters.merchant_id === "EMPTY" ? 0 : tab === "overview" ? 26 : 1,
+              filters.merchant_id === "EMPTY"
+                ? 0
+                : ["overview", "merchant"].includes(tab)
+                  ? 26
+                  : 1,
           },
         ],
         chart:
