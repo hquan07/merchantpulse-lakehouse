@@ -12,7 +12,6 @@ import { FilterBar } from "./filters";
 import { MetricCard } from "./metric-dialog";
 import { Chart } from "./charts";
 import { DataTable } from "./data-table";
-import { ReportActions } from "./report-actions";
 import { RealtimePanel } from "./realtime-panel";
 import { AnalyticsSource } from "./analytics-source";
 import { CdcAnalytics } from "./cdc-analytics";
@@ -185,9 +184,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           >
             <RefreshCw size={15} /> Tải lại
           </button>
-          <ReportActions
-            path={filters ? `${routes[tab]}?${query(filters)}` : null}
-          />
         </div>
       </div>
       {metadata.data && filters && (
