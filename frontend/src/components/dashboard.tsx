@@ -315,7 +315,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                 </label>
               )}
             </div>
-            <div className="panel-heading">
+            <div className="panel-heading chart-panel-heading">
               <div>
                 <h2>{mainChartTitle}</h2>
                 <p>
