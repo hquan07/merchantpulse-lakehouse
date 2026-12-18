@@ -224,7 +224,7 @@ describe("CDC dashboard panel", () => {
       await screen.findByText("9.007.199.254.740.993,25 ₫"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Chỉ giao dịch sau CDC cutover"),
+      screen.getByText(/^Chỉ giao dịch sau CDC cutover/),
     ).toBeInTheDocument();
     expect(screen.getByText("Bật tự làm mới · 15 giây")).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(

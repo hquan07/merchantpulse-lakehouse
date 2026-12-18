@@ -1,4 +1,5 @@
 "use client";
+import { ReportInfo } from "./report-info";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -155,6 +156,26 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           <p>{config.subtitle}</p>
         </div>
         <div className="actions">
+          <ReportInfo>
+            <section>
+              <h2>Phạm vi và cách tính</h2>
+              <p>{config.note}</p>
+              <p>
+                Số tổng và biểu đồ áp dụng cho toàn bộ bộ lọc; bảng chi tiết
+                được phân trang.
+              </p>
+            </section>
+            {data && (
+              <section>
+                <h2>Dữ liệu báo cáo</h2>
+                <p>
+                  Ngày dữ liệu {String(data.summary[0]?.data_cob_dt || "—")} ·
+                  Báo cáo tới {data.filters.end}
+                </p>
+                <Freshness data={data} tab={tab} />
+              </section>
+            )}
+          </ReportInfo>
           <button
             onClick={() => {
               setRefresh((r) => r + 1);
@@ -218,7 +239,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
         </div>
       ) : (
         <>
-          <Freshness data={data} tab={tab} />
           {covered && (
             <p className="feedback warning">
               Chưa đủ dữ liệu kỳ hiện tại hoặc kỳ trước. Chỉ số so sánh chưa đủ
@@ -510,15 +530,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               )
             }
           />
-          <details className="contract">
-            <summary>Thông tin kỹ thuật & định nghĩa</summary>
-            <span>NGUỒN & ĐỊNH NGHĨA</span>
-            <p>
-              {data.query_contract} · Cache phía API {data.cache_seconds}s · Chỉ
-              truy vấn đọc
-            </p>
-            <Link href="/merchants">Khám phá merchant →</Link>
-          </details>
         </>
       )}
     </>

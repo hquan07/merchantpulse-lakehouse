@@ -1,5 +1,6 @@
 "use client";
 import { WatchButton } from "./personal-tools";
+import { ReportInfo } from "./report-info";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Lightbulb, RefreshCw } from "lucide-react";
@@ -39,9 +40,25 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
           <h1>{row?.merchant_name || merchantId}</h1>
           <p>Hồ sơ kinh doanh và gợi ý sản phẩm</p>
         </div>
-        <button onClick={() => setRefresh((r) => r + 1)}>
-          <RefreshCw size={15} /> Tải lại hồ sơ
-        </button>
+        <div className="actions">
+          <ReportInfo>
+            <section>
+              <h2>Phạm vi Merchant 360</h2>
+              <p>
+                Hồ sơ sử dụng snapshot mới nhất {String(row?.cob_dt || "—")},
+                độc lập với kỳ và bộ lọc của bảng xếp hạng.
+              </p>
+              <p>
+                Các chỉ số hồ sơ tính cả ngày snapshot. So sánh nhóm hành vi
+                dùng cửa sổ trước snapshot; ngày bắt đầu và kết thúc được ghi
+                riêng tại từng phần.
+              </p>
+            </section>
+          </ReportInfo>
+          <button onClick={() => setRefresh((r) => r + 1)}>
+            <RefreshCw size={15} /> Tải lại hồ sơ
+          </button>
+        </div>
       </div>
       {request.error ? (
         <div className="feedback error" role="alert">
@@ -68,10 +85,6 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
             </div>
             <span className="scope-pill">Snapshot {row.cob_dt}</span>
           </div>
-          <p className="feedback">
-            Snapshot mới nhất (as-is) · {row.cob_dt}. Hồ sơ độc lập với kỳ và bộ
-            lọc của bảng xếp hạng.
-          </p>
           {data!.coverage.some((c) => c.is_complete === false) && (
             <p className="feedback warning">
               Một số kỳ chưa đủ coverage; chỉ số so sánh không đủ điều kiện hiển

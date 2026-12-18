@@ -51,7 +51,8 @@ export function RealtimePanel({
           <span className="eyebrow">LUỒNG CDC · SAU CUTOVER</span>
           <h2 id="realtime-title">Giao dịch mới từ CDC</h2>
           <p>
-            {snapshot?.scope || "Chỉ dữ liệu sau CDC cutover · cửa sổ 15 phút"}
+            {snapshot?.scope || "Chỉ dữ liệu sau CDC cutover · cửa sổ 15 phút"}{" "}
+            · Không cộng vào KPI Gold/batch · Giờ Việt Nam
           </p>
         </div>
         <div className="realtime-controls">
@@ -181,15 +182,6 @@ export function RealtimePanel({
           {showCharts && <RealtimeCharts snapshot={snapshot} />}
         </>
       )}
-      <p className="realtime-footnote">
-        Dữ liệu này đứng riêng, không cộng vào KPI Gold/batch. Thời gian hiển
-        thị: Asia/Ho_Chi_Minh.
-        {autoRefresh
-          ? " Tự làm mới đang bật theo yêu cầu."
-          : " Tự làm mới đang tắt."}{" "}
-        Số liệu thay đổi khi giao dịch mới được xử lý hoặc giao dịch cũ rời cửa
-        sổ.
-      </p>
     </section>
   );
 }

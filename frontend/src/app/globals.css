@@ -2269,3 +2269,82 @@ body:has(.investigation-overlay) {
 .cdc-diagnostics {
   padding: 12px;
 }
+.report-info {
+  position: relative;
+}
+.report-info > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #101c2f;
+  color: #b5c8df;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.report-info > summary::-webkit-details-marker {
+  display: none;
+}
+.report-info[open] > summary {
+  background: #1b2c44;
+  color: var(--text);
+}
+.report-info[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.report-info-content {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 460px;
+  max-width: calc(100vw - 40px);
+  max-height: 65vh;
+  overflow: auto;
+  padding: 20px;
+  background: #101a2b;
+  border: 1px solid #344761;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px #0007;
+}
+.report-info-content section + section {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.report-info-content h2 {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.report-info-content p {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 8px 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.report-info-content .freshness {
+  margin: 12px 0 0;
+}
+.report-info-content .freshness summary {
+  white-space: normal;
+  line-height: 1.8;
+}
+.report-info-content .freshness-grid {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 760px) {
+  .report-info-content {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: 90px;
+    width: auto;
+    max-width: none;
+    max-height: 70vh;
+  }
+}

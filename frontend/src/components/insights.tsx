@@ -383,6 +383,26 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               <ChevronDown size={14} aria-hidden="true" />
             </summary>
             <div className="insights-info-panel">
+              {kind === "alerts" && (
+                <section>
+                  <h2>Cách đọc cảnh báo</h2>
+                  <p>
+                    Các tín hiệu cùng loại ở những ngày liên tiếp được gộp thành
+                    một sự kiện. Cảnh báo giúp chọn merchant cần kiểm tra. Điểm
+                    bất thường thể hiện mức lệch so với tham chiếu; hiệu quả
+                    trên dữ liệu gốc chưa có nhãn xác nhận.
+                  </p>
+                </section>
+              )}
+              {kind === "forecasts" && (
+                <section>
+                  <h2>Cách đọc dự báo</h2>
+                  <p>
+                    Dự báo điểm theo snapshot lịch sử. Chưa hiển thị khoảng dự
+                    báo vì chưa có hiệu chỉnh độ bao phủ phù hợp.
+                  </p>
+                </section>
+              )}
               {metadata?.deep_learning && (
                 <section>
                   <h2>Kết quả thí nghiệm Deep Learning</h2>
@@ -611,17 +631,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
             </button>
           </div>
         </form>
-      )}
-      {kind === "alerts" && (
-        <div className="insights-note">
-          <CircleHelp size={16} />
-          <p>
-            Các tín hiệu cùng loại ở các ngày liên tiếp được gom thành một sự
-            kiện. Cảnh báo giúp xác định merchant cần xem xét thêm. Điểm bất
-            thường thể hiện mức lệch so với tham chiếu, hiệu quả trên dữ liệu
-            gốc chưa có nhãn xác nhận.
-          </p>
-        </div>
       )}
       {error && (
         <div className="feedback error" role="alert">

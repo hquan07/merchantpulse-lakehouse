@@ -277,11 +277,6 @@ export function ForecastPanel({ rows }: { rows: Forecast[] }) {
           </table>
         </div>
       </section>
-      <p className="insights-caption">
-        Chưa cung cấp prediction interval vì chưa có hiệu chỉnh coverage phù
-        hợp. HistGradientBoosting được giữ ngoài scope phục vụ do số mẫu thời
-        gian còn ít.
-      </p>
     </section>
   );
 }

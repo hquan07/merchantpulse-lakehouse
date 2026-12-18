@@ -1,4 +1,5 @@
 "use client";
+import { ReportInfo } from "./report-info";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -159,6 +160,33 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
           </p>
         </div>
         <div className="actions">
+          <ReportInfo>
+            <section>
+              <h2>Phạm vi CDC</h2>
+              <p>
+                Các chỉ số lấy từ cùng snapshot CDC sau cutover, trong cửa sổ{" "}
+                {windowMinutes} phút. Thời gian hiển thị theo Asia/Ho_Chi_Minh.
+              </p>
+              <p>
+                Tăng trưởng kỳ trước và hạng MCC thuộc báo cáo batch. Hồ sơ
+                batch mở dữ liệu Gold riêng và không cộng vào KPI CDC.
+              </p>
+              <p>
+                Dữ liệu giao dịch CDC trong phiên này là dữ liệu tổng hợp. Tự
+                làm mới chỉ đọc lại dữ liệu, không khởi động nguồn phát.
+              </p>
+            </section>
+            {data?.catalog && (
+              <section>
+                <h2>Danh mục merchant và cửa hàng</h2>
+                <p>
+                  Tên và mã được đối chiếu theo danh mục batch chụp lúc{" "}
+                  {local(data.catalog.captured_at)}. Giao dịch cũ tự rời cửa sổ
+                  thời gian.
+                </p>
+              </section>
+            )}
+          </ReportInfo>
           <button onClick={() => setRefresh((v) => v + 1)}>
             Tải lại phân tích CDC
           </button>
@@ -230,13 +258,6 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
       <details className="panel cdc-diagnostics">
         <summary>Trạng thái nguồn và phạm vi CDC</summary>
         <CdcProducer producer={data?.producer} />
-        {data?.catalog && (
-          <p className="realtime-footnote">
-            Tên và mã gốc được đối chiếu theo danh mục batch chụp lúc{" "}
-            {local(data.catalog.captured_at)}. Giao dịch CDC vẫn là dữ liệu tổng
-            hợp riêng. Giao dịch demo cũ được giữ và tự rời cửa sổ thời gian.
-          </p>
-        )}
       </details>
       {request.error ? (
         <div className="feedback error" role="alert">
@@ -469,12 +490,6 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               </div>
             </div>
           </section>
-          <p className="realtime-footnote">
-            Các chỉ số được tổng hợp lại từ cùng snapshot CDC sau cutover. Tăng
-            trưởng kỳ trước và hạng MCC thuộc batch. Liên kết Hồ sơ batch mở dữ
-            liệu Gold riêng, không cộng vào KPI CDC. Giao dịch CDC là dữ liệu
-            tổng hợp.
-          </p>
         </>
       )}
     </>
