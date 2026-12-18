@@ -1,5 +1,6 @@
 "use client";
 import { ReportInfo } from "./report-info";
+import { InsightsSummary } from "./insights";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -448,9 +449,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           {tab === "overview" && (
             <section className="panel attention-panel">
               <h2>Cần chú ý</h2>
-              <Link href="/insights?view=alerts">
-                Xem merchant có cảnh báo →
-              </Link>
+              <InsightsSummary />
               <Link
                 href={`/pos-reconciliation?start=${filters!.start}&end=${filters!.end}&recon_status=EXCEPTIONS`}
               >

@@ -204,10 +204,12 @@ training details are collapsed; forecasts mark their origin and overlay future
 observations from serving daily data when those dates become available. Source
 changes still mark the old run stale.
 
-Saved report links, watchlists and incident handling are browser-local personal
-features, not a shared team workflow. No server-side case write API or shared user
+Watchlists and incident handling are browser-local personal features, not a shared
+team workflow. The global personal workspace and saved-filter UI were removed to
+keep report headers compact. The Insights review count is integrated into the
+Overview attention panel. No server-side case write API or shared user
 identity is introduced. Clearing browser storage removes these personal entries.
-The personal workspace also exposes a read-only API/Trino/CDC status check.
+A read-only API/Trino/CDC status endpoint remains available to operators.
 
 Business CSV export reads up to 50,000 filtered rows, checks the Gold freshness token
 before/after, and fails instead of delivering a partial file if data changes or the

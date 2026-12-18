@@ -975,15 +975,14 @@ export function InsightsSummary() {
     return () => controller.abort();
   }, []);
   return (
-    <p className="panel insights-summary">
-      <Link href="/insights">
-        <span>
-          {data?.merchants_to_review === undefined
-            ? "Xem Phân tích merchant"
-            : `${data.merchants_to_review} merchant cần kiểm tra · dữ liệu ${data.data_date}`}
-        </span>
-        <ChevronRight size={16} aria-hidden="true" />
-      </Link>
-    </p>
+    <Link className="insights-review-link" href="/insights?view=alerts">
+      <span>
+        {data?.merchants_to_review === undefined
+          ? "Xem Phân tích merchant"
+          : `${data.merchants_to_review.toLocaleString("vi-VN")} merchant cần kiểm tra`}
+        {data?.data_date && <small> · Snapshot {data.data_date}</small>}
+      </span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </Link>
   );
 }

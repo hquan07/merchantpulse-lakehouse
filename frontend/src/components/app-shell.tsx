@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { PersonalTools } from "./personal-tools";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import {
@@ -116,7 +115,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </header>
         <main id="main" tabIndex={-1}>
-          <PersonalTools />
           {children}
         </main>
         <footer>

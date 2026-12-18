@@ -42,15 +42,7 @@ try {
   await watch.click();
   await page.reload();
   await page.getByRole("button", { name: "Đang theo dõi ★" }).waitFor();
-  const tools = page.locator(".personal-tools");
-  await tools.locator("summary").click();
-  page.once("dialog", (d) => d.accept("Phạm vi kiểm tra"));
-  await tools.getByRole("button", { name: "Lưu bộ lọc hiện tại" }).click();
-  await page.reload();
-  await page.locator(".personal-tools summary").click();
-  await page
-    .getByRole("link", { name: "Phạm vi kiểm tra", exact: true })
-    .waitFor();
+  assert.equal(await page.locator(".personal-tools").count(), 0);
   await page.goto(origin + "/insights?view=alerts");
   await page.locator(".insights-signal").first().click();
   const dialog = page.getByRole("dialog", { name: "Điều tra cảnh báo" });
@@ -104,7 +96,6 @@ try {
     heatmapPriority: true,
     previousPeriod: true,
     watchlistPersists: true,
-    savedFiltersPersist: true,
     caseNotesPersist: true,
     exportFilteredScope: true,
     mobileOverflow: false,
