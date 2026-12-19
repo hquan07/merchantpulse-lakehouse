@@ -1,122 +1,48 @@
 # MerchantPulse Lakehouse
 
-Lakehouse batch cho nghiệp vụ thanh toán merchant của ngân hàng: từ ba hệ thống nguồn tới báo cáo doanh thu,
-xếp hạng, khu vực, đối soát POS và Merchant 360.
+MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câu hỏi của đội vận hành ngân hàng. Doanh thu thay đổi ở đâu? Giao dịch POS nào lệch giữa Core và Switch? Merchant nào cần được kiểm tra hôm nay?
 
-## Release v0.2.0 — streaming
+**Trạng thái** · Nhánh `develop` đã tích hợp Next.js, phân tích CDC gần thời gian thực và Insights. [v0.3.0 đang chuẩn bị nghiệm thu](release/v0.3.0/README.md). Bản đã phát hành gần nhất là [v0.2.0](release/v0.2.0/README.md).
 
-CDC payment tùy chọn từ PostgreSQL qua Debezium/Kafka tới Bronze CDC, state và Silver.
-Default `lakehouse,batch` giữ batch/dashboard độc lập; Gold/dashboard vẫn theo batch.
-[Release v0.2.0](release/v0.2.0/README.md) có bằng chứng cold build, workload,
-writer handoff, backup/restore, retention-gap/slot-loss và giới hạn demo local.
-Image v0.2.0 dùng tag riêng; không ghi đè tag hoặc alias image của baseline.
-Không CI/CD hoặc ML/DL trong bản này.
+[Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
 
-## Baseline v0.1.0
+## Chọn màn hình theo câu hỏi
 
-Batch và dashboard read-only đã qua P6 từ clone sạch, cấu hình mới và 7 volume riêng.
-Phạm vi xác nhận: **01/10–30/11/2026, 61 ngày, 920.894 giao dịch, amount 339.567.408.000 VND**.
-Chưa nghiệm thu backfill đủ 334 ngày hoặc lịch sử master trước snapshot 30/11.
-Hướng dẫn dựng mới có cô lập, ngân sách RAM, lệnh thủ công và bằng chứng:
-[release/v0.1.0](release/v0.1.0/README.md). Dashboard chạy local/loopback, không phải dịch vụ
-đã có authentication/TLS để mở Internet. Baseline v0.1.0 chưa bao gồm CI/CD hoặc CDC/streaming;
-bản v0.2.0 có CDC P7–P9 tùy chọn như mô tả bên dưới.
-
-## Giá trị nghiệp vụ
-
-| Câu hỏi | Bảng Gold | Truy vấn mẫu |
+| Người dùng và câu hỏi | Màn hình | Dữ liệu và cách kiểm chứng |
 |---|---|---|
-| Doanh thu, số giao dịch, tỷ lệ hoàn theo ngày/tuần/tháng | `rpt_store_daily`, `rpt_store_period`, `rpt_merchant_period` | `sql/trino/01` |
-| Thứ hạng merchant trong cùng ngành | `rpt_merchant_rank_mcc` | `02` |
-| Khu vực tăng trưởng nhanh (tỉnh, quận, chi nhánh) | `rpt_region_period` | `03` |
-| Merchant nên được mời vay, mở tiết kiệm, lắp POS, và lý do | `mart_merchant_360` | `04` |
-| Lịch sử thay đổi; báo cáo quá khứ không bị kéo theo thuộc tính mới | `silver.dim_*` (SCD2) | `05`, `06` |
-| Giao dịch POS lệch giữa Core và Switch | `rpt_pos_recon_daily` | `07` |
+| Quản lý kinh doanh muốn biết doanh thu giảm ở ngày hoặc cửa hàng nào | Tổng quan, Doanh thu | Gold theo ngày/kỳ · [SQL doanh thu](sql/trino/01_sales_by_period.sql) |
+| Chuyên viên merchant muốn so sánh 2–4 merchant trong cùng kỳ | Merchant | `rpt_merchant_rank_mcc` và số liệu doanh thu · [SQL xếp hạng](sql/trino/02_rank_in_mcc.sql) |
+| Quản lý khu vực muốn tìm tỉnh, quận hoặc chi nhánh tăng trưởng | Khu vực | `rpt_region_period` · [SQL khu vực](sql/trino/03_region_growth.sql) |
+| Chuyên viên cần xem hồ sơ và lý do gợi ý sản phẩm | Merchant 360 | Snapshot mới nhất của `mart_merchant_360` · [SQL hồ sơ](sql/trino/04_merchant_360_reco.sql) |
+| Đội đối soát cần xem số lượng và số tiền chênh lệch | Đối soát POS | `rpt_pos_recon_daily` · [SQL Core và Switch](sql/trino/07_pos_recon.sql) |
+| Đội vận hành muốn xem thanh toán trong 5, 15 hoặc 60 phút qua | Chọn CDC tại Tổng quan, Doanh thu hoặc Merchant | [Snapshot P10 cô lập](tools/cdc/P10.md) |
+| Chuyên viên muốn tìm tín hiệu bất thường, nhóm tương đồng và dự báo 7 ngày | Phân tích merchant, Merchant 360 | [Kết quả Insights đã công bố](tools/insights/README.md) |
 
-## Kiến trúc
+## Ba phạm vi dữ liệu
 
-```
-source_simulate_dag ─► core (Postgres) · mdm (Oracle) · switch (SFTP) ─► cờ source.*
-                                     │ job Bronze tự kiểm nguồn đang đứng đúng cob_dt
-                                     ▼
-        Bronze (Iceberg, theo cob_dt) ─► Silver (6 dim SCD2, 2 dim SCD1, 3 fact) ─► Gold (7 bảng) ─► Trino
-```
+- **Batch Gold** tổng hợp theo ngày giao dịch và kỳ báo cáo. Kiểm tra `lakehouse.serving.v_batch_coverage` trước khi diễn giải MTD hoặc 30 ngày. Hồ sơ hiện tại có thể khác thuộc tính tại ngày giao dịch. Xem [lịch sử SCD2](sql/trino/05_scd2_history.sql) và [so sánh theo thời điểm](sql/trino/06_point_in_time_vs_current.sql).
+- **CDC P10** dùng giao dịch phát sinh sau cutover trong môi trường riêng. Panel kỹ thuật cộng PAYMENT thành công và thất bại. Doanh thu chỉ cộng PAYMENT thành công. [Ví dụ tính KPI](release/v0.3.0/ARCHITECTURE.md#vi-du-cdc) giải thích chênh lệch. Không cộng số CDC vào Gold.
+- **Insights** dùng snapshot đầu vào của lần chạy đã công bố. Cảnh báo giúp ưu tiên kiểm tra. Kết quả đánh giá trên tình huống giả lập chưa xác nhận gian lận thực tế.
 
-Người dùng BI truy vấn view trong schema `lakehouse.serving` ([ddl/trino/serving_views.sql](ddl/trino/serving_views.sql)).
+## Bắt đầu từ môi trường của bạn
 
-Bài toán nghiệp vụ, đầu vào, đầu ra: [docs/business_overview.md](docs/business_overview.md).
-Kiến trúc và công nghệ: [docs/architecture.md](docs/architecture.md).
-
-## Tiếp tục trên dữ liệu hiện tại
-
-P4 dùng `batch_window_dag` và [runbook batch P4](docs/runbooks/p4_batch.md): cửa sổ nhỏ,
-đối chiếu ba nguồn, SCD2/PII, retry checksum và serving coverage. Không seed/sim-day/reset
-khi chạy tiếp. MTD/30 ngày chưa đầy đủ nếu `serving.v_batch_coverage.is_complete=false`.
-Bằng chứng có phạm vi tại [docs/evidence/p4](docs/evidence/p4).
-
-## Chọn cách dựng demo (P9)
-
-- **Batch/dashboard mới, volume mới:** dùng quy trình cô lập ở
-  [release v0.1.0](release/v0.1.0/README.md#manual-reproduction-from-a-clean-clone).
-  Bước bootstrap ở đó có sinh dữ liệu; chỉ chạy trong project mới. Streaming không cần bật.
-- **Tiếp tục baseline hiện tại:** dùng [runbook P9](tools/cdc/README.md#p9-batchdashboard-baseline)
-  với danh sách service cụ thể; giữ nguồn, Gold và slot hiện có.
-- **Demo streaming độc lập:** theo [P9 streaming demo](tools/cdc/README.md#p9-demo-streaming-cô-lập).
-  Nguồn synthetic, Kafka, REST/S3 và checkpoint riêng; không ghi vào baseline.
-
-Không dùng bootstrap/seed trên project đã có dữ liệu. Các biến `COMPOSE_PROFILES`
-mặc định vẫn là `lakehouse,batch`; Kafka/Connect/consumer chỉ thuộc `streaming`.
-
-## Cấu trúc
-
-| Thư mục | Nội dung |
+| Tình huống | Hướng dẫn |
 |---|---|
-| `code_etl/` | `run_job.py`, base job theo loại, YAML mỗi bảng, `templates/` |
-| `airflow/` | DAG theo tầng và plugin dùng chung |
-| `data_generator/` | Đóng vai hệ thống nguồn, tất định theo (seed, ngày) |
-| `ddl/` | DDL nguồn, ops và Iceberg |
+| Đã có Trino và serving views | [Khởi động Flask và Next.js](frontend/README.md#chạy-local), mở [Tổng quan](http://127.0.0.1:8092/overview) |
+| Đã có dữ liệu và volume, cần mở lại dịch vụ | [Danh sách dịch vụ baseline P9](tools/cdc/README.md#p9-batchdashboard-baseline) và [runbook cửa sổ batch](docs/runbooks/p4_batch.md) |
+| Dựng lại bản batch đã phát hành trong project trống | [Hướng dẫn riêng của v0.1.0](release/v0.1.0/README.md#manual-reproduction-from-a-clean-clone) |
+| Theo dõi một giao dịch từ Core đến Silver | [Demo P9 cô lập](tools/cdc/README.md#p9-demo-streaming-cô-lập) và [hợp đồng P8](tools/cdc/P8.md) |
+| Mở dashboard với cả Gold và CDC | [Cấu hình hai nguồn P10](tools/cdc/P10.md#combined-read-only-demo-configuration) |
+| Kiểm tra dữ liệu đầu vào và chạy Insights | [Runbook Insights](tools/insights/README.md) |
 
-## Giới hạn đã biết
+**Giữ nguyên dữ liệu đang có.** Không bootstrap, seed, chạy `sim-day` hoặc reset trên baseline. Mặc định `lakehouse,batch` chạy độc lập với Kafka và Connect. Chỉ một writer được ghi cùng đích Silver tại một thời điểm. Đọc [quy trình vận hành](release/v0.2.0/OPERATIONS.md) trước khi chuyển writer.
 
-- Dữ liệu là giả lập. Master ở nguồn bị ghi đè mỗi ngày nên Bronze master không nạp lại được ngày cũ.
-- Có guard và gate data quality trong repo; chưa tích hợp framework bên ngoài. Coverage và snapshot dim giới hạn cách diễn giải lịch sử.
-- Các bảng commit độc lập trong một window; chờ quality success trước khi phục vụ.
-- Máy đầy swap: giữ Spark tuần tự; scheduler 2000m, Trino 1800m; chưa nghiệm chứng backfill dài.
-- Baseline v0.1.0 là batch + dashboard. P8 bổ sung consumer CDC tùy chọn tới Bronze CDC/Silver;
-  Gold và dashboard vẫn theo batch, chưa nhận CDC qua cơ chế refresh riêng.
+## Phạm vi đã kiểm chứng
 
-## Dashboard read-only (P5)
+| Mốc | Bằng chứng và giới hạn |
+|---|---|
+| [v0.1.0](release/v0.1.0/README.md) | 01/10–30/11/2026, 61 ngày, 920.894 giao dịch, tổng amount nguồn 339.567.408.000 VND. Đây là tổng tiền nguồn, chưa áp dụng bộ lọc doanh thu. |
+| [v0.2.0](release/v0.2.0/README.md) | CDC tùy chọn đến Bronze CDC, state và Silver. Gold và dashboard của bản phát hành này dùng batch. |
+| [Ứng viên v0.3.0](release/v0.3.0/README.md) | Có bằng chứng riêng cho P10 và ML. Nghiệm thu tích hợp trên bản ứng viên còn chờ P0. |
 
-5 tab nghiệp vụ đọc serving views qua Trino; chạy local Python 3.11 tại <http://127.0.0.1:8090>.
-Xem [runbook P5](docs/runbooks/p5_dashboard.md) và [bằng chứng kiểm tra](docs/evidence/p5/README.md).
-Dùng dữ liệu demo P4 tháng 11/2026 hiện có; không cần seed hoặc backfill để mở dashboard.
-Trạng thái filter có thể chia sẻ bằng URL trên cùng máy; tìm tên trong phạm vi ngày/kỳ,
-drill từ doanh thu sang Merchant 360/POS, hoặc từ tỉnh xuống quận. CSV chỉ xuất trang hiện tại
-(tối đa 25 dòng). KPI có thể chọn để xem ý nghĩa/xu hướng; chọn điểm/cột biểu đồ để lọc ngày,
-trạng thái POS, vùng hoặc mở merchant liên quan. Dashboard vẫn chỉ đọc và không trigger batch/CDC.
-
-## Optional P7 CDC foundation
-
-PostgreSQL `core.payment_txn` → Debezium/Kafka Connect → Kafka is available only
-with profile `streaming`. First cutover requires frozen source writers and uses
-`no_data`; there is no Spark consumer or Iceberg sink in P7. See
-[the CDC operations and compatibility notes](tools/cdc/README.md) before startup.
-Batch/dashboard remain independently usable without Kafka or Connect.
-
-## Optional P8 CDC to Iceberg
-
-P8 adds a separate Spark consumer in profile `streaming`: Kafka → append-only
-`bronze_cdc.payment_txn_cdc` → ordered CDC state → `silver.fact_payment_txn`.
-The batch Spark image, batch Bronze overwrite jobs and dashboard are unchanged.
-See [P8 operation and recovery](tools/cdc/P8.md) and
-[acceptance report](tools/cdc/P8_REPORT.md). Keep the P7 cutover, topic/slot,
-checkpoint and CDC state; never reset them to restart.
-
-## Vận hành streaming
-
-Theo [runbook demo](tools/cdc/README.md) và [recovery/maintenance](release/v0.2.0/OPERATIONS.md).
-Giữ source slot, Kafka offsets, checkpoint và state để resume; source writers và batch
-phải bàn giao độc quyền Silver. Backup/restore hỗ trợ project demo cô lập và recovery
-point đã đóng băng; không bảo đảm các ghi chưa được backup sau điểm đó. Tag `v0.2.0`
-trên main xác định source phát hành; Gitflow và bằng chứng nằm trong thư mục release.
-Giữ `/docs/` ignored, không commit credential/data/checkpoint/volume.
+Đây là demo local trên một máy. Chưa nghiệm thu backfill 334 ngày hoặc lịch sử master trước snapshot 30/11. Master nguồn bị ghi đè theo ngày nên không thể suy ra các phiên bản cũ từ trạng thái hiện tại. Các bảng trong một cửa sổ batch commit riêng, cần chờ kiểm tra chất lượng hoàn tất trước khi dùng kết quả.
