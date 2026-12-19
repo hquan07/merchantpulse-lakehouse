@@ -3,7 +3,6 @@ import { usePanelState } from "@/lib/panel-state";
 import { MerchantComparison } from "./merchant-comparison";
 import { ReportInfo } from "./report-info";
 import { InsightsSummary } from "./insights";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
@@ -192,6 +191,14 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                   Ngày dữ liệu {String(data.summary[0]?.data_cob_dt || "—")} ·
                   Báo cáo tới {data.filters.end}
                 </p>
+                <p>
+                  Độ đầy đủ dữ liệu:{" "}
+                  {data.coverage?.length
+                    ? covered
+                      ? "Cần kiểm tra coverage"
+                      : "Đủ trong phạm vi báo cáo"
+                    : "Chưa có thông tin coverage"}
+                </p>
                 <Freshness data={data} tab={tab} />
               </section>
             )}
@@ -274,15 +281,18 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                     ? "GIÁ TRỊ BÁN HÀNG & HOÀN TIỀN"
                     : "CHỈ SỐ TRONG PHẠM VI"}
               </span>
-              <h2>
-                {tab === "overview"
-                  ? "Nhịp kinh doanh của bạn"
-                  : tab === "sales"
-                    ? "Dòng tiền trong kỳ"
-                    : tab === "pos"
-                      ? "Kết quả đối soát"
-                      : "Các chỉ số chính"}
-              </h2>
+              <div className="kpi-heading-inline">
+                <h2>
+                  {tab === "overview"
+                    ? "Nhịp kinh doanh của bạn"
+                    : tab === "sales"
+                      ? "Dòng tiền trong kỳ"
+                      : tab === "pos"
+                        ? "Kết quả đối soát"
+                        : "Các chỉ số chính"}
+                </h2>
+                {tab === "overview" && <InsightsSummary />}
+              </div>
             </div>
             <span className="scope-pill">{scope}</span>
           </div>
@@ -334,7 +344,15 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                         onClick: () =>
                           apply({ recon_status: "EXCEPTIONS", page: "1" }),
                       }
-                    : undefined
+                    : tab === "overview" && k === "pos_txn_count"
+                      ? {
+                          label: "Kiểm tra sai lệch POS",
+                          onClick: () =>
+                            router.push(
+                              `/pos-reconciliation?${query({ start: filters!.start, end: filters!.end, recon_status: "EXCEPTIONS", ...(filters!.merchant_id ? { merchant_id: filters!.merchant_id } : {}) })}`,
+                            ),
+                        }
+                      : undefined
                 }
               />
             ))}
@@ -418,11 +436,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               />
             </>
           )}
-          <div
-            className={
-              tab === "overview" ? "overview-analysis" : "main-analysis"
-            }
-          >
+          <div className="main-analysis">
             <section className="panel chart-panel">
               {tab !== "pos" && (
                 <div className="analysis-controls">
@@ -567,24 +581,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                 />
               )}
             </section>
-            {tab === "overview" && (
-              <section className="panel attention-panel">
-                <h2>Cần chú ý</h2>
-                <InsightsSummary />
-                <Link
-                  href={`/pos-reconciliation?start=${filters!.start}&end=${filters!.end}&recon_status=EXCEPTIONS`}
-                >
-                  Kiểm tra sai lệch POS →
-                </Link>
-                <p>
-                  Độ đầy đủ dữ liệu:{" "}
-                  {covered
-                    ? "Cần kiểm tra coverage"
-                    : "Đủ trong phạm vi báo cáo"}
-                </p>
-                <Link href="/merchants">Xem toàn bộ merchant →</Link>
-              </section>
-            )}
           </div>
           {tab === "sales" && (
             <Chart

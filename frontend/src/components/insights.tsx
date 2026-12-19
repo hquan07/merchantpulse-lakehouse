@@ -1076,7 +1076,15 @@ export function InsightsSummary() {
     return () => controller.abort();
   }, []);
   return (
-    <Link className="insights-review-link" href="/insights?view=alerts">
+    <Link
+      className="insights-review-link"
+      href="/insights?view=alerts"
+      title={
+        data?.data_date
+          ? `Cảnh báo toàn bộ snapshot ${data.data_date}, độc lập với bộ lọc báo cáo`
+          : "Xem cảnh báo merchant"
+      }
+    >
       <span>
         {data?.merchants_to_review === undefined
           ? "Xem Phân tích merchant"

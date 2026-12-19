@@ -89,7 +89,12 @@ export function DataTable({
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <h2>{title}</h2>
+          <div className="table-title">
+            <h2>{title}</h2>
+            {tab === "overview" && (
+              <Link href="/merchants">Xem toàn bộ merchant →</Link>
+            )}
+          </div>
           <p>
             {total.toLocaleString("vi-VN")} dòng · 25 dòng / trang · Nhấn tiêu
             đề cột số để sắp xếp

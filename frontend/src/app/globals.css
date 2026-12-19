@@ -2120,9 +2120,6 @@ body:has(dialog[open]) {
 .chart-download > button + button {
   margin-left: 5px;
 }
-.attention-panel h2 {
-  font-size: 16px;
-}
 .table-scroll table th:first-child,
 .table-scroll table td:first-child {
   position: sticky;
@@ -2311,17 +2308,6 @@ body:has(.investigation-overlay) {
 :is(.filters, .insights-filters):not(:has(.advanced-switch[open]))
   .advanced-field {
   display: none;
-}
-.attention-panel {
-  display: flex;
-  align-items: center;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  padding: 16px var(--inset);
-  font-size: 13px;
-}
-.attention-panel h2 {
-  margin-right: auto;
 }
 .insights-review-link small {
   display: block;
@@ -2612,13 +2598,6 @@ details.model-chart-panel > summary {
   .model-metrics .insights-stat strong {
     font-size: 24px;
   }
-  .attention-panel {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .attention-panel h2 {
-    grid-column: 1/-1;
-  }
 }
 @container report (max-width: 560px) {
   .analysis-controls label {
@@ -2629,8 +2608,7 @@ details.model-chart-panel > summary {
     flex: 1;
     max-width: 62%;
   }
-  .insights-stats,
-  .attention-panel {
+  .insights-stats {
     grid-template-columns: minmax(0, 1fr);
   }
   .model-metrics .insights-stat strong {
@@ -2730,4 +2708,26 @@ details.model-chart-panel > summary {
   .table-scroll .insights-merchant svg:first-child {
     display: none;
   }
+}
+
+.kpi-heading-inline,
+.table-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.kpi-heading-inline .insights-review-link {
+  padding: 5px 10px;
+  border: 1px solid #655029;
+  border-radius: 9px;
+  background: #fbbf2410;
+  color: #f3ca83;
+  font-size: 12px;
+}
+.kpi-heading-inline .insights-review-link small {
+  font-size: 10px;
+}
+.table-title > a {
+  font-size: 12px;
 }
