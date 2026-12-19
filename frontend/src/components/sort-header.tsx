@@ -21,6 +21,7 @@ export function SortHeader({
     : ArrowUpDown;
   return (
     <th
+      className="numeric"
       aria-sort={
         active
           ? state.direction === "asc"

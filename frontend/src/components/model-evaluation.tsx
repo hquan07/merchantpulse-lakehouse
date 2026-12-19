@@ -70,6 +70,7 @@ export function ModelEvaluationPanel({
   evaluation?: ModelEvaluation;
   runId?: string;
 }) {
+  const [showExperiment, setShowExperiment] = useState(false);
   const [split, setSplit] = useState<"holdout" | "validation">("holdout");
   const [metric, setMetric] = useState<"precision_at_k" | "recall_at_k">(
     "precision_at_k",
@@ -246,7 +247,7 @@ export function ModelEvaluationPanel({
           {suite.budget_per_scenario} cảnh báo cho mỗi kịch bản.
         </p>
         <div className="table-scroll">
-          <table>
+          <table className="numeric-table">
             <caption>
               Quy mô fixture của tập{" "}
               {split === "holdout" ? "holdout" : "validation"}
@@ -270,7 +271,10 @@ export function ModelEvaluationPanel({
           </table>
         </div>
       </section>
-      <details className="panel model-chart-panel">
+      <details
+        className="panel model-chart-panel"
+        onToggle={(event) => setShowExperiment(event.currentTarget.open)}
+      >
         <summary>Chi tiết thí nghiệm Autoencoder</summary>{" "}
         <div
           className="model-architecture"
@@ -291,24 +295,26 @@ export function ModelEvaluationPanel({
             </span>
           ))}
         </div>
-        <Chart
-          showTitle
-          title="Lỗi tái tạo trên validation theo epoch"
-          rows={loss}
-          x="epoch"
-          series={
-            dl.second_seed
-              ? ["seed_primary", "seed_secondary"]
-              : ["seed_primary"]
-          }
-          labelOverrides={{
-            seed_primary: `Seed ${dl.seed}`,
-            seed_secondary: `Seed ${dl.second_seed?.seed}`,
-          }}
-          scope="MSE trên feature đã chuẩn hóa · thấp hơn là tốt hơn · chỉ số validation"
-        />
+        {showExperiment && (
+          <Chart
+            showTitle
+            title="Lỗi tái tạo trên validation theo epoch"
+            rows={loss}
+            x="epoch"
+            series={
+              dl.second_seed
+                ? ["seed_primary", "seed_secondary"]
+                : ["seed_primary"]
+            }
+            labelOverrides={{
+              seed_primary: `Seed ${dl.seed}`,
+              seed_secondary: `Seed ${dl.second_seed?.seed}`,
+            }}
+            scope="MSE trên feature đã chuẩn hóa · thấp hơn là tốt hơn · chỉ số validation"
+          />
+        )}
         <div className="table-scroll">
-          <table>
+          <table className="numeric-table">
             <caption>Thông số huấn luyện Autoencoder</caption>
             <thead>
               <tr>

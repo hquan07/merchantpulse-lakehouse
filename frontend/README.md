@@ -8,7 +8,7 @@ Frontend App Router/React/TypeScript thay thế phần hiển thị dashboard Fl
 - Base: `4bc5eaf` trên `feature/dashboard-operations-mvp`, gồm KPI tương tác và drill-down mới hơn `main`.
 - Routes: `/overview`, `/sales`, `/merchants`, `/merchants/[merchantId]`, `/regions`, `/pos-reconciliation`.
 - Giữ UI/API Flask tại 8090 để đối chiếu; Next tại 8092.
-- Migration giữ bộ KPI của operations MVP: 6 Tổng quan, 6 Doanh thu, 2 Merchant, 3 Khu vực, 6 POS; các KPI khác vẫn có ở bảng/profile khi API cung cấp.
+- Migration giữ bộ KPI của operations MVP: 6 Tổng quan, 6 Doanh thu, 2 Merchant, 3 Khu vực, 7 POS; các KPI khác vẫn có ở bảng/profile khi API cung cấp.
 
 ## Chạy local
 
@@ -191,7 +191,7 @@ Các giao dịch P8/P10 cũ được giữ nguyên và tự rời cửa sổ; ge
 
 Phạm vi báo cáo hiển thị thẻ điều kiện đã áp dụng và báo các thay đổi chưa áp dụng. Mã merchant/cửa hàng cùng các điều kiện ít dùng nằm trong **Bộ lọc nâng cao**. Xóa từng thẻ giữ các điều kiện còn lại. **Đặt lại bộ lọc** khôi phục kỳ mặc định từ metadata. Trạng thái thu gọn lưu trong sessionStorage theo trang, mặc định thu gọn trên màn hình nhỏ.
 
-Trang Tổng quan đặt **Cần chú ý** cạnh biểu đồ trên màn hình rộng. Bảng merchant ban đầu hiển thị 5 dòng, có thể mở thêm các dòng thuộc trang hiện tại và phân trang đầy đủ. Trang Doanh thu giữ xu hướng tiền hoàn cạnh phần phân tích doanh thu. Đối soát POS có tỷ lệ khớp và nhóm Core/Switch thu gọn. Khu vực có đường dẫn quay lại tỉnh hoặc phạm vi toàn bộ.
+Trang Tổng quan đặt **Cần chú ý** ngay dưới biểu đồ, trước bảng chi tiết. Bảng merchant ban đầu hiển thị 5 dòng, có thể mở thêm các dòng thuộc trang hiện tại và phân trang đầy đủ. Trang Doanh thu giữ xu hướng tiền hoàn cạnh phần phân tích doanh thu. Đối soát POS hiển thị trực tiếp 7 thẻ. Hàng đầu là tỷ lệ khớp và số giao dịch. Tiền Core, Tiền Switch, chênh lệch có dấu và tổng lệch tuyệt đối nằm cạnh nhau trên màn hình rộng, tự chia cặp khi thu hẹp. Khu vực có đường dẫn quay lại tỉnh hoặc phạm vi toàn bộ.
 
 Trang Merchant có chế độ doanh thu/tăng trưởng/suy giảm và ô chọn so sánh 2–4 merchant. Lựa chọn lưu trong phiên trình duyệt. Bảng so sánh lấy summary từ API Sales hiện có trong cùng kỳ và các điều kiện chung. Chỉ hiển thị khi kỳ và fingerprint freshness khớp giữa các kết quả. Chỉ số chưa được API công bố hoặc thiếu dữ liệu hiển thị “—”.
 

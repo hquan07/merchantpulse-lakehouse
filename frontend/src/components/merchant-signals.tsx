@@ -1,4 +1,5 @@
 "use client";
+import { signalReasons } from "@/lib/screens";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@/lib/api";
@@ -45,13 +46,20 @@ export function MerchantSignals({ merchantId }: { merchantId: string }) {
             {result.data.rows.map((r, i) => (
               <li key={i}>
                 <button onClick={() => setSelected(r)}>
-                  {String(r.data_date)} · {String(r.reason)} ·{" "}
-                  {r.severity === "high"
-                    ? "Cao"
-                    : r.severity === "medium"
-                      ? "Trung bình"
-                      : "Thấp"}{" "}
-                  → Điều tra
+                  <time>{String(r.data_date)}</time>
+                  <span>
+                    {signalReasons[String(r.reason)] || String(r.reason)}
+                  </span>
+                  <span
+                    className={`insights-severity insights-severity-${r.severity}`}
+                  >
+                    {r.severity === "high"
+                      ? "Cao"
+                      : r.severity === "medium"
+                        ? "Trung bình"
+                        : "Thấp"}
+                  </span>
+                  <span>Điều tra →</span>
                 </button>
               </li>
             ))}

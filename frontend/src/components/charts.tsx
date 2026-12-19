@@ -314,7 +314,8 @@ function InteractiveChart({
         fontSize={11}
         tickLine={false}
         axisLine={false}
-        width={horizontal ? 160 : 70}
+        width={horizontal ? 145 : 70}
+        interval={horizontal ? 0 : "preserveEnd"}
         label={
           horizontal
             ? undefined
@@ -337,7 +338,11 @@ function InteractiveChart({
                   (maximum: number) => Math.max(0, maximum),
                 ]
         }
-        tickFormatter={(v) => (horizontal ? String(v) : axisNumber(Number(v)))}
+        tickFormatter={(v) => {
+          if (!horizontal) return axisNumber(Number(v));
+          const name = String(v);
+          return name.length > 21 ? name.slice(0, 20) + "…" : name;
+        }}
       />
       <Tooltip
         content={({ active, payload, label }) => {
@@ -465,7 +470,12 @@ function InteractiveChart({
           Không có dữ liệu biểu đồ trong phạm vi này.
         </p>
       )}
-      <div className="chart">
+      <div
+        className="chart"
+        style={
+          horizontal ? { minHeight: 72 + visibleRows.length * 27 } : undefined
+        }
+      >
         <ResponsiveContainer width="100%" height="100%">
           {bar ? (
             <BarChart
@@ -605,7 +615,9 @@ function InteractiveChart({
                     <td key={key}>{format(key, row[key])}</td>
                   ))}
                   {series.map((key) => (
-                    <td key={key}>{format(key, row[key])}</td>
+                    <td className="numeric" key={key}>
+                      {format(key, row[key])}
+                    </td>
                   ))}
                 </tr>
               ))}

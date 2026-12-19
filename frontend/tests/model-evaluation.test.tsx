@@ -61,6 +61,14 @@ describe("published ML/DL evaluation", () => {
     expect(chart).toHaveTextContent('"autoencoder":20');
     expect(screen.getByText("DL · Thử nghiệm")).toBeInTheDocument();
     expect(screen.getByText("median_mad_v1")).toBeInTheDocument();
+    const experiment = screen
+      .getByText("Chi tiết thí nghiệm Autoencoder")
+      .closest("details")!;
+    expect(
+      screen.queryByTestId("Lỗi tái tạo trên validation theo epoch"),
+    ).not.toBeInTheDocument();
+    experiment.open = true;
+    fireEvent(experiment, new Event("toggle"));
     expect(
       screen.getByTestId("Lỗi tái tạo trên validation theo epoch"),
     ).toHaveTextContent('"epoch":2,"seed_primary":0.02,"seed_secondary":null');

@@ -23,6 +23,8 @@ export const labels: Record<string, string> = {
   success_rate: "Tỷ lệ thành công",
   refund_rate: "Tỷ lệ tiền hoàn",
   merchant_id: "Mã merchant",
+  search: "Tìm theo tên",
+  mcc_code: "Ngành MCC",
   merchant_name: "Merchant",
   store_id: "Mã store",
   store_name: "Cửa hàng",
@@ -201,11 +203,24 @@ export const metricKeys: Record<Tab, string[]> = {
   merchant: ["merchants", "revenue"],
   region: ["revenue", "txn_count", "regions"],
   pos: [
-    "exception_count",
-    "absolute_group_diff",
-    "diff_amount",
     "txn_count",
+    "exception_count",
     "core_amount",
     "switch_amount",
+    "diff_amount",
+    "absolute_group_diff",
   ],
+};
+
+export const signalReasons: Record<string, string> = {
+  REVENUE_DROP: "Doanh thu giảm",
+  REVENUE_SPIKE: "Doanh thu tăng",
+  TRANSACTION_DROP: "Số giao dịch giảm",
+  TRANSACTION_SPIKE: "Số giao dịch tăng",
+  FAILED_RATE_SPIKE: "Tỷ lệ thất bại tăng",
+  REFUND_SPIKE: "Hoàn tiền tăng",
+  ACTIVITY_GAP: "Gián đoạn hoạt động",
+  POS_MISSING_IN_CORE: "POS thiếu phía Core",
+  POS_MISSING_IN_SWITCH: "POS thiếu phía Switch",
+  POS_AMOUNT_MISMATCH: "POS lệch số tiền",
 };

@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef } from "react";
+import { useId, useRef, type CSSProperties } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { decimal, format, isMoney } from "@/lib/format";
 import { labels, metricHelp } from "@/lib/screens";
@@ -13,6 +13,7 @@ export function MetricCard({
   action,
   description,
   comparison,
+  showScope = false,
 }: {
   metric: string;
   value: Value | undefined;
@@ -21,6 +22,7 @@ export function MetricCard({
   label?: string;
   description?: string;
   comparison?: string;
+  showScope?: boolean;
   action?: { label: string; onClick: () => void };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -36,6 +38,7 @@ export function MetricCard({
       <button
         type="button"
         aria-haspopup="dialog"
+        data-metric={metric}
         className={`metric-card ${/failed|exception|absolute_group/.test(metric) ? "attention" : ""}`}
         onClick={() => {
           onSelect?.();
@@ -43,18 +46,22 @@ export function MetricCard({
         }}
       >
         <span className="metric-label">
-          {label || labels[metric] || metric}
+          <span>{label || labels[metric] || metric}</span>
+          {isMoney(metric) && <small>VND</small>}
           <ArrowUpRight size={16} />
         </span>
-        <strong data-long={displayValue.length > 20} title={rawValue}>
+        <strong
+          title={rawValue}
+          data-long={displayValue.length > 17}
+          style={{ "--value-length": displayValue.length } as CSSProperties}
+        >
           {displayValue}
         </strong>
-        <small>
-          {isMoney(metric) ? "VND · " : ""}
-          {scope}
-        </small>
-        {comparison && <small>{comparison}</small>}
-        <span className="metric-action">Chi tiết chỉ số →</span>
+        <span className="metric-action">
+          <span>Chi tiết chỉ số →</span>
+          {showScope && <small>{scope}</small>}
+          {comparison && <small>{comparison}</small>}
+        </span>
       </button>
       <dialog
         ref={ref}

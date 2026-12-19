@@ -1,4 +1,5 @@
 "use client";
+import { signalReasons } from "@/lib/screens";
 import { usePanelState } from "@/lib/panel-state";
 import { CaseQueue } from "./case-queue";
 import { AlertInvestigation } from "./alert-investigation";
@@ -391,18 +392,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
         : "")
     );
   };
-  const reasons: Record<string, string> = {
-    REVENUE_DROP: "Doanh thu giảm",
-    REVENUE_SPIKE: "Doanh thu tăng",
-    TRANSACTION_DROP: "Số giao dịch giảm",
-    TRANSACTION_SPIKE: "Số giao dịch tăng",
-    FAILED_RATE_SPIKE: "Tỷ lệ thất bại tăng",
-    REFUND_SPIKE: "Hoàn tiền tăng",
-    ACTIVITY_GAP: "Gián đoạn hoạt động",
-    POS_MISSING_IN_CORE: "POS thiếu phía Core",
-    POS_MISSING_IN_SWITCH: "POS thiếu phía Switch",
-    POS_AMOUNT_MISMATCH: "POS lệch số tiền",
-  };
   const palette = ["#22d3ee", "#fbbf24", "#c4b5fd", "#34d399"];
   return (
     <section
@@ -413,9 +402,11 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       <header className="page-heading insights-heading">
         <div>
           <p className="eyebrow">MERCHANT INTELLIGENCE</p>
-          <h1>
-            {merchantId ? "Insight merchant" : "Cảnh báo & phân nhóm merchant"}
-          </h1>
+          {merchantId ? (
+            <h2>Insight merchant</h2>
+          ) : (
+            <h1>Cảnh báo & phân nhóm merchant</h1>
+          )}
           <p>Theo dõi tín hiệu bất thường và khám phá hành vi kinh doanh.</p>
         </div>
         <div className="insights-heading-actions">
@@ -494,7 +485,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           Đầu vào đã thay đổi. Kết quả này cần được tính lại.
         </p>
       )}
-      {!merchantId && (
+      {!merchantId && kind === "alerts" && (
         <div className="insights-stats">
           <article className="insights-stat">
             <div className="insights-stat-label">
@@ -627,10 +618,11 @@ export function Insights({ merchantId }: { merchantId?: string }) {
               JSON.stringify({ start, end, mcc, merchant, severity }) && (
               <strong role="status">Có thay đổi chưa áp dụng</strong>
             )}
+            <details hidden={collapsed} className="advanced-switch">
+              <summary>Bộ lọc nâng cao</summary>
+            </details>
           </div>
-          <details className="advanced-switch">
-            <summary>Bộ lọc nâng cao</summary>
-          </details>
+
           <div
             className="filter-grid insights-filter-grid"
             id="insights-filter-fields"
@@ -695,33 +687,36 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 </select>
               </label>
             )}
-            <label>
-              Sắp xếp
-              <select
-                aria-label="Sắp xếp"
-                value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  writeUrl({ sort: e.target.value, page: "1" });
-                  setPage(1);
-                }}
-              >
-                <option value="date">Ngày mới nhất</option>
-                <option value="merchant">Mã merchant</option>
-                {kind === "alerts" && (
-                  <option value="severity">Mức ưu tiên</option>
-                )}
-                {kind === "segments" && (
-                  <>
-                    <option value="revenue">Doanh thu giảm dần</option>
-                    <option value="growth">Tăng trưởng giảm dần</option>
-                  </>
-                )}
-              </select>
-            </label>
-            <button className="primary" type="submit">
-              Áp dụng bộ lọc
-            </button>
+            <div className="filter-commit">
+              {" "}
+              <label>
+                Sắp xếp
+                <select
+                  aria-label="Sắp xếp"
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    writeUrl({ sort: e.target.value, page: "1" });
+                    setPage(1);
+                  }}
+                >
+                  <option value="date">Ngày mới nhất</option>
+                  <option value="merchant">Mã merchant</option>
+                  {kind === "alerts" && (
+                    <option value="severity">Mức ưu tiên</option>
+                  )}
+                  {kind === "segments" && (
+                    <>
+                      <option value="revenue">Doanh thu giảm dần</option>
+                      <option value="growth">Tăng trưởng giảm dần</option>
+                    </>
+                  )}
+                </select>
+              </label>
+              <button className="primary" type="submit">
+                Áp dụng bộ lọc
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -823,20 +818,19 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       {!merchantId && kind === "segments" && metadata?.segmentation && (
         <>
           <ClusterProfiles groups={metadata.segmentation.groups} />
-          <div className="insights-dual-charts">
-            <Chart
-              bar
-              showTitle
-              title="Đóng góp doanh thu 30 ngày trước"
-              rows={metadata.segmentation.groups.map((g) => ({
-                group: `Nhóm ${g.cluster_id + 1}`,
-                revenue_total: g.revenue_total || null,
-              }))}
-              x="group"
-              series={["revenue_total"]}
-              labelOverrides={{ revenue_total: "Doanh thu" }}
-            />
-          </div>
+
+          <Chart
+            bar
+            showTitle
+            title="Đóng góp doanh thu 30 ngày trước"
+            rows={metadata.segmentation.groups.map((g) => ({
+              group: `Nhóm ${g.cluster_id + 1}`,
+              revenue_total: g.revenue_total || null,
+            }))}
+            x="group"
+            series={["revenue_total"]}
+            labelOverrides={{ revenue_total: "Doanh thu" }}
+          />
         </>
       )}
       {!merchantId && kind === "segments" && !!data?.rows?.length && (
@@ -891,27 +885,29 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 {mcc ? ` · MCC ${mcc}` : " · Tất cả ngành MCC"}
               </p>
             </div>
-            <button disabled={exporting} onClick={exportScope}>
-              {exporting ? "Đang xuất…" : "CSV toàn bộ bộ lọc"}
-            </button>
-            <button
-              onClick={() => {
-                const rows = (data.rows || []).map(
-                  (r) =>
-                    Object.fromEntries(
-                      Object.entries(r).filter(
-                        ([, v]) => v == null || typeof v !== "object",
-                      ),
-                    ) as Row,
-                );
-                saveBlob(
-                  new Blob([csv(rows)], { type: "text/csv;charset=utf-8" }),
-                  `insights-${kind}-page-${page}.csv`,
-                );
-              }}
-            >
-              Tải CSV trang này
-            </button>
+            <div className="table-actions">
+              <button disabled={exporting} onClick={exportScope}>
+                {exporting ? "Đang xuất…" : "CSV toàn bộ bộ lọc"}
+              </button>
+              <button
+                onClick={() => {
+                  const rows = (data.rows || []).map(
+                    (r) =>
+                      Object.fromEntries(
+                        Object.entries(r).filter(
+                          ([, v]) => v == null || typeof v !== "object",
+                        ),
+                      ) as Row,
+                  );
+                  saveBlob(
+                    new Blob([csv(rows)], { type: "text/csv;charset=utf-8" }),
+                    `insights-${kind}-page-${page}.csv`,
+                  );
+                }}
+              >
+                Tải CSV trang này
+              </button>
+            </div>
           </div>
           {exportError && <p role="alert">{exportError}</p>}
           <p className="insights-scroll-hint">
@@ -973,7 +969,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                           ) : (
                             <ArrowUpRight size={16} />
                           )}{" "}
-                          {reasons[r.reason || ""] || r.reason}
+                          {signalReasons[r.reason || ""] || r.reason}
                           {(r.duration_days || 0) > 1 && (
                             <small> · {r.duration_days} ngày</small>
                           )}

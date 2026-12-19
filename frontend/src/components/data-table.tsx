@@ -95,31 +95,35 @@ export function DataTable({
             đề cột số để sắp xếp
           </p>
         </div>
-        <details>
-          <summary>Chọn cột</summary>
-          {allKeys.map((k) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                checked={!hidden.includes(k)}
-                onChange={() =>
-                  setHidden(
-                    hidden.includes(k)
-                      ? hidden.filter((x) => x !== k)
-                      : [...hidden, k],
-                  )
-                }
-              />
-              {labels[k] || k}
-            </label>
-          ))}
-        </details>
-        <button onClick={exportAll} disabled={exporting || !rows.length}>
-          {exporting ? "Đang xuất…" : "CSV toàn bộ bộ lọc"}
-        </button>
-        <button onClick={download} disabled={!rows.length}>
-          CSV trang này
-        </button>
+        <div className="table-actions">
+          <details className="column-picker">
+            <summary>Chọn cột</summary>
+            <div className="column-options">
+              {allKeys.map((k) => (
+                <label key={k}>
+                  <input
+                    type="checkbox"
+                    checked={!hidden.includes(k)}
+                    onChange={() =>
+                      setHidden(
+                        hidden.includes(k)
+                          ? hidden.filter((x) => x !== k)
+                          : [...hidden, k],
+                      )
+                    }
+                  />
+                  {labels[k] || k}
+                </label>
+              ))}
+            </div>
+          </details>
+          <button onClick={exportAll} disabled={exporting || !rows.length}>
+            {exporting ? "Đang xuất…" : "CSV toàn bộ bộ lọc"}
+          </button>
+          <button onClick={download} disabled={!rows.length}>
+            CSV trang này
+          </button>
+        </div>
       </div>
       {exportError && <p role="alert">{exportError}</p>}
       {rows.length ? (
@@ -127,7 +131,7 @@ export function DataTable({
           <table>
             <thead>
               <tr>
-                {onCompare && <th>So sánh</th>}
+                {onCompare && <th className="compare-column">So sánh</th>}
                 {keys.map((k) => {
                   const label =
                     tab === "pos" && k === "txn_count"
@@ -156,7 +160,7 @@ export function DataTable({
                 >
                   <>
                     {onCompare && (
-                      <td>
+                      <td className="compare-column">
                         <input
                           type="checkbox"
                           aria-label={`So sánh ${row.merchant_id}`}
@@ -175,15 +179,18 @@ export function DataTable({
                     {keys.map((k) => (
                       <td
                         key={k}
-                        className={
+                        className={[
+                          sortColumns.includes(k) ? "numeric" : "",
                           (k === "growth_pct" || k === "rank_change") &&
                           row[k] !== null &&
                           row[k] !== undefined
                             ? Number(row[k]) < 0
                               ? "negative"
                               : "positive"
-                            : ""
-                        }
+                            : "",
+                        ]
+                          .join(" ")
+                          .trim()}
                       >
                         {k === "merchant_id" ? (
                           <Link

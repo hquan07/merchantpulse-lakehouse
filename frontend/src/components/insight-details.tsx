@@ -79,13 +79,13 @@ export function PeerPanel({
     );
   return (
     <section className="panel">
-      <p>
-        Cửa sổ peer dùng 30 ngày trước snapshot, không bao gồm ngày snapshot;
-        chỉ số hồ sơ 360 bao gồm ngày snapshot.
-      </p>
       <div className="panel-heading">
         <div>
           <h2>Nhóm hành vi & so sánh peer</h2>
+          <p>
+            Cửa sổ peer dùng 30 ngày trước snapshot, không bao gồm ngày
+            snapshot. Chỉ số hồ sơ 360 bao gồm ngày snapshot.
+          </p>
           {snapshot && (
             <p>
               Cửa sổ 30 ngày trước snapshot:{" "}
@@ -106,7 +106,7 @@ export function PeerPanel({
         </div>
       </div>
       <div className="table-scroll">
-        <table>
+        <table className="numeric-table">
           <thead>
             <tr>
               <th>Chỉ số</th>
@@ -146,7 +146,7 @@ export function ClusterProfiles({
     <details className="panel insights-profile-details">
       <summary>Median và IQR theo nhóm</summary>
       <div className="table-scroll">
-        <table>
+        <table className="cluster-table">
           <thead>
             <tr>
               <th>Nhóm</th>
@@ -240,7 +240,7 @@ export function ForecastPanel({ rows }: { rows: Forecast[] }) {
           <h2>Đối chiếu trên holdout 7 ngày</h2>
         </div>
         <div className="table-scroll">
-          <table>
+          <table className="numeric-table">
             <thead>
               <tr>
                 <th>Phương pháp</th>

@@ -87,11 +87,9 @@ export function FilterBar({
           <SlidersHorizontal size={16} /> Phạm vi báo cáo
         </h2>
         <div className="filter-heading-actions">
-          <span className="filter-hint">
-            {collapsed
-              ? `${filters.start} → ${filters.end}`
-              : "Áp dụng để cập nhật dữ liệu"}
-          </span>
+          {!collapsed && (
+            <span className="filter-hint">Áp dụng để cập nhật dữ liệu</span>
+          )}
           <button
             type="button"
             className="filter-toggle"
@@ -129,11 +127,11 @@ export function FilterBar({
           Đặt lại bộ lọc
         </button>
         {dirty && <strong role="status">Có thay đổi chưa áp dụng</strong>}
-      </div>
-      <div id={controlsId} hidden={collapsed} className="filter-fields">
-        <details className="advanced-switch">
+        <details hidden={collapsed} className="advanced-switch">
           <summary>Bộ lọc nâng cao</summary>
         </details>
+      </div>
+      <div id={controlsId} hidden={collapsed} className="filter-fields">
         <div className="filter-grid">
           {["overview", "pos"].includes(tab) ? (
             <>
@@ -229,24 +227,27 @@ export function FilterBar({
                   ],
               ),
             ])}
-          {select(
-            "sort",
-            "Sắp xếp",
-            [
-              ...Object.entries(screens[tab].sort),
-              ...(meta.sort_columns?.[tab] || []).flatMap(
-                (column) =>
-                  [
-                    [`${column}_asc`, `${labels[column] || column} ↑`],
-                    [`${column}_desc`, `${labels[column] || column} ↓`],
-                  ] as [string, string][],
-              ),
-            ],
-            false,
-          )}
-          <button className="primary" type="submit">
-            Áp dụng bộ lọc
-          </button>
+          <div className="filter-commit">
+            {" "}
+            {select(
+              "sort",
+              "Sắp xếp",
+              [
+                ...Object.entries(screens[tab].sort),
+                ...(meta.sort_columns?.[tab] || []).flatMap(
+                  (column) =>
+                    [
+                      [`${column}_asc`, `${labels[column] || column} ↑`],
+                      [`${column}_desc`, `${labels[column] || column} ↓`],
+                    ] as [string, string][],
+                ),
+              ],
+              false,
+            )}
+            <button className="primary" type="submit">
+              Áp dụng bộ lọc
+            </button>
+          </div>
         </div>
       </div>
     </form>

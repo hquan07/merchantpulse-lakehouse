@@ -352,28 +352,30 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               </p>
             )}
           <section className="panel cdc-analysis-chart">
-            <label>
-              Chỉ số biểu đồ CDC
-              <select
-                aria-label="Chỉ số biểu đồ CDC"
-                value={metric}
-                onChange={(e) => setMetric(e.target.value)}
-              >
-                <option value="">Doanh thu / ròng</option>
-                {[
-                  "revenue",
-                  "net_revenue",
-                  "txn_count",
-                  "failed_txn_count",
-                  "success_rate",
-                ].map((k) => (
-                  <option key={k} value={k}>
-                    {labels[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="panel-heading">
+            <div className="analysis-controls">
+              <label>
+                Chỉ số biểu đồ CDC
+                <select
+                  aria-label="Chỉ số biểu đồ CDC"
+                  value={metric}
+                  onChange={(e) => setMetric(e.target.value)}
+                >
+                  <option value="">Doanh thu / ròng</option>
+                  {[
+                    "revenue",
+                    "net_revenue",
+                    "txn_count",
+                    "failed_txn_count",
+                    "success_rate",
+                  ].map((k) => (
+                    <option key={k} value={k}>
+                      {labels[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="panel-heading chart-panel-heading">
               <div>
                 <h2>
                   {tab === "merchant"
@@ -450,11 +452,18 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               </div>
             </div>
             <div className="table-scroll">
-              <table>
+              <table className="cdc-analytics-table">
                 <thead>
                   <tr>
                     {keys.map((key) => (
-                      <th key={key}>
+                      <th
+                        key={key}
+                        className={
+                          key.endsWith("_id") || key.endsWith("_name")
+                            ? undefined
+                            : "numeric"
+                        }
+                      >
                         {(
                           {
                             merchant_name: "Tên merchant",
@@ -471,7 +480,14 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                   {shown.map((row, i) => (
                     <tr key={i}>
                       {keys.map((key) => (
-                        <td key={key}>
+                        <td
+                          key={key}
+                          className={
+                            key.endsWith("_id") || key.endsWith("_name")
+                              ? undefined
+                              : "numeric"
+                          }
+                        >
                           {key === "merchant_id" ? (
                             <>
                               <button

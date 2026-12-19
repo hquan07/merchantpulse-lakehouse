@@ -136,7 +136,7 @@ export function MerchantComparison({
           tabIndex={0}
           aria-label="Bảng so sánh merchant"
         >
-          <table>
+          <table className="numeric-table">
             <thead>
               <tr>
                 <th>Chỉ số</th>

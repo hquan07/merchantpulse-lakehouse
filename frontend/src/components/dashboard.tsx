@@ -126,9 +126,11 @@ function BatchDashboard({ tab }: { tab: Tab }) {
     ["overview", "sales"].includes(tab) && series.length === 1
       ? trendTitles[series[0]] || config.chart
       : config.chart;
+  const regionRows =
+    metric === "growth_pct" ? data?.region_growth : data?.chart;
   const mainChartTitle =
     tab === "region"
-      ? `${metric === "txn_count" ? "GD thành công" : metric === "growth_pct" ? "Tăng trưởng" : "Doanh thu"} · 12 khu vực trong phạm vi`
+      ? `${metric === "txn_count" ? "GD thành công" : metric === "growth_pct" ? "Tăng trưởng" : "Doanh thu"} · ${regionRows?.length ?? 0} khu vực trong phạm vi`
       : tab === "merchant"
         ? metric === "decline"
           ? "Merchant suy giảm trong phạm vi"
@@ -232,7 +234,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
       )}
       {tab === "overview" && (
         <details className="panel">
-          <summary>Trạng thái CDC · mở chi tiết</summary>
+          <summary>Trạng thái CDC</summary>
           <RealtimePanel showCharts={search.get("cdc_detail") === "1"} />
         </details>
       )}
@@ -246,10 +248,13 @@ function BatchDashboard({ tab }: { tab: Tab }) {
         <div className="loading" role="status">
           <span className="spinner" />
           Đang kiểm tra Gold và tải báo cáo…
-          <div className="skeleton-grid">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} />
-            ))}
+          <div className={`metric-grid skeleton-grid metrics-${tab}`}>
+            {Array.from(
+              { length: metricKeys[tab].length + Number(tab === "pos") },
+              (_, i) => (
+                <div key={i} />
+              ),
+            )}
           </div>
         </div>
       ) : (
@@ -274,7 +279,9 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                   ? "Nhịp kinh doanh của bạn"
                   : tab === "sales"
                     ? "Dòng tiền trong kỳ"
-                    : "Các chỉ số chính"}
+                    : tab === "pos"
+                      ? "Kết quả đối soát"
+                      : "Các chỉ số chính"}
               </h2>
             </div>
             <span className="scope-pill">{scope}</span>
@@ -297,63 +304,41 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                 description="Số bản ghi khớp / tổng số bản ghi đối soát trong phạm vi."
               />
             )}
-            {metricKeys[tab]
-              .filter(
-                (key) =>
-                  tab !== "pos" ||
-                  !["core_amount", "switch_amount"].includes(key),
-              )
-              .map((k) => (
-                <MetricCard
-                  key={k}
-                  metric={k}
-                  value={summary[k]}
-                  label={
-                    tab === "pos" && k === "txn_count"
-                      ? "GD đối soát"
-                      : undefined
-                  }
-                  scope={scope}
-                  description={
-                    tab === "pos" && k === "txn_count"
-                      ? "Số bản ghi đối soát Core/Switch trong phạm vi đã lọc; không phải số PAYMENT thành công."
-                      : undefined
-                  }
-                  comparison={
-                    data.comparison_coverage?.[0]?.is_complete === true &&
-                    !covered &&
-                    data.previous?.[0]?.[k] != null &&
-                    Number(data.previous[0][k]) !== 0
-                      ? `${((Number(summary[k]) / Number(data.previous[0][k]) - 1) * 100).toFixed(1)}% so kỳ trước`
-                      : undefined
-                  }
-                  action={
-                    tab === "pos" && k === "exception_count"
-                      ? {
-                          label: "Xem nhóm sai lệch",
-                          onClick: () =>
-                            apply({ recon_status: "EXCEPTIONS", page: "1" }),
-                        }
-                      : undefined
-                  }
-                />
-              ))}
+            {metricKeys[tab].map((k) => (
+              <MetricCard
+                key={k}
+                metric={k}
+                value={summary[k]}
+                label={
+                  tab === "pos" && k === "txn_count" ? "GD đối soát" : undefined
+                }
+                scope={scope}
+                description={
+                  tab === "pos" && k === "txn_count"
+                    ? "Số bản ghi đối soát Core/Switch trong phạm vi đã lọc; không phải số PAYMENT thành công."
+                    : undefined
+                }
+                comparison={
+                  data.comparison_coverage?.[0]?.is_complete === true &&
+                  !covered &&
+                  summary[k] != null &&
+                  data.previous?.[0]?.[k] != null &&
+                  Number(data.previous[0][k]) !== 0
+                    ? `${(Number(summary[k]) / Number(data.previous[0][k]) - 1).toLocaleString("vi-VN", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" })} so kỳ trước`
+                    : undefined
+                }
+                action={
+                  tab === "pos" && k === "exception_count"
+                    ? {
+                        label: "Xem nhóm sai lệch",
+                        onClick: () =>
+                          apply({ recon_status: "EXCEPTIONS", page: "1" }),
+                      }
+                    : undefined
+                }
+              />
+            ))}
           </div>
-          {tab === "pos" && (
-            <details className="panel supplemental-metrics">
-              <summary>Tiền Core / Switch</summary>
-              <div className="metric-grid">
-                {["core_amount", "switch_amount"].map((key) => (
-                  <MetricCard
-                    key={key}
-                    metric={key}
-                    value={summary[key]}
-                    scope={scope}
-                  />
-                ))}
-              </div>
-            </details>
-          )}
           {tab === "region" && (
             <nav className="region-path" aria-label="Phạm vi khu vực">
               <button
@@ -381,15 +366,19 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                   </button>
                 </>
               )}
-              <span>
-                →{" "}
-                {filters?.geo_level === "DISTRICT"
-                  ? "Quận / huyện"
-                  : filters?.geo_level === "BRANCH"
-                    ? "Chi nhánh"
-                    : "Tỉnh / thành"}{" "}
-                {filters?.geo_code || ""}
-              </span>
+              {(filters?.province_code ||
+                filters?.geo_level !== "PROVINCE" ||
+                filters?.geo_code) && (
+                <span>
+                  →{" "}
+                  {filters?.geo_level === "DISTRICT"
+                    ? "Quận / huyện"
+                    : filters?.geo_level === "BRANCH"
+                      ? "Chi nhánh"
+                      : "Tỉnh / thành"}{" "}
+                  {filters?.geo_code || ""}
+                </span>
+              )}
             </nav>
           )}
           {tab === "merchant" && (
@@ -435,41 +424,43 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             }
           >
             <section className="panel chart-panel">
-              <div className="analysis-controls">
-                <label>
-                  Chỉ số biểu đồ
-                  <select
-                    aria-label="Chỉ số biểu đồ"
-                    value={metric}
-                    onChange={(e) => setMetric(e.target.value)}
-                  >
-                    <option value="">Mặc định</option>
-                    {(tab === "region"
-                      ? ["revenue", "txn_count", "growth_pct"]
-                      : tab === "merchant"
-                        ? ["revenue", "growth_pct", "decline"]
-                        : trendable
-                    ).map((k) => (
-                      <option key={k} value={k}>
-                        {labels[k] || k}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {["overview", "sales"].includes(tab) && (
+              {tab !== "pos" && (
+                <div className="analysis-controls">
                   <label>
-                    Đối chiếu
+                    Chỉ số biểu đồ
                     <select
-                      aria-label="Đối chiếu"
-                      value={chartMode}
-                      onChange={(e) => setChartMode(e.target.value)}
+                      aria-label="Chỉ số biểu đồ"
+                      value={metric}
+                      onChange={(e) => setMetric(e.target.value)}
                     >
-                      <option value="revenue">Trong kỳ</option>
-                      <option value="previous">So kỳ trước</option>
+                      <option value="">Mặc định</option>
+                      {(tab === "region"
+                        ? ["revenue", "txn_count", "growth_pct"]
+                        : tab === "merchant"
+                          ? ["revenue", "growth_pct", "decline"]
+                          : trendable
+                      ).map((k) => (
+                        <option key={k} value={k}>
+                          {labels[k] || k}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                )}
-              </div>
+                  {["overview", "sales"].includes(tab) && (
+                    <label>
+                      Đối chiếu
+                      <select
+                        aria-label="Đối chiếu"
+                        value={chartMode}
+                        onChange={(e) => setChartMode(e.target.value)}
+                      >
+                        <option value="revenue">Trong kỳ</option>
+                        <option value="previous">So kỳ trước</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+              )}
               <div className="panel-heading chart-panel-heading">
                 <div>
                   <h2>{mainChartTitle}</h2>
@@ -481,9 +472,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                         : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
                   </p>
                 </div>
-                <span className="chart-tag">
-                  {tab === "merchant" ? "TOÀN PHẠM VI" : names[tab]}
-                </span>
               </div>
               {tab === "merchant" ? (
                 <Chart
@@ -514,11 +502,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                 <Chart
                   title={mainChartTitle}
                   scope={chartScope}
-                  rows={
-                    metric === "growth_pct"
-                      ? data.region_growth || []
-                      : data.chart || []
-                  }
+                  rows={regionRows || []}
                   horizontal
                   series={[
                     metric === "growth_pct"
@@ -604,6 +588,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           </div>
           {tab === "sales" && (
             <Chart
+              scope={chartScope}
               showTitle
               title="Diễn biến tiền hoàn"
               rows={data.chart || []}
@@ -613,9 +598,26 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           )}
           {tab === "pos" && (
             <section className="panel">
-              <div className="panel-heading">
-                <h2>Diễn biến đối soát theo ngày</h2>
-                <span className="chart-tag">{labels[series[0]]}</span>
+              <div className="analysis-controls">
+                <label>
+                  Chỉ số biểu đồ
+                  <select
+                    value={series[0]}
+                    onChange={(e) => setMetric(e.target.value)}
+                  >
+                    {trendable.map((key) => (
+                      <option key={key} value={key}>
+                        {labels[key]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="panel-heading chart-panel-heading">
+                <div>
+                  <h2>Diễn biến đối soát theo ngày</h2>
+                  <p>{labels[series[0]]} · Chọn ngày để lọc báo cáo</p>
+                </div>
               </div>
               <Chart
                 title={`Diễn biến đối soát theo ngày · ${labels[series[0]]}`}

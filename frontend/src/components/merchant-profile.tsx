@@ -89,6 +89,7 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
               </p>
             </div>
             <span className="scope-pill">Snapshot {row.cob_dt}</span>
+            <WatchButton merchantId={merchantId} />
           </div>
           {data!.coverage.some((c) => c.is_complete === false) && (
             <p className="feedback warning">
@@ -96,7 +97,6 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
               thị “—”.
             </p>
           )}
-          <WatchButton merchantId={merchantId} />
           <div className="metric-grid metrics-profile">
             {[
               "revenue_30d",
@@ -110,48 +110,32 @@ export function MerchantProfile({ merchantId }: { merchantId: string }) {
                 key={k}
                 metric={k}
                 value={row[k]}
+                showScope
                 scope={profileScope(k)}
               />
             ))}
           </div>
           <MerchantSignals merchantId={merchantId} />
           <Insights merchantId={merchantId} />
-          <details className="profile-more">
+          <details className="panel profile-more">
             <summary>Chỉ số kinh doanh, cửa hàng và quyết toán</summary>
             <div className="metric-grid metrics-profile">
               {[
-                "revenue_30d",
-                "txn_count_30d",
-                "avg_ticket_30d",
                 "revenue_15d",
                 "revenue_15d_prev",
-                "growth_15d",
-                "revenue_mtd",
                 "growth_mtd",
-                "active_store_count",
+                "revenue_mtd",
                 "pos_store_count",
-                "net_settlement_30d",
                 "fee_30d",
-              ]
-                .filter(
-                  (k) =>
-                    ![
-                      "revenue_30d",
-                      "txn_count_30d",
-                      "avg_ticket_30d",
-                      "growth_15d",
-                      "active_store_count",
-                      "net_settlement_30d",
-                    ].includes(k),
-                )
-                .map((k) => (
-                  <MetricCard
-                    key={k}
-                    metric={k}
-                    value={row[k]}
-                    scope={profileScope(k)}
-                  />
-                ))}
+              ].map((k) => (
+                <MetricCard
+                  key={k}
+                  metric={k}
+                  value={row[k]}
+                  showScope
+                  scope={profileScope(k)}
+                />
+              ))}
             </div>
           </details>
           <section className="panel">
