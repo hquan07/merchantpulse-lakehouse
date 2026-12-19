@@ -1,6 +1,8 @@
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 const origin = process.env.INSIGHTS_BASE_URL || "http://127.0.0.1:8097";
+const out = process.env.INSIGHTS_EVIDENCE || "../artifacts/insights-browser";
+fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({
@@ -13,6 +15,7 @@ try {
   const merchantId = (
     await page.locator(".insights-results tbody a").first().innerText()
   ).trim();
+  await page.getByText("Bộ lọc nâng cao", { exact: true }).click();
   await page.getByLabel("Mã merchant", { exact: true }).fill(merchantId);
   await Promise.all([
     page.waitForResponse(
@@ -54,7 +57,7 @@ try {
     .locator("option")
     .count();
   await page.screenshot({
-    path: "/tmp/insights-forecast-complete.png",
+    path: out + "/insights-forecast-complete.png",
     fullPage: true,
   });
   await page.getByRole("link", { name: "Phân nhóm", exact: true }).click();
@@ -76,7 +79,7 @@ try {
     .getByRole("heading", { name: "Nhóm hành vi & so sánh peer" })
     .waitFor({ timeout: 60000 });
   await page.screenshot({
-    path: "/tmp/insights-peer-complete.png",
+    path: out + "/insights-peer-complete.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -87,7 +90,7 @@ try {
     .getByLabel("Chuỗi dự báo", { exact: true })
     .waitFor({ timeout: 60000 });
   await page.screenshot({
-    path: "/tmp/insights-forecast-mobile.png",
+    path: out + "/insights-forecast-mobile.png",
     fullPage: true,
   });
   const overflow = await page.evaluate(
@@ -96,7 +99,7 @@ try {
   if (errors.length || overflow)
     throw Error(JSON.stringify({ errors, overflow }));
   fs.writeFileSync(
-    "../tools/insights/evidence/completion-browser.json",
+    out + "/completion-browser.json",
     JSON.stringify(
       {
         heatCells,

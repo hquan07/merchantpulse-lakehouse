@@ -15,6 +15,7 @@ try {
   page.on("request", (r) => requests.push(r.url()));
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(origin + "/overview");
+  await page.getByText("Trạng thái CDC", { exact: true }).click();
   const panel = page.getByRole("region", { name: "Giao dịch mới từ CDC" });
   await panel.waitFor();
   const snapshot = await (
