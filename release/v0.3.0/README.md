@@ -11,7 +11,11 @@
 3. Tại **Đối soát POS**, xem cả chênh lệch có dấu và tổng lệch tuyệt đối. Hai khoản lệch trái dấu có thể triệt tiêu nhau khi cộng có dấu.
 4. Nếu đã cấu hình P10, chuyển **Nguồn phân tích** sang CDC tại Tổng quan. Chọn cửa sổ 15 phút và kiểm tra mốc xác minh trước khi đọc KPI. Quay về Batch Gold để tiếp tục phân tích lịch sử.
 
-## Bằng chứng theo phạm vi
+## Tiến độ nghiệm thu
+
+[P0.03 ngày 20/12/2026](ACCEPTANCE.md) đã kiểm tra 61 ngày trên dữ liệu giữ lại, chạy lại hai test PostgreSQL P10, chấm điểm ML offline và xác minh giao diện qua API thật. Xem [bằng chứng](evidence/p0-03.json) và các điều kiện còn mở cho P0.04. Bảng dưới ghi lại điểm xuất phát trước P0.03.
+
+### Bằng chứng trước P0.03
 
 | Phạm vi | Đã có | Còn phải xác minh trên bản ứng viên |
 |---|---|---|

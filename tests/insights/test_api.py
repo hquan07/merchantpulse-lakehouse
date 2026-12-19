@@ -11,6 +11,8 @@ class Client:
     def __init__(self):
         self.sql = []
         self.evaluation = {"segmentation": {}}
+        self.source_matches = True
+        self.gold_updated_at = "expected"
 
     def query(self, sql, **kwargs):
         self.sql.append(sql)
@@ -18,6 +20,7 @@ class Client:
             return [
                 dict(
                     run_id="abc",
+                    source_matches=self.source_matches,
                     manifest=json.dumps(
                         dict(
                             data_date="2026-11-30",
@@ -31,7 +34,7 @@ class Client:
                 )
             ]
         if "v_gold_freshness" in sql:
-            return [dict(table_name="rpt_store_daily", updated_at="expected")]
+            return [dict(table_name="rpt_store_daily", updated_at=self.gold_updated_at)]
         if "count(" in sql:
             return [dict(n=1)]
         return [dict(payload=json.dumps(dict(merchant_id="M1")))]
@@ -50,6 +53,18 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result["rows"][0]["merchant_id"], "M1")
         self.assertTrue(any("run_id='abc'" in s for s in self.client.sql))
         self.assertTrue(all("lakehouse.serving." in s for s in self.client.sql))
+
+    def test_new_gold_snapshot_marks_published_alerts_stale(self):
+        self.client.gold_updated_at = "newer"
+        result = self.http.get("/api/insights/alerts?run_id=abc").get_json()
+        self.assertEqual(result["status"], "stale")
+        self.assertEqual(result["run_id"], "abc")
+
+    def test_changed_input_marks_run_stale_even_with_same_gold_timestamp(self):
+        self.client.source_matches = False
+        result = self.http.get("/api/insights/metadata").get_json()
+        self.assertEqual(result["status"], "stale")
+        self.assertEqual(result["run_id"], "abc")
 
     def test_filter_allowlist(self):
         for params in ("sql=x", "page=0", "merchant_id=%27", "start=bad", "severity=critical"):

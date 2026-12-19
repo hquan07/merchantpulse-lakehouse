@@ -1,0 +1,146 @@
+{
+  "scope": "Retained synthetic data, local scoring without publish, isolated PostgreSQL fixture",
+  "application_commit": "bef32a75f67b9e4ff43d168d558779b95642bf83",
+  "parity_observed_at": "2026-12-19T17:05:21.131352+00:00",
+  "payments": {
+    "days": 61,
+    "groups": 183,
+    "mismatches": {
+      "bronze.core_payment_txn": 0,
+      "silver.fact_payment_txn": 0,
+      "gold.rpt_store_daily": 0
+    },
+    "rows": 920894,
+    "amount_vnd": "339567408000.00",
+    "source_stable": true,
+    "passed": true
+  },
+  "api_sql_checks": 266,
+  "all_checks_passed": true,
+  "fingerprints": {
+    "core_tables": 4,
+    "snapshot_tables": 18,
+    "unchanged": true
+  },
+  "readiness": {
+    "stable_snapshots": true,
+    "daily_coverage": true,
+    "continuous_calendar": true,
+    "unique_store_day": true,
+    "silver_gold_parity": true
+  },
+  "active_insights": {
+    "status": "historical",
+    "run_id": "d17ec9bd0670b014692c6213",
+    "data_date": "2026-11-30",
+    "counts": [
+      {
+        "kind": "merchant",
+        "n": 2776
+      },
+      {
+        "kind": "segments",
+        "n": 1865
+      },
+      {
+        "kind": "alerts",
+        "n": 5008
+      },
+      {
+        "kind": "anomalies",
+        "n": 5761
+      },
+      {
+        "kind": "forecasts",
+        "n": 20
+      }
+    ]
+  },
+  "offline_scoring": {
+    "input_fingerprint": "248e820b6317cb7711019f015300bed8ed7c25f93806dc88d49d3d69b91fc5f1",
+    "matches_published_checksums": {
+      "models.pkl": true,
+      "evaluation.json": false,
+      "alerts.json": true,
+      "daily_signals.json": true,
+      "forecasts.json": true,
+      "segments.json": true
+    },
+    "evaluation_differences": [
+      "/deep_learning/train_seconds",
+      "/deep_learning/validation_inference_seconds",
+      "/deep_learning/second_seed/train_seconds",
+      "/deep_learning/second_seed/validation_inference_seconds",
+      "/resource_peak_rss_mib"
+    ]
+  },
+  "dashboard": {
+    "passed": true,
+    "cohort": 1865,
+    "topIndependentOfPagination": true,
+    "heatmapPriority": true,
+    "previousPeriod": true,
+    "watchlistPersists": true,
+    "caseNotesPersist": true,
+    "exportFilteredScope": true,
+    "mobileOverflow": false,
+    "errors": []
+  },
+  "insights_browser": {
+    "heatCells": 168,
+    "forecastSeries": 20,
+    "scatterZoomAndCsv": true,
+    "merchantFilter": true,
+    "peerComparison": true,
+    "desktopAndMobile": true,
+    "overflow": false,
+    "errors": []
+  },
+  "browser": {
+    "windows": [
+      {
+        "minutes": 5,
+        "status": "stale",
+        "transaction_count": 5,
+        "amount_total": "1587260.62",
+        "success_count": 5,
+        "failed_count": 0,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      },
+      {
+        "minutes": 15,
+        "status": "stale",
+        "transaction_count": 20,
+        "amount_total": "6106210.03",
+        "success_count": 20,
+        "failed_count": 0,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      },
+      {
+        "minutes": 60,
+        "status": "stale",
+        "transaction_count": 85,
+        "amount_total": "22297971.59",
+        "success_count": 69,
+        "failed_count": 16,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      }
+    ],
+    "routes": {
+      "overview": "/overview",
+      "sales": "/sales",
+      "merchant": "/merchants/M000001",
+      "regions": "/regions",
+      "pos": "/pos-reconciliation",
+      "cdc": "/overview?source=cdc&window_minutes=15",
+      "insights": "/insights?view=alerts"
+    },
+    "errors": []
+  },
+  "pending": [
+    "clean batch and upstream Oracle/SFTP",
+    "live isolated CDC with fresh publication",
+    "isolated Insights publish and retry",
+    "scheduler Dataset events"
+  ]
+}
