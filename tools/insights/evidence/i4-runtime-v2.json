@@ -1,0 +1,2141 @@
+{
+  "rollback_and_restore": true,
+  "source_snapshots_unchanged": true,
+  "active": {
+    "status": "historical",
+    "run_id": "85dce2161dbbdfdd5f08eb79",
+    "data_date": "2026-11-30",
+    "model_version": "median_mad_v1+kmeans_v1",
+    "published_at": "2026-12-17T04:19:35.002277+00:00",
+    "evaluation_mode": "reconstructed_history",
+    "freshness": [
+      {
+        "table_name": "rpt_pos_recon_daily",
+        "updated_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+      },
+      {
+        "table_name": "rpt_merchant_period",
+        "updated_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+      },
+      {
+        "table_name": "rpt_store_period",
+        "updated_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+      },
+      {
+        "table_name": "rpt_store_daily",
+        "updated_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+      },
+      {
+        "table_name": "rpt_region_period",
+        "updated_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+      },
+      {
+        "table_name": "rpt_merchant_rank_mcc",
+        "updated_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+      },
+      {
+        "table_name": "mart_merchant_360",
+        "updated_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "counts": [
+      {
+        "kind": "merchant",
+        "n": 2776
+      },
+      {
+        "kind": "segments",
+        "n": 1865
+      },
+      {
+        "kind": "alerts",
+        "n": 5328
+      }
+    ],
+    "merchants_to_review": 1513,
+    "segmentation": {
+      "snapshot": "2026-11-30",
+      "selected": {
+        "k": 4,
+        "silhouette": 0.26127369291473634,
+        "min_cluster_size": 51,
+        "stability": 0.998125857650235
+      },
+      "candidates": [
+        {
+          "k": 3,
+          "silhouette": 0.24812219253642587,
+          "min_cluster_size": 232,
+          "stability": 1.0
+        },
+        {
+          "k": 4,
+          "silhouette": 0.26127369291473634,
+          "min_cluster_size": 51,
+          "stability": 0.998125857650235
+        },
+        {
+          "k": 5,
+          "silhouette": 0.22407366394606992,
+          "min_cluster_size": 49,
+          "stability": 0.9825561224004071
+        },
+        {
+          "k": 6,
+          "silhouette": 0.22655505499563594,
+          "min_cluster_size": 4,
+          "stability": 0.773898414665514
+        }
+      ],
+      "groups": [
+        {
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "size": 534,
+          "profile": {
+            "revenue_30d_prior": {
+              "median": 65509000.0,
+              "q1": 33138750.0,
+              "q3": 108521000.0
+            },
+            "active_days_30d_prior": {
+              "median": 30.0,
+              "q1": 30.0,
+              "q3": 30.0
+            },
+            "growth_7d_prior": {
+              "median": 0.0032532205134208777,
+              "q1": -0.14655859047872616,
+              "q3": 0.15328736748762303
+            },
+            "volatility_prior": {
+              "median": 0.45065713258811346,
+              "q1": 0.36300380787087816,
+              "q3": 0.5672584404607502
+            },
+            "pos_share": {
+              "median": 0.5,
+              "q1": 0.4,
+              "q3": 0.6363636363636364
+            }
+          }
+        },
+        {
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "size": 1046,
+          "profile": {
+            "revenue_30d_prior": {
+              "median": 57681000.0,
+              "q1": 34771750.0,
+              "q3": 101242250.0
+            },
+            "active_days_30d_prior": {
+              "median": 30.0,
+              "q1": 30.0,
+              "q3": 30.0
+            },
+            "growth_7d_prior": {
+              "median": 0.005233101317555415,
+              "q1": -0.13225772515208478,
+              "q3": 0.18035705123950077
+            },
+            "volatility_prior": {
+              "median": 0.45943519953876,
+              "q1": 0.36273753835365796,
+              "q3": 0.5719586099015479
+            },
+            "pos_share": {
+              "median": 0.0,
+              "q1": 0.0,
+              "q3": 0.16666666666666666
+            }
+          }
+        },
+        {
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "size": 234,
+          "profile": {
+            "revenue_30d_prior": {
+              "median": 19189000.0,
+              "q1": 9455750.0,
+              "q3": 37696750.0
+            },
+            "active_days_30d_prior": {
+              "median": 24.0,
+              "q1": 22.0,
+              "q3": 26.0
+            },
+            "growth_7d_prior": {
+              "median": -0.05786786188711515,
+              "q1": -0.2738280051579213,
+              "q3": 0.2824251739449978
+            },
+            "volatility_prior": {
+              "median": 0.9083744346138171,
+              "q1": 0.8207199276160462,
+              "q3": 1.0600308512770087
+            },
+            "pos_share": {
+              "median": 0.0,
+              "q1": 0.0,
+              "q3": 0.0
+            }
+          }
+        },
+        {
+          "cluster_id": 3,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 4)",
+          "size": 51,
+          "profile": {
+            "revenue_30d_prior": {
+              "median": 24621000.0,
+              "q1": 13010500.0,
+              "q3": 92088000.0
+            },
+            "active_days_30d_prior": {
+              "median": 27.0,
+              "q1": 23.0,
+              "q3": 29.5
+            },
+            "growth_7d_prior": {
+              "median": 1.5434233425026667,
+              "q1": 1.2347032155621762,
+              "q3": 2.0714765055182065
+            },
+            "volatility_prior": {
+              "median": 0.8922175572879175,
+              "q1": 0.7127181126848636,
+              "q3": 1.0307806122153953
+            },
+            "pos_share": {
+              "median": 0.2,
+              "q1": 0.0,
+              "q3": 0.5
+            }
+          }
+        }
+      ],
+      "rule_comparison_ari": 0.03250465565388123,
+      "fields": [
+        "revenue_30d_prior",
+        "active_days_30d_prior",
+        "growth_7d_prior",
+        "volatility_prior",
+        "pos_share"
+      ]
+    }
+  },
+  "/api/insights/alerts?severity=high": {
+    "status_code": 200,
+    "body": {
+      "status": "historical",
+      "run_id": "85dce2161dbbdfdd5f08eb79",
+      "data_date": "2026-11-30",
+      "model_version": "median_mad_v1+kmeans_v1",
+      "published_at": "2026-12-17T04:19:35.002277+00:00",
+      "evaluation_mode": "reconstructed_history",
+      "freshness": [
+        {
+          "table_name": "rpt_merchant_period",
+          "updated_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_region_period",
+          "updated_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_rank_mcc",
+          "updated_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_period",
+          "updated_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_pos_recon_daily",
+          "updated_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_daily",
+          "updated_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "mart_merchant_360",
+          "updated_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rows": [
+        {
+          "metric": "revenue",
+          "actual": "4062000.0",
+          "baseline": 989500.0,
+          "deviation": 3072500.0,
+          "relative_change": 3.105103587670541,
+          "robust_z": 4.340107329842932,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.340107329842932,
+          "method": "median_mad",
+          "merchant_id": "M000064",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 9,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "5788000.0",
+          "baseline": 2550000.0,
+          "deviation": 3238000.0,
+          "relative_change": 1.2698039215686274,
+          "robust_z": 4.593125131440589,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.593125131440589,
+          "method": "median_mad",
+          "merchant_id": "M000084",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 7,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "8661000.0",
+          "baseline": 799500.0,
+          "deviation": 7861500.0,
+          "relative_change": 9.833020637898686,
+          "robust_z": 6.632372420262664,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 6.632372420262664,
+          "method": "median_mad",
+          "merchant_id": "M000191",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "17567000.0",
+          "baseline": 10740000.0,
+          "deviation": 6827000.0,
+          "relative_change": 0.6356610800744878,
+          "robust_z": 15.349371666666666,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 15.349371666666666,
+          "method": "median_mad",
+          "merchant_id": "M000205",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 38,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "9337000.0",
+          "baseline": 5067000.0,
+          "deviation": 4270000.0,
+          "relative_change": 0.8427077165975922,
+          "robust_z": 4.521373626373626,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.521373626373626,
+          "method": "median_mad",
+          "merchant_id": "M000218",
+          "data_date": "2026-11-30",
+          "mcc_code": "5812",
+          "transaction_support": 28,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "9072000.0",
+          "baseline": 4400500.0,
+          "deviation": 4671500.0,
+          "relative_change": 1.0615839109192138,
+          "robust_z": 5.818885964912281,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 5.818885964912281,
+          "method": "median_mad",
+          "merchant_id": "M000249",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 19,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6336000.0",
+          "baseline": 1708500.0,
+          "deviation": 4627500.0,
+          "relative_change": 2.7085162423178226,
+          "robust_z": 5.308246173469388,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 5.308246173469388,
+          "method": "median_mad",
+          "merchant_id": "M000275",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 9,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "4638000.0",
+          "baseline": 1044500.0,
+          "deviation": 3593500.0,
+          "relative_change": 3.440402106270943,
+          "robust_z": 5.656512835472578,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 5.656512835472578,
+          "method": "median_mad",
+          "merchant_id": "M000307",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 7,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6765000.0",
+          "baseline": 2838000.0,
+          "deviation": 3927000.0,
+          "relative_change": 1.3837209302325582,
+          "robust_z": 4.983558795860771,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.983558795860771,
+          "method": "median_mad",
+          "merchant_id": "M000314",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 2,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "11643000.0",
+          "baseline": 4785000.0,
+          "deviation": 6858000.0,
+          "relative_change": 1.4332288401253919,
+          "robust_z": 4.281093012494216,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.281093012494216,
+          "method": "median_mad",
+          "merchant_id": "M000350",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 18,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "4498000.0",
+          "baseline": 706500.0,
+          "deviation": 3791500.0,
+          "relative_change": 5.366595895258316,
+          "robust_z": 6.921154939106901,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 6.921154939106901,
+          "method": "median_mad",
+          "merchant_id": "M000376",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 5,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "4133000.0",
+          "baseline": 1062500.0,
+          "deviation": 3070500.0,
+          "relative_change": 2.8898823529411763,
+          "robust_z": 4.571859271523179,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.571859271523179,
+          "method": "median_mad",
+          "merchant_id": "M000416",
+          "data_date": "2026-11-30",
+          "mcc_code": "5999",
+          "transaction_support": 11,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "10677000.0",
+          "baseline": 6094500.0,
+          "deviation": 4582500.0,
+          "relative_change": 0.7519074575436869,
+          "robust_z": 4.415566071428572,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.415566071428572,
+          "method": "median_mad",
+          "merchant_id": "M000473",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 2,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "20171000.0",
+          "baseline": 6908000.0,
+          "deviation": 13263000.0,
+          "relative_change": 1.919947886508396,
+          "robust_z": 23.79226994680851,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 23.79226994680851,
+          "method": "median_mad",
+          "merchant_id": "M000476",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 6,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "19798000.0",
+          "baseline": 4248000.0,
+          "deviation": 15550000.0,
+          "relative_change": 3.6605461393596985,
+          "robust_z": 8.63604363935776,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 8.63604363935776,
+          "method": "median_mad",
+          "merchant_id": "M000566",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "1623000.0",
+          "baseline": 4948500.0,
+          "deviation": -3325500.0,
+          "relative_change": -0.6720218247953925,
+          "robust_z": -4.468226593625498,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 4.468226593625498,
+          "method": "median_mad",
+          "merchant_id": "M000596",
+          "data_date": "2026-11-30",
+          "mcc_code": "5311",
+          "transaction_support": 6,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "695000.0",
+          "baseline": 4048500.0,
+          "deviation": -3353500.0,
+          "relative_change": -0.8283314807953563,
+          "robust_z": -8.19541938405797,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 8.19541938405797,
+          "method": "median_mad",
+          "merchant_id": "M000613",
+          "data_date": "2026-11-30",
+          "mcc_code": "5942",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "11408000.0",
+          "baseline": 3713000.0,
+          "deviation": 7695000.0,
+          "relative_change": 2.072448155130622,
+          "robust_z": 7.377793176972282,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 7.377793176972282,
+          "method": "median_mad",
+          "merchant_id": "M000616",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 2,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "10740000.0",
+          "baseline": 522000.0,
+          "deviation": 10218000.0,
+          "relative_change": 19.57471264367816,
+          "robust_z": 63.52111520737327,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 63.52111520737327,
+          "method": "median_mad",
+          "merchant_id": "M000813",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "31689000.0",
+          "baseline": 5688500.0,
+          "deviation": 26000500.0,
+          "relative_change": 4.570712841698163,
+          "robust_z": 254.1643079710145,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 254.1643079710145,
+          "method": "median_mad",
+          "merchant_id": "M000838",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "5437000.0",
+          "baseline": 1513500.0,
+          "deviation": 3923500.0,
+          "relative_change": 2.592335645853981,
+          "robust_z": 6.353903361344538,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 6.353903361344538,
+          "method": "median_mad",
+          "merchant_id": "M000885",
+          "data_date": "2026-11-30",
+          "mcc_code": "7230",
+          "transaction_support": 5,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6337000.0",
+          "baseline": 2619500.0,
+          "deviation": 3717500.0,
+          "relative_change": 1.4191639625882801,
+          "robust_z": 4.3951862401402275,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.3951862401402275,
+          "method": "median_mad",
+          "merchant_id": "M000897",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 12,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "11575000.0",
+          "baseline": 2785500.0,
+          "deviation": 8789500.0,
+          "relative_change": 3.155447854963202,
+          "robust_z": 10.301507819287576,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 10.301507819287576,
+          "method": "median_mad",
+          "merchant_id": "M000908",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 18,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "16609000.0",
+          "baseline": 6600000.0,
+          "deviation": 10009000.0,
+          "relative_change": 1.5165151515151516,
+          "robust_z": 8.877147271531888,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 8.877147271531888,
+          "method": "median_mad",
+          "merchant_id": "M000922",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 5,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "5682000.0",
+          "baseline": 2519500.0,
+          "deviation": 3162500.0,
+          "relative_change": 1.2552093669378845,
+          "robust_z": 6.858862540192926,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 6.858862540192926,
+          "method": "median_mad",
+          "merchant_id": "M001048",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 14,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "13941000.0",
+          "baseline": 3514000.0,
+          "deviation": 10427000.0,
+          "relative_change": 2.967273762094479,
+          "robust_z": 5.201931582840237,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 5.201931582840237,
+          "method": "median_mad",
+          "merchant_id": "M001105",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 23,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "3285000.0",
+          "baseline": 150000.0,
+          "deviation": 3135000.0,
+          "relative_change": 20.9,
+          "robust_z": 14.09705,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 14.09705,
+          "method": "median_mad",
+          "merchant_id": "M001117",
+          "data_date": "2026-11-30",
+          "mcc_code": "7230",
+          "transaction_support": 6,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6942000.0",
+          "baseline": 1095000.0,
+          "deviation": 5847000.0,
+          "relative_change": 5.33972602739726,
+          "robust_z": 9.537609431680774,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 9.537609431680774,
+          "method": "median_mad",
+          "merchant_id": "M001179",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 12,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "20890000.0",
+          "baseline": 861500.0,
+          "deviation": 20028500.0,
+          "relative_change": 23.24840394660476,
+          "robust_z": 15.68104846198491,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 15.68104846198491,
+          "method": "median_mad",
+          "merchant_id": "M001239",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 5,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "7525000.0",
+          "baseline": 1483500.0,
+          "deviation": 6041500.0,
+          "relative_change": 4.072463768115942,
+          "robust_z": 6.150930943396227,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 6.150930943396227,
+          "method": "median_mad",
+          "merchant_id": "M001255",
+          "data_date": "2026-11-30",
+          "mcc_code": "5812",
+          "transaction_support": 28,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6987000.0",
+          "baseline": 3036000.0,
+          "deviation": 3951000.0,
+          "relative_change": 1.301383399209486,
+          "robust_z": 7.4026375,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 7.4026375,
+          "method": "median_mad",
+          "merchant_id": "M001281",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 11,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "23650000.0",
+          "baseline": 1423000.0,
+          "deviation": 22227000.0,
+          "relative_change": 15.619817287420942,
+          "robust_z": 18.26079354445798,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 18.26079354445798,
+          "method": "median_mad",
+          "merchant_id": "M001282",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 2,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "31581000.0",
+          "baseline": 10924500.0,
+          "deviation": 20656500.0,
+          "relative_change": 1.890841686118358,
+          "robust_z": 8.09341228579727,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 8.09341228579727,
+          "method": "median_mad",
+          "merchant_id": "M001300",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 6,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "10467000.0",
+          "baseline": 2627000.0,
+          "deviation": 7840000.0,
+          "relative_change": 2.984392843547773,
+          "robust_z": 4.341609195402299,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 4.341609195402299,
+          "method": "median_mad",
+          "merchant_id": "M001320",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 2,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "1188000.0",
+          "baseline": 5990500.0,
+          "deviation": -4802500.0,
+          "relative_change": -0.8016860028378265,
+          "robust_z": -8.67278781793842,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 8.67278781793842,
+          "method": "median_mad",
+          "merchant_id": "M001322",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "9831000.0",
+          "baseline": 0.0,
+          "deviation": 9831000.0,
+          "relative_change": null,
+          "robust_z": null,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 9.831,
+          "method": "absolute_deviation_fallback",
+          "merchant_id": "M001438",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "3722000.0",
+          "baseline": 603500.0,
+          "deviation": 3118500.0,
+          "relative_change": 5.167357083678541,
+          "robust_z": 8.4987,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 8.4987,
+          "method": "median_mad",
+          "merchant_id": "M001500",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 8,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "2418000.0",
+          "baseline": 7063000.0,
+          "deviation": -4645000.0,
+          "relative_change": -0.657652555571287,
+          "robust_z": -3.9533785488958992,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 3.9533785488958992,
+          "method": "median_mad",
+          "merchant_id": "M001545",
+          "data_date": "2026-11-30",
+          "mcc_code": "7230",
+          "transaction_support": 4,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "51119000.0",
+          "baseline": 6507000.0,
+          "deviation": 44612000.0,
+          "relative_change": 6.856001229445213,
+          "robust_z": 11.454432432432432,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 11.454432432432432,
+          "method": "median_mad",
+          "merchant_id": "M001546",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 7,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6066000.0",
+          "baseline": 2021000.0,
+          "deviation": 4045000.0,
+          "relative_change": 2.0014844136566055,
+          "robust_z": 33.47671779141104,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 33.47671779141104,
+          "method": "median_mad",
+          "merchant_id": "M001569",
+          "data_date": "2026-11-30",
+          "mcc_code": "5541",
+          "transaction_support": 8,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "8850000.0",
+          "baseline": 0.0,
+          "deviation": 8850000.0,
+          "relative_change": null,
+          "robust_z": null,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 8.85,
+          "method": "absolute_deviation_fallback",
+          "merchant_id": "M001599",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 2,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "5595000.0",
+          "baseline": 15468000.0,
+          "deviation": -9873000.0,
+          "relative_change": -0.6382854926299457,
+          "robust_z": -3.688362503461645,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 3.688362503461645,
+          "method": "median_mad",
+          "merchant_id": "M001648",
+          "data_date": "2026-11-30",
+          "mcc_code": "5651",
+          "transaction_support": 10,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "txn_count",
+          "actual": "42.0",
+          "baseline": 9.0,
+          "deviation": 33.0,
+          "relative_change": 3.6666666666666665,
+          "robust_z": 14.838999999999999,
+          "reason": "TRANSACTION_SPIKE",
+          "severity": "high",
+          "score": 14.838999999999999,
+          "method": "median_mad",
+          "merchant_id": "M001689",
+          "data_date": "2026-11-30",
+          "mcc_code": "4121",
+          "transaction_support": 45,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "1796000.0",
+          "baseline": 6040500.0,
+          "deviation": -4244500.0,
+          "relative_change": -0.7026736197334658,
+          "robust_z": -12.556645833333333,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 12.556645833333333,
+          "method": "median_mad",
+          "merchant_id": "M001700",
+          "data_date": "2026-11-30",
+          "mcc_code": "5311",
+          "transaction_support": 8,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "18075000.0",
+          "baseline": 5601000.0,
+          "deviation": 12474000.0,
+          "relative_change": 2.22710230316015,
+          "robust_z": 3.6462461538461537,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 3.6462461538461537,
+          "method": "median_mad",
+          "merchant_id": "M001751",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 4,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "txn_count",
+          "actual": "0",
+          "baseline": 2.0,
+          "deviation": -2.0,
+          "relative_change": -1,
+          "robust_z": null,
+          "reason": "ACTIVITY_GAP",
+          "severity": "high",
+          "score": 5.0,
+          "method": "activity_rule",
+          "merchant_id": "M001847",
+          "data_date": "2026-11-30",
+          "mcc_code": "4121",
+          "transaction_support": 0,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "2264000.0",
+          "baseline": 15820500.0,
+          "deviation": -13556500.0,
+          "relative_change": -0.8568945355709364,
+          "robust_z": -6.906238104229607,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 6.906238104229607,
+          "method": "median_mad",
+          "merchant_id": "M001931",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 1,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "14902000.0",
+          "baseline": 919000.0,
+          "deviation": 13983000.0,
+          "relative_change": 15.215451577801959,
+          "robust_z": 10.262822089227422,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 10.262822089227422,
+          "method": "median_mad",
+          "merchant_id": "M001972",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 3,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "2533000.0",
+          "baseline": 13283500.0,
+          "deviation": -10750500.0,
+          "relative_change": -0.8093123047389619,
+          "robust_z": -6.8022628986866795,
+          "reason": "REVENUE_DROP",
+          "severity": "high",
+          "score": 6.8022628986866795,
+          "method": "median_mad",
+          "merchant_id": "M002100",
+          "data_date": "2026-11-30",
+          "mcc_code": "5732",
+          "transaction_support": 1,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        },
+        {
+          "metric": "revenue",
+          "actual": "6729000.0",
+          "baseline": 2523500.0,
+          "deviation": 4205500.0,
+          "relative_change": 1.6665345749950466,
+          "robust_z": 9.486989130434782,
+          "reason": "REVENUE_SPIKE",
+          "severity": "high",
+          "score": 9.486989130434782,
+          "method": "median_mad",
+          "merchant_id": "M002119",
+          "data_date": "2026-11-30",
+          "mcc_code": "5311",
+          "transaction_support": 13,
+          "reference_support": 4,
+          "model_version": "median_mad_v1"
+        }
+      ],
+      "count": 1870,
+      "page": 1,
+      "page_size": 50
+    }
+  },
+  "/api/insights/segments": {
+    "status_code": 200,
+    "body": {
+      "status": "historical",
+      "run_id": "85dce2161dbbdfdd5f08eb79",
+      "data_date": "2026-11-30",
+      "model_version": "median_mad_v1+kmeans_v1",
+      "published_at": "2026-12-17T04:19:35.002277+00:00",
+      "evaluation_mode": "reconstructed_history",
+      "freshness": [
+        {
+          "table_name": "rpt_region_period",
+          "updated_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_period",
+          "updated_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "mart_merchant_360",
+          "updated_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_rank_mcc",
+          "updated_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_daily",
+          "updated_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_period",
+          "updated_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_pos_recon_daily",
+          "updated_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "rows": [
+        {
+          "merchant_id": "M000001",
+          "mcc_code": "5942",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "43222000.00",
+          "growth": -0.047321751719145856,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000002",
+          "mcc_code": "4121",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "4638000.00",
+          "growth": -0.13922764227642276,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000004",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "45679000.00",
+          "growth": 0.302727877578177,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000005",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "48605000.00",
+          "growth": 0.2133708216182443,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000006",
+          "mcc_code": "5814",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "38971000.00",
+          "growth": 0.04592474707286575,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000007",
+          "mcc_code": "5812",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "46893000.00",
+          "growth": 0.37319189971070393,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000009",
+          "mcc_code": "5311",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "81665000.00",
+          "growth": 0.31767290249433106,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000010",
+          "mcc_code": "5411",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "71786000.00",
+          "growth": -0.2762363707165109,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000012",
+          "mcc_code": "5814",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "31991000.00",
+          "growth": 0.006203299027209925,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000015",
+          "mcc_code": "5411",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "21062000.00",
+          "growth": 0.007594456047085627,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000016",
+          "mcc_code": "5651",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "20320000.00",
+          "growth": -0.648895292987512,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000019",
+          "mcc_code": "5651",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "186968000.00",
+          "growth": -0.08548906628253607,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000021",
+          "mcc_code": "5541",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "26724000.00",
+          "growth": -0.14611217335882729,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000022",
+          "mcc_code": "4121",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "19115000.00",
+          "growth": 0.06464556397681677,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000025",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "46133000.00",
+          "growth": 0.49415169419992766,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000026",
+          "mcc_code": "5311",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "23342000.00",
+          "growth": 0.007163012806598654,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000027",
+          "mcc_code": "5812",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "150936000.00",
+          "growth": -0.09848423659909,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000028",
+          "mcc_code": "5812",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "123622000.00",
+          "growth": 0.022559585892532933,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000029",
+          "mcc_code": "5812",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "70101000.00",
+          "growth": 0.112899748472871,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000030",
+          "mcc_code": "5541",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "57801000.00",
+          "growth": 0.16373834859358244,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000033",
+          "mcc_code": "4121",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "26455000.00",
+          "growth": -0.3628642208328418,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000034",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "53684000.00",
+          "growth": 0.5747584541062802,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000035",
+          "mcc_code": "5311",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "86315000.00",
+          "growth": -0.27331482785764594,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000036",
+          "mcc_code": "4121",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "42372000.00",
+          "growth": -0.04568005241973228,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000038",
+          "mcc_code": "7230",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "104430000.00",
+          "growth": 0.0646900269541779,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000041",
+          "mcc_code": "5541",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "65663000.00",
+          "growth": -0.08904149450037828,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000043",
+          "mcc_code": "5912",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "35191000.00",
+          "growth": -0.04186046511627907,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000045",
+          "mcc_code": "5942",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "16090000.00",
+          "growth": -0.10835272821308507,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000046",
+          "mcc_code": "5912",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "91135000.00",
+          "growth": 0.11715014344915524,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000047",
+          "mcc_code": "5812",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "73967000.00",
+          "growth": -0.09696674381776099,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000051",
+          "mcc_code": "5912",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "49891000.00",
+          "growth": 0.4243849493487699,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000053",
+          "mcc_code": "5732",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "244811000.00",
+          "growth": 0.9718550106609808,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000054",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "40986000.00",
+          "growth": -0.031267510926818336,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000055",
+          "mcc_code": "5812",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "99312000.00",
+          "growth": -0.41260123222381523,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000058",
+          "mcc_code": "5814",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "40717000.00",
+          "growth": -0.07577450482478415,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000059",
+          "mcc_code": "4121",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "53690000.00",
+          "growth": 0.024593580658607752,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000060",
+          "mcc_code": "5411",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "27187000.00",
+          "growth": 0.2968071915685059,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000061",
+          "mcc_code": "5814",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "28168000.00",
+          "growth": -0.1547527542915706,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000062",
+          "mcc_code": "4121",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "12779000.00",
+          "growth": 0.5843531468531469,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000063",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "23966000.00",
+          "growth": -0.5539195354624638,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000064",
+          "mcc_code": "5651",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "59203000.00",
+          "growth": -0.11412318280778144,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000065",
+          "mcc_code": "5942",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "35982000.00",
+          "growth": 0.2288933477388486,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000067",
+          "mcc_code": "5732",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "191211000.00",
+          "growth": -0.6171172582312584,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000068",
+          "mcc_code": "5942",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "30946000.00",
+          "growth": 0.3711034141514102,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000069",
+          "mcc_code": "7230",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "163502000.00",
+          "growth": 0.1351536022739696,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000073",
+          "mcc_code": "5541",
+          "data_date": "2026-11-30",
+          "cluster_id": 3,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 4)",
+          "revenue_30d": "41600000.00",
+          "growth": 1.9449062984359589,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000074",
+          "mcc_code": "5999",
+          "data_date": "2026-11-30",
+          "cluster_id": 1,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 2)",
+          "revenue_30d": "102323000.00",
+          "growth": 0.04446747161650748,
+          "rule_size_band": 2
+        },
+        {
+          "merchant_id": "M000078",
+          "mcc_code": "5814",
+          "data_date": "2026-11-30",
+          "cluster_id": 0,
+          "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+          "revenue_30d": "37394000.00",
+          "growth": 0.06600236779794791,
+          "rule_size_band": 1
+        },
+        {
+          "merchant_id": "M000080",
+          "mcc_code": "7230",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "26985000.00",
+          "growth": -0.3150714133447026,
+          "rule_size_band": 0
+        },
+        {
+          "merchant_id": "M000082",
+          "mcc_code": "5942",
+          "data_date": "2026-11-30",
+          "cluster_id": 2,
+          "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+          "revenue_30d": "10823000.00",
+          "growth": 0.1166726683471372,
+          "rule_size_band": 0
+        }
+      ],
+      "count": 1865,
+      "page": 1,
+      "page_size": 50
+    }
+  },
+  "/api/dashboard/overview?start=2026-11-01&end=2026-11-30": {
+    "status_code": 200,
+    "body": {
+      "summary": [
+        {
+          "revenue": "165520930000.00",
+          "net_revenue": "163423566000.00",
+          "txn_count": 447483,
+          "failed_txn_count": 13723,
+          "refund_amount": "2097364000.00",
+          "refund_count": 6709,
+          "avg_ticket": "369893.224994",
+          "success_rate": 0.9702454001032077,
+          "refund_rate": 0.012671291781649607,
+          "pos_txn_count": 104807,
+          "qr_txn_count": 342676,
+          "data_cob_dt": "2026-11-30"
+        }
+      ],
+      "chart": [
+        {
+          "txn_date": "2026-11-01",
+          "revenue": "6171790000.00",
+          "net_revenue": "6109018000.00",
+          "txn_count": 16816
+        },
+        {
+          "txn_date": "2026-11-02",
+          "revenue": "4795001000.00",
+          "net_revenue": "4745369000.00",
+          "txn_count": 13566
+        },
+        {
+          "txn_date": "2026-11-03",
+          "revenue": "5041527000.00",
+          "net_revenue": "4990172000.00",
+          "txn_count": 13447
+        },
+        {
+          "txn_date": "2026-11-04",
+          "revenue": "4968840000.00",
+          "net_revenue": "4886026000.00",
+          "txn_count": 13598
+        },
+        {
+          "txn_date": "2026-11-05",
+          "revenue": "4906581000.00",
+          "net_revenue": "4837832000.00",
+          "txn_count": 13347
+        },
+        {
+          "txn_date": "2026-11-06",
+          "revenue": "5152517000.00",
+          "net_revenue": "5085557000.00",
+          "txn_count": 13805
+        },
+        {
+          "txn_date": "2026-11-07",
+          "revenue": "6221495000.00",
+          "net_revenue": "6137520000.00",
+          "txn_count": 17098
+        },
+        {
+          "txn_date": "2026-11-08",
+          "revenue": "6514444000.00",
+          "net_revenue": "6447471000.00",
+          "txn_count": 17230
+        },
+        {
+          "txn_date": "2026-11-09",
+          "revenue": "5132981000.00",
+          "net_revenue": "5077868000.00",
+          "txn_count": 13835
+        },
+        {
+          "txn_date": "2026-11-10",
+          "revenue": "5063211000.00",
+          "net_revenue": "5006814000.00",
+          "txn_count": 13750
+        },
+        {
+          "txn_date": "2026-11-11",
+          "revenue": "4984875000.00",
+          "net_revenue": "4900640000.00",
+          "txn_count": 13894
+        },
+        {
+          "txn_date": "2026-11-12",
+          "revenue": "5226956000.00",
+          "net_revenue": "5148555000.00",
+          "txn_count": 13835
+        },
+        {
+          "txn_date": "2026-11-13",
+          "revenue": "5115593000.00",
+          "net_revenue": "5059775000.00",
+          "txn_count": 13992
+        },
+        {
+          "txn_date": "2026-11-14",
+          "revenue": "6550899000.00",
+          "net_revenue": "6444160000.00",
+          "txn_count": 17298
+        },
+        {
+          "txn_date": "2026-11-15",
+          "revenue": "6324603000.00",
+          "net_revenue": "6244144000.00",
+          "txn_count": 17164
+        },
+        {
+          "txn_date": "2026-11-16",
+          "revenue": "5178461000.00",
+          "net_revenue": "5121315000.00",
+          "txn_count": 13924
+        },
+        {
+          "txn_date": "2026-11-17",
+          "revenue": "5034243000.00",
+          "net_revenue": "4975068000.00",
+          "txn_count": 13925
+        },
+        {
+          "txn_date": "2026-11-18",
+          "revenue": "5045670000.00",
+          "net_revenue": "4992920000.00",
+          "txn_count": 13833
+        },
+        {
+          "txn_date": "2026-11-19",
+          "revenue": "5253506000.00",
+          "net_revenue": "5169928000.00",
+          "txn_count": 13969
+        },
+        {
+          "txn_date": "2026-11-20",
+          "revenue": "5204745000.00",
+          "net_revenue": "5115376000.00",
+          "txn_count": 14186
+        },
+        {
+          "txn_date": "2026-11-21",
+          "revenue": "6482799000.00",
+          "net_revenue": "6416522000.00",
+          "txn_count": 17480
+        },
+        {
+          "txn_date": "2026-11-22",
+          "revenue": "6639124000.00",
+          "net_revenue": "6555084000.00",
+          "txn_count": 17563
+        },
+        {
+          "txn_date": "2026-11-23",
+          "revenue": "5120282000.00",
+          "net_revenue": "5054822000.00",
+          "txn_count": 13998
+        },
+        {
+          "txn_date": "2026-11-24",
+          "revenue": "5276045000.00",
+          "net_revenue": "5207669000.00",
+          "txn_count": 14016
+        },
+        {
+          "txn_date": "2026-11-25",
+          "revenue": "5442151000.00",
+          "net_revenue": "5389455000.00",
+          "txn_count": 14163
+        },
+        {
+          "txn_date": "2026-11-26",
+          "revenue": "5217430000.00",
+          "net_revenue": "5154085000.00",
+          "txn_count": 14137
+        },
+        {
+          "txn_date": "2026-11-27",
+          "revenue": "5125561000.00",
+          "net_revenue": "5049908000.00",
+          "txn_count": 13989
+        },
+        {
+          "txn_date": "2026-11-28",
+          "revenue": "6464064000.00",
+          "net_revenue": "6381308000.00",
+          "txn_count": 17622
+        },
+        {
+          "txn_date": "2026-11-29",
+          "revenue": "6525704000.00",
+          "net_revenue": "6445162000.00",
+          "txn_count": 17773
+        },
+        {
+          "txn_date": "2026-11-30",
+          "revenue": "5339832000.00",
+          "net_revenue": "5274023000.00",
+          "txn_count": 14230
+        }
+      ],
+      "rows": [
+        {
+          "merchant_id": "M001689",
+          "merchant_name": "Shop Thành Công",
+          "revenue": "1017941000.00",
+          "net_revenue": "1006551000.00"
+        },
+        {
+          "merchant_id": "M001474",
+          "merchant_name": "Siêu thị mini Hồng Phúc",
+          "revenue": "975440000.00",
+          "net_revenue": "974518000.00"
+        },
+        {
+          "merchant_id": "M000499",
+          "merchant_name": "Quán Hoa Mai",
+          "revenue": "814884000.00",
+          "net_revenue": "811490000.00"
+        },
+        {
+          "merchant_id": "M000550",
+          "merchant_name": "Tạp hóa Thành Công",
+          "revenue": "678837000.00",
+          "net_revenue": "671700000.00"
+        },
+        {
+          "merchant_id": "M002619",
+          "merchant_name": "Tạp hóa Kim Long",
+          "revenue": "678692000.00",
+          "net_revenue": "669839000.00"
+        },
+        {
+          "merchant_id": "M002117",
+          "merchant_name": "Quán Thành Công",
+          "revenue": "652905000.00",
+          "net_revenue": "635038000.00"
+        },
+        {
+          "merchant_id": "M001826",
+          "merchant_name": "Quán Thành Công",
+          "revenue": "647080000.00",
+          "net_revenue": "643558000.00"
+        },
+        {
+          "merchant_id": "M001681",
+          "merchant_name": "Cà phê Kim Long",
+          "revenue": "624875000.00",
+          "net_revenue": "617362000.00"
+        },
+        {
+          "merchant_id": "M002090",
+          "merchant_name": "Nhà hàng Bình Minh",
+          "revenue": "618736000.00",
+          "net_revenue": "617393000.00"
+        },
+        {
+          "merchant_id": "M002263",
+          "merchant_name": "Cửa hàng Tân Tiến",
+          "revenue": "605581000.00",
+          "net_revenue": "595543000.00"
+        },
+        {
+          "merchant_id": "M002658",
+          "merchant_name": "Cửa hàng Ngọc Lan",
+          "revenue": "591585000.00",
+          "net_revenue": "566190000.00"
+        },
+        {
+          "merchant_id": "M001779",
+          "merchant_name": "Cửa hàng Hoa Mai",
+          "revenue": "576794000.00",
+          "net_revenue": "550083000.00"
+        },
+        {
+          "merchant_id": "M000800",
+          "merchant_name": "Siêu thị mini Hồng Phúc",
+          "revenue": "570350000.00",
+          "net_revenue": "565862000.00"
+        },
+        {
+          "merchant_id": "M002578",
+          "merchant_name": "Cửa hàng Hoa Mai",
+          "revenue": "551114000.00",
+          "net_revenue": "540829000.00"
+        },
+        {
+          "merchant_id": "M002384",
+          "merchant_name": "Quán Ngọc Lan",
+          "revenue": "542986000.00",
+          "net_revenue": "534980000.00"
+        },
+        {
+          "merchant_id": "M002542",
+          "merchant_name": "Nhà hàng Thuận Phát",
+          "revenue": "520799000.00",
+          "net_revenue": "520799000.00"
+        },
+        {
+          "merchant_id": "M001870",
+          "merchant_name": "Shop Kim Long",
+          "revenue": "515217000.00",
+          "net_revenue": "513041000.00"
+        },
+        {
+          "merchant_id": "M002108",
+          "merchant_name": "Quán Hương Quê",
+          "revenue": "515059000.00",
+          "net_revenue": "511038000.00"
+        },
+        {
+          "merchant_id": "M001213",
+          "merchant_name": "Cửa hàng Phương Nam",
+          "revenue": "504585000.00",
+          "net_revenue": "492584000.00"
+        },
+        {
+          "merchant_id": "M001738",
+          "merchant_name": "Nhà hàng Hồng Phúc",
+          "revenue": "502513000.00",
+          "net_revenue": "497918000.00"
+        },
+        {
+          "merchant_id": "M001546",
+          "merchant_name": "Tạp hóa Thuận Phát",
+          "revenue": "491429000.00",
+          "net_revenue": "485797000.00"
+        },
+        {
+          "merchant_id": "M000782",
+          "merchant_name": "Cửa hàng Ngọc Lan",
+          "revenue": "481698000.00",
+          "net_revenue": "481698000.00"
+        },
+        {
+          "merchant_id": "M000351",
+          "merchant_name": "Siêu thị mini Bình Minh",
+          "revenue": "479490000.00",
+          "net_revenue": "479490000.00"
+        },
+        {
+          "merchant_id": "M000476",
+          "merchant_name": "Shop Bình Minh",
+          "revenue": "475682000.00",
+          "net_revenue": "471917000.00"
+        },
+        {
+          "merchant_id": "M002253",
+          "merchant_name": "Cà phê Thành Công",
+          "revenue": "461132000.00",
+          "net_revenue": "452486000.00"
+        }
+      ],
+      "count": [
+        {
+          "total": 2089
+        }
+      ],
+      "coverage": [
+        {
+          "is_complete": true
+        }
+      ],
+      "filters": {
+        "start": "2026-11-01",
+        "end": "2026-11-30",
+        "period_type": "M",
+        "page": 1,
+        "sort": "revenue"
+      },
+      "page_size": 25,
+      "comparison_complete": true,
+      "query_contract": "dashboard/queries.py: overview",
+      "freshness": [
+        {
+          "table_name": "mart_merchant_360",
+          "gold_updated_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_period",
+          "gold_updated_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_rank_mcc",
+          "gold_updated_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_pos_recon_daily",
+          "gold_updated_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_region_period",
+          "gold_updated_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_daily",
+          "gold_updated_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_period",
+          "gold_updated_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "cache_seconds": 300
+    }
+  },
+  "batch_summary_unchanged": true,
+  "serving.v_insights_runs": [
+    {
+      "n": 2
+    }
+  ],
+  "serving.v_insights_results": [
+    {
+      "n": 20854
+    }
+  ],
+  "ml.insight_results": "PERMISSION_DENIED",
+  "silver.fact_payment_txn": "PERMISSION_DENIED"
+}

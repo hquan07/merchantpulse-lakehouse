@@ -1,0 +1,10 @@
+{
+  "heatCells": 168,
+  "forecastSeries": 20,
+  "scatterZoomAndCsv": true,
+  "merchantFilter": true,
+  "peerComparison": true,
+  "desktopAndMobile": true,
+  "overflow": false,
+  "errors": []
+}

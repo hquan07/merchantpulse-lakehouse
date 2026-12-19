@@ -14,6 +14,13 @@ FIELDS = {
     "region": ("province_code", "area", "geo_level", "geo_code"),
     "pos": ("merchant_id", "recon_status"),
 }
+SEARCH_COLUMNS = {
+    "overview": ("merchant_name",),
+    "sales": ("merchant_name", "store_name", "province_name", "mcc_name"),
+    "merchant": ("merchant_name", "mcc_name"),
+    "region": ("geo_name", "province_code", "area"),
+    "pos": ("merchant_name",),
+}
 ORDERS = {
     "overview": {"revenue": "revenue DESC", "name": "merchant_name ASC"},
     "sales": {"revenue": "revenue DESC", "name": "store_name ASC", "growth": "growth_pct DESC NULLS LAST"},
@@ -21,6 +28,38 @@ ORDERS = {
     "region": {"revenue": "revenue DESC", "growth": "growth_pct DESC NULLS LAST", "name": "geo_name ASC"},
     "pos": {"difference": "abs(diff_amount) DESC", "date": "txn_date DESC", "name": "merchant_name ASC"},
 }
+
+# Only numeric columns actually returned by each statistics table.
+SORT_COLUMNS = {
+    "overview": ("revenue", "net_revenue"),
+    "sales": ("revenue", "net_revenue", "txn_count", "avg_ticket", "success_rate", "refund_rate", "growth_pct"),
+    "merchant": ("rank", "prev_rank", "rank_change", "revenue", "growth_pct", "percentile", "merchants_in_mcc"),
+    "region": (
+        "revenue",
+        "txn_count",
+        "merchant_count",
+        "store_count",
+        "same_period_prev_revenue",
+        "growth_pct",
+        "growth_rank",
+    ),
+    "pos": ("txn_count", "core_amount", "switch_amount", "diff_amount"),
+}
+for _tab, _columns in SORT_COLUMNS.items():
+    for _column in _columns:
+        for _direction in ("asc", "desc"):
+            ORDERS[_tab][f"{_column}_{_direction}"] = f'"{_column}" {_direction.upper()} NULLS LAST'
+
+
+def ordering(tab, p):
+    order = ORDERS[tab][p["sort"]]
+    column = order.split()[0].strip('"')
+    # Sort the displayed value: incomplete comparisons are NULL before pagination too.
+    if column in ("growth_pct", "prev_rank", "rank_change", "growth_rank"):
+        complete = f"(SELECT current_complete AND previous_complete FROM ({coverage_sql(p, True)}) c)"
+        direction = order.split()[1]
+        return f'CASE WHEN {complete} THEN "{column}" END {direction} NULLS LAST'
+    return order
 
 
 def literal(value):
@@ -32,7 +71,7 @@ def literal(value):
 def parse(tab, args):
     if tab not in TABS:
         raise ValueError("Màn hình không hợp lệ")
-    allowed = {"start", "end", "period_type", "page", "sort", *FIELDS[tab]}
+    allowed = {"start", "end", "period_type", "page", "sort", "search", *FIELDS[tab]}
     if set(args) - allowed:
         raise ValueError("Bộ lọc không được hỗ trợ trên màn hình này")
     start, end = (
@@ -56,6 +95,11 @@ def parse(tab, args):
         raise ValueError("Cấp địa lý không hợp lệ")
     if tab == "region":
         filters.setdefault("geo_level", "PROVINCE")
+    search = args.get("search", "").strip()
+    if len(search) > 64 or ";" in search or any(ord(char) < 32 or ord(char) == 127 for char in search):
+        raise ValueError("Từ khóa tìm kiếm tối đa 64 ký tự và không chứa ký tự điều khiển hoặc dấu chấm phẩy")
+    if search:
+        filters["search"] = search
     return dict(start=str(start), end=str(end), period_type=kind, page=page, sort=order, **filters)
 
 
@@ -73,7 +117,22 @@ def where(tab, p, daily=False):
         )
     if not daily and tab != "merchant":
         dates += f" AND period_end=DATE '{p['end']}'"
-    return dates + "".join(f" AND {key}={literal(p[key])}" for key in FIELDS[tab] if p.get(key))
+    clause = dates + "".join(
+        f" AND {key}={literal(p[key])}"
+        for key in FIELDS[tab]
+        if p.get(key) and not (tab == "pos" and key == "recon_status" and p[key] == "EXCEPTIONS")
+    )
+    if tab == "pos" and p.get("recon_status") == "EXCEPTIONS":
+        clause += " AND recon_status<>'MATCHED'"
+    if p.get("search"):
+        # Literal substring search; '%' and '_' from users are not SQL wildcards.
+        needle = "'" + p["search"].replace("'", "''") + "'"
+        clause += (
+            " AND ("
+            + " OR ".join(f"strpos(lower(coalesce({column},'')),lower({needle}))>0" for column in SEARCH_COLUMNS[tab])
+            + ")"
+        )
+    return clause
 
 
 def coverage_sql(p, comparison=False):
@@ -99,10 +158,10 @@ SUMS = """coalesce(sum(revenue),0) revenue, coalesce(sum(net_revenue),0) net_rev
     cast(sum(refund_amount) AS double)/nullif(sum(revenue),0) refund_rate"""
 
 
-def build(tab, p):
+def _build(tab, p):
     clause = where(tab, p, daily=tab in ("overview", "pos"))
     limit = f" OFFSET {(p['page'] - 1) * 25} ROWS FETCH NEXT 25 ROWS ONLY"
-    order = ORDERS[tab][p["sort"]]
+    order = ordering(tab, p)
     if tab == "overview":
         source = f"{V}v_store_sales_daily WHERE {clause}"
         return {
@@ -111,7 +170,8 @@ def build(tab, p):
                 data_cob_dt FROM {source}
                 """,
             "chart": f"""
-                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue FROM {source} GROUP BY 1
+                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue, sum(txn_count) txn_count
+                FROM {source} GROUP BY 1
                 ORDER BY 1
                 """,
             "rows": f"""
@@ -127,7 +187,8 @@ def build(tab, p):
         return {
             "summary": f"SELECT {SUMS},max(cob_dt) data_cob_dt FROM {source}",
             "chart": f"""
-                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue FROM {daily} GROUP BY 1
+                SELECT txn_date,sum(revenue) revenue,sum(net_revenue) net_revenue, sum(txn_count) txn_count
+                FROM {daily} GROUP BY 1
                 ORDER BY 1
                 """,
             "rows": f"""
@@ -165,7 +226,8 @@ def build(tab, p):
                 geo_level,geo_code,geo_name,province_code,area,revenue,txn_count,merchant_count,store_count,same_period_prev_revenue,growth_pct,growth_rank,is_fast_growing
                 FROM {source} ORDER BY {order},geo_code{limit}
                 """,
-            "chart": f"SELECT geo_name,revenue FROM {source} ORDER BY revenue DESC,geo_code LIMIT 12",
+            "chart": f"""SELECT geo_name,geo_code,geo_level,revenue,txn_count FROM {source}
+                ORDER BY revenue DESC,geo_code LIMIT 12""",
             "count": f"SELECT count(*) total FROM {source}",
             "coverage": coverage_sql(p, True),
         }
@@ -177,7 +239,9 @@ def build(tab, p):
           coalesce(sum(diff_amount),0) diff_amount,coalesce(sum(abs(diff_amount)),0) absolute_group_diff,
           max(cob_dt) data_cob_dt FROM {source}""",
         "chart": f"SELECT recon_status,sum(txn_count) txn_count FROM {source} GROUP BY 1 ORDER BY 1",
-        "trend": f"SELECT txn_date,sum(diff_amount) diff_amount FROM {source} GROUP BY 1 ORDER BY 1",
+        "trend": f"""SELECT txn_date,sum(diff_amount) diff_amount,sum(core_amount) core_amount,
+            sum(switch_amount) switch_amount,sum(abs(diff_amount)) absolute_group_diff
+            FROM {source} GROUP BY 1 ORDER BY 1""",
         "rows": f"""
             SELECT
             txn_date,merchant_id,merchant_name,recon_status,txn_count,core_amount,switch_amount,diff_amount
@@ -219,3 +283,50 @@ def merchant_queries(merchant_id):
             {V}v_merchant_360_latest))) ORDER BY period_type,period_start
             """,
     }
+
+
+def build(tab, p):
+    from datetime import timedelta
+
+    queries = _build(tab, p)
+    if tab == "merchant":
+        source = f"{V}v_merchant_rank_mcc WHERE {where(tab, p)}"
+        queries["chart"] = (
+            f"SELECT merchant_id,merchant_name,revenue,growth_pct"
+            f" FROM {source} ORDER BY revenue DESC,merchant_id LIMIT 10"
+        )
+        queries["leaders_growth"] = (
+            f"SELECT merchant_id,merchant_name,revenue,growth_pct"
+            f" FROM {source} ORDER BY {ordering(tab, dict(p, sort='growth'))},merchant_id LIMIT 10"
+        )
+        queries["leaders_decline"] = (
+            f"SELECT merchant_id,merchant_name,revenue,growth_pct FROM {source} "
+            f"ORDER BY {ordering(tab, dict(p, sort='growth_pct_asc'))},merchant_id LIMIT 10"
+        )
+    if tab in ("overview", "sales"):
+        source = f"{V}v_store_sales_daily WHERE {where(tab, p, daily=True)}"
+        queries["chart"] = (
+            f"SELECT txn_date,{SUMS},sum(pos_txn_count) pos_txn_count,sum(qr_txn_count) qr_txn_count"
+            f" FROM {source} GROUP BY 1 ORDER BY 1"
+        )
+        previous = dict(p)
+        days = (date.fromisoformat(p["end"]) - date.fromisoformat(p["start"])).days + 1
+        previous["end"] = str(date.fromisoformat(p["start"]) - timedelta(days=1))
+        previous["start"] = str(date.fromisoformat(p["start"]) - timedelta(days=days))
+        prior = f"{V}v_store_sales_daily WHERE {where(tab, previous, daily=True)}"
+        queries["previous"] = (
+            f"SELECT {SUMS},sum(pos_txn_count) pos_txn_count,sum(qr_txn_count) qr_txn_count FROM {prior}"
+        )
+        queries["comparison_coverage"] = coverage_sql(previous)
+        queries["previous_chart"] = f"SELECT txn_date,sum(revenue) revenue FROM {prior} GROUP BY 1 ORDER BY 1"
+    if tab == "region":
+        source = f"{V}v_region_sales_period WHERE {where(tab, p)}"
+        queries["chart"] = (
+            f"SELECT geo_name,geo_code,geo_level,revenue,txn_count,growth_pct"
+            f" FROM {source} ORDER BY revenue DESC,geo_code LIMIT 12"
+        )
+        queries["region_growth"] = (
+            f"SELECT geo_name,geo_code,geo_level,revenue,txn_count,growth_pct"
+            f" FROM {source} ORDER BY {ordering(tab, dict(p, sort='growth'))},geo_code LIMIT 12"
+        )
+    return queries

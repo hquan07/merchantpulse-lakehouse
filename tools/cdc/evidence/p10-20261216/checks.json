@@ -1,0 +1,45 @@
+{
+  "baseline_matches": true,
+  "backend": {
+    "run": 47,
+    "passed": 45,
+    "skipped_opt_in_database": 2
+  },
+  "isolated_postgres_generator": {
+    "run": 3,
+    "passed": 3,
+    "checks": [
+      "atomic rollback on second insert",
+      "same-run retry and changed-size refusal",
+      "rate/budget/wrong-token refusal"
+    ]
+  },
+  "frontend_unit": {
+    "passed": 17
+  },
+  "frontend_lint": true,
+  "frontend_typecheck": true,
+  "production_build": true,
+  "airflow": {
+    "manual_unique_runs": 3,
+    "same_run_retry": true,
+    "finally_paused": true,
+    "schedule": null
+  },
+  "acl_projection_select": true,
+  "acl_silver_bronze_backing_table_denied": true,
+  "browser_states": [
+    "fresh",
+    "stale",
+    "unavailable"
+  ],
+  "browser_same_origin": true,
+  "browser_widths": [
+    1440,
+    390
+  ],
+  "runtime_empty_5m": true,
+  "sla_claimed": false,
+  "python_ruff_new_files": true,
+  "batch_sql_api_parity_checks": 266
+}

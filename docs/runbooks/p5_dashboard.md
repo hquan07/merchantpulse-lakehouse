@@ -46,6 +46,70 @@ Không cần service Compose mới: thêm **một process Python**, không JVM/N
 client deadline 50 giây/request query, HTTP timeout tối đa 10 giây. Một màn hình có vài query
 chạy tuần tự để tránh tăng áp lực Trino trên laptop. Refresh thủ công.
 
+## Quy trình người dùng nghiệp vụ
+
+- Bộ lọc ngày/kỳ, mã nghiệp vụ, từ khóa tên, sắp xếp, tab và trang được ghi vào URL sau khi
+  bấm **Áp dụng** hoặc chuyển tab. **Sao chép liên kết** chia sẻ đúng trạng thái bộ lọc trên
+  máy đang chạy; do server chỉ bind `127.0.0.1`, URL này không dùng để chia sẻ cho máy khác.
+- Tab Tổng quan và POS nhận khoảng ngày tùy chọn. Doanh thu, Merchant và Khu vực dùng kỳ Gold
+  đã tổng hợp (ngày/tuần/tháng). Khi chuyển từ khoảng tùy chọn không có kỳ tương ứng, giao diện
+  chọn kỳ Gold sẵn có và hiện cảnh báo để người dùng kiểm tra trước khi dùng số liệu.
+- **Tìm theo tên** hỗ trợ chuỗi con tối đa 64 ký tự trong tên merchant, store, MCC, tỉnh/vùng
+  hoặc địa danh tùy màn hình. Từ khóa được kết hợp với ngày/kỳ và các filter hiện có ở backend;
+  chỉ truy vấn các cột allowlist trong `lakehouse.serving`, không nhận SQL từ browser.
+- Từ bảng doanh thu có thể mở Merchant 360 hoặc sang POS với merchant đã chọn. Ở cấp tỉnh trong
+  tab Khu vực, **Xem quận / huyện** lọc xuống cấp DISTRICT theo province_code. Schema Gold hiện
+  không giữ khóa cha quận cho từng chi nhánh nên không cung cấp drill-down chi nhánh theo quận.
+- **CSV trang này** chỉ xuất tối đa 25 dòng đang hiển thị sau filter/sort; chuyển trang để xuất
+  nhóm kế tiếp. Không tải toàn bộ kết quả bằng một truy vấn. Liên kết URL là cách chia sẻ toàn bộ
+  tiêu chí; CSV lưu dữ liệu của trang hiện tại.
+- Lỗi truy vấn Trino trả 503 có thể thử lại; lỗi nội bộ ngoài dự kiến trả thông báo chung 500.
+  Chi tiết exception không được gửi về browser. Tải lại dữ liệu chỉ đọc Gold, không chạy DAG,
+  không refresh Gold và không ghi lakehouse.
+
+Khoảng ngày và trạng thái coverage/freshness vẫn là nguồn quyết định phạm vi sử dụng số liệu.
+Merchant 360 là snapshot mới nhất (as-is), độc lập với kỳ của bảng. Các liên kết trên chỉ dẫn
+đến nhóm dữ liệu đã aggregate; serving hiện không cung cấp transaction-level detail.
+
+## KPI và biểu đồ tương tác
+
+- KPI là nút có thể chọn bằng chuột hoặc Tab + Enter/Space, có trạng thái được chọn và giải thích phép tính.
+  Tổng quan có nhóm hoạt động thanh toán (doanh thu, GD thành công, tỷ lệ thành công, GD thất bại)
+  và nhóm kênh POS/QR. Doanh thu có nhóm giá trị bán hàng (doanh thu, ròng, ticket TB) và nhóm
+  hoàn tiền (tiền hoàn, số GD hoàn, tỷ lệ tiền hoàn). Hai tab dùng bộ KPI và bố cục riêng; Merchant dùng 2 cột, Khu vực và POS dùng 3 cột
+  trên laptop và giảm cột ở màn hình hẹp. Các chỉ số cần kiểm tra có dấu nhấn màu hổ phách.
+- Chọn KPI doanh thu/doanh thu ròng/giao dịch ở Tổng quan hoặc Doanh thu để đổi chuỗi xu hướng.
+  Các tỷ lệ chỉ mở giải thích vì API hiện không cung cấp chuỗi tỷ lệ theo ngày.
+- Chọn điểm biểu đồ bằng chuột hoặc Tab + Enter/Space để lọc một ngày. Tooltip và dòng mô tả
+  hiển thị ngày, chỉ số và giá trị chính xác. Tab Doanh thu chỉ chuyển khi kỳ Gold D tương ứng tồn tại.
+- Chọn cột merchant để đánh dấu hàng ở trang hiện tại, rồi mở Merchant 360. Biểu đồ này chỉ gồm
+  10 merchant đầu của **trang hiện tại**, không khẳng định top toàn bộ dữ liệu.
+- Chọn cột tỉnh để drill xuống quận, chọn cột quận/chi nhánh để lọc theo mã khu vực.
+  KPI giao dịch đổi giá trị cột sang số giao dịch; tập 12 vùng vẫn được chọn theo doanh thu và ghi rõ ở tiêu đề.
+- POS: chọn cột trạng thái để lọc; chọn KPI **GD sai lệch** áp dụng lựa chọn **Tất cả sai lệch**
+  (`recon_status=EXCEPTIONS` ở API, backend dùng cố định `recon_status <> 'MATCHED'`).
+  Chọn Core/Switch/chênh lệch/tổng lệch nhóm để xem chuỗi ngày tương ứng và đánh dấu cột bảng nếu có.
+- Drill-down ghi filter và trang vào URL; nút Back của trình duyệt quay lại phạm vi trước đó.
+  Chọn KPI chỉ đổi cách xem, không ghi dữ liệu và không thay đổi định nghĩa SQL.
+
+### Kiểm tra thay đổi giao diện
+
+Chạy unit bằng `.venv/bin/python -m unittest discover -s tests -p test_dashboard.py`.
+Đối chiếu API với SQL Trino bằng `.venv/bin/python -m tools.acceptance.check_dashboard --output /tmp/dashboard-parity.json`.
+Browser runtime cần một process Flask chạy code mới. Nếu đã có process cũ, dừng bằng Ctrl+C và chạy lại;
+trang mở trực tiếp bằng `file://` không hoạt động.
+
+`tests/dashboard_browser.cjs` dùng Playwright có sẵn, không thêm dependency runtime cho dashboard:
+
+```bash
+PLAYWRIGHT_MODULE_PATH=/absolute/path/to/node_modules/playwright \
+  DASHBOARD_TEST_URL=http://127.0.0.1:8090 \
+  CHROME_PATH=/absolute/path/to/chrome node tests/dashboard_browser.cjs
+```
+
+Bộ browser test chỉ đọc dữ liệu, kiểm tra 5 tab, bàn phím, drill-down, URL reload, CSV trang hiện tại,
+lỗi JS/CSP và chiều rộng KPI ở viewport tablet. Chưa phải bộ audit accessibility đầy đủ hay benchmark tải.
+
 ## Ma trận màn hình, KPI và filter
 
 | Tab / API GET | Serving views | Filter thực sự áp dụng | KPI / hành vi |

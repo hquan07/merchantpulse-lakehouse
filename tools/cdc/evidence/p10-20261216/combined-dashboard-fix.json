@@ -1,0 +1,482 @@
+{
+  "passed": true,
+  "backend_tests": 23,
+  "browser_28092": {
+    "passed": true,
+    "snapshot": {
+      "status": "fresh",
+      "message": null,
+      "data": {
+        "transaction_count": 7,
+        "amount_total": "19.75",
+        "success_count": 6,
+        "failed_count": 1
+      },
+      "generated_at": "2026-12-16T10:18:26.820856+07:00",
+      "latest_event_at": "2026-12-16T10:16:51.896076+07:00",
+      "source_watermark_at": "2026-12-16T10:17:52.586922+07:00",
+      "projection_updated_at": "2026-12-16T10:18:07.076638+07:00",
+      "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+      "lag_seconds": 34,
+      "freshness_threshold_seconds": 180,
+      "window_minutes": 15,
+      "window_start": "2026-12-16T10:02:52.586922+07:00",
+      "window_end": "2026-12-16T10:17:52.586922+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "scope": "Chỉ giao dịch sau CDC cutover · Demo CDC cô lập · dữ liệu tổng hợp"
+    },
+    "batch": {
+      "summary": [
+        {
+          "revenue": "165520930000.00",
+          "net_revenue": "163423566000.00",
+          "txn_count": 447483,
+          "failed_txn_count": 13723,
+          "refund_amount": "2097364000.00",
+          "refund_count": 6709,
+          "avg_ticket": "369893.224994",
+          "success_rate": 0.9702454001032077,
+          "refund_rate": 0.012671291781649607,
+          "pos_txn_count": 104807,
+          "qr_txn_count": 342676,
+          "data_cob_dt": "2026-11-30"
+        }
+      ],
+      "chart": [
+        {
+          "txn_date": "2026-11-01",
+          "revenue": "6171790000.00",
+          "net_revenue": "6109018000.00",
+          "txn_count": 16816
+        },
+        {
+          "txn_date": "2026-11-02",
+          "revenue": "4795001000.00",
+          "net_revenue": "4745369000.00",
+          "txn_count": 13566
+        },
+        {
+          "txn_date": "2026-11-03",
+          "revenue": "5041527000.00",
+          "net_revenue": "4990172000.00",
+          "txn_count": 13447
+        },
+        {
+          "txn_date": "2026-11-04",
+          "revenue": "4968840000.00",
+          "net_revenue": "4886026000.00",
+          "txn_count": 13598
+        },
+        {
+          "txn_date": "2026-11-05",
+          "revenue": "4906581000.00",
+          "net_revenue": "4837832000.00",
+          "txn_count": 13347
+        },
+        {
+          "txn_date": "2026-11-06",
+          "revenue": "5152517000.00",
+          "net_revenue": "5085557000.00",
+          "txn_count": 13805
+        },
+        {
+          "txn_date": "2026-11-07",
+          "revenue": "6221495000.00",
+          "net_revenue": "6137520000.00",
+          "txn_count": 17098
+        },
+        {
+          "txn_date": "2026-11-08",
+          "revenue": "6514444000.00",
+          "net_revenue": "6447471000.00",
+          "txn_count": 17230
+        },
+        {
+          "txn_date": "2026-11-09",
+          "revenue": "5132981000.00",
+          "net_revenue": "5077868000.00",
+          "txn_count": 13835
+        },
+        {
+          "txn_date": "2026-11-10",
+          "revenue": "5063211000.00",
+          "net_revenue": "5006814000.00",
+          "txn_count": 13750
+        },
+        {
+          "txn_date": "2026-11-11",
+          "revenue": "4984875000.00",
+          "net_revenue": "4900640000.00",
+          "txn_count": 13894
+        },
+        {
+          "txn_date": "2026-11-12",
+          "revenue": "5226956000.00",
+          "net_revenue": "5148555000.00",
+          "txn_count": 13835
+        },
+        {
+          "txn_date": "2026-11-13",
+          "revenue": "5115593000.00",
+          "net_revenue": "5059775000.00",
+          "txn_count": 13992
+        },
+        {
+          "txn_date": "2026-11-14",
+          "revenue": "6550899000.00",
+          "net_revenue": "6444160000.00",
+          "txn_count": 17298
+        },
+        {
+          "txn_date": "2026-11-15",
+          "revenue": "6324603000.00",
+          "net_revenue": "6244144000.00",
+          "txn_count": 17164
+        },
+        {
+          "txn_date": "2026-11-16",
+          "revenue": "5178461000.00",
+          "net_revenue": "5121315000.00",
+          "txn_count": 13924
+        },
+        {
+          "txn_date": "2026-11-17",
+          "revenue": "5034243000.00",
+          "net_revenue": "4975068000.00",
+          "txn_count": 13925
+        },
+        {
+          "txn_date": "2026-11-18",
+          "revenue": "5045670000.00",
+          "net_revenue": "4992920000.00",
+          "txn_count": 13833
+        },
+        {
+          "txn_date": "2026-11-19",
+          "revenue": "5253506000.00",
+          "net_revenue": "5169928000.00",
+          "txn_count": 13969
+        },
+        {
+          "txn_date": "2026-11-20",
+          "revenue": "5204745000.00",
+          "net_revenue": "5115376000.00",
+          "txn_count": 14186
+        },
+        {
+          "txn_date": "2026-11-21",
+          "revenue": "6482799000.00",
+          "net_revenue": "6416522000.00",
+          "txn_count": 17480
+        },
+        {
+          "txn_date": "2026-11-22",
+          "revenue": "6639124000.00",
+          "net_revenue": "6555084000.00",
+          "txn_count": 17563
+        },
+        {
+          "txn_date": "2026-11-23",
+          "revenue": "5120282000.00",
+          "net_revenue": "5054822000.00",
+          "txn_count": 13998
+        },
+        {
+          "txn_date": "2026-11-24",
+          "revenue": "5276045000.00",
+          "net_revenue": "5207669000.00",
+          "txn_count": 14016
+        },
+        {
+          "txn_date": "2026-11-25",
+          "revenue": "5442151000.00",
+          "net_revenue": "5389455000.00",
+          "txn_count": 14163
+        },
+        {
+          "txn_date": "2026-11-26",
+          "revenue": "5217430000.00",
+          "net_revenue": "5154085000.00",
+          "txn_count": 14137
+        },
+        {
+          "txn_date": "2026-11-27",
+          "revenue": "5125561000.00",
+          "net_revenue": "5049908000.00",
+          "txn_count": 13989
+        },
+        {
+          "txn_date": "2026-11-28",
+          "revenue": "6464064000.00",
+          "net_revenue": "6381308000.00",
+          "txn_count": 17622
+        },
+        {
+          "txn_date": "2026-11-29",
+          "revenue": "6525704000.00",
+          "net_revenue": "6445162000.00",
+          "txn_count": 17773
+        },
+        {
+          "txn_date": "2026-11-30",
+          "revenue": "5339832000.00",
+          "net_revenue": "5274023000.00",
+          "txn_count": 14230
+        }
+      ],
+      "rows": [
+        {
+          "merchant_id": "M001689",
+          "merchant_name": "Shop Thành Công",
+          "revenue": "1017941000.00",
+          "net_revenue": "1006551000.00"
+        },
+        {
+          "merchant_id": "M001474",
+          "merchant_name": "Siêu thị mini Hồng Phúc",
+          "revenue": "975440000.00",
+          "net_revenue": "974518000.00"
+        },
+        {
+          "merchant_id": "M000499",
+          "merchant_name": "Quán Hoa Mai",
+          "revenue": "814884000.00",
+          "net_revenue": "811490000.00"
+        },
+        {
+          "merchant_id": "M000550",
+          "merchant_name": "Tạp hóa Thành Công",
+          "revenue": "678837000.00",
+          "net_revenue": "671700000.00"
+        },
+        {
+          "merchant_id": "M002619",
+          "merchant_name": "Tạp hóa Kim Long",
+          "revenue": "678692000.00",
+          "net_revenue": "669839000.00"
+        },
+        {
+          "merchant_id": "M002117",
+          "merchant_name": "Quán Thành Công",
+          "revenue": "652905000.00",
+          "net_revenue": "635038000.00"
+        },
+        {
+          "merchant_id": "M001826",
+          "merchant_name": "Quán Thành Công",
+          "revenue": "647080000.00",
+          "net_revenue": "643558000.00"
+        },
+        {
+          "merchant_id": "M001681",
+          "merchant_name": "Cà phê Kim Long",
+          "revenue": "624875000.00",
+          "net_revenue": "617362000.00"
+        },
+        {
+          "merchant_id": "M002090",
+          "merchant_name": "Nhà hàng Bình Minh",
+          "revenue": "618736000.00",
+          "net_revenue": "617393000.00"
+        },
+        {
+          "merchant_id": "M002263",
+          "merchant_name": "Cửa hàng Tân Tiến",
+          "revenue": "605581000.00",
+          "net_revenue": "595543000.00"
+        },
+        {
+          "merchant_id": "M002658",
+          "merchant_name": "Cửa hàng Ngọc Lan",
+          "revenue": "591585000.00",
+          "net_revenue": "566190000.00"
+        },
+        {
+          "merchant_id": "M001779",
+          "merchant_name": "Cửa hàng Hoa Mai",
+          "revenue": "576794000.00",
+          "net_revenue": "550083000.00"
+        },
+        {
+          "merchant_id": "M000800",
+          "merchant_name": "Siêu thị mini Hồng Phúc",
+          "revenue": "570350000.00",
+          "net_revenue": "565862000.00"
+        },
+        {
+          "merchant_id": "M002578",
+          "merchant_name": "Cửa hàng Hoa Mai",
+          "revenue": "551114000.00",
+          "net_revenue": "540829000.00"
+        },
+        {
+          "merchant_id": "M002384",
+          "merchant_name": "Quán Ngọc Lan",
+          "revenue": "542986000.00",
+          "net_revenue": "534980000.00"
+        },
+        {
+          "merchant_id": "M002542",
+          "merchant_name": "Nhà hàng Thuận Phát",
+          "revenue": "520799000.00",
+          "net_revenue": "520799000.00"
+        },
+        {
+          "merchant_id": "M001870",
+          "merchant_name": "Shop Kim Long",
+          "revenue": "515217000.00",
+          "net_revenue": "513041000.00"
+        },
+        {
+          "merchant_id": "M002108",
+          "merchant_name": "Quán Hương Quê",
+          "revenue": "515059000.00",
+          "net_revenue": "511038000.00"
+        },
+        {
+          "merchant_id": "M001213",
+          "merchant_name": "Cửa hàng Phương Nam",
+          "revenue": "504585000.00",
+          "net_revenue": "492584000.00"
+        },
+        {
+          "merchant_id": "M001738",
+          "merchant_name": "Nhà hàng Hồng Phúc",
+          "revenue": "502513000.00",
+          "net_revenue": "497918000.00"
+        },
+        {
+          "merchant_id": "M001546",
+          "merchant_name": "Tạp hóa Thuận Phát",
+          "revenue": "491429000.00",
+          "net_revenue": "485797000.00"
+        },
+        {
+          "merchant_id": "M000782",
+          "merchant_name": "Cửa hàng Ngọc Lan",
+          "revenue": "481698000.00",
+          "net_revenue": "481698000.00"
+        },
+        {
+          "merchant_id": "M000351",
+          "merchant_name": "Siêu thị mini Bình Minh",
+          "revenue": "479490000.00",
+          "net_revenue": "479490000.00"
+        },
+        {
+          "merchant_id": "M000476",
+          "merchant_name": "Shop Bình Minh",
+          "revenue": "475682000.00",
+          "net_revenue": "471917000.00"
+        },
+        {
+          "merchant_id": "M002253",
+          "merchant_name": "Cà phê Thành Công",
+          "revenue": "461132000.00",
+          "net_revenue": "452486000.00"
+        }
+      ],
+      "count": [
+        {
+          "total": 2089
+        }
+      ],
+      "coverage": [
+        {
+          "is_complete": true
+        }
+      ],
+      "filters": {
+        "start": "2026-11-01",
+        "end": "2026-11-30",
+        "period_type": "M",
+        "page": 1,
+        "sort": "revenue"
+      },
+      "page_size": 25,
+      "comparison_complete": true,
+      "query_contract": "dashboard/queries.py: overview",
+      "freshness": [
+        {
+          "table_name": "mart_merchant_360",
+          "gold_updated_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_period",
+          "gold_updated_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_merchant_rank_mcc",
+          "gold_updated_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_pos_recon_daily",
+          "gold_updated_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_region_period",
+          "gold_updated_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_daily",
+          "gold_updated_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+        },
+        {
+          "table_name": "rpt_store_period",
+          "gold_updated_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+        }
+      ],
+      "cache_seconds": 300
+    },
+    "requests": [
+      "http://127.0.0.1:28092/overview",
+      "http://127.0.0.1:28092/_next/static/css/44e59e012fcb302e.css",
+      "http://127.0.0.1:28092/_next/static/chunks/webpack-33774c35a7447999.js",
+      "http://127.0.0.1:28092/_next/static/chunks/f98c36f3-4ea4f8f11107da7a.js",
+      "http://127.0.0.1:28092/_next/static/chunks/488-51dc37489c7d27db.js",
+      "http://127.0.0.1:28092/_next/static/chunks/main-app-875b571f14b838dc.js",
+      "http://127.0.0.1:28092/_next/static/chunks/734-e4b999c30733b8fb.js",
+      "http://127.0.0.1:28092/_next/static/chunks/app/layout-5c851450def52048.js",
+      "http://127.0.0.1:28092/_next/static/chunks/560-4399d04ba5005a22.js",
+      "http://127.0.0.1:28092/_next/static/chunks/135-3ceec7b1ed799d89.js",
+      "http://127.0.0.1:28092/_next/static/chunks/354-93bf186e2b47227f.js",
+      "http://127.0.0.1:28092/_next/static/chunks/app/overview/page-e6633088c7ba59ed.js",
+      "http://127.0.0.1:28092/api/dashboard/realtime?window_minutes=15",
+      "http://127.0.0.1:28092/api/metadata",
+      "http://127.0.0.1:28092/overview?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/overview?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/sales?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/merchants?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/regions?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/pos-reconciliation?page=1&_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/overview?_rsc=9Yf_ssii--Dw9uTs",
+      "http://127.0.0.1:28092/sales?page=1&_rsc=6Nu_nU1X_P-a5Tad",
+      "http://127.0.0.1:28092/merchants?page=1&_rsc=2ovIOaJTNKcFT9oI",
+      "http://127.0.0.1:28092/regions?page=1&_rsc=uqltNMcu81fwdxO7",
+      "http://127.0.0.1:28092/pos-reconciliation?page=1&_rsc=e20TDZ8JT3F1yNm4",
+      "http://127.0.0.1:28092/_next/static/chunks/app/sales/page-ae55cd066652d4a4.js",
+      "http://127.0.0.1:28092/sales?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/_next/static/chunks/app/merchants/page-086e26672d16648a.js",
+      "http://127.0.0.1:28092/merchants?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/_next/static/chunks/app/pos-reconciliation/page-64476d894300a529.js",
+      "http://127.0.0.1:28092/pos-reconciliation?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/_next/static/chunks/app/regions/page-99b69c6d5ab6b3b1.js",
+      "http://127.0.0.1:28092/regions?_rsc=_VWJ-N7ngsYSuaU3",
+      "http://127.0.0.1:28092/api/dashboard/overview?start=2026-11-01&end=2026-11-30&period_type=M&page=1&sort=revenue"
+    ],
+    "errors": []
+  },
+  "browser_8092": "batch metric cards and labelled fresh CDC panel passed",
+  "read_routing": {
+    "batch": "retained baseline Gold serving",
+    "cdc": "isolated P10 serving projection"
+  },
+  "publisher": {
+    "cycles": 10,
+    "interval_seconds": 30,
+    "bounded": true
+  },
+  "baseline_writes": false,
+  "source_payment_fixtures_added_in_isolated_session": 5,
+  "app_sha256": "8b2a0a50207896cd562efdbd09f320b695090baf86791092b8825311ba132079"
+}

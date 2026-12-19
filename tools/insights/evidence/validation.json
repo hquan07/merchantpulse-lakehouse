@@ -1,0 +1,40 @@
+{
+  "status": "accepted_for_61_day_synthetic_demo",
+  "implemented_phases": [
+    "I0",
+    "I1",
+    "I2",
+    "I3",
+    "I4",
+    "I5",
+    "I6"
+  ],
+  "active_run": "d17ec9bd0670b014692c6213",
+  "insights_unit_passed": 17,
+  "ml_unit_passed": 4,
+  "lightweight_ml_module_skipped": 1,
+  "existing_dashboard_passed": 26,
+  "frontend_unit_passed": 31,
+  "ruff": "passed",
+  "typescript": "passed",
+  "eslint": "passed",
+  "production_build": "passed",
+  "airflow": "two successful seven-task DAG runs with isolated SQLite metadata",
+  "runtime": "completion-runtime.json",
+  "browser": "completion-browser.json",
+  "automatic_schedule_enabled": false,
+  "push_performed": false,
+  "merge_performed": false,
+  "gated_out": [
+    "DL promotion did not meet quality evidence",
+    "HistGradientBoosting has only 47 lagged daily samples",
+    "LSTM/N-BEATS data eligibility",
+    "uncalibrated prediction intervals"
+  ],
+  "limitations": [
+    "synthetic data",
+    "reconstructed history, not historical knowledge-time replay",
+    "no independently verified fraud labels",
+    "no persistent scheduler Dataset-event acceptance"
+  ]
+}

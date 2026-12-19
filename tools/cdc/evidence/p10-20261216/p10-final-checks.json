@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "probe_ids": [
+    "P10_2cf4d4ef978d271b112523bac2f2895e",
+    "P10_099001eb37559413770dcc7370d922a6"
+  ],
+  "source_to_api_seconds": 68.407,
+  "scope": "one finite sample; not P95/SLA",
+  "api": {
+    "status": "fresh",
+    "message": null,
+    "data": {
+      "transaction_count": 18,
+      "amount_total": "142.50",
+      "success_count": 12,
+      "failed_count": 6
+    },
+    "generated_at": "2026-12-16T10:04:20.095931+07:00",
+    "latest_event_at": "2026-12-16T10:03:11.881416+07:00",
+    "source_watermark_at": "2026-12-16T10:04:03.708355+07:00",
+    "projection_updated_at": "2026-12-16T10:04:16.822293+07:00",
+    "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+    "lag_seconds": 16,
+    "freshness_threshold_seconds": 180,
+    "window_minutes": 15,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "scope": "Ch\u1ec9 giao d\u1ecbch sau CDC cutover"
+  },
+  "projection_commit_failure_recovered": true,
+  "checkpoint_query_id": "c00151ff-501c-4d51-ae50-6f5f25a0ee37"
+}

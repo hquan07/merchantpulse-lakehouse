@@ -1,0 +1,22 @@
+{
+  "status": "fresh",
+  "message": null,
+  "data": {
+    "transaction_count": 0,
+    "amount_total": "0.00",
+    "success_count": 0,
+    "failed_count": 0
+  },
+  "generated_at": "2026-12-16T10:09:43.925202+07:00",
+  "latest_event_at": null,
+  "source_watermark_at": "2026-12-16T10:08:44.677541+07:00",
+  "projection_updated_at": "2026-12-16T10:09:00.363213+07:00",
+  "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+  "lag_seconds": 59,
+  "freshness_threshold_seconds": 180,
+  "window_minutes": 5,
+  "window_start": "2026-12-16T10:03:44.677541+07:00",
+  "window_end": "2026-12-16T10:08:44.677541+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "scope": "Chỉ giao dịch sau CDC cutover"
+}

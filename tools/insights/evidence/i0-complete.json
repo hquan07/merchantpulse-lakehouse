@@ -1,0 +1,1111 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-12-17T09:05:24.808700+00:00",
+  "evaluation_mode": "reconstructed_history",
+  "source_snapshots": {
+    "gold.rpt_store_daily": [
+      {
+        "snapshot_id": "4182561240839921311",
+        "committed_at": "2026-12-12 03:55:57.796 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.mart_merchant_360": [
+      {
+        "snapshot_id": "8806098883768130692",
+        "committed_at": "2026-12-12 03:57:38.281 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.rpt_pos_recon_daily": [
+      {
+        "snapshot_id": "6164636783822360462",
+        "committed_at": "2026-12-12 03:55:50.397 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "silver.fact_payment_txn": [
+      {
+        "snapshot_id": "7841741820797502513",
+        "committed_at": "2026-12-12 03:55:44.770 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "silver.dim_merchant": [
+      {
+        "snapshot_id": "4263203597930289652",
+        "committed_at": "2026-12-11 23:26:30.980 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "silver.fact_pos_recon": [
+      {
+        "snapshot_id": "5289443683665173732",
+        "committed_at": "2026-12-12 03:55:49.444 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.rpt_store_period": [
+      {
+        "snapshot_id": "5883808047187646088",
+        "committed_at": "2026-12-12 03:56:43.891 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.rpt_merchant_period": [
+      {
+        "snapshot_id": "4609142208441617393",
+        "committed_at": "2026-12-12 03:56:58.712 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.rpt_merchant_rank_mcc": [
+      {
+        "snapshot_id": "6411613816445750506",
+        "committed_at": "2026-12-12 03:57:22.293 Asia/Ho_Chi_Minh"
+      }
+    ],
+    "gold.rpt_region_period": [
+      {
+        "snapshot_id": "3067642959889850410",
+        "committed_at": "2026-12-12 03:57:15.992 Asia/Ho_Chi_Minh"
+      }
+    ]
+  },
+  "gates": {
+    "stable_snapshots": true,
+    "daily_coverage": true,
+    "continuous_calendar": true,
+    "unique_store_day": true,
+    "silver_gold_parity": true
+  },
+  "ready": true,
+  "data": {
+    "daily": [
+      {
+        "data_date": "2026-10-01",
+        "store_rows": 4459,
+        "merchants": 1829,
+        "mcc": 12,
+        "successful_payments": 12680,
+        "failed_payments": 345,
+        "revenue": "4660563000.00",
+        "refund_amount": "73044000.00"
+      },
+      {
+        "data_date": "2026-10-02",
+        "store_rows": 4485,
+        "merchants": 1828,
+        "mcc": 12,
+        "successful_payments": 12930,
+        "failed_payments": 397,
+        "revenue": "4759349000.00",
+        "refund_amount": "63068000.00"
+      },
+      {
+        "data_date": "2026-10-03",
+        "store_rows": 4819,
+        "merchants": 1875,
+        "mcc": 12,
+        "successful_payments": 15982,
+        "failed_payments": 514,
+        "revenue": "5974008000.00",
+        "refund_amount": "90082000.00"
+      },
+      {
+        "data_date": "2026-10-04",
+        "store_rows": 4833,
+        "merchants": 1898,
+        "mcc": 12,
+        "successful_payments": 16061,
+        "failed_payments": 463,
+        "revenue": "5884354000.00",
+        "refund_amount": "77204000.00"
+      },
+      {
+        "data_date": "2026-10-05",
+        "store_rows": 4441,
+        "merchants": 1835,
+        "mcc": 12,
+        "successful_payments": 12622,
+        "failed_payments": 427,
+        "revenue": "4665930000.00",
+        "refund_amount": "62276000.00"
+      },
+      {
+        "data_date": "2026-10-06",
+        "store_rows": 4530,
+        "merchants": 1863,
+        "mcc": 12,
+        "successful_payments": 12637,
+        "failed_payments": 372,
+        "revenue": "4693018000.00",
+        "refund_amount": "59771000.00"
+      },
+      {
+        "data_date": "2026-10-07",
+        "store_rows": 4479,
+        "merchants": 1844,
+        "mcc": 12,
+        "successful_payments": 12647,
+        "failed_payments": 397,
+        "revenue": "4524496000.00",
+        "refund_amount": "46358000.00"
+      },
+      {
+        "data_date": "2026-10-08",
+        "store_rows": 4595,
+        "merchants": 1871,
+        "mcc": 12,
+        "successful_payments": 13078,
+        "failed_payments": 418,
+        "revenue": "5013868000.00",
+        "refund_amount": "50332000.00"
+      },
+      {
+        "data_date": "2026-10-09",
+        "store_rows": 4525,
+        "merchants": 1841,
+        "mcc": 12,
+        "successful_payments": 12925,
+        "failed_payments": 382,
+        "revenue": "4794042000.00",
+        "refund_amount": "61269000.00"
+      },
+      {
+        "data_date": "2026-10-10",
+        "store_rows": 4819,
+        "merchants": 1888,
+        "mcc": 12,
+        "successful_payments": 15831,
+        "failed_payments": 557,
+        "revenue": "5930537000.00",
+        "refund_amount": "65553000.00"
+      },
+      {
+        "data_date": "2026-10-11",
+        "store_rows": 4831,
+        "merchants": 1887,
+        "mcc": 12,
+        "successful_payments": 16268,
+        "failed_payments": 427,
+        "revenue": "6080511000.00",
+        "refund_amount": "80733000.00"
+      },
+      {
+        "data_date": "2026-10-12",
+        "store_rows": 4522,
+        "merchants": 1851,
+        "mcc": 12,
+        "successful_payments": 12940,
+        "failed_payments": 389,
+        "revenue": "4758371000.00",
+        "refund_amount": "44801000.00"
+      },
+      {
+        "data_date": "2026-10-13",
+        "store_rows": 4522,
+        "merchants": 1851,
+        "mcc": 12,
+        "successful_payments": 12915,
+        "failed_payments": 422,
+        "revenue": "4950332000.00",
+        "refund_amount": "92882000.00"
+      },
+      {
+        "data_date": "2026-10-14",
+        "store_rows": 4574,
+        "merchants": 1863,
+        "mcc": 12,
+        "successful_payments": 13180,
+        "failed_payments": 380,
+        "revenue": "4846322000.00",
+        "refund_amount": "82983000.00"
+      },
+      {
+        "data_date": "2026-10-15",
+        "store_rows": 4539,
+        "merchants": 1872,
+        "mcc": 12,
+        "successful_payments": 12928,
+        "failed_payments": 404,
+        "revenue": "4816290000.00",
+        "refund_amount": "52416000.00"
+      },
+      {
+        "data_date": "2026-10-16",
+        "store_rows": 4509,
+        "merchants": 1850,
+        "mcc": 12,
+        "successful_payments": 12864,
+        "failed_payments": 416,
+        "revenue": "4573311000.00",
+        "refund_amount": "55865000.00"
+      },
+      {
+        "data_date": "2026-10-17",
+        "store_rows": 4880,
+        "merchants": 1884,
+        "mcc": 12,
+        "successful_payments": 16206,
+        "failed_payments": 498,
+        "revenue": "5876931000.00",
+        "refund_amount": "77918000.00"
+      },
+      {
+        "data_date": "2026-10-18",
+        "store_rows": 4911,
+        "merchants": 1899,
+        "mcc": 12,
+        "successful_payments": 16565,
+        "failed_payments": 513,
+        "revenue": "6136008000.00",
+        "refund_amount": "72425000.00"
+      },
+      {
+        "data_date": "2026-10-19",
+        "store_rows": 4600,
+        "merchants": 1877,
+        "mcc": 12,
+        "successful_payments": 13136,
+        "failed_payments": 432,
+        "revenue": "4897493000.00",
+        "refund_amount": "59460000.00"
+      },
+      {
+        "data_date": "2026-10-20",
+        "store_rows": 4515,
+        "merchants": 1851,
+        "mcc": 12,
+        "successful_payments": 13021,
+        "failed_payments": 367,
+        "revenue": "4733553000.00",
+        "refund_amount": "55683000.00"
+      },
+      {
+        "data_date": "2026-10-21",
+        "store_rows": 4564,
+        "merchants": 1874,
+        "mcc": 12,
+        "successful_payments": 13066,
+        "failed_payments": 420,
+        "revenue": "4718523000.00",
+        "refund_amount": "61351000.00"
+      },
+      {
+        "data_date": "2026-10-22",
+        "store_rows": 4588,
+        "merchants": 1860,
+        "mcc": 12,
+        "successful_payments": 13029,
+        "failed_payments": 368,
+        "revenue": "4915803000.00",
+        "refund_amount": "45445000.00"
+      },
+      {
+        "data_date": "2026-10-23",
+        "store_rows": 4554,
+        "merchants": 1857,
+        "mcc": 12,
+        "successful_payments": 13056,
+        "failed_payments": 405,
+        "revenue": "4822660000.00",
+        "refund_amount": "58133000.00"
+      },
+      {
+        "data_date": "2026-10-24",
+        "store_rows": 4908,
+        "merchants": 1898,
+        "mcc": 12,
+        "successful_payments": 16422,
+        "failed_payments": 540,
+        "revenue": "5819632000.00",
+        "refund_amount": "103516000.00"
+      },
+      {
+        "data_date": "2026-10-25",
+        "store_rows": 4963,
+        "merchants": 1905,
+        "mcc": 12,
+        "successful_payments": 16733,
+        "failed_payments": 579,
+        "revenue": "6114037000.00",
+        "refund_amount": "80152000.00"
+      },
+      {
+        "data_date": "2026-10-26",
+        "store_rows": 4615,
+        "merchants": 1865,
+        "mcc": 12,
+        "successful_payments": 13283,
+        "failed_payments": 389,
+        "revenue": "4991681000.00",
+        "refund_amount": "62060000.00"
+      },
+      {
+        "data_date": "2026-10-27",
+        "store_rows": 4614,
+        "merchants": 1854,
+        "mcc": 12,
+        "successful_payments": 13234,
+        "failed_payments": 452,
+        "revenue": "4794958000.00",
+        "refund_amount": "58645000.00"
+      },
+      {
+        "data_date": "2026-10-28",
+        "store_rows": 4675,
+        "merchants": 1870,
+        "mcc": 12,
+        "successful_payments": 13410,
+        "failed_payments": 419,
+        "revenue": "4749144000.00",
+        "refund_amount": "65342000.00"
+      },
+      {
+        "data_date": "2026-10-29",
+        "store_rows": 4618,
+        "merchants": 1870,
+        "mcc": 12,
+        "successful_payments": 13345,
+        "failed_payments": 410,
+        "revenue": "5047430000.00",
+        "refund_amount": "76382000.00"
+      },
+      {
+        "data_date": "2026-10-30",
+        "store_rows": 4604,
+        "merchants": 1874,
+        "mcc": 12,
+        "successful_payments": 13339,
+        "failed_payments": 441,
+        "revenue": "4960238000.00",
+        "refund_amount": "68955000.00"
+      },
+      {
+        "data_date": "2026-10-31",
+        "store_rows": 4919,
+        "merchants": 1895,
+        "mcc": 12,
+        "successful_payments": 16687,
+        "failed_payments": 522,
+        "revenue": "6159797000.00",
+        "refund_amount": "80489000.00"
+      },
+      {
+        "data_date": "2026-11-01",
+        "store_rows": 4943,
+        "merchants": 1916,
+        "mcc": 12,
+        "successful_payments": 16816,
+        "failed_payments": 485,
+        "revenue": "6171790000.00",
+        "refund_amount": "62772000.00"
+      },
+      {
+        "data_date": "2026-11-02",
+        "store_rows": 4653,
+        "merchants": 1867,
+        "mcc": 12,
+        "successful_payments": 13566,
+        "failed_payments": 390,
+        "revenue": "4795001000.00",
+        "refund_amount": "49632000.00"
+      },
+      {
+        "data_date": "2026-11-03",
+        "store_rows": 4660,
+        "merchants": 1876,
+        "mcc": 12,
+        "successful_payments": 13447,
+        "failed_payments": 414,
+        "revenue": "5041527000.00",
+        "refund_amount": "51355000.00"
+      },
+      {
+        "data_date": "2026-11-04",
+        "store_rows": 4684,
+        "merchants": 1870,
+        "mcc": 12,
+        "successful_payments": 13598,
+        "failed_payments": 443,
+        "revenue": "4968840000.00",
+        "refund_amount": "82814000.00"
+      },
+      {
+        "data_date": "2026-11-05",
+        "store_rows": 4651,
+        "merchants": 1875,
+        "mcc": 12,
+        "successful_payments": 13347,
+        "failed_payments": 411,
+        "revenue": "4906581000.00",
+        "refund_amount": "68749000.00"
+      },
+      {
+        "data_date": "2026-11-06",
+        "store_rows": 4685,
+        "merchants": 1875,
+        "mcc": 12,
+        "successful_payments": 13805,
+        "failed_payments": 440,
+        "revenue": "5152517000.00",
+        "refund_amount": "66960000.00"
+      },
+      {
+        "data_date": "2026-11-07",
+        "store_rows": 5011,
+        "merchants": 1914,
+        "mcc": 12,
+        "successful_payments": 17098,
+        "failed_payments": 524,
+        "revenue": "6221495000.00",
+        "refund_amount": "83975000.00"
+      },
+      {
+        "data_date": "2026-11-08",
+        "store_rows": 5005,
+        "merchants": 1924,
+        "mcc": 12,
+        "successful_payments": 17230,
+        "failed_payments": 474,
+        "revenue": "6514444000.00",
+        "refund_amount": "66973000.00"
+      },
+      {
+        "data_date": "2026-11-09",
+        "store_rows": 4712,
+        "merchants": 1894,
+        "mcc": 12,
+        "successful_payments": 13835,
+        "failed_payments": 442,
+        "revenue": "5132981000.00",
+        "refund_amount": "55113000.00"
+      },
+      {
+        "data_date": "2026-11-10",
+        "store_rows": 4727,
+        "merchants": 1894,
+        "mcc": 12,
+        "successful_payments": 13750,
+        "failed_payments": 418,
+        "revenue": "5063211000.00",
+        "refund_amount": "56397000.00"
+      },
+      {
+        "data_date": "2026-11-11",
+        "store_rows": 4763,
+        "merchants": 1903,
+        "mcc": 12,
+        "successful_payments": 13894,
+        "failed_payments": 430,
+        "revenue": "4984875000.00",
+        "refund_amount": "84235000.00"
+      },
+      {
+        "data_date": "2026-11-12",
+        "store_rows": 4700,
+        "merchants": 1889,
+        "mcc": 12,
+        "successful_payments": 13835,
+        "failed_payments": 416,
+        "revenue": "5226956000.00",
+        "refund_amount": "78401000.00"
+      },
+      {
+        "data_date": "2026-11-13",
+        "store_rows": 4670,
+        "merchants": 1881,
+        "mcc": 12,
+        "successful_payments": 13992,
+        "failed_payments": 429,
+        "revenue": "5115593000.00",
+        "refund_amount": "55818000.00"
+      },
+      {
+        "data_date": "2026-11-14",
+        "store_rows": 5006,
+        "merchants": 1921,
+        "mcc": 12,
+        "successful_payments": 17298,
+        "failed_payments": 546,
+        "revenue": "6550899000.00",
+        "refund_amount": "106739000.00"
+      },
+      {
+        "data_date": "2026-11-15",
+        "store_rows": 5025,
+        "merchants": 1919,
+        "mcc": 12,
+        "successful_payments": 17164,
+        "failed_payments": 526,
+        "revenue": "6324603000.00",
+        "refund_amount": "80459000.00"
+      },
+      {
+        "data_date": "2026-11-16",
+        "store_rows": 4766,
+        "merchants": 1891,
+        "mcc": 12,
+        "successful_payments": 13924,
+        "failed_payments": 461,
+        "revenue": "5178461000.00",
+        "refund_amount": "57146000.00"
+      },
+      {
+        "data_date": "2026-11-17",
+        "store_rows": 4727,
+        "merchants": 1894,
+        "mcc": 12,
+        "successful_payments": 13925,
+        "failed_payments": 442,
+        "revenue": "5034243000.00",
+        "refund_amount": "59175000.00"
+      },
+      {
+        "data_date": "2026-11-18",
+        "store_rows": 4720,
+        "merchants": 1880,
+        "mcc": 12,
+        "successful_payments": 13833,
+        "failed_payments": 434,
+        "revenue": "5045670000.00",
+        "refund_amount": "52750000.00"
+      },
+      {
+        "data_date": "2026-11-19",
+        "store_rows": 4763,
+        "merchants": 1892,
+        "mcc": 12,
+        "successful_payments": 13969,
+        "failed_payments": 418,
+        "revenue": "5253506000.00",
+        "refund_amount": "83578000.00"
+      },
+      {
+        "data_date": "2026-11-20",
+        "store_rows": 4764,
+        "merchants": 1893,
+        "mcc": 12,
+        "successful_payments": 14186,
+        "failed_payments": 429,
+        "revenue": "5204745000.00",
+        "refund_amount": "89369000.00"
+      },
+      {
+        "data_date": "2026-11-21",
+        "store_rows": 5041,
+        "merchants": 1921,
+        "mcc": 12,
+        "successful_payments": 17480,
+        "failed_payments": 529,
+        "revenue": "6482799000.00",
+        "refund_amount": "66277000.00"
+      },
+      {
+        "data_date": "2026-11-22",
+        "store_rows": 5082,
+        "merchants": 1931,
+        "mcc": 12,
+        "successful_payments": 17563,
+        "failed_payments": 506,
+        "revenue": "6639124000.00",
+        "refund_amount": "84040000.00"
+      },
+      {
+        "data_date": "2026-11-23",
+        "store_rows": 4763,
+        "merchants": 1905,
+        "mcc": 12,
+        "successful_payments": 13998,
+        "failed_payments": 430,
+        "revenue": "5120282000.00",
+        "refund_amount": "65460000.00"
+      },
+      {
+        "data_date": "2026-11-24",
+        "store_rows": 4767,
+        "merchants": 1916,
+        "mcc": 12,
+        "successful_payments": 14016,
+        "failed_payments": 406,
+        "revenue": "5276045000.00",
+        "refund_amount": "68376000.00"
+      },
+      {
+        "data_date": "2026-11-25",
+        "store_rows": 4825,
+        "merchants": 1902,
+        "mcc": 12,
+        "successful_payments": 14163,
+        "failed_payments": 416,
+        "revenue": "5442151000.00",
+        "refund_amount": "52696000.00"
+      },
+      {
+        "data_date": "2026-11-26",
+        "store_rows": 4818,
+        "merchants": 1908,
+        "mcc": 12,
+        "successful_payments": 14137,
+        "failed_payments": 433,
+        "revenue": "5217430000.00",
+        "refund_amount": "63345000.00"
+      },
+      {
+        "data_date": "2026-11-27",
+        "store_rows": 4769,
+        "merchants": 1891,
+        "mcc": 12,
+        "successful_payments": 13989,
+        "failed_payments": 468,
+        "revenue": "5125561000.00",
+        "refund_amount": "75653000.00"
+      },
+      {
+        "data_date": "2026-11-28",
+        "store_rows": 5054,
+        "merchants": 1936,
+        "mcc": 12,
+        "successful_payments": 17622,
+        "failed_payments": 532,
+        "revenue": "6464064000.00",
+        "refund_amount": "82756000.00"
+      },
+      {
+        "data_date": "2026-11-29",
+        "store_rows": 5079,
+        "merchants": 1927,
+        "mcc": 12,
+        "successful_payments": 17773,
+        "failed_payments": 556,
+        "revenue": "6525704000.00",
+        "refund_amount": "80542000.00"
+      },
+      {
+        "data_date": "2026-11-30",
+        "store_rows": 4779,
+        "merchants": 1904,
+        "mcc": 12,
+        "successful_payments": 14230,
+        "failed_payments": 475,
+        "revenue": "5339832000.00",
+        "refund_amount": "65809000.00"
+      }
+    ],
+    "population": [
+      {
+        "versions": 2776,
+        "merchants": 2776,
+        "mcc": 12,
+        "first_onboard": "2024-02-01"
+      }
+    ],
+    "density": [
+      {
+        "observed_merchants": 2164,
+        "min_active_days": 0,
+        "median_active_days": 60,
+        "max_active_days": 61,
+        "merchants_28_active_days": 1966
+      }
+    ],
+    "coverage": [
+      {
+        "data_date": "2026-10-01",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-02",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-03",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-04",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-05",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-06",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-07",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-08",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-09",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-10",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-11",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-12",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-13",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-14",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-15",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-16",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-17",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-18",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-19",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-20",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-21",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-22",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-23",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-24",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-25",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-26",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-27",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-28",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-29",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-30",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-10-31",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-01",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-02",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-03",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-04",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-05",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-06",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-07",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-08",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-09",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-10",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-11",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-12",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-13",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-14",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-15",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-16",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-17",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-18",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-19",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-20",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-21",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-22",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-23",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-24",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-25",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-26",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-27",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-28",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-29",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-30",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      }
+    ],
+    "duplicates": [
+      {
+        "duplicate_keys": 0
+      }
+    ],
+    "reconciliation": [
+      {
+        "mismatched_days": 0
+      }
+    ],
+    "merchant_history": [
+      {
+        "truncated_versions": 0,
+        "current_versions": 2776
+      }
+    ]
+  },
+  "resources": {
+    "logical_cpus": 16,
+    "memory": {
+      "MemTotal": "23756292 kB",
+      "MemAvailable": "5964836 kB",
+      "SwapTotal": "8388604 kB",
+      "SwapFree": "3509024 kB"
+    },
+    "disk_free_bytes": 184366551040
+  },
+  "limits": {
+    "threads": 2,
+    "worker_memory_mib": 1024,
+    "concurrent_jobs": 1
+  },
+  "git_revision": "source-sha256:c617b6964930c50eaaffd08901e00ca0c565510107eb4128fd3b8603486ac98e",
+  "limitations": [
+    "Batch coverage view checks ingestion-day presence, not an upstream completeness manifest.",
+    "Historical knowledge-time reconstruction is not established.",
+    "Synthetic data has no independently verified fraud labels."
+  ]
+}

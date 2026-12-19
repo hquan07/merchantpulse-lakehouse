@@ -1,0 +1,226 @@
+import type { Screen, Tab } from "./types";
+export const labels: Record<string, string> = {
+  decline: "Giảm mạnh nhất",
+  revenue_30d: "Doanh thu 30 ngày",
+  txn_count_30d: "GD thành công 30 ngày",
+  avg_ticket_30d: "Ticket TB 30 ngày",
+  revenue_15d: "Doanh thu 15 ngày",
+  revenue_15d_prev: "DT 15 ngày trước",
+  growth_15d: "Tăng trưởng 15 ngày",
+  revenue_mtd: "Doanh thu MTD",
+  growth_mtd: "Tăng trưởng MTD",
+  active_store_count: "Store hoạt động",
+  pos_store_count: "Store phát sinh POS 30 ngày",
+  net_settlement_30d: "Quyết toán ròng 30 ngày",
+  fee_30d: "Phí 30 ngày",
+  revenue: "Doanh thu",
+  net_revenue: "Doanh thu ròng",
+  txn_count: "GD thành công",
+  failed_txn_count: "GD thất bại",
+  refund_amount: "Tiền hoàn",
+  refund_count: "GD hoàn",
+  avg_ticket: "Ticket TB",
+  success_rate: "Tỷ lệ thành công",
+  refund_rate: "Tỷ lệ tiền hoàn",
+  merchant_id: "Mã merchant",
+  search: "Tìm theo tên",
+  mcc_code: "Ngành MCC",
+  merchant_name: "Merchant",
+  store_id: "Mã store",
+  store_name: "Cửa hàng",
+  mcc_name: "Ngành MCC",
+  province_name: "Tỉnh / thành",
+  province_code: "Mã tỉnh",
+  rank: "Hạng MCC",
+  prev_rank: "Hạng kỳ trước",
+  rank_change: "Thay đổi hạng",
+  growth_pct: "Tăng trưởng",
+  percentile: "Percentile",
+  merchants_in_mcc: "Merchant trong MCC",
+  geo_level: "Cấp địa lý",
+  geo_code: "Mã khu vực",
+  geo_name: "Khu vực",
+  area: "Vùng",
+  merchant_count: "Số merchant",
+  store_count: "Số store",
+  same_period_prev_revenue: "DT cùng kỳ trước",
+  growth_rank: "Hạng tăng trưởng",
+  is_fast_growing: "Tăng trưởng nhanh",
+  txn_date: "Ngày giao dịch",
+  recon_status: "Trạng thái",
+  core_amount: "Tiền Core",
+  switch_amount: "Tiền Switch",
+  diff_amount: "Core − Switch",
+  exception_count: "GD sai lệch",
+  absolute_group_diff: "Tổng |lệch nhóm|",
+  merchants: "Merchant có báo cáo",
+  regions: "Khu vực",
+  pos_txn_count: "GD POS",
+  qr_txn_count: "GD QR",
+};
+export const screens: Record<Tab, Screen> = {
+  overview: {
+    title: "Tổng quan hoạt động",
+    subtitle: "Theo dõi dòng thanh toán và hiệu quả kinh doanh merchant.",
+    table: "Merchant theo doanh thu",
+    chart: "Diễn biến doanh thu",
+    note: "Doanh thu = PAYMENT thành công. Doanh thu ròng = doanh thu − tiền hoàn thành công, ghi nhận vào ngày hoàn. Ticket = tổng doanh thu / GD thành công. Tỷ lệ thành công = GD thành công / (thành công + thất bại). Tỷ lệ tiền hoàn = tiền hoàn / doanh thu.",
+    sort: { revenue: "Doanh thu ↓", name: "Tên merchant ↑" },
+  },
+  sales: {
+    title: "Phân tích doanh thu",
+    subtitle: "Kỳ ngày, tuần và tháng · thuộc tính tại ngày giao dịch.",
+    table: "Doanh thu theo cửa hàng",
+    chart: "Doanh thu trong kỳ",
+    note: "KPI tổng hợp từ báo cáo store theo kỳ. Tỷ lệ luôn được tính từ tổng tử số / tổng mẫu số. Tăng trưởng so cùng số ngày của kỳ trước. Không gộp trung bình tỷ lệ giữa các cửa hàng.",
+    sort: {
+      revenue: "Doanh thu ↓",
+      growth: "Tăng trưởng ↓",
+      name: "Tên store ↑",
+    },
+  },
+  merchant: {
+    title: "Xếp hạng merchant",
+    subtitle: "So sánh trong ngành MCC và mở hồ sơ Merchant 360.",
+    table: "Bảng xếp hạng trong MCC",
+    chart: "Top merchant trong phạm vi lọc",
+    note: "Hạng được tính sẵn trong cùng MCC và kỳ, giữ nguyên khi lọc merchant. Rank change dương nghĩa là lên hạng. Nhấn mã merchant để xem snapshot 360 mới nhất và gợi ý sản phẩm; snapshot này độc lập với kỳ ranking.",
+    sort: {
+      revenue: "Doanh thu ↓",
+      rank: "Hạng MCC ↑",
+      growth: "Tăng trưởng ↓",
+    },
+  },
+  region: {
+    title: "Tăng trưởng khu vực",
+    subtitle: "Từ tỉnh / thành đến quận / huyện và chi nhánh.",
+    table: "Hiệu quả theo cấp địa lý",
+    chart: "Khu vực theo doanh thu",
+    note: "Chỉ tổng hợp một cấp địa lý mỗi lần để tránh đếm trùng. Không cộng số merchant/store của nhiều vùng vì một merchant có thể xuất hiện ở nhiều nơi. Growth dùng cùng kỳ trước; kỳ thiếu coverage được đánh dấu rõ.",
+    sort: {
+      revenue: "Doanh thu ↓",
+      growth: "Tăng trưởng ↓",
+      name: "Tên khu vực ↑",
+    },
+  },
+  pos: {
+    title: "Đối soát POS",
+    subtitle: "Theo dõi chênh lệch giữa Core và Switch theo merchant / ngày.",
+    table: "Chi tiết đối soát",
+    chart: "Giao dịch theo trạng thái",
+    note: "Chênh lệch có dấu = tiền Core − tiền Switch. Tổng |lệch nhóm| cộng trị tuyệt đối trên grain merchant × ngày × trạng thái, không phải tổng sai lệch tuyệt đối từng giao dịch. GD sai lệch gồm mọi trạng thái khác MATCHED.",
+    sort: {
+      difference: "|Chênh lệch| ↓",
+      date: "Ngày mới nhất",
+      name: "Tên merchant ↑",
+    },
+  },
+};
+export const metricHelp: Record<string, string> = {
+  net_revenue: "Doanh thu trừ tiền hoàn thành công, theo ngày ghi nhận hoàn.",
+  revenue: "Tổng PAYMENT thành công trong phạm vi đã lọc.",
+  txn_count: "Số giao dịch thành công; riêng POS là số bản ghi đối soát.",
+  avg_ticket: "Tổng doanh thu / số giao dịch thành công.",
+  success_rate: "Thành công / (thành công + thất bại).",
+  refund_rate: "Tiền hoàn / doanh thu, không phải tỷ lệ số giao dịch.",
+  refund_amount: "Tiền hoàn thành công ghi nhận trong kỳ.",
+  failed_txn_count: "Số PAYMENT thất bại trong kỳ.",
+  pos_txn_count: "Số PAYMENT thành công qua POS trong khoảng ngày đã lọc.",
+  qr_txn_count: "Số PAYMENT thành công qua QR trong khoảng ngày đã lọc.",
+  refund_count:
+    "Số giao dịch hoàn thành công ghi nhận trong kỳ; khác với số PAYMENT thất bại.",
+  merchants:
+    "Số merchant có báo cáo trong kỳ và MCC đã lọc; hạng vẫn giữ nguyên.",
+  regions: "Số khu vực thuộc đúng một cấp địa lý đang chọn.",
+  core_amount: "Tổng tiền Core trong nhóm dữ liệu đang lọc.",
+  switch_amount: "Tổng tiền Switch trong nhóm dữ liệu đang lọc.",
+  diff_amount: "Tổng Core − Switch có dấu; các nhóm có thể bù trừ nhau.",
+  absolute_group_diff:
+    "Cộng |Core − Switch| theo nhóm merchant × ngày × trạng thái.",
+  exception_count:
+    "Số bản ghi đối soát có trạng thái khác MATCHED. Chọn “Xem nhóm sai lệch” để lọc các nhóm này.",
+  revenue_30d: "Tổng PAYMENT thành công trong 30 ngày, bao gồm ngày snapshot.",
+  txn_count_30d: "Số PAYMENT thành công trong 30 ngày, bao gồm ngày snapshot.",
+  avg_ticket_30d:
+    "Doanh thu 30 ngày / số PAYMENT thành công 30 ngày; mẫu số bằng 0 hiển thị —.",
+  revenue_15d:
+    "Tổng PAYMENT thành công trong 15 ngày gần nhất, bao gồm ngày snapshot.",
+  revenue_15d_prev:
+    "Tổng PAYMENT thành công trong 15 ngày liền trước cửa sổ 15 ngày gần nhất.",
+  growth_15d:
+    "(Doanh thu 15 ngày gần nhất − doanh thu 15 ngày trước) / doanh thu 15 ngày trước. Thiếu coverage hoặc mẫu số bằng 0 hiển thị —.",
+  revenue_mtd: "Tổng PAYMENT thành công từ đầu tháng đến ngày snapshot.",
+  growth_mtd:
+    "So sánh doanh thu từ đầu tháng đến snapshot với cùng số ngày của tháng trước (giới hạn tại ngày cuối tháng trước). Thiếu coverage hoặc mẫu số bằng 0 hiển thị —.",
+  active_store_count:
+    "Số cửa hàng có trạng thái ACTIVE theo thuộc tính hiện hành tại snapshot; không yêu cầu có giao dịch trong ngày.",
+  pos_store_count:
+    "Số cửa hàng ACTIVE có ít nhất một PAYMENT thành công qua POS trong 30 ngày. Không phải tổng số cửa hàng được trang bị máy POS.",
+  net_settlement_30d:
+    "Tổng tiền thực nhận (net) trong 30 ngày theo ngày settlement, bao gồm ngày snapshot.",
+  fee_30d:
+    "Tổng phí trong 30 ngày theo ngày settlement, bao gồm ngày snapshot.",
+};
+
+export const routes: Record<Tab, string> = {
+  overview: "/overview",
+  sales: "/sales",
+  merchant: "/merchants",
+  region: "/regions",
+  pos: "/pos-reconciliation",
+};
+export const names: Record<Tab, string> = {
+  overview: "Tổng quan",
+  sales: "Doanh thu",
+  merchant: "Merchant",
+  region: "Khu vực",
+  pos: "Đối soát POS",
+};
+export const fields: Record<Tab, string[]> = {
+  overview: ["province_code", "mcc_code", "merchant_id", "store_id"],
+  sales: ["province_code", "mcc_code", "merchant_id", "store_id"],
+  merchant: ["mcc_code", "merchant_id"],
+  region: ["province_code", "area", "geo_level", "geo_code"],
+  pos: ["merchant_id", "recon_status"],
+};
+export const metricKeys: Record<Tab, string[]> = {
+  overview: [
+    "revenue",
+    "txn_count",
+    "success_rate",
+    "failed_txn_count",
+    "pos_txn_count",
+    "qr_txn_count",
+  ],
+  sales: [
+    "revenue",
+    "net_revenue",
+    "avg_ticket",
+    "refund_amount",
+    "refund_count",
+    "refund_rate",
+  ],
+  merchant: ["merchants", "revenue"],
+  region: ["revenue", "txn_count", "regions"],
+  pos: [
+    "txn_count",
+    "exception_count",
+    "core_amount",
+    "switch_amount",
+    "diff_amount",
+    "absolute_group_diff",
+  ],
+};
+
+export const signalReasons: Record<string, string> = {
+  REVENUE_DROP: "Doanh thu giảm",
+  REVENUE_SPIKE: "Doanh thu tăng",
+  TRANSACTION_DROP: "Số giao dịch giảm",
+  TRANSACTION_SPIKE: "Số giao dịch tăng",
+  FAILED_RATE_SPIKE: "Tỷ lệ thất bại tăng",
+  REFUND_SPIKE: "Hoàn tiền tăng",
+  ACTIVITY_GAP: "Gián đoạn hoạt động",
+  POS_MISSING_IN_CORE: "POS thiếu phía Core",
+  POS_MISSING_IN_SWITCH: "POS thiếu phía Switch",
+  POS_AMOUNT_MISMATCH: "POS lệch số tiền",
+};

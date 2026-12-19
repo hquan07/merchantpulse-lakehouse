@@ -90,6 +90,10 @@ mặc định vẫn là `lakehouse,batch`; Kafka/Connect/consumer chỉ thuộc 
 5 tab nghiệp vụ đọc serving views qua Trino; chạy local Python 3.11 tại <http://127.0.0.1:8090>.
 Xem [runbook P5](docs/runbooks/p5_dashboard.md) và [bằng chứng kiểm tra](docs/evidence/p5/README.md).
 Dùng dữ liệu demo P4 tháng 11/2026 hiện có; không cần seed hoặc backfill để mở dashboard.
+Trạng thái filter có thể chia sẻ bằng URL trên cùng máy; tìm tên trong phạm vi ngày/kỳ,
+drill từ doanh thu sang Merchant 360/POS, hoặc từ tỉnh xuống quận. CSV chỉ xuất trang hiện tại
+(tối đa 25 dòng). KPI có thể chọn để xem ý nghĩa/xu hướng; chọn điểm/cột biểu đồ để lọc ngày,
+trạng thái POS, vùng hoặc mở merchant liên quan. Dashboard vẫn chỉ đọc và không trigger batch/CDC.
 
 ## Optional P7 CDC foundation
 

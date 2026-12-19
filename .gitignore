@@ -44,3 +44,9 @@ Thumbs.db
 artifacts/
 # Temporarily keep local project documentation out of new commits.
 /docs/
+
+# Local immutable ML feature and model runs
+/.insights-local/
+
+# Dedicated dashboard production build
+/frontend/.next-production/

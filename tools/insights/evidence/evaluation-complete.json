@@ -1,0 +1,4913 @@
+{
+  "train_end": "2026-10-31",
+  "validation_end": "2026-11-21",
+  "holdout_start": "2026-11-24",
+  "train_rows": 5274,
+  "validation_rows": 37789,
+  "holdout_rows": 12972,
+  "feature_order": [
+    "revenue_delta",
+    "txn_delta",
+    "failed_rate",
+    "refund_amount_rate",
+    "pos_share",
+    "volatility_prior",
+    "failed_missing",
+    "refund_missing",
+    "pos_missing"
+  ],
+  "input_fingerprint": "248e820b6317cb7711019f015300bed8ed7c25f93806dc88d49d3d69b91fc5f1",
+  "segmentation": {
+    "snapshot": "2026-11-30",
+    "selected": {
+      "k": 4,
+      "silhouette": 0.2441014895450175,
+      "min_cluster_size": 50,
+      "stability": 0.9554709892951111
+    },
+    "candidates": [
+      {
+        "k": 3,
+        "silhouette": 0.23193990096083944,
+        "min_cluster_size": 242,
+        "stability": 0.9672629361771248
+      },
+      {
+        "k": 4,
+        "silhouette": 0.2441014895450175,
+        "min_cluster_size": 50,
+        "stability": 0.9554709892951111
+      },
+      {
+        "k": 5,
+        "silhouette": 0.2201845798557028,
+        "min_cluster_size": 48,
+        "stability": 0.9395379492632105
+      },
+      {
+        "k": 6,
+        "silhouette": 0.228546475821089,
+        "min_cluster_size": 31,
+        "stability": 0.9193415672193042
+      }
+    ],
+    "groups": [
+      {
+        "cluster_id": 0,
+        "label": "Doanh thu trung bình, hoạt động đều (nhóm 1)",
+        "size": 651,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 65304000.0,
+            "q1": 33883000.0,
+            "q3": 115064000.0,
+            "support": 651
+          },
+          "active_days_30d_prior": {
+            "median": 30.0,
+            "q1": 30.0,
+            "q3": 30.0,
+            "support": 651
+          },
+          "growth_7d_prior": {
+            "median": -0.0046575441383543345,
+            "q1": -0.14802581614386098,
+            "q3": 0.14742537131059993,
+            "support": 651
+          },
+          "volatility_prior": {
+            "median": 0.45189741870363853,
+            "q1": 0.3704405800287437,
+            "q3": 0.5768525818402661,
+            "support": 651
+          },
+          "pos_share_30d_prior": {
+            "median": 0.41732283464566927,
+            "q1": 0.3379733601796639,
+            "q3": 0.5298490841106356,
+            "support": 651
+          }
+        },
+        "revenue_total": "62512624000.00"
+      },
+      {
+        "cluster_id": 1,
+        "label": "Doanh thu thấp, hoạt động đều (nhóm 2)",
+        "size": 50,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 25056500.0,
+            "q1": 13518750.0,
+            "q3": 94419500.0,
+            "support": 50
+          },
+          "active_days_30d_prior": {
+            "median": 27.0,
+            "q1": 23.25,
+            "q3": 29.75,
+            "support": 50
+          },
+          "growth_7d_prior": {
+            "median": 1.5507474638006395,
+            "q1": 1.2416144136735656,
+            "q3": 2.0760195365672534,
+            "support": 50
+          },
+          "volatility_prior": {
+            "median": 0.8868716789347257,
+            "q1": 0.7125281816793452,
+            "q3": 1.0320415275349943,
+            "support": 50
+          },
+          "pos_share_30d_prior": {
+            "median": 0.26481361775479423,
+            "q1": 0.0978860294117647,
+            "q3": 0.44731800766283525,
+            "support": 50
+          }
+        },
+        "revenue_total": "3920764000.00"
+      },
+      {
+        "cluster_id": 2,
+        "label": "Doanh thu thấp, hoạt động đều (nhóm 3)",
+        "size": 227,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 19650000.0,
+            "q1": 9484500.0,
+            "q3": 37082500.0,
+            "support": 227
+          },
+          "active_days_30d_prior": {
+            "median": 24.0,
+            "q1": 22.0,
+            "q3": 26.0,
+            "support": 227
+          },
+          "growth_7d_prior": {
+            "median": -0.055546612433611864,
+            "q1": -0.26929094579170126,
+            "q3": 0.3010952744277955,
+            "support": 226
+          },
+          "volatility_prior": {
+            "median": 0.9201574561524296,
+            "q1": 0.8345341664579597,
+            "q3": 1.0606987980755238,
+            "support": 227
+          },
+          "pos_share_30d_prior": {
+            "median": 0.14782608695652175,
+            "q1": 0.0,
+            "q3": 0.4,
+            "support": 227
+          }
+        },
+        "revenue_total": "11535264000.00"
+      },
+      {
+        "cluster_id": 3,
+        "label": "Doanh thu trung bình, hoạt động đều (nhóm 4)",
+        "size": 937,
+        "profile": {
+          "revenue_30d_prior": {
+            "median": 55821000.0,
+            "q1": 34074000.0,
+            "q3": 97644000.0,
+            "support": 937
+          },
+          "active_days_30d_prior": {
+            "median": 30.0,
+            "q1": 30.0,
+            "q3": 30.0,
+            "support": 937
+          },
+          "growth_7d_prior": {
+            "median": 0.009106085900743664,
+            "q1": -0.13236165422443416,
+            "q3": 0.18139476334340382,
+            "support": 937
+          },
+          "volatility_prior": {
+            "median": 0.45873305112660245,
+            "q1": 0.3601738979092201,
+            "q3": 0.5712187496338714,
+            "support": 937
+          },
+          "pos_share_30d_prior": {
+            "median": 0.09294871794871795,
+            "q1": 0.0,
+            "q3": 0.18029350104821804,
+            "support": 937
+          }
+        },
+        "revenue_total": "80164587000.00"
+      }
+    ],
+    "rule_comparison_ari": 0.0313210111367586,
+    "fields": [
+      "revenue_30d_prior",
+      "active_days_30d_prior",
+      "growth_7d_prior",
+      "volatility_prior",
+      "pos_share_30d_prior"
+    ]
+  },
+  "deep_learning": {
+    "seed": 42,
+    "architecture": [
+      9,
+      16,
+      4,
+      16,
+      9
+    ],
+    "epochs": 80,
+    "best_validation_loss": 0.016891073066266925,
+    "validation_curve": [
+      1.1575312565015043,
+      0.957880312347097,
+      0.7744957034641263,
+      0.6545781332536261,
+      0.5832815082760466,
+      0.5214950085851046,
+      0.4733824362125857,
+      0.4379871503893562,
+      0.4036240818031895,
+      0.3634496296354662,
+      0.321407414225654,
+      0.2813437212330505,
+      0.24602433703052884,
+      0.2156051740775898,
+      0.19012575543408455,
+      0.16931174813546956,
+      0.15245888586826598,
+      0.13916325559112333,
+      0.1286293273286214,
+      0.12019619257114147,
+      0.11361364454770098,
+      0.10802121980869653,
+      0.1032834964910833,
+      0.09924083983011511,
+      0.095430458728641,
+      0.09189932434483353,
+      0.08857198638442376,
+      0.08537157909652698,
+      0.0822939549408815,
+      0.07932166653973567,
+      0.0764340409578404,
+      0.07340442281607809,
+      0.07043734395007849,
+      0.06738301479878141,
+      0.06435993048751412,
+      0.06112928692550427,
+      0.057782115819840114,
+      0.054414263146484614,
+      0.051001937076603235,
+      0.04755069160717796,
+      0.044149277751009346,
+      0.04093801457258986,
+      0.03799098500092613,
+      0.03539047005326434,
+      0.03333978195860072,
+      0.031684904795578686,
+      0.03032709516946221,
+      0.02919331917530208,
+      0.02827954866390072,
+      0.02744135954597229,
+      0.026579275853975137,
+      0.025815679636647857,
+      0.025270181135969957,
+      0.024643178785457638,
+      0.024088193844928305,
+      0.023582750985153635,
+      0.02309442972432558,
+      0.022637878135845297,
+      0.022186634112562772,
+      0.02175034508280676,
+      0.021343011568196495,
+      0.02095228494606075,
+      0.020623752893665626,
+      0.020280054945178417,
+      0.02000946571331785,
+      0.01975142853120556,
+      0.01947955181866822,
+      0.01923957173495087,
+      0.01901967989451322,
+      0.018783241339591895,
+      0.018582788100776484,
+      0.018361784242653292,
+      0.018152738041494698,
+      0.0179479573238451,
+      0.017747502013172056,
+      0.017554302966109755,
+      0.017369225486688268,
+      0.017201453397635326,
+      0.017029238614533697,
+      0.016891073066266925
+    ],
+    "train_seconds": 1.1365926959988428,
+    "validation_inference_seconds": 0.004148526000790298,
+    "early_stopping": "chronological_validation_loss",
+    "patience": 8,
+    "holdout_used_for_training": false,
+    "second_seed": {
+      "seed": 43,
+      "architecture": [
+        9,
+        16,
+        4,
+        16,
+        9
+      ],
+      "epochs": 80,
+      "best_validation_loss": 0.026457070738580408,
+      "validation_curve": [
+        1.129374878085492,
+        0.9401734826552193,
+        0.7902891149652669,
+        0.7022014527728244,
+        0.6353223005061519,
+        0.5709341895132963,
+        0.516745869465403,
+        0.47578571077024834,
+        0.4372006561757149,
+        0.39256652013332327,
+        0.3454326561941967,
+        0.30288777154686736,
+        0.26396414185893097,
+        0.2271432078625579,
+        0.1947392114615179,
+        0.16924607126740807,
+        0.15015536112364558,
+        0.13587535117441735,
+        0.12507029757686278,
+        0.11629141462371098,
+        0.10814659138420463,
+        0.1003108971671382,
+        0.09288028277482195,
+        0.08628653112292939,
+        0.0803825733290187,
+        0.07522467143634472,
+        0.0708556295735524,
+        0.0670570129499223,
+        0.06380430745805148,
+        0.060966883678179616,
+        0.058592569168269985,
+        0.05652705224934971,
+        0.05462262584203465,
+        0.052795632536744776,
+        0.051198864659425594,
+        0.049866486889264226,
+        0.04864527485857357,
+        0.04755793669654945,
+        0.04656707714399015,
+        0.045449080046236115,
+        0.0444114943941145,
+        0.04336501143166345,
+        0.042333582740993726,
+        0.04151465830600326,
+        0.04071346935543899,
+        0.04006582183429667,
+        0.03942915080928506,
+        0.03873992797744127,
+        0.03811575896759626,
+        0.03760543435130438,
+        0.0369967924358645,
+        0.036484695399460115,
+        0.035957895382780145,
+        0.03551427079733922,
+        0.03505666857810712,
+        0.03469384639082958,
+        0.03425804230488257,
+        0.033911652398279896,
+        0.03354220214086054,
+        0.03314470820121599,
+        0.03278828102891049,
+        0.032420799466944185,
+        0.03207577324003385,
+        0.031740330601529754,
+        0.031420018423125654,
+        0.0311286303590286,
+        0.030824913080150788,
+        0.03053735640094547,
+        0.030248016366086157,
+        0.029893502270757027,
+        0.029458771033651368,
+        0.029073158245420713,
+        0.028730301030413845,
+        0.028360353794357668,
+        0.028043220876383237,
+        0.027740372403609343,
+        0.027390517888181466,
+        0.02706867421189755,
+        0.026739015844270027,
+        0.026457070738580408
+      ],
+      "train_seconds": 1.178700583997852,
+      "validation_inference_seconds": 0.004129829001612961,
+      "early_stopping": "chronological_validation_loss",
+      "patience": 8,
+      "holdout_used_for_training": false
+    },
+    "validation_precision_at_20": 0.7571428571428571,
+    "holdout_precision_at_20": 0.7428571428571428,
+    "validation_gain": -0.2142857142857143,
+    "holdout_gain": -0.1714285714285716,
+    "top20_seed_jaccard": 0.3333333333333333,
+    "promoted": false,
+    "reason": "Insufficient consistent validation and holdout gain over baseline"
+  },
+  "seed": 42,
+  "artifact_sha256": "4beb5c29726aa52d42db6c86862b7500c00011579084ec0ed3ea04a01ac4cef8",
+  "validation_fixture": {
+    "kind": "feature_level_spike_fixture",
+    "seed": 43,
+    "controls": 200,
+    "injected": 40,
+    "baseline": {
+      "k": 20,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.5
+    },
+    "isolation_forest": {
+      "k": 20,
+      "precision_at_k": 0.6,
+      "recall_at_k": 0.3
+    },
+    "caveat": "Control alerts are not false-positive estimates on real labeled data."
+  },
+  "holdout_fixture": {
+    "kind": "feature_level_spike_fixture",
+    "seed": 91,
+    "controls": 200,
+    "injected": 40,
+    "baseline": {
+      "k": 20,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.5
+    },
+    "isolation_forest": {
+      "k": 20,
+      "precision_at_k": 0.5,
+      "recall_at_k": 0.25
+    },
+    "caveat": "Control alerts are not false-positive estimates on real labeled data."
+  },
+  "scenario_validation": {
+    "seed": 43,
+    "kind": "feature_level_scenarios",
+    "budget_per_scenario": 20,
+    "results": {
+      "REVENUE_DROP": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 0.8,
+            "recall_at_k": 0.5333333333333333,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 0.4,
+            "recall_at_k": 0.26666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.4,
+                "recall_at_k": 0.13333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.3,
+            "recall_at_k": 0.2,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.4,
+                "recall_at_k": 0.13333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "REVENUE_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 0.9,
+            "recall_at_k": 0.6,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.2,
+            "recall_at_k": 0.13333333333333333,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.1,
+                "recall_at_k": 0.03333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "TRANSACTION_DROP": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "TRANSACTION_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 0.95,
+            "recall_at_k": 0.6333333333333333,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "FAILED_RATE_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "REFUND_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.8,
+            "recall_at_k": 0.5333333333333333,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "ACTIVITY_GAP": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      }
+    },
+    "limitations": "Injected aggregate features, not independently labeled fraud or raw payment replay."
+  },
+  "scenario_holdout": {
+    "seed": 91,
+    "kind": "feature_level_scenarios",
+    "budget_per_scenario": 20,
+    "results": {
+      "REVENUE_DROP": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 0.4,
+            "recall_at_k": 0.26666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.8,
+                "recall_at_k": 0.26666666666666666
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 0.5,
+            "recall_at_k": 0.3333333333333333,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.4,
+                "recall_at_k": 0.13333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.25,
+            "recall_at_k": 0.16666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.2,
+                "recall_at_k": 0.06666666666666667
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "REVENUE_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 0.85,
+            "recall_at_k": 0.5666666666666667,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.9,
+                "recall_at_k": 0.3
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.15,
+            "recall_at_k": 0.1,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 0.2,
+                "recall_at_k": 0.06666666666666667
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "TRANSACTION_DROP": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "TRANSACTION_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 0.9,
+            "recall_at_k": 0.6,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.95,
+            "recall_at_k": 0.6333333333333333,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "FAILED_RATE_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "REFUND_SPIKE": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 0.85,
+            "recall_at_k": 0.5666666666666667,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      },
+      "ACTIVITY_GAP": {
+        "methods": {
+          "baseline": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "isolation_forest": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          },
+          "autoencoder": {
+            "k": 20,
+            "precision_at_k": 1.0,
+            "recall_at_k": 0.6666666666666666,
+            "by_volume": {
+              "below_50": {
+                "k": 10,
+                "precision_at_k": 1.0,
+                "recall_at_k": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "control_baseline_alerts": 0,
+        "injected": 30,
+        "controls": 100
+      }
+    },
+    "limitations": "Injected aggregate features, not independently labeled fraud or raw payment replay."
+  },
+  "production_detector": "median_mad_v1",
+  "selection_reason": "Rule baseline retains interpretable evidence and stronger controlled-scenario results.",
+  "forecast": {
+    "SYSTEM": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 199141571.42857143,
+              "wape": 0.037476852718754866,
+              "wape_denominator": 37196053000.0,
+              "absolute_error_by_horizon": [
+                340165000.0,
+                57753000.0,
+                196680000.0,
+                246569000.0,
+                219696000.0,
+                140849000.0,
+                192279000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 162478571.42857143,
+              "wape": 0.02972721454810439,
+              "wape_denominator": 38259555000.0,
+              "absolute_error_by_horizon": [
+                61698000.0,
+                342654000.0,
+                337980000.0,
+                21684000.0,
+                16035000.0,
+                320375000.0,
+                36924000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 110027142.85714285,
+              "wape": 0.01995717934904184,
+              "wape_denominator": 38592127000.0,
+              "absolute_error_by_horizon": [
+                329404000.0,
+                189841000.0,
+                45480000.0,
+                28968000.0,
+                60795000.0,
+                26550000.0,
+                89152000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 136344133.7583723,
+              "wape": 0.025658876663838665,
+              "wape_denominator": 37196053000.0,
+              "absolute_error_by_horizon": [
+                150018062.63968086,
+                9886491.090869904,
+                140179281.14997482,
+                142893240.06895542,
+                154862149.1957922,
+                112470090.45774937,
+                244099621.70558357
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 127157403.85391617,
+              "wape": 0.023264824355051,
+              "wape_denominator": 38259555000.0,
+              "absolute_error_by_horizon": [
+                106892211.40735912,
+                275510338.71525383,
+                150524830.99080753,
+                60593353.00556564,
+                64304085.224401474,
+                146489921.428257,
+                85787086.20576859
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 90982364.40031187,
+              "wape": 0.016502758472011225,
+              "wape_denominator": 38592127000.0,
+              "absolute_error_by_horizon": [
+                314942368.89611244,
+                63283339.83913326,
+                68375852.91087246,
+                80514296.34370804,
+                12820718.116991997,
+                42904447.349892616,
+                54035527.345472336
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 157892571.42857143,
+            "wape": 0.02805854069379218,
+            "wape_denominator": 39390787000.0,
+            "absolute_error_by_horizon": [
+              241802000.0,
+              396481000.0,
+              36076000.0,
+              79184000.0,
+              18735000.0,
+              113420000.0,
+              219550000.0
+            ]
+          },
+          "ets": {
+            "mae": 104946532.89237022,
+            "wape": 0.01864968400470373,
+            "wape_denominator": 39390787000.0,
+            "absolute_error_by_horizon": [
+              82853913.18695164,
+              317980844.31102085,
+              91520260.12321281,
+              124429757.51594448,
+              11484207.506775856,
+              31356055.345324516,
+              75000692.25736141
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          5277085162.083628,
+          5237065352.656477,
+          5372597354.521775,
+          5309609444.131399,
+          6526912742.998822,
+          6626251160.663291,
+          5345491417.700708
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 214.28571428571428,
+              "wape": 0.014812474078170363,
+              "wape_denominator": 101266.0,
+              "absolute_error_by_horizon": [
+                265.0,
+                83.0,
+                283.0,
+                213.0,
+                188.0,
+                2.0,
+                466.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 338.2857142857143,
+              "wape": 0.022849643939247738,
+              "wape_denominator": 103634.0,
+              "absolute_error_by_horizon": [
+                411.0,
+                414.0,
+                269.0,
+                303.0,
+                296.0,
+                488.0,
+                187.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 131.28571428571428,
+              "wape": 0.008811206243588146,
+              "wape_denominator": 104299.0,
+              "absolute_error_by_horizon": [
+                200.0,
+                66.0,
+                89.0,
+                175.0,
+                61.0,
+                134.0,
+                194.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 153.9733720357017,
+              "wape": 0.010643390716034125,
+              "wape_denominator": 101266.0,
+              "absolute_error_by_horizon": [
+                176.43353618131368,
+                17.55268295155838,
+                181.3423132736225,
+                112.12574140130891,
+                139.74047884685388,
+                133.0372759163056,
+                317.58157567894887
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 225.10977904036787,
+              "wape": 0.015205130104816712,
+              "wape_denominator": 103634.0,
+              "absolute_error_by_horizon": [
+                350.37541614183647,
+                222.47747949188124,
+                208.18442896701708,
+                185.30456176657026,
+                202.11932343997978,
+                166.16824772204382,
+                241.1389957532465
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 179.35161355719174,
+              "wape": 0.012037136452893529,
+              "wape_denominator": 104299.0,
+              "absolute_error_by_horizon": [
+                96.23823299356809,
+                291.50242282336694,
+                161.3491821598691,
+                108.2822165688849,
+                342.243944908887,
+                183.26199190614898,
+                72.58330353961719
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 195.71428571428572,
+            "wape": 0.012933069007835363,
+            "wape_denominator": 105930.0,
+            "absolute_error_by_horizon": [
+              91.0,
+              330.0,
+              168.0,
+              197.0,
+              142.0,
+              210.0,
+              232.0
+            ]
+          },
+          "ets": {
+            "mae": 88.61002949221049,
+            "wape": 0.005855472542674156,
+            "wape_denominator": 105930.0,
+            "absolute_error_by_horizon": [
+              39.182500170985804,
+              12.391069619652626,
+              17.972661498066373,
+              272.3464189334736,
+              126.81360532689723,
+              107.50677225917025,
+              44.05717863722748
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          14215.868272267604,
+          14314.445924296939,
+          14297.87276368591,
+          14373.565884607624,
+          17649.239540878472,
+          17814.426671999485,
+          14403.39333617649
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_4121": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 15158000.0,
+              "wape": 0.06459967513254057,
+              "wape_denominator": 1642516000.0,
+              "absolute_error_by_horizon": [
+                25519000.0,
+                13920000.0,
+                17250000.0,
+                341000.0,
+                20180000.0,
+                11730000.0,
+                17166000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 17985142.85714286,
+              "wape": 0.07737865485933725,
+              "wape_denominator": 1627012000.0,
+              "absolute_error_by_horizon": [
+                5159000.0,
+                6566000.0,
+                17264000.0,
+                18773000.0,
+                38865000.0,
+                14000000.0,
+                25269000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 20550714.285714287,
+              "wape": 0.09200625505665047,
+              "wape_denominator": 1563535000.0,
+              "absolute_error_by_horizon": [
+                21666000.0,
+                43588000.0,
+                25281000.0,
+                18808000.0,
+                1784000.0,
+                15989000.0,
+                16739000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 11566038.232758943,
+              "wape": 0.04929161580728139,
+              "wape_denominator": 1642516000.0,
+              "absolute_error_by_horizon": [
+                13050789.683498293,
+                988240.7025337815,
+                17939871.946962833,
+                10028591.402573138,
+                11370973.838053077,
+                3597978.484541863,
+                23985821.571149617
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 15684035.91867086,
+              "wape": 0.06747845217533492,
+              "wape_denominator": 1627012000.0,
+              "absolute_error_by_horizon": [
+                14059048.389260858,
+                8863019.804993927,
+                30155110.598364502,
+                9343465.203699261,
+                31114282.778095067,
+                9354327.12722817,
+                6898997.5290542245
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 19879547.245198853,
+              "wape": 0.08900141711979072,
+              "wape_denominator": 1563535000.0,
+              "absolute_error_by_horizon": [
+                33067243.822468936,
+                51256336.136235476,
+                405415.8833747208,
+                11248491.879966646,
+                24347738.224687427,
+                8321368.714162588,
+                10510236.055496186
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 26548857.14285714,
+            "wape": 0.12672018895997011,
+            "wape_denominator": 1466554000.0,
+            "absolute_error_by_horizon": [
+              12174000.0,
+              10726000.0,
+              5887000.0,
+              25406000.0,
+              35833000.0,
+              38347000.0,
+              57469000.0
+            ]
+          },
+          "ets": {
+            "mae": 20978771.018475782,
+            "wape": 0.10013364467270246,
+            "wape_denominator": 1466554000.0,
+            "absolute_error_by_horizon": [
+              2870720.6942176223,
+              9823482.925520599,
+              1055394.2220633924,
+              15868765.144778848,
+              22098767.59334421,
+              57649308.70171422,
+              37484957.847691596
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          216541120.55217266,
+          204943177.0959942,
+          194439816.8213647,
+          199203470.12805527,
+          264650280.78213394,
+          261163755.58027568,
+          197200906.92906788
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 55.57142857142857,
+              "wape": 0.03311483783093556,
+              "wape_denominator": 11747.0,
+              "absolute_error_by_horizon": [
+                111.0,
+                43.0,
+                31.0,
+                49.0,
+                37.0,
+                56.0,
+                62.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 43.0,
+              "wape": 0.02526439482961222,
+              "wape_denominator": 11914.0,
+              "absolute_error_by_horizon": [
+                17.0,
+                21.0,
+                12.0,
+                74.0,
+                17.0,
+                110.0,
+                50.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 47.57142857142857,
+              "wape": 0.02773844231570179,
+              "wape_denominator": 12005.0,
+              "absolute_error_by_horizon": [
+                128.0,
+                1.0,
+                34.0,
+                16.0,
+                7.0,
+                105.0,
+                42.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 44.74544727177113,
+              "wape": 0.026663669949978538,
+              "wape_denominator": 11747.0,
+              "absolute_error_by_horizon": [
+                89.269139397461,
+                22.638618817435145,
+                27.822163745402804,
+                31.583496712668648,
+                11.92211565048774,
+                31.072862023401285,
+                98.90973455554126
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 27.735676102745174,
+              "wape": 0.016295931905255683,
+              "wape_denominator": 11914.0,
+              "absolute_error_by_horizon": [
+                39.45021858385053,
+                12.671348239488452,
+                18.209862453947835,
+                32.28773429950138,
+                9.777488684501122,
+                67.06596709064365,
+                14.687113367283246
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 44.521860985654065,
+              "wape": 0.025960268796299743,
+              "wape_denominator": 12005.0,
+              "absolute_error_by_horizon": [
+                144.21800562688986,
+                25.98508085158778,
+                32.784235774619674,
+                5.250785285596521,
+                0.9959089603682969,
+                65.38757560089925,
+                37.031434799617045
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 38.285714285714285,
+            "wape": 0.022119511389897657,
+            "wape_denominator": 12116.0,
+            "absolute_error_by_horizon": [
+              92.0,
+              10.0,
+              95.0,
+              5.0,
+              17.0,
+              6.0,
+              43.0
+            ]
+          },
+          "ets": {
+            "mae": 21.28669694229276,
+            "wape": 0.012298355777158246,
+            "wape_denominator": 12116.0,
+            "absolute_error_by_horizon": [
+              70.12669539170906,
+              8.112456586839926,
+              19.610877076931274,
+              8.970014432751213,
+              20.897684407946826,
+              9.094527999442107,
+              12.194622700428909
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1610.5693615319974,
+          1613.8360599845303,
+          1618.6108137183462,
+          1621.8616265022733,
+          2012.443668613169,
+          2056.6878208481244,
+          1622.485890139206
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5311": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 13733000.0,
+              "wape": 0.02838801012543395,
+              "wape_denominator": 3386324000.0,
+              "absolute_error_by_horizon": [
+                11823000.0,
+                18041000.0,
+                26893000.0,
+                31767000.0,
+                3128000.0,
+                1564000.0,
+                2915000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 9951857.142857144,
+              "wape": 0.020218763051584068,
+              "wape_denominator": 3445463000.0,
+              "absolute_error_by_horizon": [
+                4521000.0,
+                5332000.0,
+                8470000.0,
+                26355000.0,
+                5262000.0,
+                18510000.0,
+                1213000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 25010571.42857143,
+              "wape": 0.04835581020163583,
+              "wape_denominator": 3620537000.0,
+              "absolute_error_by_horizon": [
+                18538000.0,
+                21420000.0,
+                36282000.0,
+                16348000.0,
+                24815000.0,
+                22938000.0,
+                34733000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 10175160.241425242,
+              "wape": 0.021033463333684756,
+              "wape_denominator": 3386324000.0,
+              "absolute_error_by_horizon": [
+                641680.1186757088,
+                6561364.234422326,
+                16357160.608829021,
+                24370930.82902938,
+                10354708.227075279,
+                2510044.4454235435,
+                10430233.226521432
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 8625152.174357226,
+              "wape": 0.017523353238882725,
+              "wape_denominator": 3445463000.0,
+              "absolute_error_by_horizon": [
+                969262.573091507,
+                6546644.647871852,
+                8619746.302403688,
+                2884946.716580391,
+                17481283.477324903,
+                13234260.106042266,
+                10639921.397185981
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 19314930.459555812,
+              "wape": 0.03734377337309098,
+              "wape_denominator": 3620537000.0,
+              "absolute_error_by_horizon": [
+                14676256.77956891,
+                22396749.004626036,
+                24790300.59354955,
+                14629762.266201437,
+                6301496.267493784,
+                30431812.08141464,
+                21978136.224036336
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 17370428.57142857,
+            "wape": 0.03443968699999745,
+            "wape_denominator": 3530607000.0,
+            "absolute_error_by_horizon": [
+              4251000.0,
+              14020000.0,
+              34710000.0,
+              22031000.0,
+              16923000.0,
+              14758000.0,
+              14900000.0
+            ]
+          },
+          "ets": {
+            "mae": 14932660.41083014,
+            "wape": 0.02960641693505139,
+            "wape_denominator": 3530607000.0,
+            "absolute_error_by_horizon": [
+              3850951.952469766,
+              6368625.769691169,
+              21790294.026913404,
+              16618493.007752717,
+              21736987.16618824,
+              27003907.25291121,
+              7159363.699884474
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          474151212.1345447,
+          471425050.6465793,
+          470156141.2137608,
+          475849820.6682622,
+          588939617.3671525,
+          592089227.5433905,
+          472958731.4960797
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 27.285714285714285,
+              "wape": 0.02361815259057747,
+              "wape_denominator": 8087.0,
+              "absolute_error_by_horizon": [
+                18.0,
+                16.0,
+                43.0,
+                41.0,
+                10.0,
+                29.0,
+                34.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 29.0,
+              "wape": 0.0247078870496592,
+              "wape_denominator": 8216.0,
+              "absolute_error_by_horizon": [
+                39.0,
+                12.0,
+                29.0,
+                43.0,
+                17.0,
+                38.0,
+                25.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 50.142857142857146,
+              "wape": 0.0409711684370258,
+              "wape_denominator": 8567.0,
+              "absolute_error_by_horizon": [
+                38.0,
+                32.0,
+                60.0,
+                39.0,
+                39.0,
+                68.0,
+                75.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 25.06515025993914,
+              "wape": 0.02169606180531396,
+              "wape_denominator": 8087.0,
+              "absolute_error_by_horizon": [
+                9.300883826242398,
+                46.88955920047624,
+                37.30617483301626,
+                26.73585178197095,
+                20.236423373338766,
+                29.67141031883648,
+                5.315748485692893
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 17.397552725694077,
+              "wape": 0.014822647161618614,
+              "wape_denominator": 8216.0,
+              "absolute_error_by_horizon": [
+                41.52198339466736,
+                20.919297742068466,
+                5.229342816802728,
+                17.574814802030687,
+                3.034443086128931,
+                10.129905866998342,
+                23.373081371162016
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 45.45828049910948,
+              "wape": 0.037143453191755146,
+              "wape_denominator": 8567.0,
+              "absolute_error_by_horizon": [
+                61.137862937893715,
+                37.975285380144214,
+                44.127278527399994,
+                42.12929834864917,
+                24.949650396319385,
+                64.84128052869028,
+                43.04730737466957
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 19.428571428571427,
+            "wape": 0.016013187330742966,
+            "wape_denominator": 8493.0,
+            "absolute_error_by_horizon": [
+              5.0,
+              28.0,
+              51.0,
+              8.0,
+              2.0,
+              1.0,
+              41.0
+            ]
+          },
+          "ets": {
+            "mae": 17.552533760000156,
+            "wape": 0.014466941754386092,
+            "wape_denominator": 8493.0,
+            "absolute_error_by_horizon": [
+              6.163362378550573,
+              24.38521565979272,
+              21.19759648675972,
+              2.7705745239043154,
+              26.12344580509466,
+              19.70311389331073,
+              22.524427572588365
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1150.183377924723,
+          1145.0077459018087,
+          1137.01496342393,
+          1151.6836371293518,
+          1425.392825511925,
+          1425.6841014347212,
+          1146.9681616797525
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5411": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 11409000.0,
+              "wape": 0.056038783612534365,
+              "wape_denominator": 1425138000.0,
+              "absolute_error_by_horizon": [
+                11087000.0,
+                26739000.0,
+                9974000.0,
+                2039000.0,
+                8697000.0,
+                9096000.0,
+                12231000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 6874714.285714285,
+              "wape": 0.033337651532418015,
+              "wape_denominator": 1443503000.0,
+              "absolute_error_by_horizon": [
+                11850000.0,
+                13804000.0,
+                9476000.0,
+                3203000.0,
+                505000.0,
+                4898000.0,
+                4387000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 8933000.0,
+              "wape": 0.04306803718131677,
+              "wape_denominator": 1451912000.0,
+              "absolute_error_by_horizon": [
+                785000.0,
+                8252000.0,
+                9418000.0,
+                14236000.0,
+                6098000.0,
+                11816000.0,
+                11926000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 8640228.40733661,
+              "wape": 0.04243911737063798,
+              "wape_denominator": 1425138000.0,
+              "absolute_error_by_horizon": [
+                980299.5354091525,
+                13711598.81063956,
+                9287860.128614366,
+                3672375.1305532157,
+                15088037.500132978,
+                10985689.055181772,
+                6755738.690825224
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 5423693.279153751,
+              "wape": 0.02630119435434236,
+              "wape_denominator": 1443503000.0,
+              "absolute_error_by_horizon": [
+                9427860.45625332,
+                1053968.5510079563,
+                3950634.600315571,
+                4146700.7015670836,
+                9503122.37890476,
+                2135245.4552022517,
+                7748320.810825318
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 8245243.169653722,
+              "wape": 0.03975220411951692,
+              "wape_denominator": 1451912000.0,
+              "absolute_error_by_horizon": [
+                6574695.885717869,
+                7813385.0471508205,
+                5720935.042115152,
+                17310895.66328752,
+                1437100.7649155855,
+                13004681.318706483,
+                5855008.465682626
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 7939428.571428572,
+            "wape": 0.03670274907394505,
+            "wape_denominator": 1514219000.0,
+            "absolute_error_by_horizon": [
+              6105000.0,
+              8100000.0,
+              9353000.0,
+              9984000.0,
+              16693000.0,
+              3295000.0,
+              2046000.0
+            ]
+          },
+          "ets": {
+            "mae": 8456724.107906345,
+            "wape": 0.039094126249468814,
+            "wape_denominator": 1514219000.0,
+            "absolute_error_by_horizon": [
+              4790964.775621027,
+              5503045.791428089,
+              17081277.899991512,
+              1220577.4984413087,
+              19118018.386244684,
+              5897290.643027425,
+              5585893.7605903745
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          200523711.51307976,
+          202114908.28581613,
+          199793742.72941533,
+          202489477.0935209,
+          250677262.25997943,
+          250485942.88503456,
+          202086984.70690024
+        ],
+        "status": "baseline_only_not_published"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 74.0,
+              "wape": 0.053215533182658724,
+              "wape_denominator": 9734.0,
+              "absolute_error_by_horizon": [
+                89.0,
+                96.0,
+                96.0,
+                26.0,
+                33.0,
+                93.0,
+                85.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 43.714285714285715,
+              "wape": 0.03097165991902834,
+              "wape_denominator": 9880.0,
+              "absolute_error_by_horizon": [
+                99.0,
+                47.0,
+                80.0,
+                17.0,
+                17.0,
+                8.0,
+                38.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 44.714285714285715,
+              "wape": 0.0311349845817169,
+              "wape_denominator": 10053.0,
+              "absolute_error_by_horizon": [
+                5.0,
+                21.0,
+                102.0,
+                124.0,
+                30.0,
+                12.0,
+                19.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 45.407792128172495,
+              "wape": 0.03265405228037882,
+              "wape_denominator": 9734.0,
+              "absolute_error_by_horizon": [
+                35.56090346303222,
+                37.85056459589191,
+                57.510698022487304,
+                14.307072905097584,
+                66.04220148249874,
+                81.10410193172697,
+                25.47900249647273
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 40.42998877986377,
+              "wape": 0.02864472889261603,
+              "wape_denominator": 9880.0,
+              "absolute_error_by_horizon": [
+                57.316225903980694,
+                3.1521573291859113,
+                47.83377701251675,
+                14.481683414483996,
+                55.825253449034335,
+                60.569129380806544,
+                43.83169496903815
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 40.52057398085247,
+              "wape": 0.02821486301262979,
+              "wape_denominator": 10053.0,
+              "absolute_error_by_horizon": [
+                36.211278004934684,
+                34.812271199248244,
+                45.81239899408229,
+                119.81048632844477,
+                0.28322195394275695,
+                45.98393549366506,
+                0.7304258916494746
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 61.285714285714285,
+            "wape": 0.040923399790136414,
+            "wape_denominator": 10483.0,
+            "absolute_error_by_horizon": [
+              57.0,
+              68.0,
+              92.0,
+              23.0,
+              130.0,
+              40.0,
+              19.0
+            ]
+          },
+          "ets": {
+            "mae": 49.73940872015078,
+            "wape": 0.03321337985701187,
+            "wape_denominator": 10483.0,
+            "absolute_error_by_horizon": [
+              9.808284110614068,
+              32.523387639202156,
+              95.76960289802491,
+              12.662660274891095,
+              108.28027619576505,
+              37.847243946685694,
+              51.28440597587246
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1405.3215658215981,
+          1440.8968539152656,
+          1412.4005231505637,
+          1441.29128267585,
+          1756.1771715197367,
+          1780.0608265828614,
+          1452.2735670677464
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5541": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 28615428.57142857,
+              "wape": 0.03923461283075338,
+              "wape_denominator": 5105390000.0,
+              "absolute_error_by_horizon": [
+                58169000.0,
+                23912000.0,
+                20069000.0,
+                31403000.0,
+                37407000.0,
+                27014000.0,
+                2334000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 37101571.428571425,
+              "wape": 0.04942098828275524,
+              "wape_denominator": 5255075000.0,
+              "absolute_error_by_horizon": [
+                12586000.0,
+                19335000.0,
+                46672000.0,
+                45016000.0,
+                55013000.0,
+                43302000.0,
+                37787000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 28199857.14285714,
+              "wape": 0.037207998666989366,
+              "wape_denominator": 5305284000.0,
+              "absolute_error_by_horizon": [
+                43566000.0,
+                19619000.0,
+                29685000.0,
+                10042000.0,
+                30934000.0,
+                35179000.0,
+                28374000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 16847962.44083776,
+              "wape": 0.02310024054692478,
+              "wape_denominator": 5105390000.0,
+              "absolute_error_by_horizon": [
+                30040555.744965196,
+                11177173.049392223,
+                2092335.9076981544,
+                7374298.44374764,
+                38629673.16830444,
+                17112304.120034337,
+                11509396.651722312
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 29741056.406118732,
+              "wape": 0.039616445977047166,
+              "wape_denominator": 5255075000.0,
+              "absolute_error_by_horizon": [
+                27927775.09301102,
+                19616700.323964477,
+                39713449.735788226,
+                30536357.87033534,
+                32675755.421838164,
+                19654425.996050715,
+                38062930.40184319
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 28525283.01311144,
+              "wape": 0.03763737833672619,
+              "wape_denominator": 5305284000.0,
+              "absolute_error_by_horizon": [
+                42158259.73024666,
+                10206489.823697448,
+                36012299.088154316,
+                12293537.927487731,
+                24852799.33795941,
+                47868376.577531576,
+                26285218.606702924
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 29165857.14285714,
+            "wape": 0.037185723345839014,
+            "wape_denominator": 5490306000.0,
+            "absolute_error_by_horizon": [
+              38217000.0,
+              8931000.0,
+              40993000.0,
+              5507000.0,
+              26449000.0,
+              8105000.0,
+              75959000.0
+            ]
+          },
+          "ets": {
+            "mae": 27200580.198092375,
+            "wape": 0.034680045408515776,
+            "wape_denominator": 5490306000.0,
+            "absolute_error_by_horizon": [
+              15873095.322148561,
+              23884879.086277127,
+              12717848.512488604,
+              39993957.94773936,
+              39703825.50578606,
+              16116644.200844646,
+              42113810.81136227
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          725313809.5283111,
+          727542567.9966868,
+          727088071.4968463,
+          755161845.0554924,
+          900807636.6227151,
+          917107842.4036343,
+          731654046.9810339
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 39.42857142857143,
+              "wape": 0.025508317929759706,
+              "wape_denominator": 10820.0,
+              "absolute_error_by_horizon": [
+                101.0,
+                24.0,
+                33.0,
+                36.0,
+                26.0,
+                42.0,
+                14.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 78.14285714285714,
+              "wape": 0.048966072867245546,
+              "wape_denominator": 11171.0,
+              "absolute_error_by_horizon": [
+                98.0,
+                56.0,
+                65.0,
+                24.0,
+                98.0,
+                89.0,
+                117.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 44.57142857142857,
+              "wape": 0.02751080151662111,
+              "wape_denominator": 11341.0,
+              "absolute_error_by_horizon": [
+                40.0,
+                53.0,
+                54.0,
+                28.0,
+                66.0,
+                19.0,
+                52.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 24.941791114579473,
+              "wape": 0.016136094066733487,
+              "wape_denominator": 10820.0,
+              "absolute_error_by_horizon": [
+                1.4667505111772243,
+                10.67111056603494,
+                29.37630886773013,
+                56.33223110721383,
+                19.46132809956407,
+                42.12105495545393,
+                15.163753694882189
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 67.61384447677597,
+              "wape": 0.042368356578411225,
+              "wape_denominator": 11171.0,
+              "absolute_error_by_horizon": [
+                96.93618142347304,
+                47.569086928357365,
+                41.6006219828912,
+                20.974130217533457,
+                82.33536365942496,
+                54.0661587084262,
+                129.81536841732554
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 42.501849046610815,
+              "wape": 0.026233395937419603,
+              "wape_denominator": 11341.0,
+              "absolute_error_by_horizon": [
+                75.16852593748581,
+                44.53859582032692,
+                38.225923527541,
+                42.11067377495738,
+                57.298716459404886,
+                34.92072044270071,
+                5.249787363859014
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 52.714285714285715,
+            "wape": 0.03215125903981877,
+            "wape_denominator": 11477.0,
+            "absolute_error_by_horizon": [
+              39.0,
+              49.0,
+              51.0,
+              62.0,
+              15.0,
+              27.0,
+              126.0
+            ]
+          },
+          "ets": {
+            "mae": 26.35034463886242,
+            "wape": 0.016071483181322378,
+            "wape_denominator": 11477.0,
+            "absolute_error_by_horizon": [
+              4.80040946171539,
+              6.061194609826998,
+              13.036836996190686,
+              71.70243770623347,
+              28.662697208256304,
+              13.523624384891264,
+              46.66521210492283
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1542.813664345881,
+          1553.5640931043056,
+          1546.7808003607759,
+          1581.0205146100222,
+          1904.7017121589056,
+          1936.1661493783092,
+          1536.619783128308
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5651": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 17841857.14285714,
+              "wape": 0.045829468128203474,
+              "wape_denominator": 2725168000.0,
+              "absolute_error_by_horizon": [
+                15491000.0,
+                12099000.0,
+                5366000.0,
+                51220000.0,
+                3698000.0,
+                9331000.0,
+                27688000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 25674142.85714286,
+              "wape": 0.06279579826265855,
+              "wape_denominator": 2861959000.0,
+              "absolute_error_by_horizon": [
+                17777000.0,
+                49019000.0,
+                47253000.0,
+                21464000.0,
+                27261000.0,
+                9314000.0,
+                7631000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 17173000.0,
+              "wape": 0.042070858761942026,
+              "wape_denominator": 2857346000.0,
+              "absolute_error_by_horizon": [
+                2061000.0,
+                47974000.0,
+                12016000.0,
+                2552000.0,
+                2422000.0,
+                22258000.0,
+                30928000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 15312167.521938672,
+              "wape": 0.039331583466990186,
+              "wape_denominator": 2725168000.0,
+              "absolute_error_by_horizon": [
+                17892670.84287119,
+                8508078.573703945,
+                7071222.453819156,
+                37775669.380499184,
+                2519877.617434919,
+                17560972.812672853,
+                15856680.972569466
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 23312248.672865536,
+              "wape": 0.05701889534757792,
+              "wape_denominator": 2861959000.0,
+              "absolute_error_by_horizon": [
+                25276823.83130443,
+                49035571.60609734,
+                34825115.41157293,
+                2031353.335934043,
+                22537352.3193267,
+                16529625.023175657,
+                12949899.182647645
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 9900972.7169348,
+              "wape": 0.02425565857916528,
+              "wape_denominator": 2857346000.0,
+              "absolute_error_by_horizon": [
+                4763344.06680125,
+                25643202.26095462,
+                1605620.2829691172,
+                14384627.118779361,
+                2170480.368587315,
+                18685983.263423502,
+                2053551.6570284367
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 20080714.285714287,
+            "wape": 0.05114793110412069,
+            "wape_denominator": 2748205000.0,
+            "absolute_error_by_horizon": [
+              1230000.0,
+              9690000.0,
+              46388000.0,
+              27021000.0,
+              37504000.0,
+              12831000.0,
+              5901000.0
+            ]
+          },
+          "ets": {
+            "mae": 19633738.269886978,
+            "wape": 0.050009430842753305,
+            "wape_denominator": 2748205000.0,
+            "absolute_error_by_horizon": [
+              7658880.6070277095,
+              11822103.638773203,
+              25402272.256339848,
+              20097499.85846156,
+              51491815.885691345,
+              13128039.801567972,
+              7835555.841347218
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          358975734.09075683,
+          376635607.4045692,
+          362283688.05331016,
+          362419734.01725084,
+          456830367.0579291,
+          455563094.84019893,
+          376786492.4952664
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "seasonal_naive",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 20.857142857142858,
+              "wape": 0.0279265493496557,
+              "wape_denominator": 5228.0,
+              "absolute_error_by_horizon": [
+                30.0,
+                7.0,
+                5.0,
+                48.0,
+                14.0,
+                8.0,
+                34.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 23.571428571428573,
+              "wape": 0.031161473087818695,
+              "wape_denominator": 5295.0,
+              "absolute_error_by_horizon": [
+                12.0,
+                37.0,
+                9.0,
+                37.0,
+                57.0,
+                8.0,
+                5.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 19.857142857142858,
+              "wape": 0.026638558834802605,
+              "wape_denominator": 5218.0,
+              "absolute_error_by_horizon": [
+                43.0,
+                38.0,
+                4.0,
+                3.0,
+                27.0,
+                22.0,
+                2.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 23.474784196544938,
+              "wape": 0.031431424899735,
+              "wape_denominator": 5228.0,
+              "absolute_error_by_horizon": [
+                33.77541069414838,
+                13.32271613009425,
+                9.913937497002735,
+                41.82007878032982,
+                14.341873543303677,
+                32.79967430610668,
+                18.349798424829032
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 18.834102937573984,
+              "wape": 0.02489871965307231,
+              "wape_denominator": 5295.0,
+              "absolute_error_by_horizon": [
+                11.429227099189006,
+                22.64057918430956,
+                2.62601791779673,
+                7.1697947110686755,
+                42.03038216372909,
+                32.54153475436385,
+                13.401184732560978
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 23.972851988808788,
+              "wape": 0.0321598244388006,
+              "wape_denominator": 5218.0,
+              "absolute_error_by_horizon": [
+                44.828052465824385,
+                31.07608435324903,
+                10.652618827117067,
+                15.90720867125458,
+                5.321496017529398,
+                36.921901601314744,
+                23.102601985372303
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 21.857142857142858,
+            "wape": 0.02982456140350877,
+            "wape_denominator": 5130.0,
+            "absolute_error_by_horizon": [
+              12.0,
+              5.0,
+              56.0,
+              32.0,
+              6.0,
+              14.0,
+              28.0
+            ]
+          },
+          "ets": {
+            "mae": 26.557292592592912,
+            "wape": 0.03623802108151079,
+            "wape_denominator": 5130.0,
+            "absolute_error_by_horizon": [
+              11.615036278355888,
+              4.034753674415697,
+              11.355446644143854,
+              38.85927854616534,
+              43.83739648582241,
+              32.74486774964339,
+              43.4542687696038
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          691.0,
+          704.0,
+          685.0,
+          654.0,
+          824.0,
+          825.0,
+          747.0
+        ],
+        "status": "baseline_only_not_published"
+      }
+    },
+    "MCC_5732": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 154003428.57142857,
+              "wape": 0.10959122468313541,
+              "wape_denominator": 9836773000.0,
+              "absolute_error_by_horizon": [
+                283686000.0,
+                15078000.0,
+                233663000.0,
+                152701000.0,
+                130009000.0,
+                136414000.0,
+                126473000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 138260285.7142857,
+              "wape": 0.09386425140305826,
+              "wape_denominator": 10310869000.0,
+              "absolute_error_by_horizon": [
+                42201000.0,
+                247631000.0,
+                251477000.0,
+                56463000.0,
+                15224000.0,
+                206627000.0,
+                148199000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 87394285.71428572,
+              "wape": 0.05888383484920835,
+              "wape_denominator": 10389269000.0,
+              "absolute_error_by_horizon": [
+                217494000.0,
+                160413000.0,
+                19232000.0,
+                87035000.0,
+                70389000.0,
+                13325000.0,
+                43872000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 122382198.14388,
+              "wape": 0.08708906742151719,
+              "wape_denominator": 9836773000.0,
+              "absolute_error_by_horizon": [
+                103217399.99081779,
+                63698495.44660568,
+                187009486.37859607,
+                87093445.29595518,
+                108197152.73167682,
+                111625461.11452818,
+                195833946.04898024
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 82312200.88219006,
+              "wape": 0.05588136229597432,
+              "wape_denominator": 10310869000.0,
+              "absolute_error_by_horizon": [
+                39231726.758141756,
+                195759185.1678145,
+                101138775.52085614,
+                12627203.635214329,
+                101314202.27250075,
+                112222630.75732231,
+                13891682.063480616
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 77864902.64064643,
+              "wape": 0.05246320202937521,
+              "wape_denominator": 10389269000.0,
+              "absolute_error_by_horizon": [
+                197293946.62036777,
+                52795846.173662424,
+                7508304.229388714,
+                135617179.8433628,
+                94527829.30382705,
+                53061299.22661424,
+                4249913.0873019695
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 145397571.42857143,
+            "wape": 0.09347821933967897,
+            "wape_denominator": 10887916000.0,
+            "absolute_error_by_horizon": [
+              237641000.0,
+              233447000.0,
+              98955000.0,
+              27050000.0,
+              63459000.0,
+              163095000.0,
+              194136000.0
+            ]
+          },
+          "ets": {
+            "mae": 96959221.31695846,
+            "wape": 0.06233649756470469,
+            "wape_denominator": 10887916000.0,
+            "absolute_error_by_horizon": [
+              90382082.63709903,
+              283590891.5567918,
+              85139771.6709671,
+              63257990.81744504,
+              40427722.14377451,
+              19228126.457314014,
+              96687963.93531775
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1439463375.324021,
+          1387108910.8140616,
+          1539981695.8080876,
+          1426982721.132546,
+          1750930171.1033814,
+          1805880965.0971715,
+          1468395738.188734
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 22.428571428571427,
+              "wape": 0.0582128290693363,
+              "wape_denominator": 2697.0,
+              "absolute_error_by_horizon": [
+                40.0,
+                2.0,
+                22.0,
+                15.0,
+                29.0,
+                33.0,
+                16.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 25.571428571428573,
+              "wape": 0.06388294075660243,
+              "wape_denominator": 2802.0,
+              "absolute_error_by_horizon": [
+                18.0,
+                35.0,
+                24.0,
+                7.0,
+                7.0,
+                65.0,
+                23.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 29.0,
+              "wape": 0.07406056183874499,
+              "wape_denominator": 2741.0,
+              "absolute_error_by_horizon": [
+                19.0,
+                46.0,
+                22.0,
+                42.0,
+                26.0,
+                22.0,
+                26.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 22.209150464651504,
+              "wape": 0.05764332712367835,
+              "wape_denominator": 2697.0,
+              "absolute_error_by_horizon": [
+                14.120861674580851,
+                22.816691025466753,
+                15.724739098446378,
+                16.440343849449278,
+                24.713830549356885,
+                33.824717859782766,
+                27.822869195477608
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 22.83468055141739,
+              "wape": 0.05704595426835179,
+              "wape_denominator": 2802.0,
+              "absolute_error_by_horizon": [
+                33.99114284198913,
+                21.510324289623554,
+                16.42017330187116,
+                11.54335153278447,
+                18.670190984932503,
+                47.4818199621958,
+                10.2257609465251
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 27.479615353545643,
+              "wape": 0.07017778455848941,
+              "wape_denominator": 2741.0,
+              "absolute_error_by_horizon": [
+                29.130466134694586,
+                46.19065923066478,
+                26.43234947816893,
+                50.577782443934495,
+                23.22114845950614,
+                3.8460770258383263,
+                12.958824702012237
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 29.857142857142858,
+            "wape": 0.07723577235772358,
+            "wape_denominator": 2706.0,
+            "absolute_error_by_horizon": [
+              56.0,
+              14.0,
+              32.0,
+              34.0,
+              10.0,
+              42.0,
+              21.0
+            ]
+          },
+          "ets": {
+            "mae": 25.5664599595685,
+            "wape": 0.06613644483258665,
+            "wape_denominator": 2706.0,
+            "absolute_error_by_horizon": [
+              22.236817823785884,
+              43.3868112249956,
+              23.056050764220572,
+              11.254207799255084,
+              25.939999937143,
+              35.11667815074895,
+              17.974654016830414
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          360.6488516304832,
+          357.15686176237466,
+          376.5735406385162,
+          354.1248953252738,
+          444.2113044942202,
+          457.38062323727235,
+          361.21821023972467
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5812": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 21894428.57142857,
+              "wape": 0.04590803774822634,
+              "wape_denominator": 3338435000.0,
+              "absolute_error_by_horizon": [
+                39904000.0,
+                8315000.0,
+                5919000.0,
+                44154000.0,
+                12695000.0,
+                9363000.0,
+                32911000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 22810571.42857143,
+              "wape": 0.04564580463330331,
+              "wape_denominator": 3498109000.0,
+              "absolute_error_by_horizon": [
+                11061000.0,
+                45172000.0,
+                15062000.0,
+                29371000.0,
+                13720000.0,
+                33607000.0,
+                11681000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 12583571.42857143,
+              "wape": 0.02456225179117471,
+              "wape_denominator": 3586194000.0,
+              "absolute_error_by_horizon": [
+                9983000.0,
+                9729000.0,
+                9286000.0,
+                3305000.0,
+                16974000.0,
+                32617000.0,
+                6191000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 19210803.72285435,
+              "wape": 0.04028103768980988,
+              "wape_denominator": 3338435000.0,
+              "absolute_error_by_horizon": [
+                28397074.028186202,
+                21630897.605885506,
+                15892760.140547752,
+                27405970.00938058,
+                8765323.916440785,
+                1281490.5828568935,
+                31102109.776682734
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 15706389.378177388,
+              "wape": 0.0314297598065817,
+              "wape_denominator": 3498109000.0,
+              "absolute_error_by_horizon": [
+                12032415.736280322,
+                39979081.10178292,
+                4565157.927941799,
+                27427469.885919273,
+                3646098.976950228,
+                10104219.956289649,
+                12190282.062077522
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 10211766.250691993,
+              "wape": 0.019932653881759868,
+              "wape_denominator": 3586194000.0,
+              "absolute_error_by_horizon": [
+                701805.7576183081,
+                23912553.089130044,
+                7500739.639797449,
+                6214413.86120069,
+                8063239.706726551,
+                19974822.37313986,
+                5114789.32723105
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 17993857.14285714,
+            "wape": 0.034465161611966014,
+            "wape_denominator": 3654618000.0,
+            "absolute_error_by_horizon": [
+              17438000.0,
+              8930000.0,
+              23297000.0,
+              14540000.0,
+              26287000.0,
+              23247000.0,
+              12218000.0
+            ]
+          },
+          "ets": {
+            "mae": 14913297.815187981,
+            "wape": 0.02856470490385476,
+            "wape_denominator": 3654618000.0,
+            "absolute_error_by_horizon": [
+              3370974.7814456224,
+              15778317.309113383,
+              24996811.647418857,
+              8939761.469641268,
+              1932050.3127391338,
+              3116135.5323913097,
+              46259033.6535663
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          503342420.53709584,
+          497681068.2336661,
+          507786156.12034434,
+          514277475.64533246,
+          615903908.092982,
+          628531042.5641973,
+          517635745.37728035
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 72.57142857142857,
+              "wape": 0.044852551651068336,
+              "wape_denominator": 11326.0,
+              "absolute_error_by_horizon": [
+                84.0,
+                36.0,
+                7.0,
+                152.0,
+                72.0,
+                33.0,
+                124.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 85.14285714285714,
+              "wape": 0.04999161214561315,
+              "wape_denominator": 11922.0,
+              "absolute_error_by_horizon": [
+                94.0,
+                94.0,
+                103.0,
+                108.0,
+                83.0,
+                93.0,
+                21.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 42.57142857142857,
+              "wape": 0.024386252045826513,
+              "wape_denominator": 12220.0,
+              "absolute_error_by_horizon": [
+                38.0,
+                27.0,
+                20.0,
+                26.0,
+                42.0,
+                109.0,
+                36.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 63.76742650652477,
+              "wape": 0.03941126483715993,
+              "wape_denominator": 11326.0,
+              "absolute_error_by_horizon": [
+                65.02671386260931,
+                92.56380084057105,
+                34.59007899007793,
+                99.60833795597455,
+                29.366642720818163,
+                24.73544698362548,
+                100.48096419199692
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 51.16681555351455,
+              "wape": 0.03004258588111071,
+              "wape_denominator": 11922.0,
+              "absolute_error_by_horizon": [
+                63.06718777579795,
+                85.48290389351223,
+                48.41128822505402,
+                105.03912034570271,
+                24.562123126866027,
+                13.846478848448214,
+                17.75860665922073
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 21.96943130873303,
+              "wape": 0.012584780618750508,
+              "wape_denominator": 12220.0,
+              "absolute_error_by_horizon": [
+                19.534257626548424,
+                27.19074384550754,
+                10.65724447629168,
+                43.1585216914948,
+                8.199044191230769,
+                24.89979423675868,
+                20.146413093299316
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 41.57142857142857,
+            "wape": 0.023656613283472887,
+            "wape_denominator": 12301.0,
+            "absolute_error_by_horizon": [
+              21.0,
+              25.0,
+              61.0,
+              24.0,
+              66.0,
+              90.0,
+              4.0
+            ]
+          },
+          "ets": {
+            "mae": 76.27654729600545,
+            "wape": 0.04340588822632616,
+            "wape_denominator": 12301.0,
+            "absolute_error_by_horizon": [
+              72.46989138272306,
+              73.52219518160473,
+              93.52583369631202,
+              11.910358820442525,
+              79.55630527690982,
+              63.52551960009896,
+              139.425727113947
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1687.9624892976308,
+          1644.0136241982257,
+          1671.2842718814127,
+          1698.4837272485863,
+          2094.474824061212,
+          2109.3049697018437,
+          1679.2566218809243
+        ],
+        "status": "baseline_only_not_published"
+      }
+    },
+    "MCC_5814": {
+      "revenue": {
+        "selected": "seasonal_naive",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 13580285.714285715,
+              "wape": 0.06780587072646906,
+              "wape_denominator": 1401973000.0,
+              "absolute_error_by_horizon": [
+                3462000.0,
+                21515000.0,
+                12384000.0,
+                20992000.0,
+                12955000.0,
+                11153000.0,
+                12601000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 11713285.714285715,
+              "wape": 0.0580736323200272,
+              "wape_denominator": 1411880000.0,
+              "absolute_error_by_horizon": [
+                2848000.0,
+                1550000.0,
+                3799000.0,
+                23832000.0,
+                7689000.0,
+                1674000.0,
+                40601000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 18579000.0,
+              "wape": 0.09739514256208096,
+              "wape_denominator": 1335313000.0,
+              "absolute_error_by_horizon": [
+                26743000.0,
+                17947000.0,
+                12929000.0,
+                8299000.0,
+                5486000.0,
+                2988000.0,
+                55661000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 11735106.58195685,
+              "wape": 0.0585929586901445,
+              "wape_denominator": 1401973000.0,
+              "absolute_error_by_horizon": [
+                1090370.9866131544,
+                18569208.76064703,
+                10915671.889662236,
+                21925779.41215074,
+                13010722.67641902,
+                8147151.126057774,
+                8486841.222148001
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 14068852.576965448,
+              "wape": 0.06975236425103984,
+              "wape_denominator": 1411880000.0,
+              "absolute_error_by_horizon": [
+                15690145.207256496,
+                1862264.4751429856,
+                2789149.9026350677,
+                22333437.847104788,
+                13990511.122761786,
+                12387296.514867961,
+                29429162.968989044
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 21167371.47110528,
+              "wape": 0.11096394650373131,
+              "wape_denominator": 1335313000.0,
+              "absolute_error_by_horizon": [
+                9946305.452973813,
+                19878325.278643698,
+                18516781.7655299,
+                29972954.175819308,
+                20025522.296284676,
+                16617889.702111125,
+                33213821.626374453
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 2967142.8571428573,
+            "wape": 0.01621119985513728,
+            "wape_denominator": 1281213000.0,
+            "absolute_error_by_horizon": [
+              630000.0,
+              3609000.0,
+              11773000.0,
+              2160000.0,
+              2198000.0,
+              357000.0,
+              43000.0
+            ]
+          },
+          "ets": {
+            "mae": 4329029.942025112,
+            "wape": 0.023651968559619506,
+            "wape_denominator": 1281213000.0,
+            "absolute_error_by_horizon": [
+              4985450.936798751,
+              364860.15478512645,
+              4659791.245901227,
+              9177493.570153743,
+              3324293.798382163,
+              3522751.465707451,
+              4268568.422447324
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          168804000.0,
+          172492000.0,
+          169823000.0,
+          165733000.0,
+          213305000.0,
+          222356000.0,
+          168700000.0
+        ],
+        "status": "baseline_only_not_published"
+      },
+      "successful_payments": {
+        "selected": "seasonal_naive",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 84.0,
+              "wape": 0.039834699546101214,
+              "wape_denominator": 14761.0,
+              "absolute_error_by_horizon": [
+                18.0,
+                175.0,
+                62.0,
+                91.0,
+                49.0,
+                9.0,
+                184.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 68.42857142857143,
+              "wape": 0.03150486714022625,
+              "wape_denominator": 15204.0,
+              "absolute_error_by_horizon": [
+                70.0,
+                39.0,
+                161.0,
+                18.0,
+                36.0,
+                101.0,
+                54.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 52.285714285714285,
+              "wape": 0.024563758389261746,
+              "wape_denominator": 14900.0,
+              "absolute_error_by_horizon": [
+                19.0,
+                62.0,
+                139.0,
+                23.0,
+                17.0,
+                31.0,
+                75.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 39.41896732377388,
+              "wape": 0.018693365711429925,
+              "wape_denominator": 14761.0,
+              "absolute_error_by_horizon": [
+                0.9576457488356027,
+                36.9570063408446,
+                15.526890631133256,
+                55.359156682453886,
+                39.90079885275691,
+                1.6831171846383768,
+                125.54815582575452
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 42.84053585577707,
+              "wape": 0.01972400361684027,
+              "wape_denominator": 15204.0,
+              "absolute_error_by_horizon": [
+                22.197403325892537,
+                28.561055179700816,
+                71.87181124417498,
+                79.8697601613444,
+                43.00799666856756,
+                21.87779063180733,
+                32.49793377895185
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 118.82456889220839,
+              "wape": 0.05582362296949388,
+              "wape_denominator": 14900.0,
+              "absolute_error_by_horizon": [
+                105.21309940598258,
+                152.3345458545714,
+                144.50140924105244,
+                153.8665835046113,
+                116.12300600167237,
+                50.743056822171184,
+                108.99028141539748
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 39.57142857142857,
+            "wape": 0.018192565348745568,
+            "wape_denominator": 15226.0,
+            "absolute_error_by_horizon": [
+              68.0,
+              18.0,
+              44.0,
+              56.0,
+              42.0,
+              32.0,
+              17.0
+            ]
+          },
+          "ets": {
+            "mae": 60.08717851426958,
+            "wape": 0.027624474556671948,
+            "wape_denominator": 15226.0,
+            "absolute_error_by_horizon": [
+              45.59673142005113,
+              60.625492237510116,
+              66.15182530482252,
+              125.85855216827122,
+              27.07399094361199,
+              16.47596304439503,
+              78.82769448122508
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          2018.0,
+          2009.0,
+          2025.0,
+          1991.0,
+          2533.0,
+          2608.0,
+          2042.0
+        ],
+        "status": "baseline_only_not_published"
+      }
+    },
+    "MCC_5912": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 13569142.857142856,
+              "wape": 0.04946614435506634,
+              "wape_denominator": 1920182000.0,
+              "absolute_error_by_horizon": [
+                19670000.0,
+                15089000.0,
+                11429000.0,
+                15028000.0,
+                15816000.0,
+                15414000.0,
+                2538000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 10320285.714285715,
+              "wape": 0.037296781021709385,
+              "wape_denominator": 1936950000.0,
+              "absolute_error_by_horizon": [
+                14744000.0,
+                11995000.0,
+                14952000.0,
+                5420000.0,
+                12346000.0,
+                6509000.0,
+                6276000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 11897285.714285715,
+              "wape": 0.043118136995776775,
+              "wape_denominator": 1931461000.0,
+              "absolute_error_by_horizon": [
+                20588000.0,
+                109000.0,
+                10535000.0,
+                9848000.0,
+                23688000.0,
+                158000.0,
+                18355000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 9590603.942051014,
+              "wape": 0.034962429391774894,
+              "wape_denominator": 1920182000.0,
+              "absolute_error_by_horizon": [
+                9276094.27325648,
+                14959606.00416559,
+                22887714.82135278,
+                5489182.740955204,
+                5308565.941731453,
+                3665825.021021217,
+                5547238.791874379
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 5549209.899903476,
+              "wape": 0.020054451224515,
+              "wape_denominator": 1936950000.0,
+              "absolute_error_by_horizon": [
+                2809531.679777205,
+                4608536.547960043,
+                811398.7160143256,
+                3378027.6866096854,
+                12071294.764463961,
+                8788383.219117194,
+                6377296.685381919
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 10334230.86306073,
+              "wape": 0.03745331437778195,
+              "wape_denominator": 1931461000.0,
+              "absolute_error_by_horizon": [
+                18500884.14487368,
+                4012913.7505527735,
+                9531931.39636916,
+                7006155.250511736,
+                13437033.76239714,
+                6694552.62901926,
+                13156145.107701361
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 6139714.285714285,
+            "wape": 0.021584001984735816,
+            "wape_denominator": 1991197000.0,
+            "absolute_error_by_horizon": [
+              2356000.0,
+              20972000.0,
+              5931000.0,
+              404000.0,
+              9828000.0,
+              714000.0,
+              2773000.0
+            ]
+          },
+          "ets": {
+            "mae": 6679467.730469218,
+            "wape": 0.023481490838568223,
+            "wape_denominator": 1991197000.0,
+            "absolute_error_by_horizon": [
+              6185870.873957753,
+              7194303.7214536965,
+              2142398.3956969976,
+              8833787.159948587,
+              1369038.044079423,
+              15029608.448701978,
+              6001267.469446093
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          265250989.35041744,
+          266244377.44622713,
+          259552917.34225446,
+          267222361.22315708,
+          332698358.75824875,
+          331810455.2060084,
+          263534140.9447184
+        ],
+        "status": "baseline_only_not_published"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 46.42857142857143,
+              "wape": 0.03681468056184866,
+              "wape_denominator": 8828.0,
+              "absolute_error_by_horizon": [
+                0.0,
+                100.0,
+                71.0,
+                61.0,
+                47.0,
+                18.0,
+                28.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 35.857142857142854,
+              "wape": 0.028275318238143516,
+              "wape_denominator": 8877.0,
+              "absolute_error_by_horizon": [
+                13.0,
+                68.0,
+                41.0,
+                23.0,
+                46.0,
+                4.0,
+                56.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 49.0,
+              "wape": 0.03845291479820628,
+              "wape_denominator": 8920.0,
+              "absolute_error_by_horizon": [
+                68.0,
+                10.0,
+                21.0,
+                72.0,
+                72.0,
+                31.0,
+                69.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 38.01545793679062,
+              "wape": 0.030143657176884272,
+              "wape_denominator": 8828.0,
+              "absolute_error_by_horizon": [
+                19.480064976497033,
+                88.1526357044288,
+                61.966696939707845,
+                39.173003883480305,
+                1.3076924191630042,
+                54.7524185479831,
+                1.2756930862742593
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 29.69489814869686,
+              "wape": 0.02341605126065991,
+              "wape_denominator": 8877.0,
+              "absolute_error_by_horizon": [
+                15.298853680277261,
+                14.716928764509476,
+                2.558163383919691,
+                18.42281279575991,
+                35.88578246404063,
+                58.43378758668973,
+                62.547958365681325
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 32.322511917163865,
+              "wape": 0.025365199934994066,
+              "wape_denominator": 8920.0,
+              "absolute_error_by_horizon": [
+                51.20785567394273,
+                17.571908635126647,
+                24.18320859065193,
+                62.52782696610802,
+                35.66088317204617,
+                11.393175027001917,
+                23.71272535526964
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 31.857142857142858,
+            "wape": 0.024100291797254945,
+            "wape_denominator": 9253.0,
+            "absolute_error_by_horizon": [
+              12.0,
+              62.0,
+              29.0,
+              37.0,
+              14.0,
+              20.0,
+              49.0
+            ]
+          },
+          "ets": {
+            "mae": 28.15996908787549,
+            "wape": 0.021303337686710087,
+            "wape_denominator": 9253.0,
+            "absolute_error_by_horizon": [
+              48.3403142100733,
+              15.08564310613292,
+              1.2987154775621548,
+              41.03563750677563,
+              46.66721171967879,
+              32.9476099768915,
+              11.744651618014132
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          1233.9986216427662,
+          1241.1233623437197,
+          1211.8948604774293,
+          1237.6928279130657,
+          1520.7804444047906,
+          1534.0376854702154,
+          1240.8018427190827
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5942": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 10509285.714285715,
+              "wape": 0.07664338141451395,
+              "wape_denominator": 959835000.0,
+              "absolute_error_by_horizon": [
+                8714000.0,
+                10249000.0,
+                2023000.0,
+                1880000.0,
+                21585000.0,
+                4638000.0,
+                24476000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 8798000.0,
+              "wape": 0.061209622034112246,
+              "wape_denominator": 1006149000.0,
+              "absolute_error_by_horizon": [
+                800000.0,
+                879000.0,
+                9702000.0,
+                6074000.0,
+                17914000.0,
+                6836000.0,
+                19381000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 8624714.285714285,
+              "wape": 0.06307421639116817,
+              "wape_denominator": 957174000.0,
+              "absolute_error_by_horizon": [
+                19842000.0,
+                9661000.0,
+                18648000.0,
+                1668000.0,
+                4846000.0,
+                9000.0,
+                5699000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 8671086.329239247,
+              "wape": 0.06323754010290802,
+              "wape_denominator": 959835000.0,
+              "absolute_error_by_horizon": [
+                4912553.896847457,
+                2385475.9689142406,
+                352389.90623907745,
+                11705122.204304338,
+                10177872.788723812,
+                9099178.981519267,
+                22065010.55812654
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 6013125.3249839395,
+              "wape": 0.0418346360975239,
+              "wape_denominator": 1006149000.0,
+              "absolute_error_by_horizon": [
+                5575768.225052297,
+                5281938.763071626,
+                11931635.478497192,
+                789137.1196311712,
+                12245039.759239525,
+                2963409.4170586914,
+                3304948.5123370737
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 7080452.222818608,
+              "wape": 0.05178072697307936,
+              "wape_denominator": 957174000.0,
+              "absolute_error_by_horizon": [
+                16803028.621941894,
+                6940773.001195878,
+                10431659.082882613,
+                4075770.820670843,
+                3605853.909945816,
+                899187.0935198814,
+                6806893.029573336
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 10045428.57142857,
+            "wape": 0.07799799453377347,
+            "wape_denominator": 901536000.0,
+            "absolute_error_by_horizon": [
+              6051000.0,
+              12075000.0,
+              12148000.0,
+              19690000.0,
+              11974000.0,
+              1012000.0,
+              7368000.0
+            ]
+          },
+          "ets": {
+            "mae": 7851835.295458189,
+            "wape": 0.06096578180816664,
+            "wape_denominator": 901536000.0,
+            "absolute_error_by_horizon": [
+              6766302.132911965,
+              6239759.453973815,
+              8833883.804159448,
+              11124004.147787303,
+              5061756.736715466,
+              10927079.067220658,
+              6010061.725438669
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          123398263.01753676,
+          124014670.22800924,
+          121415353.0945887,
+          120561868.85260707,
+          152797854.70483533,
+          147368528.50416094,
+          120213311.55904748
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 34.0,
+              "wape": 0.04262177650429799,
+              "wape_denominator": 5584.0,
+              "absolute_error_by_horizon": [
+                40.0,
+                12.0,
+                6.0,
+                25.0,
+                61.0,
+                1.0,
+                93.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 35.0,
+              "wape": 0.04236555421061733,
+              "wape_denominator": 5783.0,
+              "absolute_error_by_horizon": [
+                28.0,
+                1.0,
+                35.0,
+                65.0,
+                42.0,
+                22.0,
+                52.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 47.714285714285715,
+              "wape": 0.05891691656376786,
+              "wape_denominator": 5669.0,
+              "absolute_error_by_horizon": [
+                91.0,
+                9.0,
+                75.0,
+                46.0,
+                12.0,
+                28.0,
+                73.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 32.75772153975553,
+              "wape": 0.041064479007573186,
+              "wape_denominator": 5584.0,
+              "absolute_error_by_horizon": [
+                9.687557825545582,
+                11.326258969332685,
+                14.65943977142831,
+                60.84249891317302,
+                29.366939704973788,
+                8.672495641622618,
+                94.74885995221268
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 26.339221551352693,
+              "wape": 0.03188216338569408,
+              "wape_denominator": 5783.0,
+              "absolute_error_by_horizon": [
+                48.85859377512713,
+                2.9815846993082005,
+                59.702213403584324,
+                29.231505042416643,
+                31.35095397610189,
+                0.1956558023701973,
+                12.054044160560466
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 29.50672358569164,
+              "wape": 0.03643447964364817,
+              "wape_denominator": 5669.0,
+              "absolute_error_by_horizon": [
+                54.86821290052558,
+                6.927216380417235,
+                29.77874017367685,
+                26.1488986248562,
+                9.646103516272092,
+                22.324496790377225,
+                56.85339671371628
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 29.142857142857142,
+            "wape": 0.0364741641337386,
+            "wape_denominator": 5593.0,
+            "absolute_error_by_horizon": [
+              9.0,
+              39.0,
+              15.0,
+              89.0,
+              26.0,
+              19.0,
+              7.0
+            ]
+          },
+          "ets": {
+            "mae": 18.59651080875244,
+            "wape": 0.02327473192584786,
+            "wape_denominator": 5593.0,
+            "absolute_error_by_horizon": [
+              27.576291761828998,
+              26.88620503460436,
+              8.594735549652796,
+              35.20532750225743,
+              10.738110655138144,
+              7.180486812451477,
+              13.994418345333884
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          741.9824368844666,
+          758.4387557356215,
+          758.0663972228157,
+          746.0083985723297,
+          943.1822200092668,
+          911.3553866404188,
+          747.307892583293
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_5999": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 14923714.285714285,
+              "wape": 0.05862381676030824,
+              "wape_denominator": 1781972000.0,
+              "absolute_error_by_horizon": [
+                1190000.0,
+                28238000.0,
+                27039000.0,
+                4055000.0,
+                20202000.0,
+                10954000.0,
+                12788000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 11749857.142857144,
+              "wape": 0.047641555062432915,
+              "wape_denominator": 1726413000.0,
+              "absolute_error_by_horizon": [
+                16921000.0,
+                9698000.0,
+                18216000.0,
+                532000.0,
+                4205000.0,
+                19864000.0,
+                12813000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 7917571.428571428,
+              "wape": 0.03222274935523106,
+              "wape_denominator": 1719996000.0,
+              "absolute_error_by_horizon": [
+                13530000.0,
+                14675000.0,
+                2984000.0,
+                2585000.0,
+                7989000.0,
+                1643000.0,
+                12017000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 7502190.920418965,
+              "wape": 0.02947034882867562,
+              "wape_denominator": 1781972000.0,
+              "absolute_error_by_horizon": [
+                7208174.77302134,
+                20201131.592855215,
+                5759289.022155285,
+                2791637.544627011,
+                7102342.414190203,
+                3460091.327412814,
+                5992669.768670887
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 10160248.838285502,
+              "wape": 0.04119625018347204,
+              "wape_denominator": 1726413000.0,
+              "absolute_error_by_horizon": [
+                13596819.884140432,
+                4031571.714427352,
+                16033384.626629144,
+                364932.3434961438,
+                12274883.604817271,
+                19686809.759400696,
+                5133339.935087472
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 6037776.321708007,
+              "wape": 0.024572402640445704,
+              "wape_denominator": 1719996000.0,
+              "absolute_error_by_horizon": [
+                4434876.403626084,
+                9025783.46270895,
+                8042634.773873955,
+                98207.70136845112,
+                178845.3668422699,
+                15713010.93718794,
+                4771075.606348395
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 11205285.714285715,
+            "wape": 0.044133219451318255,
+            "wape_denominator": 1777278000.0,
+            "absolute_error_by_horizon": [
+              10480000.0,
+              17411000.0,
+              21099000.0,
+              1457000.0,
+              8700000.0,
+              10124000.0,
+              9166000.0
+            ]
+          },
+          "ets": {
+            "mae": 9086387.882473895,
+            "wape": 0.035787713108088474,
+            "wape_denominator": 1777278000.0,
+            "absolute_error_by_horizon": [
+              9787247.580730945,
+              18142923.34095952,
+              8090015.0921961665,
+              4920041.535846949,
+              5109701.396651089,
+              8531341.2595132,
+              9023444.971419394
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          229269851.08220568,
+          234661055.87071896,
+          232855942.96839082,
+          231820121.26860175,
+          292960106.8054103,
+          295218512.11187005,
+          235692019.59194952
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 26.571428571428573,
+              "wape": 0.025919732441471572,
+              "wape_denominator": 7176.0,
+              "absolute_error_by_horizon": [
+                5.0,
+                25.0,
+                82.0,
+                10.0,
+                34.0,
+                16.0,
+                14.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 34.42857142857143,
+              "wape": 0.033301091612546636,
+              "wape_denominator": 7237.0,
+              "absolute_error_by_horizon": [
+                54.0,
+                70.0,
+                28.0,
+                7.0,
+                15.0,
+                8.0,
+                59.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 31.0,
+              "wape": 0.029865125240847785,
+              "wape_denominator": 7266.0,
+              "absolute_error_by_horizon": [
+                96.0,
+                67.0,
+                6.0,
+                19.0,
+                19.0,
+                2.0,
+                8.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 12.696482585421531,
+              "wape": 0.012385086134051104,
+              "wape_denominator": 7176.0,
+              "absolute_error_by_horizon": [
+                4.41495371576525,
+                11.505558098590654,
+                28.588939766274734,
+                28.497081587215803,
+                1.3856271170550372,
+                11.075964668544884,
+                3.4072531445043523
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 34.324291594595174,
+              "wape": 0.03320022677382426,
+              "wape_denominator": 7237.0,
+              "absolute_error_by_horizon": [
+                63.229717476104724,
+                56.52536026730968,
+                8.521953324882588,
+                26.83021845446615,
+                10.982531441178821,
+                26.462124031830513,
+                47.71813616639372
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 22.131264536061686,
+              "wape": 0.021321064100252106,
+              "wape_denominator": 7266.0,
+              "absolute_error_by_horizon": [
+                31.024142403826318,
+                32.126995631547516,
+                13.24804446235487,
+                8.760206522666408,
+                16.08598109699608,
+                33.080362103572384,
+                20.593119531468233
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 37.714285714285715,
+            "wape": 0.035341365461847386,
+            "wape_denominator": 7470.0,
+            "absolute_error_by_horizon": [
+              31.0,
+              51.0,
+              31.0,
+              24.0,
+              93.0,
+              34.0,
+              0.0
+            ]
+          },
+          "ets": {
+            "mae": 33.21201778890439,
+            "wape": 0.031122372760686842,
+            "wape_denominator": 7470.0,
+            "absolute_error_by_horizon": [
+              47.75779991731008,
+              55.60451150064796,
+              7.052470086648896,
+              15.062454006061444,
+              82.78003676507296,
+              20.2530601051983,
+              3.9737921413910726
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          979.0327213668004,
+          1003.5316564576316,
+          1005.8471029224874,
+          990.9050408015172,
+          1251.8526642637828,
+          1249.3571242428195,
+          1000.7520464090322
+        ],
+        "status": "served"
+      }
+    },
+    "MCC_7230": {
+      "revenue": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 45371714.28571428,
+              "wape": 0.08648474667562733,
+              "wape_denominator": 3672347000.0,
+              "absolute_error_by_horizon": [
+                77036000.0,
+                76590000.0,
+                2807000.0,
+                64015000.0,
+                30550000.0,
+                18542000.0,
+                48062000.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 28025142.85714286,
+              "wape": 0.052507204564670854,
+              "wape_denominator": 3736173000.0,
+              "absolute_error_by_horizon": [
+                46770000.0,
+                35799000.0,
+                19075000.0,
+                11301000.0,
+                41109000.0,
+                34796000.0,
+                7326000.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 39791571.428571425,
+              "wape": 0.07189813598285644,
+              "wape_denominator": 3874106000.0,
+              "absolute_error_by_horizon": [
+                17038000.0,
+                62010000.0,
+                35396000.0,
+                53180000.0,
+                49550000.0,
+                20754000.0,
+                40613000.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 28291449.06332416,
+              "wape": 0.05392740485669495,
+              "wape_denominator": 3672347000.0,
+              "absolute_error_by_horizon": [
+                27783172.82584524,
+                37828883.75201869,
+                13568386.057917476,
+                52291352.0638054,
+                13251172.981638253,
+                11717231.341181755,
+                41599944.42086232
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 21004346.499369826,
+              "wape": 0.03935321664590713,
+              "wape_denominator": 3736173000.0,
+              "absolute_error_by_horizon": [
+                12900598.238125563,
+                18178061.496259928,
+                21647543.411868453,
+                16489441.45670855,
+                37201149.763599634,
+                12489534.211495578,
+                28124096.917531073
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 31972395.25934871,
+              "wape": 0.05776991306263715,
+              "wape_denominator": 3874106000.0,
+              "absolute_error_by_horizon": [
+                18259356.29268515,
+                37378591.866214275,
+                7920957.426779628,
+                57535186.06673747,
+                27892806.465643883,
+                20003411.884143174,
+                54816456.81323737
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 48530571.428571425,
+            "wape": 0.08191528712090121,
+            "wape_denominator": 4147138000.0,
+            "absolute_error_by_horizon": [
+              49499000.0,
+              79938000.0,
+              107932000.0,
+              27018000.0,
+              21833000.0,
+              45833000.0,
+              7661000.0
+            ]
+          },
+          "ets": {
+            "mae": 37179021.92277582,
+            "wape": 0.06275488142893502,
+            "wape_denominator": 4147138000.0,
+            "absolute_error_by_horizon": [
+              17276541.51629603,
+              39007553.31202376,
+              71994033.9424184,
+              56716476.88216871,
+              10762365.796119094,
+              44147362.650428295,
+              20348819.35997647
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          564980435.9722708,
+          570146199.5969777,
+          578423510.0729326,
+          576189171.4282416,
+          701148117.701602,
+          720747345.3867357,
+          586979633.046571
+        ],
+        "status": "served"
+      },
+      "successful_payments": {
+        "selected": "ets",
+        "selection": "validation_MAE_gain_at_least_5_percent",
+        "validation": {
+          "seasonal_naive": [
+            {
+              "origin": "2026-10-30",
+              "mae": 41.42857142857143,
+              "wape": 0.054945054945054944,
+              "wape_denominator": 5278.0,
+              "absolute_error_by_horizon": [
+                83.0,
+                43.0,
+                17.0,
+                57.0,
+                14.0,
+                16.0,
+                60.0
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 26.428571428571427,
+              "wape": 0.03468966810425651,
+              "wape_denominator": 5333.0,
+              "absolute_error_by_horizon": [
+                35.0,
+                40.0,
+                20.0,
+                4.0,
+                71.0,
+                10.0,
+                5.0
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 45.142857142857146,
+              "wape": 0.058529357288386735,
+              "wape_denominator": 5399.0,
+              "absolute_error_by_horizon": [
+                57.0,
+                56.0,
+                24.0,
+                29.0,
+                102.0,
+                23.0,
+                25.0
+              ]
+            }
+          ],
+          "ets": [
+            {
+              "origin": "2026-10-30",
+              "mae": 30.06764062017898,
+              "wape": 0.039877507453818274,
+              "wape_denominator": 5278.0,
+              "absolute_error_by_horizon": [
+                37.629244489217854,
+                40.34991278649943,
+                15.726923351563869,
+                51.5822011911016,
+                0.2158047108558776,
+                22.251616908205847,
+                42.717780903808375
+              ]
+            },
+            {
+              "origin": "2026-11-06",
+              "mae": 24.397533081668566,
+              "wape": 0.03202376365491842,
+              "wape_denominator": 5333.0,
+              "absolute_error_by_horizon": [
+                0.3682598865188993,
+                13.200627721872479,
+                12.944223529797341,
+                39.81092402324623,
+                65.87334409314587,
+                12.532301222434853,
+                26.053051094664283
+              ]
+            },
+            {
+              "origin": "2026-11-13",
+              "mae": 37.987431115229924,
+              "wape": 0.0492520870173383,
+              "wape_denominator": 5399.0,
+              "absolute_error_by_horizon": [
+                43.44704635783762,
+                30.986498511142713,
+                1.4443231057036883,
+                46.927178392616156,
+                62.83740112833971,
+                48.672343843558565,
+                31.59722646741102
+              ]
+            }
+          ]
+        },
+        "holdout_origin": "2026-11-23",
+        "holdout": {
+          "seasonal_naive": {
+            "mae": 62.142857142857146,
+            "wape": 0.07655755015839494,
+            "wape_denominator": 5682.0,
+            "absolute_error_by_horizon": [
+              65.0,
+              99.0,
+              129.0,
+              29.0,
+              31.0,
+              77.0,
+              5.0
+            ]
+          },
+          "ets": {
+            "mae": 39.074402877752895,
+            "wape": 0.04813812392542595,
+            "wape_denominator": 5682.0,
+            "absolute_error_by_horizon": [
+              37.12626669420786,
+              32.73981852912527,
+              73.34966205320757,
+              43.53243520357614,
+              7.207113485911464,
+              63.881658333409746,
+              15.683865844832212
+            ]
+          }
+        },
+        "hist_gradient_boosting": {
+          "status": "insufficient_history",
+          "minimum_supervised_rows": 100,
+          "available_supervised_rows": 47
+        },
+        "forecast": [
+          744.150122958024,
+          742.9162662676656,
+          749.3587389989775,
+          751.7801823060638,
+          925.9811937745014,
+          943.5133694856045,
+          760.2721651585827
+        ],
+        "status": "served"
+      }
+    }
+  },
+  "resource_peak_rss_mib": 562.29296875,
+  "alerts": {
+    "daily_signals": 5761,
+    "incidents": 5008,
+    "pos_signals": 433
+  },
+  "real_alert_review": {
+    "sample_count": 20,
+    "method": "Independent pinned Gold SQL checks for sampled rule evidence",
+    "fraud_precision": null
+  }
+}
