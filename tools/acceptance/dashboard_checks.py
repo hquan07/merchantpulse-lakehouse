@@ -16,7 +16,7 @@ if __name__=='__main__':
         r=subprocess.run([*BASE,'exec','-T','trino','trino','--user','p4-quality'],input=ddl,capture_output=True,text=True,env=COMPOSE_ENV)
         (ROOT/'evidence/dashboard_metadata_install.log').write_text(sanitize(r.stdout+r.stderr));assert r.returncode==0
         env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','DASHBOARD_TRINO_URL':'http://127.0.0.1:'+str(SESSION['ports']['TRINO_PORT'])}
-        r=subprocess.run([str(CLONE/'.venv/bin/python'),'-m','scripts.check_dashboard','--output',str(ROOT/'evidence/dashboard_sql_parity.json')],cwd=CLONE,env=env,capture_output=True,text=True)
+        r=subprocess.run([str(CLONE/'.venv/bin/python'),'-m','tools.acceptance.check_dashboard','--output',str(ROOT/'evidence/dashboard_sql_parity.json')],cwd=CLONE,env=env,capture_output=True,text=True)
         (ROOT/'evidence/dashboard_sql_parity.log').write_text(sanitize(r.stdout+r.stderr));print(r.stdout,flush=True);assert r.returncode==0
     elif stage=='http':
         report={}
