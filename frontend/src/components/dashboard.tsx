@@ -142,6 +142,26 @@ function BatchDashboard({ tab }: { tab: Tab }) {
     ["overview", "sales"].includes(tab) && series.length === 1
       ? trendTitles[series[0]] || config.chart
       : config.chart;
+  const provinceName =
+    metadata.data?.provinces.find(
+      (row) => String(row.province_code) === filters?.province_code,
+    )?.province_name || filters?.province_code;
+  const regionLevelName =
+    filters?.geo_level === "DISTRICT"
+      ? "Quận / huyện"
+      : filters?.geo_level === "BRANCH"
+        ? "Chi nhánh"
+        : "Tỉnh / thành";
+  const selectedRegion =
+    [...(data?.chart || []), ...(data?.rows || [])].find(
+      (row) => String(row.geo_code) === filters?.geo_code,
+    )?.geo_name || filters?.geo_code;
+  const showRegionPath =
+    tab === "region" &&
+    filters &&
+    (filters.geo_level !== "PROVINCE" ||
+      filters.province_code ||
+      filters.geo_code);
   const regionRows =
     metric === "growth_pct" ? data?.region_growth : data?.chart;
   const mainChartTitle =
@@ -374,48 +394,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               />
             ))}
           </div>
-          {tab === "region" && (
-            <nav className="region-path" aria-label="Phạm vi khu vực">
-              <button
-                onClick={() =>
-                  apply({
-                    geo_level: "PROVINCE",
-                    geo_code: "",
-                    province_code: "",
-                    area: "",
-                    page: "1",
-                  })
-                }
-              >
-                Toàn bộ tỉnh / thành
-              </button>
-              {filters?.province_code && (
-                <>
-                  <span>→</span>
-                  <button
-                    onClick={() =>
-                      apply({ geo_level: "DISTRICT", geo_code: "", page: "1" })
-                    }
-                  >
-                    Tỉnh {filters.province_code}
-                  </button>
-                </>
-              )}
-              {(filters?.province_code ||
-                filters?.geo_level !== "PROVINCE" ||
-                filters?.geo_code) && (
-                <span>
-                  →{" "}
-                  {filters?.geo_level === "DISTRICT"
-                    ? "Quận / huyện"
-                    : filters?.geo_level === "BRANCH"
-                      ? "Chi nhánh"
-                      : "Tỉnh / thành"}{" "}
-                  {filters?.geo_code || ""}
-                </span>
-              )}
-            </nav>
-          )}
           <div className="main-analysis">
             <section className="panel chart-panel">
               {tab === "merchant" && (
@@ -470,6 +448,43 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                       ))}
                     </select>
                   </label>
+                  {showRegionPath && (
+                    <nav className="region-path" aria-label="Phạm vi khu vực">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          apply({
+                            geo_level: "PROVINCE",
+                            geo_code: "",
+                            province_code: "",
+                            area: "",
+                            page: "1",
+                          })
+                        }
+                      >
+                        Toàn bộ tỉnh / thành
+                      </button>
+                      <span aria-hidden="true">›</span>
+                      {filters?.province_code && filters.geo_code && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => apply({ geo_code: "", page: "1" })}
+                          >
+                            {String(provinceName)}
+                          </button>
+                          <span aria-hidden="true">›</span>
+                        </>
+                      )}
+                      <span aria-current="page">
+                        {filters?.geo_code
+                          ? String(selectedRegion)
+                          : filters?.province_code
+                            ? `${provinceName}${filters.geo_level === "PROVINCE" ? "" : ` · ${regionLevelName}`}`
+                            : regionLevelName}
+                      </span>
+                    </nav>
+                  )}
                   {["overview", "sales"].includes(tab) && (
                     <label>
                       Đối chiếu

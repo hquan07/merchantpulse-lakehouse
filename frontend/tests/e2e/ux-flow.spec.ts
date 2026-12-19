@@ -60,16 +60,30 @@ test("region breadcrumb and stored alert investigation retain scope and notes", 
   await expect(
     page.getByRole("button", { name: "CSV trang này" }),
   ).toBeEnabled();
+  await expect(
+    page.getByRole("navigation", { name: "Phạm vi khu vực" }),
+  ).toHaveCount(0);
   await page
     .getByRole("button", { name: "Xem quận / huyện →" })
     .first()
     .click();
   await expect(page).toHaveURL(/geo_level=DISTRICT/);
+  await expect(
+    page
+      .locator(".chart-panel .analysis-controls")
+      .getByRole("navigation", { name: "Phạm vi khu vực" }),
+  ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Phạm vi khu vực" })
     .getByRole("button", { name: "Toàn bộ tỉnh / thành" })
     .click();
   await expect(page).toHaveURL(/geo_level=PROVINCE/);
+  await expect(
+    page.getByRole("button", { name: "CSV trang này" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("navigation", { name: "Phạm vi khu vực" }),
+  ).toHaveCount(0);
   await page.goto("/insights?view=alerts&merchant_id=M000001");
   await page.getByRole("button", { name: /Doanh thu giảm/ }).click();
   const dialog = page.getByRole("dialog", { name: "Điều tra cảnh báo" });

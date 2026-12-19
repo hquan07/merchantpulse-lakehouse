@@ -2895,3 +2895,32 @@ details.model-chart-panel > summary {
     padding-block: 10px;
   }
 }
+
+.analysis-controls .region-path {
+  margin: 0 0 0 auto;
+  gap: 6px;
+  font-size: 12px;
+  min-width: 0;
+}
+.analysis-controls .region-path button {
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: var(--accent);
+  font-size: inherit;
+}
+.analysis-controls .region-path button:hover {
+  text-decoration: underline;
+}
+.analysis-controls .region-path [aria-current="page"] {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+@container report (max-width: 560px) {
+  .analysis-controls .region-path {
+    margin: 0;
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
