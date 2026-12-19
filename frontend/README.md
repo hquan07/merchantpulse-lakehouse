@@ -2,13 +2,18 @@
 
 Frontend App Router/React/TypeScript thay thế phần hiển thị dashboard Flask. Flask tiếp tục sở hữu SQL, validation, coverage, freshness và quyền SELECT Trino.
 
-## Nhánh và phạm vi
+## Phạm vi giao diện
 
-- Nhánh triển khai: `feature/dashboard-nextjs-migration`.
-- Base: `4bc5eaf` trên `feature/dashboard-operations-mvp`, gồm KPI tương tác và drill-down mới hơn `main`.
-- Routes: `/overview`, `/sales`, `/merchants`, `/merchants/[merchantId]`, `/regions`, `/pos-reconciliation`.
-- Giữ UI/API Flask tại 8090 để đối chiếu; Next tại 8092.
-- Migration giữ bộ KPI của operations MVP: 6 Tổng quan, 6 Doanh thu, 2 Merchant, 3 Khu vực, 7 POS; các KPI khác vẫn có ở bảng/profile khi API cung cấp.
+Giao diện đã tích hợp vào `develop` trong [ứng viên v0.3.0](../release/v0.3.0/README.md). Next.js chạy tại 8092, Flask phục vụ API và giao diện P5 tại 8090.
+
+| Route | Phạm vi |
+|---|---|
+| `/overview`, `/sales`, `/merchants` | Batch Gold hoặc CDC cô lập theo cửa sổ 5/15/60 phút |
+| `/regions`, `/pos-reconciliation` | Báo cáo batch theo phạm vi đã chọn |
+| `/merchants/[merchantId]` | Hồ sơ mới nhất và tín hiệu Insights nếu có |
+| `/insights` | Cảnh báo, nhóm merchant, dự báo và đánh giá mô hình của run đã công bố |
+
+Xem [luồng dữ liệu và cách tính KPI](../release/v0.3.0/ARCHITECTURE.md) trước khi so sánh panel CDC với báo cáo doanh thu.
 
 ## Chạy local
 
@@ -80,14 +85,13 @@ cảnh báo rõ và ghi nhãn stale. Timestamp trong API/UI dùng `Asia/Ho_Chi_M
 
 Khi chưa cấu hình ngưỡng freshness, API trả unavailable mà không truy vấn Trino.
 
-Trước khi tạo projection/runtime, cần chốt chính xác inclusion của `PAYMENT`/`REFUND`,
-định nghĩa success/failure, ranh giới cutover theo sealed LSN và event time, late-event
-window, nguồn watermark, threshold stale và cách rebuild projection sau retry/replay.
-Projection phải được xây từ P8 CDC state theo writer/recovery runbook và chỉ chứa các
-tổng hợp không PII. Projection writer/view/ACL đã được kiểm trong session test cô lập theo
-[P10 runbook](../tools/cdc/P10.md); baseline chưa được áp dụng các thay đổi này. Để bật đánh giá trạng
-thái tươi/cũ, backend cần `DASHBOARD_REALTIME_STALE_AFTER_SECONDS` trong phạm vi
-1–86400; biến này không có giá trị mặc định. Không cấp quyền SELECT Silver cho panel.
+Panel cộng PAYMENT thành công và thất bại, loại REFUND. Cửa sổ theo thời điểm
+giao dịch gồm mốc đầu và loại mốc cuối. Publisher xác minh tiến độ của nguồn,
+Kafka, Bronze, Silver và checkpoint trước khi ghi snapshot tổng hợp trong môi trường
+P10 cô lập. Xem [hợp đồng P10](../tools/cdc/P10.md). Cấu hình Flask với
+`DASHBOARD_REALTIME_TRINO_URL` trỏ đến Trino cô lập và
+`DASHBOARD_REALTIME_STALE_AFTER_SECONDS` từ 1 đến 86400 giây. Ngưỡng này
+không có giá trị mặc định. Panel chỉ đọc serving view.
 
 Tự làm mới trên panel mặc định tắt. Người vận hành có thể bật polling 15 giây trong UI
 để demo rồi tạm dừng; nhịp này là giả thuyết thử nghiệm, không phải cấu hình dịch vụ hay
@@ -166,20 +170,15 @@ Khi MerchantPulse Trino/API có sẵn, còn phải chạy parity SQL/API và bro
 
 Không dùng fixture E2E làm bằng chứng SQL đúng. Chưa thay UI Flask làm đường demo mặc định cho tới khi gate dữ liệu thật và fingerprint trước/sau đạt.
 
-## Trạng thái bàn giao 14/12/2026
+## Ghi nhận lịch sử tại ngày 14/12/2026
 
-Code frontend đã có đủ màn hình và workflow; lint/typecheck/unit/build/backend regression được kiểm tại máy. Browser test dùng fixture vì runtime hiện tại không có MerchantPulse Trino/API ở 8085/8090. SQL parity, browser real-data, fingerprints và benchmark tải thực còn chờ runtime phù hợp. Các dịch vụ Docker khác đang chạy không được dùng thay cho MerchantPulse.
+Code frontend đã có đủ màn hình và workflow; lint/typecheck/unit/build/backend regression được kiểm tại máy. Browser test dùng fixture vì tại thời điểm đó chưa có MerchantPulse Trino/API ở 8085/8090. SQL parity, browser real-data, fingerprints và benchmark tải thực còn chờ runtime phù hợp. Các dịch vụ Docker khác đang chạy không được dùng thay cho MerchantPulse.
 
 ## Quay lại UI Flask
 
-Dừng riêng Next bằng Ctrl+C, mở http://127.0.0.1:8090 khi API Flask đang chạy. Không cần thay SQL, nguồn hoặc volume. Không có merge/release do bước chạy frontend này.
+Dừng riêng Next bằng Ctrl+C, mở http://127.0.0.1:8090 khi API Flask đang chạy. Không cần thay SQL, nguồn hoặc volume.
 
-Demo CDC hiện có 5 merchant tổng hợp, mỗi merchant 2 cửa hàng, phát luân phiên trong
-cùng hạn mức 5 payment/lô và 300 payment/giờ. Cột Merchant giới hạn 64 px; chọn sort
-của bảng không làm thay đổi biểu đồ xếp hạng doanh thu. Merchant mới bắt đầu có dữ liệu
-từ lúc bổ sung; lịch sử P8_MERCHANT vẫn giữ nguyên, nên các cột có thể khác nhau rõ
-trong cửa sổ 15 phút đầu. Xem bước bổ sung master/dimension cô lập và bằng chứng trong
-[P10 runbook](../tools/cdc/P10.md).
+## Danh mục merchant CDC
 
 CDC hiện dùng danh mục chọn lọc từ baseline, giữ ID và tên gốc, ví dụ
 **Tạp hóa An Khang · M000001**. Bộ lọc dùng ID; bảng và CSV chứa riêng tên/mã,

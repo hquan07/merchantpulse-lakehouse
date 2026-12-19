@@ -1,0 +1,28 @@
+# MerchantPulse v0.3.0 · Dashboard và Insights
+
+**Đang chuẩn bị, chưa phát hành.** Mốc tích hợp là `develop` tại `962653f` sau [PR #9](https://github.com/hquan07/merchantpulse-lakehouse/pull/9) và [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10). Commit này xác định đầu vào của P0. Commit dùng để nghiệm thu cuối sẽ được ghi riêng.
+
+[Trang dự án](../../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Giao diện và API](../../frontend/README.md) · [Changelog](../../CHANGELOG.md)
+
+## Xem gì trong bản ứng viên
+
+1. Tại **Tổng quan**, kiểm tra phạm vi ngày và độ đầy đủ của dữ liệu. Mở **Doanh thu** để xác định ngày biến động, rồi chọn merchant trong cùng kỳ để so sánh.
+2. Tại **Merchant 360**, phân biệt hồ sơ mới nhất với số liệu theo kỳ. Xem cảnh báo và nhóm tương đồng nếu có run Insights đã công bố. Ghi chú cá nhân hiện lưu trên trình duyệt theo run.
+3. Tại **Đối soát POS**, xem cả chênh lệch có dấu và tổng lệch tuyệt đối. Hai khoản lệch trái dấu có thể triệt tiêu nhau khi cộng có dấu.
+4. Nếu đã cấu hình P10, chuyển **Nguồn phân tích** sang CDC tại Tổng quan. Chọn cửa sổ 15 phút và kiểm tra mốc xác minh trước khi đọc KPI. Quay về Batch Gold để tiếp tục phân tích lịch sử.
+
+## Bằng chứng theo phạm vi
+
+| Phạm vi | Đã có | Còn phải xác minh trên bản ứng viên |
+|---|---|---|
+| Tích hợp G0 | [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10) ghi nhận 178 test đạt, gồm 36 Playwright dùng API giả lập. Hai test PostgreSQL P10 chưa chạy. | Dựng sạch với dependency cài mới, kiểm tra giao diện qua Flask và Trino thật. |
+| Batch | [Bằng chứng v0.1.0](../v0.1.0/README.md) và [v0.2.0](../v0.2.0/README.md) | Chạy độc lập khi tắt streaming và ML. Đối chiếu nguồn, ngày, trạng thái, tiền và coverage trên cùng khoảng. |
+| CDC | [Bằng chứng P10 ngày 16/12/2026](../../tools/cdc/evidence/p10-20261216/) | Chạy hai test PostgreSQL trong container cô lập, kiểm tra thay đổi giao dịch, nguồn idle, dashboard và fingerprint Gold trước/sau. |
+| Insights | [Báo cáo ngày 17/12/2026](../../tools/insights/COMPLETION.md) | Kiểm tra chạy lặp, snapshot thay đổi, trạng thái stale và việc scheduler nhận đủ ba Dataset. Nghiệm thu trước dùng `dag.test()`. |
+
+## Điều kiện đề xuất phát hành
+
+- Có hướng dẫn tách riêng dựng sạch, mở lại baseline, chạy CDC cô lập và Insights. Ghi phiên bản, cấu hình máy, commit, seed và phạm vi ngày thực sự chạy.
+- Kết quả đối soát có giá trị mong đợi, thực tế, bằng chứng và trạng thái PASS, FAIL, SKIP hoặc BLOCKED. Chỉ tính PASS khi đã kiểm tra đúng phạm vi.
+- Có ảnh desktop và mobile từ ứng viên dùng dữ liệu synthetic, kiểm tra filter, drill-down, export và trường hợp dữ liệu thiếu. Báo riêng kết quả dùng mock.
+- Các kiểm tra bắt buộc đạt trên cùng ứng viên. Ghi rõ giới hạn về dữ liệu lịch sử, thời gian cập nhật và tài nguyên máy.
