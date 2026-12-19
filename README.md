@@ -4,7 +4,7 @@ MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câ
 
 **Trạng thái** · Nhánh `develop` đã tích hợp Next.js, phân tích CDC gần thời gian thực và Insights. [v0.3.0 đang chuẩn bị nghiệm thu](release/v0.3.0/README.md). Bản đã phát hành gần nhất là [v0.2.0](release/v0.2.0/README.md).
 
-[Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
+[Quickstart](release/v0.3.0/QUICKSTART.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md) · [Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
 
 ## Chọn màn hình theo câu hỏi
 

@@ -2,7 +2,7 @@
 
 **Đang chuẩn bị, chưa phát hành.** Mốc tích hợp là `develop` tại `962653f` sau [PR #9](https://github.com/hquan07/merchantpulse-lakehouse/pull/9) và [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10). Commit này xác định đầu vào của P0. Commit dùng để nghiệm thu cuối sẽ được ghi riêng.
 
-[Trang dự án](../../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Giao diện và API](../../frontend/README.md) · [Changelog](../../CHANGELOG.md)
+[Quickstart](QUICKSTART.md) · [Dịch vụ và cổng](SERVICES.md) · [Trang dự án](../../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Giao diện và API](../../frontend/README.md) · [Changelog](../../CHANGELOG.md)
 
 ## Xem gì trong bản ứng viên
 
@@ -19,6 +19,12 @@
 | Batch | [Bằng chứng v0.1.0](../v0.1.0/README.md) và [v0.2.0](../v0.2.0/README.md) | Chạy độc lập khi tắt streaming và ML. Đối chiếu nguồn, ngày, trạng thái, tiền và coverage trên cùng khoảng. |
 | CDC | [Bằng chứng P10 ngày 16/12/2026](../../tools/cdc/evidence/p10-20261216/) | Chạy hai test PostgreSQL trong container cô lập, kiểm tra thay đổi giao dịch, nguồn idle, dashboard và fingerprint Gold trước/sau. |
 | Insights | [Báo cáo ngày 17/12/2026](../../tools/insights/COMPLETION.md) | Kiểm tra chạy lặp, snapshot thay đổi, trạng thái stale và việc scheduler nhận đủ ba Dataset. Nghiệm thu trước dùng `dag.test()`. |
+
+## Kiểm tra hướng dẫn P0.02
+
+Trên máy demo ngày 20/12/2026, kiểm tra đọc qua Next.js và Flask cho tháng 11 trả coverage đầy đủ. Panel và analytics CDC trả `stale`, Insights trả `historical`. Đây là trạng thái của dịch vụ đang chạy, chưa xác nhận commit triển khai của chúng.
+
+Đã đối chiếu danh sách dịch vụ với Compose và thử P6 init trong clone sạch tại `6fd443d` đến bước tạo cấu hình phiên. Chưa build lại image, seed, chạy batch, phát giao dịch hoặc publish ML trong bước tài liệu này.
 
 ## Điều kiện đề xuất phát hành
 
