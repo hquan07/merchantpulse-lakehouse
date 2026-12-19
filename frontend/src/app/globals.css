@@ -2731,3 +2731,167 @@ details.model-chart-panel > summary {
 .table-title > a {
   font-size: 12px;
 }
+
+/* Merchant ranking, chart and comparison form one investigation workflow. */
+.merchant-ranking-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 14px var(--inset);
+  border-bottom: 1px solid var(--border);
+  background: #0e1829;
+}
+.merchant-ranking-controls > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.merchant-ranking-controls .ranking-modes {
+  margin: 0;
+  gap: 6px;
+}
+.merchant-ranking-controls button {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.comparison-panel {
+  border-bottom: 1px solid var(--border);
+  background: #0c1728;
+}
+.comparison-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px var(--inset);
+}
+.comparison-controls h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.comparison-controls p {
+  font-size: 12px;
+}
+.comparison-controls > button {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 5px 9px;
+}
+.comparison-panel .applied-filters {
+  padding-top: 0;
+}
+.comparison-panel .applied-filters button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.comparison-panel .numeric-table th {
+  white-space: normal;
+  min-width: 160px;
+}
+.merchant-ranking-table {
+  --select-width: 62px;
+}
+.merchant-ranking-table .compare-column {
+  min-width: var(--select-width);
+  width: var(--select-width);
+  max-width: var(--select-width);
+  padding-inline: 8px;
+}
+.merchant-ranking-table .merchant-column-merchant_id {
+  position: sticky;
+  left: var(--select-width);
+  z-index: 2;
+  background: #101b2c;
+  min-width: 112px;
+  box-shadow: 1px 0 var(--border);
+}
+.merchant-ranking-table tr[data-comparing="true"] td {
+  background: #123143;
+}
+.merchant-identity-name {
+  display: none;
+}
+.chart-download {
+  position: relative;
+}
+.chart-download-options {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  top: calc(100% + 5px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 120px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #101a2b;
+  box-shadow: 0 8px 24px #0005;
+}
+.chart-download-options > button {
+  width: 100%;
+  justify-content: flex-start;
+}
+.chart-toolbar {
+  padding-top: 10px;
+  gap: 6px;
+}
+.chart-toolbar > button,
+.chart-tool-group > button {
+  padding: 6px 8px;
+}
+@container report (max-width: 560px) {
+  .merchant-ranking-controls {
+    gap: 8px;
+  }
+  .merchant-ranking-controls .ranking-modes {
+    width: 100%;
+  }
+  .comparison-controls {
+    gap: 6px 10px;
+  }
+  .comparison-controls p {
+    flex-basis: 100%;
+  }
+  .merchant-ranking-table {
+    --select-width: 45px;
+  }
+  .merchant-ranking-table .merchant-column-merchant_id {
+    width: 145px;
+    min-width: 145px;
+    max-width: 145px;
+    padding-inline: 10px;
+  }
+  .merchant-ranking-table[data-identity-visible="true"]
+    .merchant-column-merchant_name {
+    display: none;
+  }
+  .merchant-identity-name {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+    max-width: 125px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .chart-tool-label {
+    display: none;
+  }
+  .chart-toolbar > button {
+    flex: none;
+  }
+}
+@container report (max-width: 560px) {
+  .merchant-ranking-table .compare-column {
+    white-space: normal;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .merchant-ranking-table .merchant-column-merchant_id {
+    padding-block: 10px;
+  }
+}

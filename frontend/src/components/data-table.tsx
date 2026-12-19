@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SortHeader } from "./sort-header";
 import { sortState } from "@/lib/sorting";
@@ -20,10 +20,12 @@ export function DataTable({
   sortColumns,
   onSort,
   compact = false,
+  comparison,
   compareIds,
   onCompare,
 }: {
   compact?: boolean;
+  comparison?: ReactNode;
   compareIds?: string[];
   onCompare?: (id: string) => void;
   rows: Row[];
@@ -130,10 +132,14 @@ export function DataTable({
           </button>
         </div>
       </div>
+      {comparison}
       {exportError && <p role="alert">{exportError}</p>}
       {rows.length ? (
         <div className="table-scroll">
-          <table>
+          <table
+            className={onCompare ? "merchant-ranking-table" : undefined}
+            data-identity-visible={keys.includes("merchant_id")}
+          >
             <thead>
               <tr>
                 {onCompare && <th className="compare-column">So sánh</th>}
@@ -151,7 +157,12 @@ export function DataTable({
                       onSort={onSort}
                     />
                   ) : (
-                    <th key={k}>{label}</th>
+                    <th
+                      key={k}
+                      className={onCompare ? `merchant-column-${k}` : undefined}
+                    >
+                      {label}
+                    </th>
                   );
                 })}
                 {["sales", "region"].includes(tab) && <th>Chi tiết</th>}
@@ -162,6 +173,7 @@ export function DataTable({
                 <tr
                   key={i}
                   data-selected={selected && row.merchant_id === selected}
+                  data-comparing={compareIds?.includes(String(row.merchant_id))}
                 >
                   <>
                     {onCompare && (
@@ -186,6 +198,7 @@ export function DataTable({
                         key={k}
                         className={[
                           sortColumns.includes(k) ? "numeric" : "",
+                          onCompare ? `merchant-column-${k}` : "",
                           (k === "growth_pct" || k === "rank_change") &&
                           row[k] !== null &&
                           row[k] !== undefined
@@ -202,6 +215,11 @@ export function DataTable({
                             href={`/merchants/${encodeURIComponent(String(row[k]))}`}
                           >
                             {String(row[k])}
+                            {onCompare && keys.includes("merchant_name") && (
+                              <span className="merchant-identity-name">
+                                {String(row.merchant_name || "")}
+                              </span>
+                            )}
                           </Link>
                         ) : (
                           format(k, row[k])

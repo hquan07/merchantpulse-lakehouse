@@ -36,7 +36,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
   const router = useRouter(),
     search = useSearchParams();
   const [refresh, setRefresh] = useState(0),
-    [metric, setMetric] = useState(""),
+    [chartMetric, setMetric] = useState(""),
     [selected, setSelected] = useState(""),
     [message, setMessage] = useState("");
   const [chartMode, setChartMode] = useState("revenue");
@@ -47,6 +47,23 @@ function BatchDashboard({ tab }: { tab: Tab }) {
     ? normalize(tab, new URLSearchParams(search.toString()), metadata.data)
     : null;
   const filters = normalized?.filters;
+  const metric =
+    tab === "merchant"
+      ? filters?.sort === "growth_pct_asc"
+        ? "decline"
+        : ["growth", "growth_pct_desc"].includes(filters?.sort || "")
+          ? "growth_pct"
+          : "revenue"
+      : chartMetric;
+  const customMerchantSort =
+    tab === "merchant" &&
+    ![
+      "revenue",
+      "revenue_desc",
+      "growth",
+      "growth_pct_desc",
+      "growth_pct_asc",
+    ].includes(filters?.sort || "revenue");
   const request = useQuery<Report>(
     filters ? `/api/dashboard/${tab}?${query(filters)}` : null,
     refresh,
@@ -399,46 +416,41 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               )}
             </nav>
           )}
-          {tab === "merchant" && (
-            <>
-              <div className="ranking-modes" aria-label="Chế độ xếp hạng">
-                {[
-                  ["revenue", "Doanh thu"],
-                  ["growth_pct", "Tăng trưởng"],
-                  ["decline", "Suy giảm"],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    aria-pressed={
-                      metric === key || (!metric && key === "revenue")
-                    }
-                    onClick={() => {
-                      setMetric(key);
-                      apply({
-                        sort:
-                          key === "decline"
-                            ? "growth_pct_asc"
-                            : key === "growth_pct"
-                              ? "growth_pct_desc"
-                              : "revenue_desc",
-                        page: "1",
-                      });
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <MerchantComparison
-                filters={filters!}
-                ids={compareIds}
-                onChange={setCompareIds}
-              />
-            </>
-          )}
           <div className="main-analysis">
             <section className="panel chart-panel">
-              {tab !== "pos" && (
+              {tab === "merchant" && (
+                <div className="merchant-ranking-controls">
+                  <span>Xếp hạng theo</span>{" "}
+                  <div className="ranking-modes" aria-label="Chế độ xếp hạng">
+                    {[
+                      ["revenue", "Doanh thu"],
+                      ["growth_pct", "Tăng trưởng"],
+                      ["decline", "Suy giảm"],
+                    ].map(([key, label]) => (
+                      <button
+                        key={key}
+                        aria-pressed={
+                          metric === key || (!metric && key === "revenue")
+                        }
+                        onClick={() => {
+                          apply({
+                            sort:
+                              key === "decline"
+                                ? "growth_pct_asc"
+                                : key === "growth_pct"
+                                  ? "growth_pct_desc"
+                                  : "revenue_desc",
+                            page: "1",
+                          });
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {tab !== "pos" && tab !== "merchant" && (
                 <div className="analysis-controls">
                   <label>
                     Chỉ số biểu đồ
@@ -450,9 +462,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                       <option value="">Mặc định</option>
                       {(tab === "region"
                         ? ["revenue", "txn_count", "growth_pct"]
-                        : tab === "merchant"
-                          ? ["revenue", "growth_pct", "decline"]
-                          : trendable
+                        : trendable
                       ).map((k) => (
                         <option key={k} value={k}>
                           {labels[k] || k}
@@ -480,11 +490,17 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                   <h2>{mainChartTitle}</h2>
                   <p>
                     {tab === "merchant"
-                      ? "Top 10 trong toàn bộ phạm vi lọc"
+                      ? "Top 10 trong toàn bộ phạm vi lọc · Chọn merchant để xem hồ sơ"
                       : tab === "pos"
                         ? "Chọn trạng thái để lọc"
                         : "Chọn điểm / dữ liệu biểu đồ để xem phạm vi liên quan"}
                   </p>
+                  {customMerchantSort && (
+                    <p className="scope-note">
+                      Biểu đồ Top 10 theo doanh thu. Bảng đang dùng thứ tự sắp
+                      xếp riêng.
+                    </p>
+                  )}
                 </div>
               </div>
               {tab === "merchant" ? (
@@ -505,6 +521,7 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                   ]}
                   horizontal
                   x="merchant_name"
+                  pickHint="chọn merchant để xem hồ sơ"
                   bar
                   onPick={(r) => {
                     router.push(
@@ -627,6 +644,16 @@ function BatchDashboard({ tab }: { tab: Tab }) {
           )}
           <DataTable
             rows={data.rows}
+            comparison={
+              tab === "merchant" ? (
+                <MerchantComparison
+                  filters={filters!}
+                  ids={compareIds}
+                  rows={data.rows}
+                  onChange={setCompareIds}
+                />
+              ) : undefined
+            }
             sort={filters!.sort}
             sortColumns={metadata.data?.sort_columns?.[tab] || []}
             onSort={(column, direction) =>

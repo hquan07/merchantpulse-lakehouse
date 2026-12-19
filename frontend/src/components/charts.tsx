@@ -20,6 +20,7 @@ import {
   RotateCcw,
   ZoomIn,
   ZoomOut,
+  SlidersHorizontal,
 } from "lucide-react";
 import { SortHeader } from "./sort-header";
 import { compareNumeric, type SortState } from "@/lib/sorting";
@@ -41,6 +42,7 @@ type ChartProps = {
   xLabels?: Record<string, string>;
   contextColumns?: string[];
   onPick?: (row: Row) => void;
+  pickHint?: string;
   labelOverrides?: Record<string, string>;
   title?: string;
   scope?: string;
@@ -97,6 +99,7 @@ function InteractiveChart({
   xLabels = {},
   contextColumns = [],
   onPick,
+  pickHint = "chọn dòng để lọc",
   labelOverrides = {},
   title = "Biểu đồ MerchantPulse",
   scope = "",
@@ -386,18 +389,20 @@ function InteractiveChart({
         <details className="chart-download">
           <summary>Tải xuống</summary>
 
-          {(["png", "svg", "csv"] as const).map((kind) => (
-            <button
-              type="button"
-              key={kind}
-              disabled={!rows.length || saving}
-              aria-label={`Tải ${kind.toUpperCase()}`}
-              onClick={() => download(kind)}
-            >
-              <Download size={13} />
-              {kind.toUpperCase()}
-            </button>
-          ))}
+          <div className="chart-download-options">
+            {(["png", "svg", "csv"] as const).map((kind) => (
+              <button
+                type="button"
+                key={kind}
+                disabled={!rows.length || saving}
+                aria-label={`Tải ${kind.toUpperCase()}`}
+                onClick={() => download(kind)}
+              >
+                <Download size={13} />
+                {kind.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </details>
         <div className="chart-tool-group">
           <button
@@ -421,17 +426,24 @@ function InteractiveChart({
           >
             <ZoomOut size={16} />
           </button>
-          <button type="button" onClick={reset} aria-label="Khôi phục vùng xem">
+          <button
+            type="button"
+            onClick={reset}
+            aria-label="Khôi phục vùng xem"
+            title="Khôi phục vùng xem"
+          >
             <RotateCcw size={14} />
-            Khôi phục
           </button>
         </div>
         <button
           type="button"
+          aria-label="Tùy chỉnh biểu đồ"
+          title="Tùy chỉnh biểu đồ"
           aria-expanded={customizing}
           onClick={() => setCustomizing((value) => !value)}
         >
-          Tùy chỉnh biểu đồ
+          <SlidersHorizontal size={15} />
+          <span className="chart-tool-label">Tùy chỉnh</span>
         </button>
         <label className="chart-axis" hidden={!customizing}>
           Trục Y
@@ -448,6 +460,7 @@ function InteractiveChart({
           type="button"
           ref={expanded ? undefined : expandButton}
           aria-label={expanded ? "Thu nhỏ biểu đồ" : "Phóng to biểu đồ"}
+          title={expanded ? "Thu nhỏ biểu đồ" : "Phóng to biểu đồ"}
           onClick={() => {
             if (expanded) dialog.current?.close();
             else {
@@ -457,7 +470,9 @@ function InteractiveChart({
           }}
         >
           {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{" "}
-          {expanded ? "Thu nhỏ" : "Phóng to"}
+          <span className="chart-tool-label">
+            {expanded ? "Thu nhỏ" : "Phóng to"}
+          </span>
         </button>
       </div>
       {error && (
@@ -573,7 +588,7 @@ function InteractiveChart({
       </div>
       <details className="chart-data">
         <summary>
-          Dữ liệu biểu đồ · vùng đang xem{onPick ? " · chọn dòng để lọc" : ""}
+          Dữ liệu biểu đồ · vùng đang xem{onPick ? ` · ${pickHint}` : ""}
         </summary>
         <div className="table-scroll">
           <table>

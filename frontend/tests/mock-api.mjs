@@ -190,6 +190,7 @@ createServer((req, res) => {
           ? Array.from({ length: page === 1 ? 25 : 1 }, (_, i) => ({
               ...merchant,
               merchant_id: `M${String(i + 1 + (page - 1) * 25).padStart(6, "0")}`,
+              merchant_name: `Merchant thử nghiệm ${i + 1 + (page - 1) * 25}`,
             }))
           : tab === "sales"
             ? [
@@ -243,6 +244,7 @@ createServer((req, res) => {
           ...Array.from({ length: page === 1 ? 25 : 1 }, (_, i) => ({
             ...template,
             merchant_id: `M${String(i + 1 + (page - 1) * 25).padStart(6, "0")}`,
+            merchant_name: `Merchant thử nghiệm ${i + 1 + (page - 1) * 25}`,
           })),
         );
       }
@@ -287,10 +289,20 @@ createServer((req, res) => {
           filters.merchant_id === "EMPTY"
             ? []
             : ["region", "merchant"].includes(tab)
-              ? rows
+              ? rows.slice(0, 10)
               : tab === "pos"
                 ? [{ recon_status: "AMOUNT_MISMATCH", txn_count: 2 }]
                 : daily,
+        ...(tab === "merchant"
+          ? {
+              leaders_growth: rows
+                .slice(0, 10)
+                .map((r, i) => ({ ...r, growth_pct: 0.2 - i * 0.01 })),
+              leaders_decline: rows
+                .slice(0, 10)
+                .map((r, i) => ({ ...r, growth_pct: -0.2 + i * 0.01 })),
+            }
+          : {}),
         trend: [
           {
             txn_date: "2026-11-01",

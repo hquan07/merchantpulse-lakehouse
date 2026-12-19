@@ -170,3 +170,87 @@ test("navigation reuses metadata and report refresh starts before metadata retur
     release();
   }
 });
+
+test("merchant ranking mode survives reload and history and shares the chart controls", async ({
+  page,
+}) => {
+  await page.goto("/merchants");
+  const modes = page.locator(".chart-panel .ranking-modes");
+  await expect(
+    page.getByRole("button", { name: "CSV trang này" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("combobox", { name: "Chỉ số biểu đồ", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator(".comparison-panel")).toBeVisible();
+  const order = await page.locator(".chart-panel").evaluate((chart) => {
+    const comparison = document.querySelector(".comparison-panel")!;
+    return !!(
+      chart.compareDocumentPosition(comparison) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+  expect(order).toBe(true);
+  await modes.getByRole("button", { name: "Tăng trưởng", exact: true }).click();
+  await expect(page).toHaveURL(/sort=growth_pct_desc/);
+  await page.reload();
+  await expect(
+    modes.getByRole("button", { name: "Tăng trưởng", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".chart-panel h2")).toHaveText(
+    "Merchant tăng trưởng trong phạm vi",
+  );
+  await modes.getByRole("button", { name: "Suy giảm", exact: true }).click();
+  await expect(page).toHaveURL(/sort=growth_pct_asc/);
+  await page.goBack();
+  await expect(
+    modes.getByRole("button", { name: "Tăng trưởng", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const details = page.locator(".chart-panel .chart-data");
+  await expect(details.locator("summary")).toContainText(
+    "chọn merchant để xem hồ sơ",
+  );
+  await details.locator("summary").click();
+  await details.locator("tbody .text-button").first().click();
+  await expect(page).toHaveURL(/\/merchants\/M\d+/);
+});
+
+test("selected merchant names survive pagination and the identity stays pinned on mobile", async ({
+  page,
+}) => {
+  await page.goto("/merchants");
+  await page.getByLabel("So sánh M000001", { exact: true }).check();
+  await page.getByRole("button", { name: "Sau →" }).click();
+  await page.getByLabel("So sánh M000026", { exact: true }).check();
+  await page.reload();
+  const comparison = page.getByRole("region", { name: "So sánh merchant" });
+  await expect(comparison.getByRole("table")).toBeVisible();
+  await expect(
+    comparison.getByRole("button", { name: "Bỏ so sánh M000001" }),
+  ).toContainText("Merchant thử nghiệm 1");
+  await expect(comparison.locator("thead")).toContainText(
+    "Merchant thử nghiệm 26",
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  const table = page.locator(".merchant-ranking-table");
+  await expect(
+    table.locator("tbody .merchant-identity-name").first(),
+  ).toContainText("Merchant thử nghiệm 26");
+  const scroller = table.locator("..");
+  const identity = table.locator("tbody .merchant-column-merchant_id").first();
+  const before = (await identity.boundingBox())!;
+  await scroller.evaluate((el) => {
+    el.scrollLeft = 300;
+  });
+  const after = (await identity.boundingBox())!;
+  expect(Math.abs(before.x - after.x)).toBeLessThan(1);
+  expect(after.x + after.width).toBeLessThan(390);
+  await expect(table.getByLabel("So sánh M000026")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByLabel("So sánh M000026", { exact: true }).uncheck();
+  await expect(comparison.getByRole("table")).toHaveCount(0);
+});
