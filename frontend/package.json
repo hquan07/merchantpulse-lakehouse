@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 8092",
+    "serve": "DASHBOARD_PRODUCTION=1 npm run build && DASHBOARD_PRODUCTION=1 npm run start",
     "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1 --port 8092",
     "lint": "eslint .",

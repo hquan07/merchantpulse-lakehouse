@@ -125,3 +125,48 @@ for (const width of [1440, 1024, 768, 390])
     }
     expect(errors).toEqual([]);
   });
+
+test("navigation reuses metadata and report refresh starts before metadata returns", async ({
+  page,
+}) => {
+  let count = 0;
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/metadata") count++;
+  });
+  await page.goto("/overview");
+  await expect(
+    page.getByRole("button", { name: "CSV trang này" }),
+  ).toBeEnabled();
+  await page
+    .locator(".sidebar")
+    .getByRole("link", { name: "Doanh thu", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "CSV trang này" }),
+  ).toBeEnabled();
+  expect(count).toBe(1);
+  let release!: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/api/metadata", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    const requests = Promise.all([
+      page.waitForRequest((r) => new URL(r.url()).pathname === "/api/metadata"),
+      page.waitForRequest(
+        (r) => new URL(r.url()).pathname === "/api/dashboard/sales",
+      ),
+    ]);
+    await page.getByRole("button", { name: "Tải lại dữ liệu" }).click();
+    await requests;
+    await expect(
+      page.getByRole("button", { name: "CSV trang này" }),
+    ).toBeEnabled();
+    expect(count).toBe(2);
+  } finally {
+    release();
+  }
+});

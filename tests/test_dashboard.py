@@ -13,6 +13,9 @@ from dashboard.trino import QueryError, Trino
 
 class DashboardContract(unittest.TestCase):
     def setUp(self):
+        strict = patch("dashboard.app.FRESHNESS_CACHE_SECONDS", 0)
+        strict.start()
+        self.addCleanup(strict.stop)
         _cache.clear()
         self.client = app.test_client()
 

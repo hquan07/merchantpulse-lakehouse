@@ -127,12 +127,14 @@ Tăng trưởng kỳ trước, hạng MCC Gold và Merchant360 vẫn thuộc bat
 
 ## Cache và refresh
 
-- Backend cache từng kết quả SQL theo phiên Gold, không cache nguyên báo cáo theo sort/page. Với cùng bộ lọc, đổi trang hoặc sắp xếp chỉ chạy lại query dòng bảng; KPI/chart/count/coverage được tái dùng.
-- Báo cáo và Merchant 360 có TTL dự phòng 300 giây; metadata 900 giây. TTL bắt đầu sau khi query hoàn tất. Snapshot token đổi thì dùng phiên cache mới ngay, không chờ TTL.
-- Mọi request vẫn đọc freshness trước và sau khi dựng response; Gold đổi giữa chừng trả 503 để thử lại. Freshness chỉ được gộp khi các lần kiểm tra đang chạy đồng thời, không có TTL cho freshness.
-- Tối đa 256 kết quả SQL theo LRU, process-local. Mỗi WSGI worker có cache riêng. Không thêm Redis hoặc thay quyền Trino.
-- Single-flight ở backend gộp cả request giống nhau và SQL giống nhau đang xử lý. Lỗi không được cache; dữ liệu trả về là bản sao riêng để việc che growth/null không sửa cache gốc.
-- Vì kiểm freshness hai lần cả khi mọi data query đã cache, warm request có thể thêm một lượt kiểm so với bản cũ. Lợi ích chính ở đổi trang/sort và refresh sau mốc cache 30 giây trước đây. Refresh không chạy ETL hoặc làm mới Gold.
+- `npm run serve` build và chạy Next production tại 8092 bằng thư mục riêng `.next-production`. Chờ build hoàn tất trước khi chuyển từ tiến trình development. `npm run dev` vẫn dùng `.next`. Dừng tiến trình production hiện tại trước khi build lại cùng `.next-production`. Đặt `API_INTERNAL_URL` giống nhau khi build và chạy nếu đổi API upstream.
+- Metadata bộ lọc được tái sử dụng trong bộ nhớ trình duyệt tối đa 60 giây khi chuyển tab. Tải lại chủ động vẫn lấy metadata mới và giữ bộ tùy chọn cũ trong lúc chờ, để báo cáo bắt đầu tải đồng thời. Reload toàn trang sẽ tải metadata lại.
+- Backend chạy tối đa 4 truy vấn dữ liệu đồng thời trên một pool dùng chung trong mỗi tiến trình API. Single-flight gộp các request/SQL trùng nhau đang xử lý. Lỗi không được cache và các task được chờ kết thúc trước khi trả lỗi.
+- Cache từng SQL có TTL 300 giây cho báo cáo/merchant profile, 900 giây cho metadata. Khóa chứa fingerprint Gold và SQL, nên đổi trang/sort tái sử dụng KPI/chart/coverage phù hợp.
+- Phản hồi batch đã xác minh được giữ tối đa 3 giây. Cấu hình `DASHBOARD_FRESHNESS_CACHE_SECONDS` nhận số nguyên 0–5, mặc định 3. Giá trị 0 khôi phục kiểm tra Gold ở mọi request. `freshness_cache_seconds` trong JSON cho biết cửa sổ này.
+- Trong cửa sổ ngắn, cùng báo cáo có thể trả snapshot vừa được kiểm tra mà không gọi Trino. Hết hạn hoặc đổi bộ lọc, API kiểm tra Gold trước và sau khi dựng báo cáo. Nếu Gold đổi giữa hai lần, API trả 503 để thử lại. Không phục vụ phản hồi cũ sau khi hết hạn nếu kiểm tra Gold thất bại.
+- Cache phản hồi và SQL đều LRU, tối đa 256 entry mỗi loại, process-local. CDC/realtime và CSV export không dùng cache phản hồi 3 giây. Chính sách Insights hiện tại giữ nguyên. Refresh không chạy ETL hoặc tạo giao dịch.
+- Redis chưa được thêm. Cân nhắc cache dùng chung khi có nhiều API worker/instance, sau khi đo hit rate và tải thực tế.
 
 ## Kiểm tra
 

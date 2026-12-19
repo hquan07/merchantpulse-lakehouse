@@ -6,6 +6,7 @@ export default defineConfig([
   ...ts,
   globalIgnores([
     ".next/**",
+    ".next-production/**",
     "next-env.d.ts",
     "test-results/**",
     "playwright-report/**",

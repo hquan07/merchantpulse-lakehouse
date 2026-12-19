@@ -93,6 +93,9 @@ class CacheContracts(unittest.TestCase):
 
 class EndpointCacheContracts(unittest.TestCase):
     def setUp(self):
+        strict = patch("dashboard.app.FRESHNESS_CACHE_SECONDS", 0)
+        strict.start()
+        self.addCleanup(strict.stop)
         _cache.clear()
         self.calls = []
         self.token = "A"
@@ -186,6 +189,103 @@ class EndpointCacheContracts(unittest.TestCase):
             self.assertEqual(app.test_client().get("/api/metadata").status_code, 200)
         with patch("dashboard.app.trino.query", side_effect=QueryError("down")):
             self.assertEqual(app.test_client().get("/api/metadata").status_code, 503)
+
+
+class ShortResponseCacheContracts(unittest.TestCase):
+    def setUp(self):
+        from dashboard import app as mod
+        self.mod = mod
+        mod._cache.clear()
+        mod._responses.clear()
+        self.clock = [0]
+        self.token = 'A'
+        self.calls = []
+        for patcher in (
+            patch.object(mod, 'FRESHNESS_CACHE_SECONDS', 3),
+            patch.object(mod._responses, '_clock', lambda: self.clock[0]),
+            patch.object(mod.trino, 'query', side_effect=self.query),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(mod._responses.clear)
+
+    def query(self, sql):
+        self.calls.append(sql)
+        if sql == queries.FRESHNESS:
+            return [{'table_name': 'gold', 'gold_updated_at': self.token}]
+        if 'current_complete' in sql:
+            return [{'current_complete': True, 'previous_complete': True}]
+        if 'AS is_complete' in sql:
+            return [{'is_complete': True}]
+        return []
+
+    def test_warm_response_has_no_sql_then_rechecks_at_expiry(self):
+        client = app.test_client()
+        first = client.get('/api/metadata')
+        self.assertEqual(first.status_code, 200)
+        count = len(self.calls)
+        self.token = 'B'
+        self.clock[0] = 2.9
+        self.assertEqual(client.get('/api/metadata').get_json(), first.get_json())
+        self.assertEqual(len(self.calls), count)
+        self.clock[0] = 3
+        result = client.get('/api/metadata')
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.get_json()['freshness'][0]['gold_updated_at'], 'B')
+        self.assertGreater(len(self.calls), count + 2)
+
+    def test_scope_separation_and_failure_after_expiry(self):
+        client = app.test_client()
+        self.assertEqual(client.get('/api/dashboard/overview').status_code, 200)
+        n = len(self.calls)
+        self.assertEqual(client.get('/api/dashboard/overview?merchant_id=M000001').status_code, 200)
+        self.assertGreater(len(self.calls), n)
+        self.clock[0] = 3
+        with patch.object(self.mod.trino, 'query', side_effect=QueryError('down')):
+            self.assertEqual(client.get('/api/dashboard/overview').status_code, 503)
+        self.assertEqual(client.get('/api/dashboard/overview').status_code, 200)
+
+    def test_mid_load_commit_rejects_response_and_retry_succeeds(self):
+        def changing(sql):
+            result = self.query(sql)
+            if sql != queries.FRESHNESS:
+                self.token = 'B'
+            return result
+        with patch.object(self.mod.trino, 'query', side_effect=changing):
+            self.assertEqual(app.test_client().get('/api/metadata').status_code, 503)
+        self.assertEqual(app.test_client().get('/api/metadata').status_code, 200)
+
+    def test_pool_is_shared_across_requests_and_never_exceeds_four_data_queries(self):
+        lock = threading.Lock()
+        four_active, release = threading.Event(), threading.Event()
+        active = maximum = 0
+        def blocked(sql):
+            nonlocal active, maximum
+            with lock:
+                active += 1
+                maximum = max(active, maximum)
+                if active == 4:
+                    four_active.set()
+            try:
+                if not release.wait(5):
+                    raise RuntimeError('query wait timed out')
+                return [{'value': sql}]
+            finally:
+                with lock:
+                    active -= 1
+        with patch.object(self.mod.trino, 'query', side_effect=blocked), ThreadPoolExecutor(max_workers=2) as clients:
+            jobs = [
+                clients.submit(self.mod.execute, {str(i): f'SELECT {i+n*8}' for i in range(8)}, str(n))
+                for n in range(2)
+            ]
+            try:
+                self.assertTrue(four_active.wait(5))
+            finally:
+                release.set()
+            for job in jobs:
+                self.assertEqual(len(job.result()), 8)
+        self.assertEqual(maximum, 4)
+        self.assertEqual(active, 0)
 
 
 if __name__ == "__main__":

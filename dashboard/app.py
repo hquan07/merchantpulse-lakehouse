@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
@@ -27,12 +28,20 @@ trino = Trino()
 realtime_trino = (
     Trino(os.environ["DASHBOARD_REALTIME_TRINO_URL"]) if os.getenv("DASHBOARD_REALTIME_TRINO_URL") else None
 )
-# Snapshot tokens invalidate immediately; TTL bounds reuse while the token is unchanged.
+# Snapshot tokens invalidate SQL cache entries when Gold is checked.
 REPORT_CACHE_SECONDS = 300
 METADATA_CACHE_SECONDS = 900
 _cache = ResultCache(max_entries=256)
 _requests = SingleFlight()
 _freshness = SingleFlight()
+# Cache only validated batch responses. CDC bypasses this cache entirely.
+_freshness_seconds = os.getenv("DASHBOARD_FRESHNESS_CACHE_SECONDS", "3")
+if not _freshness_seconds.isdecimal() or not 0 <= int(_freshness_seconds) <= 5:
+    raise ValueError("DASHBOARD_FRESHNESS_CACHE_SECONDS must be an integer from 0 to 5")
+FRESHNESS_CACHE_SECONDS = int(_freshness_seconds)
+_responses = ResultCache(max_entries=256)
+# Shared by all HTTP requests in this process, not a new pool per request.
+_query_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="dashboard-sql")
 REALTIME_PROJECTION = "lakehouse.serving.v_realtime_payment_dashboard"
 REALTIME_WINDOWS = (5, 15, 60)
 REALTIME_TIMEOUT_SECONDS = 5
@@ -40,9 +49,21 @@ REALTIME_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 def execute(sqls, token, ttl=REPORT_CACHE_SECONDS):
-    return {
-        key: _cache.get_or_load((token, ttl, sql), ttl, lambda sql=sql: trino.query(sql)) for key, sql in sqls.items()
-    }
+    def read(item):
+        key, sql = item
+        return key, _cache.get_or_load((token, ttl, sql), ttl, lambda: trino.query(sql))
+
+    futures = [_query_pool.submit(read, item) for item in sqls.items()]
+    # Drain every task before propagating an error so requests leave no background SQL.
+    values, error = [], None
+    for future in futures:
+        try:
+            values.append(future.result())
+        except Exception as exc:
+            error = error or exc
+    if error is not None:
+        raise error
+    return dict(values)
 
 
 def read_freshness():
@@ -58,10 +79,16 @@ def cached(key, loader, ttl=REPORT_CACHE_SECONDS):
         after = read_freshness()
         if after != freshness:
             raise QueryError("Gold vừa cập nhật. Vui lòng tải lại để đọc cùng một phiên dữ liệu.")
-        return dict(data, freshness=freshness, cache_seconds=ttl)
+        return dict(data, freshness=freshness, cache_seconds=ttl, freshness_cache_seconds=FRESHNESS_CACHE_SECONDS)
 
-    # A completed response is never reused here: every request checks Gold again.
-    return _requests.run(key, load)
+    def validated():
+        return _requests.run(key, load)
+
+    if FRESHNESS_CACHE_SECONDS == 0:
+        return validated()
+    # A result is admitted only after both snapshot checks succeed. After expiry,
+    # a new check is mandatory, even when every SQL result remains cached.
+    return _responses.get_or_load(key, FRESHNESS_CACHE_SECONDS, validated)
 
 
 @app.get("/")

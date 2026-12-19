@@ -47,3 +47,6 @@ artifacts/
 
 # Local immutable ML feature and model runs
 /.insights-local/
+
+# Dedicated dashboard production build
+/frontend/.next-production/

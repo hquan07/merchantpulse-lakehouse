@@ -78,7 +78,16 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   }
   return body as T;
 }
-// Only in-flight requests are shared. Completed business responses are not cached here.
+// Filter options are reusable across tabs. Business/CDC responses stay uncached here.
+const METADATA_TTL_MS = 60_000;
+let metadata: { data: unknown; storedAt: number } | undefined;
+function cachedMetadata(path: string | null) {
+  return path === "/api/metadata" &&
+    metadata &&
+    Date.now() - metadata.storedAt < METADATA_TTL_MS
+    ? metadata.data
+    : undefined;
+}
 // A zero-delay abort lets React Strict Mode cleanup/setup reuse the same request.
 type Flight = {
   controller: AbortController;
@@ -88,7 +97,10 @@ type Flight = {
   abortTimer?: ReturnType<typeof setTimeout>;
 };
 const flights = new Map<string, Flight>();
-function subscribe(path: string, identity: string) {
+function subscribe(path: string, identity: string, refresh: number) {
+  const cached = refresh === 0 ? cachedMetadata(path) : undefined;
+  if (cached !== undefined)
+    return { promise: Promise.resolve(cached), release() {} };
   let flight = flights.get(identity);
   if (!flight) {
     const controller = new AbortController();
@@ -99,10 +111,16 @@ function subscribe(path: string, identity: string) {
       promise: Promise.resolve(),
     };
     const current = flight;
-    current.promise = get<unknown>(path, controller.signal).finally(() => {
-      current.settled = true;
-      if (flights.get(identity) === current) flights.delete(identity);
-    });
+    current.promise = get<unknown>(path, controller.signal)
+      .then((data) => {
+        if (path === "/api/metadata" && !controller.signal.aborted)
+          metadata = { data, storedAt: Date.now() };
+        return data;
+      })
+      .finally(() => {
+        current.settled = true;
+        if (flights.get(identity) === current) flights.delete(identity);
+      });
     flights.set(identity, current);
   }
   const current = flight;
@@ -129,10 +147,15 @@ export function useQuery<T>(path: string | null, refresh = 0) {
     identity: string;
     data?: T;
     error?: string;
-  }>({ identity: "" });
+  }>(() => {
+    const cached = cachedMetadata(path);
+    return cached === undefined
+      ? { identity: "" }
+      : { identity, data: cached as T };
+  });
   useEffect(() => {
     if (!path) return;
-    const subscription = subscribe(path, identity);
+    const subscription = subscribe(path, identity, refresh);
     let active = true;
     subscription.promise
       .then((data) => {
@@ -145,8 +168,18 @@ export function useQuery<T>(path: string | null, refresh = 0) {
       active = false;
       subscription.release();
     };
-  }, [path, identity]);
+  }, [path, identity, refresh]);
   return state.identity === identity
     ? { ...state, loading: false }
-    : { data: undefined, error: undefined, loading: Boolean(path) };
+    : {
+        data:
+          path === "/api/metadata"
+            ? ((cachedMetadata(path) ??
+                (JSON.parse(state.identity || "[]")[0] === path
+                  ? state.data
+                  : undefined)) as T | undefined)
+            : undefined,
+        error: undefined,
+        loading: Boolean(path),
+      };
 }

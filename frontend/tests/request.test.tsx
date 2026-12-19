@@ -88,3 +88,55 @@ it("deduplicates React StrictMode setup/cleanup without losing the response", as
   await waitFor(() => expect(result.current.data?.value).toBe("strict"));
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it("reuses metadata across tabs, retains it during explicit refresh and expires after a minute", async () => {
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  const initial = {
+    periods: [],
+    mcc: [],
+    provinces: [],
+    areas: [],
+    statuses: [],
+    freshness: [],
+  };
+  let resolve!: (response: Response) => void;
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify(initial)))
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((done) => {
+          resolve = done;
+        }),
+    )
+    .mockResolvedValueOnce(new Response(JSON.stringify(initial)));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const first = renderHook(
+      ({ refresh }) => useQuery<typeof initial>("/api/metadata", refresh),
+      { initialProps: { refresh: 0 } },
+    );
+    await waitFor(() => expect(first.result.current.data).toEqual(initial));
+    const second = renderHook(() => useQuery<typeof initial>("/api/metadata"));
+    expect(second.result.current.data).toEqual(initial);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    // An explicit refresh after expiry still supplies the old options so that
+    // the report request can start while metadata revalidates.
+    clock.mockReturnValue(now + 61_000);
+    first.rerender({ refresh: 1 });
+    expect(first.result.current.data).toEqual(initial);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    const updated = {
+      ...initial,
+      mcc: [{ mcc_code: "5812", mcc_name: "Ăn uống" }],
+    };
+    await act(async () => resolve(new Response(JSON.stringify(updated))));
+    await waitFor(() => expect(first.result.current.data).toEqual(updated));
+    clock.mockReturnValue(now + 122_000);
+    renderHook(() => useQuery<typeof initial>("/api/metadata"));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+  } finally {
+    clock.mockRestore();
+  }
+});

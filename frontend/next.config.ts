@@ -15,6 +15,8 @@ if (
   );
 const config: NextConfig = {
   poweredByHeader: false,
+  distDir:
+    process.env.DASHBOARD_PRODUCTION === "1" ? ".next-production" : ".next",
   async rewrites() {
     return [
       {
