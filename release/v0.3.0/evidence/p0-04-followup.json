@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-20",
+  "application_base_commit": "668464f53dd4aa91e102bea508b611fdee5b6ed6",
+  "gold_runtime_clone_commit": "cf67e49208e549c2ea06f673369746c56072dc03",
+  "scope": "Retained isolated P0.04 bounded batch, actual Gold DAG producers and actual Insights readiness",
+  "scheduler": {
+    "runs": [
+      {
+        "id": 7,
+        "run_id": "dataset_triggered__2026-12-20T03:38:06.415226+00:00",
+        "state": "failed",
+        "run_type": "dataset_triggered"
+      }
+    ],
+    "events": [
+      {
+        "uri": "merchantpulse://gold/rpt_store_daily",
+        "source_dag_id": "gold_rpt_store_daily_dag",
+        "source_task_id": "end_flag",
+        "source_run_id": "manual__p0_followup_rpt_store_daily"
+      },
+      {
+        "uri": "merchantpulse://gold/rpt_pos_recon_daily",
+        "source_dag_id": "gold_rpt_pos_recon_daily_dag",
+        "source_task_id": "end_flag",
+        "source_run_id": "manual__p0_followup_rpt_pos_recon_daily"
+      },
+      {
+        "uri": "merchantpulse://gold/mart_merchant_360",
+        "source_dag_id": "gold_mart_merchant_360_dag",
+        "source_task_id": "end_flag",
+        "source_run_id": "manual__p0_followup_mart_merchant_360"
+      }
+    ],
+    "tasks": [
+      {
+        "task_id": "evaluate",
+        "state": "upstream_failed",
+        "try_number": 0
+      },
+      {
+        "task_id": "features",
+        "state": "upstream_failed",
+        "try_number": 0
+      },
+      {
+        "task_id": "publish",
+        "state": "upstream_failed",
+        "try_number": 0
+      },
+      {
+        "task_id": "readiness",
+        "state": "failed",
+        "try_number": 2
+      },
+      {
+        "task_id": "score",
+        "state": "upstream_failed",
+        "try_number": 0
+      },
+      {
+        "task_id": "train",
+        "state": "upstream_failed",
+        "try_number": 0
+      },
+      {
+        "task_id": "verify",
+        "state": "upstream_failed",
+        "try_number": 0
+      }
+    ],
+    "linked_events": [
+      {
+        "uri": "merchantpulse://gold/rpt_store_daily",
+        "source_dag_id": "gold_rpt_store_daily_dag",
+        "source_task_id": "end_flag"
+      },
+      {
+        "uri": "merchantpulse://gold/rpt_pos_recon_daily",
+        "source_dag_id": "gold_rpt_pos_recon_daily_dag",
+        "source_task_id": "end_flag"
+      },
+      {
+        "uri": "merchantpulse://gold/mart_merchant_360",
+        "source_dag_id": "gold_mart_merchant_360_dag",
+        "source_task_id": "end_flag"
+      }
+    ],
+    "producer_runs_success": 3,
+    "observed_insights_runs_after_first_two_events": [
+      0,
+      0
+    ]
+  },
+  "readiness": {
+    "ready": false,
+    "gates": {
+      "stable_snapshots": true,
+      "daily_coverage": false,
+      "continuous_calendar": true,
+      "unique_store_day": true,
+      "silver_gold_parity": true
+    },
+    "coverage": [
+      {
+        "data_date": "2026-11-28",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-29",
+        "is_complete": true,
+        "loaded_ingestion_days": 2,
+        "required_ingestion_days": 2
+      },
+      {
+        "data_date": "2026-11-30",
+        "is_complete": false,
+        "loaded_ingestion_days": 1,
+        "required_ingestion_days": 2
+      }
+    ],
+    "observed_days": 3
+  },
+  "cdc": {
+    "prior_query_outcomes": [
+      {
+        "query_id": "20261220_031655_00000_7nxwy",
+        "elapsed_ms": 4860,
+        "waiting_ms": 4843,
+        "planning_ms": 0,
+        "outcome": "USER_CANCELED"
+      },
+      {
+        "query_id": "20261220_031656_00001_7nxwy",
+        "elapsed_ms": 5001,
+        "waiting_ms": 5000,
+        "planning_ms": 0,
+        "outcome": "USER_CANCELED"
+      },
+      {
+        "query_id": "20261220_031703_00002_7nxwy",
+        "elapsed_ms": 3118,
+        "outcome": "FINISHED"
+      }
+    ],
+    "read_only_current_windows": [
+      {
+        "minutes": 5,
+        "status": "stale",
+        "count": 5
+      },
+      {
+        "minutes": 15,
+        "status": "stale",
+        "count": 20
+      },
+      {
+        "minutes": 60,
+        "status": "stale",
+        "count": 85
+      }
+    ]
+  },
+  "tests": {
+    "dashboard": 36,
+    "p10_executed": 40,
+    "p10_skipped_database": 2,
+    "p0_acceptance": 18,
+    "cdc": 11,
+    "insights_executed": 21,
+    "insights_module_skipped": 1
+  },
+  "baseline": {
+    "core_tables": 4,
+    "snapshot_tables": 18,
+    "fingerprints_unchanged": true,
+    "healthy_containers": 9,
+    "isolated_containers_stopped": 7
+  }
+}

@@ -1,10 +1,12 @@
 """Contract tests for input boundaries, weighted KPIs and coverage/cache behavior."""
 
 import io
+import json
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from dashboard import queries
 from dashboard.app import _cache, app
@@ -159,6 +161,45 @@ class DashboardContract(unittest.TestCase):
         self.assertIn("FROM lakehouse.serving.v_realtime_payment_dashboard", sql)
         self.assertNotIn("lakehouse.silver", sql.lower())
         self.assertEqual(query.call_args.kwargs, {"timeout_seconds": 5, "max_rows": 2})
+
+    def test_trino_errors_preserve_safe_diagnostic_context(self):
+        query_id = "20261220_031655_00000_7nxwy"
+        first_page = io.BytesIO(
+            json.dumps({"id": query_id, "nextUri": "http://trino:8080/v1/statement/next"}).encode()
+        )
+        with patch("dashboard.trino.urlopen", side_effect=[first_page, TimeoutError("socket details")]):
+            with self.assertRaises(QueryError) as result:
+                Trino().query("SELECT 1")
+        self.assertEqual(result.exception.code, "TIMEOUT")
+        self.assertEqual(result.exception.query_id, query_id)
+        self.assertNotIn("socket details", str(result.exception))
+        with patch("dashboard.trino.urlopen", side_effect=URLError("private transport details")):
+            with self.assertRaises(QueryError) as result:
+                Trino().query("SELECT 1")
+        self.assertEqual(result.exception.code, "CONNECTION_ERROR")
+        with patch("dashboard.trino.urlopen", side_effect=HTTPError("", 503, "not ready", {}, None)):
+            with self.assertRaises(QueryError) as result:
+                Trino().query("SELECT 1")
+        self.assertEqual(result.exception.code, "HTTP_503")
+        failed_page = io.BytesIO(json.dumps({"id": query_id, "error": {"errorName": "PERMISSION_DENIED"}}).encode())
+        with patch("dashboard.trino.urlopen", return_value=failed_page):
+            with self.assertRaises(QueryError) as result:
+                Trino().query("SELECT 1")
+        self.assertEqual(str(result.exception), "PERMISSION_DENIED")
+        self.assertEqual(result.exception.query_id, query_id)
+
+    def test_realtime_error_logs_context_without_raw_error_or_sql(self):
+        error = QueryError("private message", code="TIMEOUT", query_id="20261220_031655_00000_7nxwy")
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}),
+            patch("dashboard.app.trino.query", side_effect=error),
+            self.assertLogs(level="WARNING") as logs,
+        ):
+            response = self.client.get("/api/dashboard/realtime?window_minutes=15").get_json()
+        self.assertEqual(response["status"], "unavailable")
+        self.assertIsNone(response["data"])
+        self.assertIn("code=TIMEOUT query_id=20261220_031655_00000_7nxwy window_minutes=15", logs.output[0])
+        self.assertNotIn("private message", logs.output[0])
 
     def test_realtime_endpoint_distinguishes_stale_and_unavailable_from_empty(self):
         now = datetime.now(timezone.utc)

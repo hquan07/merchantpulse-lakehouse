@@ -13,6 +13,8 @@
 
 ## Tiến độ nghiệm thu
 
+[Kiểm tra bổ sung P0.04](P0-04-FOLLOWUP.md) đã xác nhận ba DAG Gold thật phát Dataset và Insights chặn publish khi thiếu coverage, đồng thời bổ sung chẩn đoán lỗi truy vấn CDC.
+
 [P0.04](P0-04.md) kiểm tra batch dựng mới, sự kiện CDC, scheduler theo Dataset và ML publish lặp. Xem [kết quả theo từng luồng](evidence/p0-04.json) và phạm vi ngày đủ dữ liệu.
 
 [P0.03 ngày 20/12/2026](ACCEPTANCE.md) đã kiểm tra 61 ngày trên dữ liệu giữ lại, chạy lại hai test PostgreSQL P10, chấm điểm ML offline và xác minh giao diện qua API thật. Xem [bằng chứng](evidence/p0-03.json) và các điều kiện được chuyển sang P0.04. Bảng dưới ghi lại điểm xuất phát trước P0.03.
