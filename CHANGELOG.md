@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — sandbox experiments
+
+- Added [P1-B active-source verification](release/v0.5.0/P1-B.md) with rolling payment windows, checkpoint retries and local API/browser measurements.
+
 ## Unreleased — v0.3.0 candidate
 
 - Integrated the Next.js dashboard with the Flask API, interactive reports, merchant comparison, regional drill-down, chart exports and snapshot-aware caching.

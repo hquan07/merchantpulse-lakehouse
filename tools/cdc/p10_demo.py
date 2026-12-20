@@ -181,7 +181,7 @@ def live(d, session_id, cycles, count, interval):
             d.pg("UPDATE p10.session_guard SET paused=true")
 
 
-def serving(d):
+def serving(d, port=28085):
     cfg = d.out / "trino"
     (cfg / "catalog").mkdir(parents=True, exist_ok=True)
     (cfg / "config.properties").write_text(
@@ -219,7 +219,7 @@ def serving(d):
                 "image": "merchant-trino:481-v0.2.0",
                 "profiles": ["streaming"],
                 "labels": {LABEL: d.s["token"]},
-                "ports": ["127.0.0.1:28085:8080"],
+                "ports": [f"127.0.0.1:{int(port)}:8080"],
                 "mem_limit": "1280m",
                 "volumes": [str(cfg) + ":/etc/trino:ro"],
             }
