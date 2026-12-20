@@ -5,6 +5,7 @@
 - Integrated the Next.js dashboard with the Flask API, interactive reports, merchant comparison, regional drill-down, chart exports and snapshot-aware caching.
 - Added isolated P10 payment analytics for Overview, Sales and Merchants. The 5/15/60-minute projections remain separate from batch Gold.
 - Added merchant alerts, peer groups, seven-day forecasts and offline model evaluation. Investigation notes remain local to the browser.
+- Added [isolated acceptance checks](release/v0.3.0/P0-04.md) for payment duplicates, idle CDC windows, dataset scheduling and repeated Insights publication.
 
 See the [candidate scope and outstanding acceptance checks](release/v0.3.0/README.md). No release tag has been assigned to this candidate.
 

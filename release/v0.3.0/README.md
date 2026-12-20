@@ -1,6 +1,6 @@
 # MerchantPulse v0.3.0 · Dashboard và Insights
 
-**Đang chuẩn bị, chưa phát hành.** Mốc tích hợp là `develop` tại `962653f` sau [PR #9](https://github.com/hquan07/merchantpulse-lakehouse/pull/9) và [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10). Commit này xác định đầu vào của P0. Commit dùng để nghiệm thu cuối sẽ được ghi riêng.
+**Đang chuẩn bị, chưa phát hành.** Mốc tích hợp là `develop` tại `962653f` sau [PR #9](https://github.com/hquan07/merchantpulse-lakehouse/pull/9) và [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10). Commit này xác định đầu vào của P0. Mốc ứng dụng dùng cho P0.04 là `cf67e49`.
 
 [Quickstart](QUICKSTART.md) · [Dịch vụ và cổng](SERVICES.md) · [Trang dự án](../../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Giao diện và API](../../frontend/README.md) · [Changelog](../../CHANGELOG.md)
 
@@ -13,7 +13,9 @@
 
 ## Tiến độ nghiệm thu
 
-[P0.03 ngày 20/12/2026](ACCEPTANCE.md) đã kiểm tra 61 ngày trên dữ liệu giữ lại, chạy lại hai test PostgreSQL P10, chấm điểm ML offline và xác minh giao diện qua API thật. Xem [bằng chứng](evidence/p0-03.json) và các điều kiện còn mở cho P0.04. Bảng dưới ghi lại điểm xuất phát trước P0.03.
+[P0.04](P0-04.md) kiểm tra batch dựng mới, sự kiện CDC, scheduler theo Dataset và ML publish lặp. Xem [kết quả theo từng luồng](evidence/p0-04.json) và phạm vi ngày đủ dữ liệu.
+
+[P0.03 ngày 20/12/2026](ACCEPTANCE.md) đã kiểm tra 61 ngày trên dữ liệu giữ lại, chạy lại hai test PostgreSQL P10, chấm điểm ML offline và xác minh giao diện qua API thật. Xem [bằng chứng](evidence/p0-03.json) và các điều kiện được chuyển sang P0.04. Bảng dưới ghi lại điểm xuất phát trước P0.03.
 
 ### Bằng chứng trước P0.03
 

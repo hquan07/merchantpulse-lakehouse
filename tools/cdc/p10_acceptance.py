@@ -10,6 +10,7 @@ from tools.cdc.p10_demo import generate, publish, verified
 
 p = argparse.ArgumentParser()
 p.add_argument("--session", type=Path, required=True)
+p.add_argument("--projection-only", action="store_true", help="Stop after mutation parity and projection retry")
 a = p.parse_args()
 d = verified(a.session)
 evidence = {}
@@ -57,6 +58,8 @@ rows = api.query(
     "SELECT window_minutes,transaction_count,cast(amount_total AS varchar) amount_total,"
     "success_count,failed_count FROM lakehouse.serving.v_realtime_payment_dashboard ORDER BY window_minutes"
 )
+if [row["window_minutes"] for row in rows] != [5, 15, 60]:
+    raise ValueError("Missing or duplicate projection windows")
 for row in rows:
     minutes = row["window_minutes"]
     stamp = proof["observed_at"]
@@ -77,10 +80,13 @@ after = api.query(
 )
 assert rows == after
 evidence["projection_retry_idempotent"] = True
-# Reuse P9 recovery drills: same retained main checkpoint; separate replay checkpoint
-# is explicitly supported by that runbook and never replaces the main checkpoint.
-d.restart("consumer")
-d.replay()
-evidence["consumer_restart_and_replay"] = True
-save(d.out / "p10-acceptance.json", evidence)
-print(json.dumps({"passed": True, "evidence": str(d.out / "p10-acceptance.json")}))
+if a.projection_only:
+    output = d.out / "p10-projection-acceptance.json"
+else:
+    # Reuse the P9 drills with a separate replay checkpoint.
+    d.restart("consumer")
+    d.replay()
+    evidence["consumer_restart_and_replay"] = True
+    output = d.out / "p10-acceptance.json"
+save(output, evidence)
+print(json.dumps({"passed": True, "evidence": str(output)}))
