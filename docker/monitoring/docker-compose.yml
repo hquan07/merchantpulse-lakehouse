@@ -1,0 +1,100 @@
+# Optional single-host Linux monitoring stack. No dependency on batch Compose services.
+name: merchantpulse_monitoring
+services:
+  collector:
+    profiles: [monitoring]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: merchantpulse-monitoring-collector:0.1
+    network_mode: host
+    mem_limit: 256m
+    environment:
+      MONITOR_API_URL: ${MONITOR_API_URL-http://127.0.0.1:8090}
+      MONITOR_API_METRICS_EXPECTED: ${MONITOR_API_METRICS_EXPECTED:-0}
+      MONITOR_TRINO_URL: ${MONITOR_TRINO_URL-http://127.0.0.1:8085}
+      MONITOR_TRINO_OBSERVER: ${MONITOR_TRINO_OBSERVER:-ml_readiness_observer}
+      MONITOR_BATCH_ALERT_MODE: ${MONITOR_BATCH_ALERT_MODE:-historical}
+      MONITOR_BATCH_DEADLINE_HOUR: ${MONITOR_BATCH_DEADLINE_HOUR:-6}
+      MONITOR_CORE_TCP: ${MONITOR_CORE_TCP-127.0.0.1:5434}
+      MONITOR_CORE_DSN: ${MONITOR_CORE_DSN:-}
+      MONITOR_ORACLE_TCP: ${MONITOR_ORACLE_TCP:-}
+      MONITOR_SFTP_TCP: ${MONITOR_SFTP_TCP:-}
+      MONITOR_MINIO_HEALTH_URL: ${MONITOR_MINIO_HEALTH_URL-http://127.0.0.1:19000/minio/health/live}
+      MONITOR_ICEBERG_HEALTH_URL: ${MONITOR_ICEBERG_HEALTH_URL-http://127.0.0.1:8181/v1/config}
+      MONITOR_AIRFLOW_DSN: ${MONITOR_AIRFLOW_DSN:-}
+      MONITOR_AIRFLOW_HEALTH_URL: ${MONITOR_AIRFLOW_HEALTH_URL:-}
+      MONITOR_SPARK_MASTER_URL: ${MONITOR_SPARK_MASTER_URL:-}
+      MONITOR_SPARK_STAGES_URL: ${MONITOR_SPARK_STAGES_URL:-}
+      MONITOR_CONNECT_URL: ${MONITOR_CONNECT_URL:-}
+      MONITOR_KAFKA_METRICS_URL: ${MONITOR_KAFKA_METRICS_URL:-}
+      MONITOR_QUALITY_DATE: ${MONITOR_QUALITY_DATE:-}
+      MONITOR_ICEBERG_ENABLED: ${MONITOR_ICEBERG_ENABLED:-0}
+      MONITOR_EVALUATION_ENABLED: ${MONITOR_EVALUATION_ENABLED:-0}
+      MONITOR_SLOW_INTERVAL_SECONDS: ${MONITOR_SLOW_INTERVAL_SECONDS:-300}
+      MONITOR_PROGRESS_FILE: ${MONITOR_PROGRESS_FILE:-}
+    volumes:
+      - ../../:/opt/project:ro
+      - ${MONITOR_PROGRESS_HOST_DIR:-.}:/monitor/progress:ro
+      - alert-events:/data
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.13.4@sha256:87861b8cf91579109319ebc300f3f1060e6da9c05d6ae8ad15a20c879e84e32e
+    network_mode: host
+    mem_limit: 512m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.listen-address=127.0.0.1:19090
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+  alertmanager:
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5
+    network_mode: host
+    mem_limit: 128m
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --web.listen-address=127.0.0.1:19093
+      - --cluster.listen-address=
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:13.2.4@sha256:dbbc38ea21103cefb50396340cd88afec779c7e070b0a7bf5a75b4ce46651d3f
+    network_mode: host
+    mem_limit: 512m
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "13000"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+  kafka-exporter:
+    profiles: [monitoring-kafka]
+    image: danielqsj/kafka-exporter:v1.10.0@sha256:346a53c2489a3530790d01f7b96632496d0d58926662f4c35bb65f569db2ab42
+    network_mode: host
+    mem_limit: 128m
+    command:
+      - --kafka.server=${MONITOR_KAFKA_BROKER:-127.0.0.1:19092}
+      - --web.listen-address=127.0.0.1:19308
+      - --topic.filter=^cdc\.core\.payment_txn$
+      - --group.filter=^merchantpulse.*$
+volumes:
+  alert-events:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:

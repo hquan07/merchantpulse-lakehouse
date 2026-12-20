@@ -10,6 +10,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
+from dashboard import metrics
+
 
 class QueryError(RuntimeError):
     def __init__(self, message, *, code="QUERY_ERROR", query_id=None):
@@ -29,6 +31,24 @@ class Trino:
         }
 
     def query(self, sql, *, timeout_seconds=50, max_rows=500):
+        started = time.monotonic()
+        result = "success"
+        try:
+            return self._query(sql, timeout_seconds=timeout_seconds, max_rows=max_rows)
+        except QueryError as exc:
+            result = "error"
+            metrics.increment("mp_trino_query_errors_total", error_class=metrics.error_class(exc.code))
+            metrics.log_event("trino", error_class=metrics.error_class(exc.code), query_id=exc.query_id)
+            raise
+        except Exception:
+            result = "error"
+            metrics.increment("mp_trino_query_errors_total", error_class="internal_error")
+            raise
+        finally:
+            metrics.increment("mp_trino_queries_total", result=result)
+            metrics.observe("mp_trino_query_duration_seconds", time.monotonic() - started, result=result)
+
+    def _query(self, sql, *, timeout_seconds=50, max_rows=500):
         if not re.match(r"^\s*(SELECT|WITH)\b", sql, re.IGNORECASE) or ";" in sql:
             raise ValueError("Only one SELECT is allowed")
         if not 1 <= timeout_seconds <= 50 or not 1 <= max_rows <= 5000:
@@ -59,6 +79,7 @@ class Trino:
                     raise QueryError("Result exceeds dashboard row limit", code="ROW_LIMIT", query_id=query_id)
                 next_uri = body.get("nextUri")
                 if not next_uri:
+                    metrics.log_event("trino", query_id=query_id, outcome="success")
                     return [dict(zip(columns, row, strict=True)) for row in rows]
                 # Local Docker coordinator advertises its internal hostname. Keep the configured origin.
                 part = urlsplit(next_uri)

@@ -5,15 +5,17 @@ from __future__ import annotations
 import logging
 import os
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from dashboard import queries
+from dashboard import metrics, queries
 from dashboard.analytics import ID
 from dashboard.analytics import report as analytics_report
 from dashboard.cache import ResultCache, SingleFlight
@@ -32,7 +34,7 @@ realtime_trino = (
 # Snapshot tokens invalidate SQL cache entries when Gold is checked.
 REPORT_CACHE_SECONDS = 300
 METADATA_CACHE_SECONDS = 900
-_cache = ResultCache(max_entries=256)
+_cache = ResultCache(max_entries=256, name="sql")
 _requests = SingleFlight()
 _freshness = SingleFlight()
 # Cache only validated batch responses. CDC bypasses this cache entirely.
@@ -40,7 +42,7 @@ _freshness_seconds = os.getenv("DASHBOARD_FRESHNESS_CACHE_SECONDS", "3")
 if not _freshness_seconds.isdecimal() or not 0 <= int(_freshness_seconds) <= 5:
     raise ValueError("DASHBOARD_FRESHNESS_CACHE_SECONDS must be an integer from 0 to 5")
 FRESHNESS_CACHE_SECONDS = int(_freshness_seconds)
-_responses = ResultCache(max_entries=256)
+_responses = ResultCache(max_entries=256, name="report")
 # Shared by all HTTP requests in this process, not a new pool per request.
 _query_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="dashboard-sql")
 REALTIME_PROJECTION = "lakehouse.serving.v_realtime_payment_dashboard"
@@ -54,7 +56,7 @@ def execute(sqls, token, ttl=REPORT_CACHE_SECONDS):
         key, sql = item
         return key, _cache.get_or_load((token, ttl, sql), ttl, lambda: trino.query(sql))
 
-    futures = [_query_pool.submit(read, item) for item in sqls.items()]
+    futures = [_query_pool.submit(copy_context().run, read, item) for item in sqls.items()]
     # Drain every task before propagating an error so requests leave no background SQL.
     values, error = [], None
     for future in futures:
@@ -457,6 +459,8 @@ def bad_filter(exc):
 
 @app.errorhandler(QueryError)
 def query_failed(exc):
+    if metrics.enabled():
+        g.telemetry_error = metrics.error_class(exc.code)
     logging.warning("Dashboard query failed: %s", exc)
     return jsonify(error=str(exc), retryable=True), 503
 
@@ -470,8 +474,48 @@ def unexpected_error(exc):
             )
             return jsonify(error=message), exc.code
         return exc
+    if metrics.enabled():
+        g.telemetry_error = "internal_error"
     logging.error("Dashboard request failed (%s)", type(exc).__name__)
     return jsonify(error="Lỗi nội bộ dashboard. Vui lòng thử tải lại."), 500
+
+
+@app.before_request
+def start_telemetry():
+    if metrics.enabled() and request.path != "/metrics":
+        g.telemetry_start = time.monotonic()
+        g.telemetry_id = uuid.uuid4().hex
+        g.telemetry_token = metrics.request_id.set(g.telemetry_id)
+
+
+@app.teardown_request
+def end_telemetry(_error):
+    token = g.pop("telemetry_token", None)
+    if token is not None:
+        metrics.request_id.reset(token)
+
+
+@app.get("/metrics")
+def prometheus_metrics():
+    if not metrics.enabled():
+        return Response(status=404)
+    return Response(metrics.render(), content_type="text/plain; version=0.0.4; charset=utf-8")
+
+
+@app.after_request
+def record_telemetry(response):
+    if hasattr(g, "telemetry_start"):
+        duration = time.monotonic() - g.telemetry_start
+        route = request.url_rule.rule if request.url_rule else "unmatched"
+        method = request.method if request.method in ("GET", "HEAD", "POST", "OPTIONS") else "OTHER"
+        status = f"{response.status_code // 100}xx"
+        metrics.increment("mp_api_requests_total", route=route, method=method, status=status)
+        metrics.observe("mp_api_request_duration_seconds", duration, route=route, method=method)
+        metrics.log_event("http", request_id=g.telemetry_id, route=route, method=method,
+                          status=response.status_code, duration_ms=round(duration * 1000),
+                          error_class=getattr(g, "telemetry_error", None))
+        response.headers["X-Request-ID"] = g.telemetry_id
+    return response
 
 
 @app.after_request
