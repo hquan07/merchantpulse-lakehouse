@@ -22,10 +22,27 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
         ? ["status", "generated_at", "window_minutes", "scope"]
         : path.startsWith("/api/dashboard/")
           ? ["summary", "rows", "count", "freshness"]
-          : path.startsWith("/api/merchant/")
+          : path.startsWith("/api/merchant/") &&
+              !path.split("?")[0].endsWith("/insights")
             ? ["profile", "recommendations", "coverage", "freshness"]
             : [];
-  if (analytics) {
+  if (path === "/api/freshness/batch") {
+    const coverage = body.coverage;
+    if (
+      !["complete", "partial", "unavailable"].includes(body.status) ||
+      !Array.isArray(body.freshness) ||
+      !coverage ||
+      !Number.isFinite(Date.parse(body.checked_at)) ||
+      !Number.isSafeInteger(coverage.complete_days) ||
+      coverage.complete_days < 0 ||
+      !Number.isSafeInteger(coverage.reported_days) ||
+      coverage.reported_days < coverage.complete_days ||
+      (coverage.expected_days !== null &&
+        (!Number.isSafeInteger(coverage.expected_days) ||
+          coverage.expected_days < coverage.reported_days))
+    )
+      throw new Error("API độ mới dữ liệu batch trả contract không hợp lệ.");
+  } else if (analytics) {
     if (
       !["fresh", "stale", "unavailable"].includes(body.status) ||
       required.some((key) => !Array.isArray(body[key])) ||

@@ -262,6 +262,12 @@ METADATA = {
     "statuses": f"SELECT DISTINCT recon_status FROM {V}v_pos_recon_daily ORDER BY 1 LIMIT 30",
 }
 FRESHNESS = f"SELECT * FROM {V}v_gold_freshness ORDER BY table_name"
+BATCH_FRESHNESS_COVERAGE = f"""SELECT cast(min(period_start) AS varchar) first_day,
+    cast(max(period_start) AS varchar) last_day,
+    date_diff('day',min(period_start),max(period_start))+1 expected_days,
+    count(DISTINCT CASE WHEN is_complete THEN period_start END) complete_days,
+    count(DISTINCT period_start) reported_days
+    FROM {V}v_batch_coverage WHERE period_type='D'"""
 
 
 def merchant_queries(merchant_id):

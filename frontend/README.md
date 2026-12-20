@@ -6,12 +6,12 @@ Frontend App Router/React/TypeScript thay thế phần hiển thị dashboard Fl
 
 Giao diện đã tích hợp vào `develop` trong [ứng viên v0.3.0](../release/v0.3.0/README.md). Next.js chạy tại 8092, Flask phục vụ API và giao diện P5 tại 8090.
 
-| Route | Phạm vi |
-|---|---|
-| `/overview`, `/sales`, `/merchants` | Batch Gold hoặc CDC cô lập theo cửa sổ 5/15/60 phút |
-| `/regions`, `/pos-reconciliation` | Báo cáo batch theo phạm vi đã chọn |
-| `/merchants/[merchantId]` | Hồ sơ mới nhất và tín hiệu Insights nếu có |
-| `/insights` | Cảnh báo, nhóm merchant, dự báo và đánh giá mô hình của run đã công bố |
+| Route                               | Phạm vi                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `/overview`, `/sales`, `/merchants` | Batch Gold hoặc CDC cô lập theo cửa sổ 5/15/60 phút                    |
+| `/regions`, `/pos-reconciliation`   | Báo cáo batch theo phạm vi đã chọn                                     |
+| `/merchants/[merchantId]`           | Hồ sơ mới nhất và tín hiệu Insights nếu có                             |
+| `/insights`                         | Cảnh báo, nhóm merchant, dự báo và đánh giá mô hình của run đã công bố |
 
 Xem [luồng dữ liệu và cách tính KPI](../release/v0.3.0/ARCHITECTURE.md) trước khi so sánh panel CDC với báo cáo doanh thu.
 
@@ -50,9 +50,15 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 
 ## Tương tác và quy tắc dữ liệu
 
+- **Độ mới dữ liệu** trên header mở trang tổng hợp trạng thái Batch Gold, CDC 15 phút và Insights. Batch đo coverage của các ngày trong khoảng báo cáo đã công bố và commit Iceberg từng bảng. CDC dùng watermark và ngưỡng hiện có. Insights dùng snapshot input của run đã công bố. Lần mở đầu đọc ba nguồn độc lập, nút Kiểm tra lại cập nhật kết quả. Thời điểm kiểm tra được hiển thị riêng với thời điểm dữ liệu.
+- **Bộ lọc đã lưu** lưu phạm vi đang áp dụng trong localStorage theo route và nguồn phân tích. Có thể lưu, đổi tên, áp dụng, xóa, đặt lại mặc định. Khi mở URL có bộ lọc, URL xác định phạm vi đang xem. Phát hiện kỳ Gold hoặc lựa chọn danh mục không còn hợp lệ trước khi áp dụng preset.
+- CDC đưa cửa sổ, sort và trang vào URL bằng các trường riêng `window_minutes`, `cdc_sort`, `cdc_page`. Insights đọc phạm vi và view từ URL. Bộ lọc đã lưu chỉ chứa tiêu chí phân tích, bỏ qua trang, sort và cài đặt tự làm mới.
+
+[Báo cáo kiểm tra D1](D1.md).
+
 - Nhấn tiêu đề cột số để đổi tăng/giảm; mũi tên và `aria-sort` thể hiện hướng hiện tại. Backend sắp xếp toàn bộ kết quả trước khi phân trang; null luôn ở cuối, các hạng MCC vẫn là hạng Gold đã tính. Dropdown Sắp xếp cũng có đủ 2 chiều cho từng cột. Bảng dữ liệu biểu đồ sắp xếp trên vùng đang xem mà không đổi đường biểu đồ.
 - Filter theo ngữ cảnh, tìm tên, sort, page nằm trong URL; Back/Forward/reload khôi phục phạm vi. Đổi filter/sort trở lại trang 1. Chuyển route chỉ mang filter được route đích hỗ trợ.
-- Nút **Ẩn bộ lọc / Hiện bộ lọc** thu gọn phần Phạm vi báo cáo ở cả 5 tab; tiêu đề và nút mở lại luôn hiển thị. Ẩn/hiện giữ nguyên giá trị đang nhập, không áp dụng bộ lọc và không gọi lại API. Bộ lọc đã áp dụng tiếp tục có hiệu lực; trạng thái thu gọn được giữ khi đổi sort/trang/phạm vi ngay trên tab đó, và mặc định mở khi tải lại trang.
+- Nút **Ẩn bộ lọc / Hiện bộ lọc** thu gọn phần Phạm vi báo cáo ở cả 5 tab; tiêu đề và nút mở lại luôn hiển thị. Ẩn/hiện giữ nguyên giá trị đang nhập, không áp dụng bộ lọc và không gọi lại API. Bộ lọc đã áp dụng tiếp tục có hiệu lực; trạng thái thu gọn được giữ khi đổi sort/trang/phạm vi ngay trên tab đó, và được lưu trong sessionStorage theo tab, mặc định thu gọn ở màn hình nhỏ.
 - Các màn hình theo kỳ chỉ chọn period thật từ metadata. Nếu khoảng ngày không khớp, UI chọn kỳ có sẵn và hiện thông báo.
 - KPI mở native dialog ở giữa viewport, cuộn nội dung khi cần; Escape đóng và trả focus. Chọn KPI có chuỗi ngày tương ứng thay biểu đồ; hộp chi tiết KPI sai lệch POS có nút **Xem nhóm sai lệch** để lọc `EXCEPTIONS`.
 - Click điểm/cột biểu đồ để lọc ngày/trạng thái/khu vực. Bảng dữ liệu biểu đồ là đường tương tác bằng bàn phím tương đương.
@@ -152,7 +158,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-E2E chạy **Next production thật và proxy thật**, với **API fixture synthetic** trên 8090. Hai port 8090/8092 phải trống trước test; test không tái sử dụng API có sẵn. Fixture không được import vào application, không tự fallback vào UI. Playwright tự dừng các server test. Screenshot nằm trong `frontend/test-results/` (ignored).
+E2E chạy **Next production thật và proxy thật**, với **API fixture synthetic** trên 8090. Hai port 8090/8092 phải trống trước test. Có thể chọn cặp cổng riêng qua `MP_TEST_API_PORT` và `MP_TEST_UI_PORT`, đồng thời đặt `API_INTERNAL_URL` cho build và test. Test không tái sử dụng API có sẵn. Fixture không được import vào application, không tự fallback vào UI. Playwright tự dừng các server test. Screenshot nằm trong `frontend/test-results/` (ignored).
 
 E2E kiểm mã lỗi 400/503 xuyên proxy, decimal, CSV, filter/page/history, 5 routes, latest profile, region drill-down, POS, coverage/null, empty/error, menu bàn phím, không tràn viewport tablet và request cùng origin. Kiểm biểu đồ gồm màu/nét nhất quán, tải PNG/SVG/CSV ở cả 6 biểu đồ, zoom/khôi phục, thang Y, mở rộng/đóng/focus, độ chính xác CSV vùng xem và giao diện mobile. Unit kiểm precision, CSV, route filters/period fallback và cuộc đua response.
 

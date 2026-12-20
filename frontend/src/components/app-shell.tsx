@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { FreshnessCenter } from "./freshness-center";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import {
@@ -110,9 +111,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="breadcrumb">
             MerchantPulse <span>/</span> Analytics workspace
           </span>
-          <span className="readonly">
-            <span /> Chỉ đọc
-          </span>
+          <div className="topbar-tools">
+            <FreshnessCenter />
+            <span className="readonly">
+              <span /> Chỉ đọc
+            </span>
+          </div>
         </header>
         <main id="main" tabIndex={-1}>
           {children}

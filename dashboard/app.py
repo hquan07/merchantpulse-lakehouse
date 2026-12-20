@@ -111,6 +111,24 @@ def metadata():
     )
 
 
+@app.get("/api/freshness/batch")
+def batch_freshness():
+    def load(_token):
+        coverage = trino.query(queries.BATCH_FRESHNESS_COVERAGE, max_rows=1)[0]
+        return {"coverage": coverage, "checked_at": datetime.now(REALTIME_TIMEZONE).isoformat()}
+
+    payload = cached("batch-freshness", load, 0)
+    coverage = payload["coverage"]
+    expected = coverage["expected_days"]
+    if not expected or not payload["freshness"]:
+        status = "unavailable"
+    elif coverage["complete_days"] != expected or any(not row["gold_updated_at"] for row in payload["freshness"]):
+        status = "partial"
+    else:
+        status = "complete"
+    return jsonify({**payload, "status": status})
+
+
 @app.get("/api/service-status")
 def service_status():
     result = {"API": "Sẵn sàng"}

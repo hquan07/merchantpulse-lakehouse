@@ -162,6 +162,32 @@ class DashboardContract(unittest.TestCase):
         self.assertNotIn("lakehouse.silver", sql.lower())
         self.assertEqual(query.call_args.kwargs, {"timeout_seconds": 5, "max_rows": 2})
 
+    def test_batch_freshness_counts_gaps_and_uses_snapshot_times(self):
+        gold = [{"table_name": "rpt_store_daily", "gold_updated_at": "2026-12-12T03:57:38+07:00"}]
+        for coverage, expected in (
+            (dict(first_day="2026-11-01", last_day="2026-11-30", expected_days=30, reported_days=30,
+                  complete_days=30), "complete"),
+            (dict(first_day="2026-11-01", last_day="2026-11-30", expected_days=30, reported_days=29,
+                  complete_days=28), "partial"),
+            (dict(first_day=None, last_day=None, expected_days=None, reported_days=0, complete_days=0),
+             "unavailable"),
+        ):
+            with self.subTest(expected=expected), patch("dashboard.app.trino.query", side_effect=[gold, [coverage], gold]):
+                response = self.client.get("/api/freshness/batch")
+            self.assertEqual(response.status_code, 200)
+            body = response.get_json()
+            self.assertEqual(body["status"], expected)
+            self.assertEqual(body["coverage"], coverage)
+            self.assertEqual(body["freshness"], gold)
+            self.assertTrue(body["checked_at"].endswith("+07:00"))
+
+    def test_batch_freshness_rejects_snapshot_change(self):
+        before = [{"table_name": "rpt_store_daily", "gold_updated_at": "before"}]
+        after = [{"table_name": "rpt_store_daily", "gold_updated_at": "after"}]
+        coverage = {"expected_days": 1, "complete_days": 1, "reported_days": 1}
+        with patch("dashboard.app.trino.query", side_effect=[before, [coverage], after]):
+            self.assertEqual(self.client.get("/api/freshness/batch").status_code, 503)
+
     def test_trino_errors_preserve_safe_diagnostic_context(self):
         query_id = "20261220_031655_00000_7nxwy"
         first_page = io.BytesIO(

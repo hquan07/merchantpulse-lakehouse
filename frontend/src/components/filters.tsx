@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { fields, screens, labels } from "@/lib/screens";
 import type { Filters as State, Metadata, Tab } from "@/lib/types";
+import { SavedFilters } from "./saved-filters";
 export function FilterBar({
   tab,
   meta,
@@ -26,7 +27,10 @@ export function FilterBar({
       filters[key] && !(key === "geo_level" && filters[key] === "PROVINCE"),
   );
   const reset = () =>
-    onApply(Object.fromEntries(Object.keys(filters).map((key) => [key, ""])));
+    onApply({
+      ...Object.fromEntries(Object.keys(filters).map((key) => [key, ""])),
+      page: "1",
+    });
 
   const select = (
     key: string,
@@ -87,6 +91,13 @@ export function FilterBar({
           <SlidersHorizontal size={16} /> Phạm vi báo cáo
         </h2>
         <div className="filter-heading-actions">
+          <SavedFilters
+            scope={`batch:${tab}`}
+            current={filters}
+            meta={meta}
+            onApply={(values) => onApply({ ...values, page: "1" })}
+            onReset={reset}
+          />
           {!collapsed && (
             <span className="filter-hint">Áp dụng để cập nhật dữ liệu</span>
           )}
@@ -114,6 +125,7 @@ export function FilterBar({
             onClick={() =>
               onApply({
                 [key]: key === "geo_level" ? "PROVINCE" : "",
+                page: "1",
                 ...(key === "geo_level"
                   ? { geo_code: "", province_code: "" }
                   : {}),

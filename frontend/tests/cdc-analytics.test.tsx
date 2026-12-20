@@ -108,7 +108,7 @@ it("merchant analytics groups merchant revenue without linking to batch Merchant
   expect(screen.getByText(/1 merchant trong phạm vi CDC/)).toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "P8_MERCHANT" }));
-  expect(nav.replace).toHaveBeenCalledWith(
+  expect(nav.push).toHaveBeenCalledWith(
     expect.stringContaining("merchant_id=P8_MERCHANT"),
     { scroll: false },
   );
@@ -158,14 +158,14 @@ it("sales keeps window and store filters in the CDC source scope", async () => {
     screen.getByRole("combobox", { name: "Cửa sổ phân tích CDC" }),
     { target: { value: "5" } },
   );
-  expect(nav.replace).toHaveBeenCalledWith(
+  expect(nav.push).toHaveBeenCalledWith(
     expect.stringContaining("window_minutes=5"),
     { scroll: false },
   );
   fireEvent.change(screen.getByRole("combobox", { name: "Cửa hàng CDC" }), {
     target: { value: "P8_STORE" },
   });
-  expect(nav.replace).toHaveBeenCalledWith(
+  expect(nav.push).toHaveBeenCalledWith(
     expect.stringContaining("store_id=P8_STORE"),
     { scroll: false },
   );
@@ -257,7 +257,7 @@ it("shows original names with stable IDs, filters by ID and links to the actual 
     screen.getByText("Tạp hóa An Khang", { exact: true }),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "M000001" }));
-  expect(nav.replace).toHaveBeenCalledWith(
+  expect(nav.push).toHaveBeenCalledWith(
     expect.stringContaining("merchant_id=M000001"),
     { scroll: false },
   );

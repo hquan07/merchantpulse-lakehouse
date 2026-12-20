@@ -140,3 +140,68 @@ it("reuses metadata across tabs, retains it during explicit refresh and expires 
     clock.mockRestore();
   }
 });
+
+it("Insights report ignores late responses from a previous scope or run", async () => {
+  const { useInsightReport } =
+    await import("../src/components/use-insight-report");
+  const pending = new Map<string, (response: Response) => void>();
+  const captured = new Map<string, AbortSignal>();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string, options: RequestInit) => {
+      if (path === "/api/insights/metadata")
+        return Promise.resolve(
+          new Response(JSON.stringify({ status: "historical", run_id: "run" })),
+        );
+      captured.set(path, options.signal as AbortSignal);
+      return new Promise<Response>((resolve) => pending.set(path, resolve));
+    }),
+  );
+  const base = {
+    kind: "alerts" as const,
+    severity: "",
+    mcc: "",
+    start: "2026-11-01",
+    end: "2026-11-30",
+    page: 1,
+    refresh: 0,
+    sort: "date",
+  };
+  const { result, rerender } = renderHook(
+    ({ merchant }) => useInsightReport({ ...base, merchant }),
+    { initialProps: { merchant: "M1" } },
+  );
+  await waitFor(() => expect(pending.size).toBe(1));
+  const first = [...pending.keys()][0];
+  rerender({ merchant: "M2" });
+  expect(result.current.data).toBeUndefined();
+  await waitFor(() => expect(pending.size).toBe(2));
+  expect(captured.get(first)?.aborted).toBe(true);
+  const second = [...pending.keys()][1];
+  await act(async () =>
+    pending.get(second)!(
+      new Response(
+        JSON.stringify({
+          status: "historical",
+          run_id: "run",
+          rows: [{ merchant_id: "M2" }],
+        }),
+      ),
+    ),
+  );
+  await waitFor(() =>
+    expect(result.current.data?.rows?.[0].merchant_id).toBe("M2"),
+  );
+  await act(async () =>
+    pending.get(first)!(
+      new Response(
+        JSON.stringify({
+          status: "historical",
+          run_id: "run",
+          rows: [{ merchant_id: "M1" }],
+        }),
+      ),
+    ),
+  );
+  expect(result.current.data?.rows?.[0].merchant_id).toBe("M2");
+});

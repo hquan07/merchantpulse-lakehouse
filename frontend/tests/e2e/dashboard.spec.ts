@@ -47,7 +47,7 @@ test("overview filters, page, URL history, precision, dialog and CSV", async ({
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "CSV trang này" }).click();
   expect((await download).suggestedFilename()).toContain("page-1");
-  expect([...origins]).toEqual(["http://127.0.0.1:8092"]);
+  expect([...origins]).toEqual([new URL(page.url()).origin]);
   expect(errors).toEqual([]);
 });
 test("all screens, latest profile, region drill-down, POS and null coverage", async ({

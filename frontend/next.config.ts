@@ -24,6 +24,10 @@ const config: NextConfig = {
         destination: `${upstream.origin}/api/service-status`,
       },
       {
+        source: "/api/freshness/batch",
+        destination: `${upstream.origin}/api/freshness/batch`,
+      },
+      {
         source: "/api/insights/:path*",
         destination: `${upstream.origin}/api/insights/:path*`,
       },
