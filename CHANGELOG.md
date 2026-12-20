@@ -6,6 +6,7 @@
 - Added isolated P10 payment analytics for Overview, Sales and Merchants. The 5/15/60-minute projections remain separate from batch Gold.
 - Added merchant alerts, peer groups, seven-day forecasts and offline model evaluation. Investigation notes remain local to the browser.
 - Added [isolated acceptance checks](release/v0.3.0/P0-04.md) for payment duplicates, idle CDC windows, dataset scheduling and repeated Insights publication.
+- Added a [dashboard freshness center and route-local saved filters](frontend/D1.md), URL-bound CDC pagination and Insights scope, with read-only validation against retained data.
 
 See the [candidate scope and outstanding acceptance checks](release/v0.3.0/README.md). No release tag has been assigned to this candidate.
 

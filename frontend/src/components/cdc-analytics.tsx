@@ -5,23 +5,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@/lib/api";
-import { csv, format } from "@/lib/format";
+import { csv, format, localTimestamp as local } from "@/lib/format";
 import { labels, metricKeys, routes, screens } from "@/lib/screens";
 import { compareNumeric } from "@/lib/sorting";
 import type { CdcAnalyticsResponse, Tab } from "@/lib/types";
 import { Chart } from "./charts";
 import { MetricCard } from "./metric-dialog";
 import { CdcProducer } from "./cdc-producer";
+import { SavedFilters } from "./saved-filters";
 
-function local(value: string | null) {
-  return value
-    ? new Intl.DateTimeFormat("vi-VN", {
-        dateStyle: "short",
-        timeStyle: "medium",
-        timeZone: "Asia/Ho_Chi_Minh",
-      }).format(new Date(value))
-    : "—";
-}
 export function CdcAnalytics({ tab }: { tab: Tab }) {
   const [collapsed, toggleCollapsed] = usePanelState(`mp-filters-cdc-${tab}`);
   const router = useRouter(),
@@ -32,12 +24,20 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
     ? search.get("window_minutes")!
     : "15";
   const merchant = search.get("merchant_id") || "",
-    store = search.get("store_id") || "";
+    store = tab === "merchant" ? "" : search.get("store_id") || "";
   const live = search.get("live_refresh") === "1";
   const [refresh, setRefresh] = useState(0),
-    [metric, setMetric] = useState(""),
-    [page, setPage] = useState(1),
-    [sort, setSort] = useState("revenue");
+    [metric, setMetric] = useState("");
+  const rawPage = Number(search.get("cdc_page"));
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const sortOptions = [
+    "revenue",
+    "net_revenue",
+    "txn_count",
+    "failed_txn_count",
+  ];
+  const sort =
+    sortOptions.find((key) => key === search.get("cdc_sort")) || "revenue";
   const params = new URLSearchParams({ window_minutes: windowMinutes });
   if (merchant) params.set("merchant_id", merchant);
   if (store) params.set("store_id", store);
@@ -65,8 +65,14 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    setPage(1);
-    router.replace(`${routes[tab]}?${next}`, { scroll: false });
+    if (tab === "merchant") next.delete("store_id");
+    if (
+      ["window_minutes", "merchant_id", "store_id", "cdc_sort"].some(
+        (key) => key in values,
+      )
+    )
+      next.delete("cdc_page");
+    router.push(`${routes[tab]}?${next}`, { scroll: false });
   };
   useEffect(() => {
     if (!live) return;
@@ -206,13 +212,27 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
       >
         <div className="panel-heading">
           <h2>Phạm vi CDC</h2>
-          <button
-            aria-expanded={!collapsed}
-            aria-controls="cdc-filter-fields"
-            onClick={toggleCollapsed}
-          >
-            {collapsed ? "Hiện bộ lọc CDC" : "Ẩn bộ lọc CDC"}
-          </button>
+          <div className="filter-heading-actions">
+            <SavedFilters
+              scope={`cdc:${tab}`}
+              current={{
+                window_minutes: windowMinutes,
+                merchant_id: merchant,
+                store_id: store,
+              }}
+              onApply={apply}
+              onReset={() =>
+                apply({ window_minutes: "15", merchant_id: "", store_id: "" })
+              }
+            />
+            <button
+              aria-expanded={!collapsed}
+              aria-controls="cdc-filter-fields"
+              onClick={toggleCollapsed}
+            >
+              {collapsed ? "Hiện bộ lọc CDC" : "Ẩn bộ lọc CDC"}
+            </button>
+          </div>
         </div>
         <div className="applied-filters">
           <span>
@@ -429,17 +449,9 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
                   <select
                     aria-label="Sắp xếp CDC"
                     value={sort}
-                    onChange={(e) => {
-                      setSort(e.target.value);
-                      setPage(1);
-                    }}
+                    onChange={(e) => apply({ cdc_sort: e.target.value })}
                   >
-                    {[
-                      "revenue",
-                      "net_revenue",
-                      "txn_count",
-                      "failed_txn_count",
-                    ].map((key) => (
+                    {sortOptions.map((key) => (
                       <option key={key} value={key}>
                         {labels[key]} ↓
                       </option>
@@ -534,13 +546,13 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               <div>
                 <button
                   disabled={current <= 1}
-                  onClick={() => setPage((v) => v - 1)}
+                  onClick={() => apply({ cdc_page: String(current - 1) })}
                 >
                   ← Trước
                 </button>
                 <button
                   disabled={current * 25 >= sorted.length}
-                  onClick={() => setPage((v) => v + 1)}
+                  onClick={() => apply({ cdc_page: String(current + 1) })}
                 >
                   Sau →
                 </button>

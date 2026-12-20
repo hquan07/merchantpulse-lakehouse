@@ -1,3 +1,4 @@
+const apiPort = Number(process.env.MP_TEST_API_PORT || "8090");
 // Explicit synthetic contract fixtures. Never imported by application code.
 import { createServer } from "node:http";
 const sortColumns = {
@@ -56,7 +57,7 @@ const periods = [
   ...dates.map((d) => ({ period_type: "D", period_start: d, period_end: d })),
 ];
 createServer((req, res) => {
-  const u = new URL(req.url, "http://127.0.0.1:8090");
+  const u = new URL(req.url, `http://127.0.0.1:${apiPort}`);
   let status = 200;
   let body;
   const send = () => {
@@ -66,7 +67,20 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(body));
   };
-  if (u.pathname === "/api/metadata")
+  if (u.pathname === "/api/freshness/batch")
+    body = {
+      status: "partial",
+      checked_at: "2026-12-20T03:00:00Z",
+      freshness,
+      coverage: {
+        first_day: "2026-11-01",
+        last_day: "2026-11-30",
+        expected_days: 30,
+        reported_days: 30,
+        complete_days: 29,
+      },
+    };
+  else if (u.pathname === "/api/metadata")
     body = {
       sort_columns: sortColumns,
       periods,
@@ -98,6 +112,8 @@ createServer((req, res) => {
     };
     body = {
       status: "available",
+      published_at: "2026-12-19T00:00:00Z",
+      checked_at: "2026-12-20T03:00:00Z",
       run_id: "ux-fixture",
       data_date: "2026-11-30",
       data_start: "2026-11-01",
@@ -167,12 +183,30 @@ createServer((req, res) => {
     body = {
       status: "unavailable",
       generated_at: new Date().toISOString(),
-      window_minutes: 15,
+      window_minutes: Number(u.searchParams.get("window_minutes") || 15),
       scope: "Fixture CDC",
       data: null,
       series: null,
       series_status: "unavailable",
       message: "Fixture không có CDC",
+    };
+  } else if (u.pathname === "/api/dashboard/realtime/analytics") {
+    body = {
+      status: "unavailable",
+      message: "Fixture không có CDC",
+      summary: null,
+      chart: [],
+      merchants: [],
+      stores: [],
+      metadata: [],
+      filters: Object.fromEntries(u.searchParams),
+      window_minutes: Number(u.searchParams.get("window_minutes") || 15),
+      window_start: null,
+      window_end: null,
+      latest_event_at: null,
+      projection_updated_at: null,
+      lag_seconds: null,
+      scope: "Fixture CDC",
     };
   } else if (u.pathname.startsWith("/api/dashboard/")) {
     const tab = u.pathname.split("/").at(-1);
@@ -326,6 +360,6 @@ createServer((req, res) => {
     body = { error: "Not found" };
   }
   send();
-}).listen(8090, "127.0.0.1", () =>
-  console.log("Synthetic contract API on 8090"),
+}).listen(apiPort, "127.0.0.1", () =>
+  console.log(`Synthetic contract API on ${apiPort}`),
 );

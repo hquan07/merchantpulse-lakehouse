@@ -63,3 +63,15 @@ export function csv(rows: Row[]): string {
       .join("\r\n")
   );
 }
+
+export function localTimestamp(value?: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "medium",
+        timeZone: "Asia/Ho_Chi_Minh",
+      }).format(date)
+    : value;
+}

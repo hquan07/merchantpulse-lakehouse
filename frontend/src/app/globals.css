@@ -2924,3 +2924,202 @@ details.model-chart-panel > summary {
     width: 100%;
   }
 }
+
+/* Data freshness and route-local saved filters. */
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.freshness-trigger,
+.saved-filter-trigger {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.freshness-trigger svg,
+.saved-filter-trigger svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.freshness-center-dialog,
+.saved-filter-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(660px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(16px, 3vw, 24px);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.freshness-center-dialog h2,
+.saved-filter-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.freshness-center-intro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 0;
+}
+.freshness-center-intro p {
+  margin: 0;
+}
+.freshness-source-card {
+  border: 1px solid var(--border);
+  padding: 14px;
+  border-radius: 12px;
+  margin: 12px 0;
+  background: #0d1728;
+}
+.freshness-source-heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.freshness-source-heading h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.freshness-state {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.freshness-state[data-state="complete"],
+.freshness-state[data-state="fresh"],
+.freshness-state[data-state="historical"],
+.freshness-state[data-state="available"] {
+  color: #67e8f9;
+  border-color: #236274;
+}
+.freshness-state[data-state="partial"],
+.freshness-state[data-state="stale"] {
+  color: #fcd34d;
+  border-color: #755526;
+}
+.freshness-state[data-state="unavailable"] {
+  color: #fca5a5;
+  border-color: #813c48;
+}
+.freshness-details {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0;
+}
+.freshness-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 8px;
+  font-size: 12px;
+}
+.freshness-details dt {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.freshness-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.freshness-source-card p,
+.freshness-source-card summary {
+  font-size: 12px;
+}
+.freshness-source-card a {
+  color: #67e8f9;
+  text-decoration: underline;
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+.freshness-note,
+.saved-filter-dialog .muted {
+  color: var(--muted);
+}
+.saved-filter-editor {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin: 16px 0;
+}
+.saved-filter-editor label {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.saved-filter-editor input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #0b1424;
+  padding: 8px 10px;
+  color: var(--text);
+}
+.saved-filter-editor button,
+.saved-filter-list button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.saved-filter-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+.saved-filter-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.saved-filter-list li > div:first-child {
+  min-width: 0;
+  flex: 1 1 170px;
+}
+.saved-filter-list strong,
+.saved-filter-list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.saved-filter-list small {
+  color: var(--muted);
+}
+.saved-filter-actions,
+.filter-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+@media (max-width: 700px) {
+  .filter-heading-actions {
+    justify-content: flex-end;
+  }
+  .freshness-details > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
+  .freshness-center-dialog .dialog-heading,
+  .saved-filter-dialog .dialog-heading {
+    gap: 8px;
+  }
+}

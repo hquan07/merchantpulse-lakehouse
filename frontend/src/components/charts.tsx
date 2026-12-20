@@ -22,6 +22,7 @@ import {
   ZoomOut,
   SlidersHorizontal,
 } from "lucide-react";
+import { zoomRange } from "@/lib/chart-range";
 import { SortHeader } from "./sort-header";
 import { compareNumeric, type SortState } from "@/lib/sorting";
 import { csv, format } from "@/lib/format";
@@ -164,21 +165,8 @@ function InteractiveChart({
     if (Number.isInteger(index) && visibleRows[index])
       onPick?.(visibleRows[index]);
   };
-  const zoom = (factor: number) => {
-    const count = range.end - range.start + 1;
-    const length = Math.max(
-      2,
-      Math.min(rows.length, Math.round(count * factor)),
-    );
-    const start = Math.max(
-      0,
-      Math.min(
-        rows.length - length,
-        Math.round((range.start + range.end - length + 1) / 2),
-      ),
-    );
-    setRange({ start, end: Math.min(rows.length - 1, start + length - 1) });
-  };
+  const zoom = (factor: number) =>
+    setRange((current) => zoomRange(current, rows.length, factor));
   const reset = () => {
     setRange({ start: 0, end: Math.max(0, rows.length - 1) });
     setFitY(false);

@@ -4,6 +4,16 @@ import { usePanelState } from "@/lib/panel-state";
 import { CaseQueue } from "./case-queue";
 import { AlertInvestigation } from "./alert-investigation";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { SavedFilters } from "./saved-filters";
+import {
+  defaultInsightScope,
+  insightQuery,
+  readInsightScope,
+  type InsightView,
+} from "@/lib/insights-scope";
+import type { Insight, InsightResult as Result } from "./insight-types";
+import { useInsightReport } from "./use-insight-report";
 import {
   Activity,
   ArrowDownRight,
@@ -22,63 +32,19 @@ import {
 import { decimal } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { Chart } from "./charts";
-import { ModelEvaluationPanel, type ModelEvaluation } from "./model-evaluation";
+import { ModelEvaluationPanel } from "./model-evaluation";
 import {
   ClusterProfiles,
   ClusterScatter,
   ForecastPanel,
   Heatmap,
   PeerPanel,
-  type Profile,
-  type Segment,
   type Forecast,
 } from "./insight-details";
 import { csv } from "@/lib/format";
 import { saveBlob } from "@/lib/chart-export";
 import type { Row } from "@/lib/types";
 
-type Insight = {
-  metric?: string;
-  cluster_id?: number;
-  merchant_id: string;
-  data_date: string;
-  reason?: string;
-  severity?: string;
-  actual?: string;
-  baseline?: number;
-  transaction_support?: number;
-  label?: string;
-  revenue_30d?: string;
-  growth?: number;
-  series?: Row[];
-  segment?: Segment;
-  eligible_status?: string;
-  duration_days?: number;
-  first_date?: string;
-};
-type Result = {
-  view?: string;
-  evaluation?: ModelEvaluation;
-  status: string;
-  run_id: string;
-  model_version?: string;
-  deep_learning?: { architecture: number[]; promoted: boolean; reason: string };
-  data_date?: string;
-  data_start?: string;
-  rows?: Insight[];
-  count?: number;
-  counts?: { kind: string; n: number }[];
-  merchants_to_review?: number;
-  segmentation?: {
-    groups: {
-      cluster_id: number;
-      label: string;
-      size: number;
-      profile?: Profile;
-      revenue_total?: string;
-    }[];
-  };
-};
 export function Insights({ merchantId }: { merchantId?: string }) {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
@@ -112,60 +78,39 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     };
   }, []);
   const [collapsed, toggleCollapsed] = usePanelState("mp-filters-insights");
-  const [draft, setDraft] = useState({
-    start: "2026-11-01",
-    end: "2026-11-30",
-    mcc: "",
-    merchant: "",
-    severity: "",
+  const url = useSearchParams();
+  const parsed = readInsightScope(url);
+  const initial = merchantId
+    ? {
+        scope: defaultInsightScope,
+        view: "alerts" as const,
+        sort: "date",
+        page: 1,
+      }
+    : parsed;
+  const draftKey = JSON.stringify([merchantId, initial.view, initial.scope]);
+  const [draftState, setDraftState] = useState({
+    key: draftKey,
+    values: initial.scope,
   });
+  if (draftState.key !== draftKey)
+    setDraftState({ key: draftKey, values: initial.scope });
+  const draft = draftState.key === draftKey ? draftState.values : initial.scope;
+  const setDraft = (values: typeof draft) =>
+    setDraftState({ key: draftKey, values });
   const [refresh, setRefresh] = useState(0);
-  const [kind, setKind] = useState("alerts");
-  const views = [
+  const {
+    view: kind,
+    scope: { start, end, mcc, merchant, severity },
+    sort,
+    page,
+  } = initial;
+  const views: { id: InsightView; label: string; badge?: string }[] = [
     { id: "alerts", label: "Cảnh báo" },
     { id: "segments", label: "Phân nhóm" },
     { id: "forecasts", label: "Dự báo" },
     { id: "evaluation", label: "Đánh giá model", badge: "ML / DL" },
   ];
-  const [severity, setSeverity] = useState("");
-  const [mcc, setMcc] = useState("");
-  const [merchant, setMerchant] = useState("");
-  const [start, setStart] = useState("2026-11-01");
-  const [end, setEnd] = useState("2026-11-30");
-  const [sort, setSort] = useState("date");
-  const [page, setPage] = useState(1);
-  const [metadata, setMetadata] = useState<Result>();
-  const [dataState, setData] = useState<Result>();
-  useEffect(() => {
-    if (merchantId) return;
-    const sync = () => {
-      const view = new URLSearchParams(window.location.search).get("view");
-      setKind(
-        view && ["alerts", "segments", "forecasts", "evaluation"].includes(view)
-          ? view
-          : "alerts",
-      );
-      const params = new URLSearchParams(window.location.search);
-      const next = {
-        start: params.get("start") || "2026-11-01",
-        end: params.get("end") || "2026-11-30",
-        mcc: params.get("mcc_code") || "",
-        merchant: params.get("merchant_id") || "",
-        severity: params.get("severity") || "",
-      };
-      setStart(next.start);
-      setEnd(next.end);
-      setMcc(next.mcc);
-      setMerchant(next.merchant);
-      setSeverity(next.severity);
-      setDraft(next);
-      setPage(Math.max(1, Number(params.get("page")) || 1));
-      setSort(params.get("sort") || "date");
-    };
-    sync();
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, [merchantId]);
   const writeUrl = (values: Record<string, string>) => {
     const params = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(values)) {
@@ -176,13 +121,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
   };
   const applyScope = (values: Partial<typeof draft>) => {
     const next = { start, end, mcc, merchant, severity, ...values };
-    setStart(next.start);
-    setEnd(next.end);
-    setMcc(next.mcc);
-    setMerchant(next.merchant);
-    setSeverity(next.severity);
+
     setDraft(next);
-    setPage(1);
+
     writeUrl({
       start: next.start,
       end: next.end,
@@ -192,67 +133,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
       page: "1",
     });
   };
-  const cohortKey = JSON.stringify([
-    metadata?.run_id,
-    mcc,
-    merchant,
-    start,
-    end,
-    severity,
-  ]);
-  const alertTrend = trendResult?.key === cohortKey ? trendResult.rows : [];
-  const cohort = cohortResult?.key === cohortKey ? cohortResult.rows : [];
-  const data = dataState?.view === kind ? dataState : undefined;
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      setData(undefined);
-      setError("");
-      try {
-        const read = async (url: string): Promise<Result> => {
-          const response = await fetch(url, {
-            signal: controller.signal,
-            cache: "no-store",
-          });
-          const body = await response.json();
-          if (!response.ok)
-            throw new Error(body.error || "Không tải được insight");
-          return body;
-        };
-        const meta = await read("/api/insights/metadata");
-        if (controller.signal.aborted) return;
-        setMetadata(meta);
-        if (!meta.run_id) {
-          setData({ ...meta, view: kind });
-          return;
-        }
-        const params = new URLSearchParams({
-          run_id: meta.run_id,
-          page: String(page),
-          sort,
-        });
-        if (!merchantId && kind !== "evaluation") {
-          params.set("start", start);
-          params.set("end", end);
-          if (severity && kind === "alerts") params.set("severity", severity);
-          if (mcc) params.set("mcc_code", mcc);
-          if (merchant && kind !== "forecasts")
-            params.set("merchant_id", merchant);
-        }
-        const url = merchantId
-          ? `/api/merchant/${encodeURIComponent(merchantId)}/insights`
-          : `/api/insights/${kind}`;
-        const result = await read(`${url}?${params}`);
-        if (!controller.signal.aborted) setData({ ...result, view: kind });
-      } catch (e) {
-        if (!controller.signal.aborted)
-          setError(e instanceof Error ? e.message : "Không tải được insight");
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [
+  const { metadata, data, error } = useInsightReport({
     kind,
     severity,
     mcc,
@@ -263,7 +144,19 @@ export function Insights({ merchantId }: { merchantId?: string }) {
     refresh,
     sort,
     merchant,
+  });
+  const cohortKey = JSON.stringify([
+    refresh,
+    kind,
+    metadata?.run_id,
+    mcc,
+    merchant,
+    start,
+    end,
+    severity,
   ]);
+  const alertTrend = trendResult?.key === cohortKey ? trendResult.rows : [];
+  const cohort = cohortResult?.key === cohortKey ? cohortResult.rows : [];
   useEffect(() => {
     if (
       !metadata?.run_id ||
@@ -286,6 +179,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
         return b;
       })
       .then((b) => {
+        if (c.signal.aborted) return;
         if (kind === "segments")
           setCohortResult({ key: cohortKey, rows: b.rows });
         else setTrendResult({ key: cohortKey, rows: b.rows });
@@ -533,9 +427,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                   return;
                 event.preventDefault();
                 writeUrl({ view: view.id, page: "1", sort: "date" });
-                setKind(view.id);
-                setPage(1);
-                setSort("date");
               }}
             >
               {view.label}
@@ -600,17 +491,23 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                   · {value} ×
                 </button>
               ))}
-            <button
-              type="button"
-              onClick={() =>
+            <SavedFilters
+              scope={`insights:${kind}`}
+              current={insightQuery({ start, end, mcc, merchant, severity })}
+              onApply={(values) =>
                 applyScope({
-                  start: "2026-11-01",
-                  end: "2026-11-30",
-                  mcc: "",
-                  merchant: "",
-                  severity: "",
+                  start: values.start,
+                  end: values.end,
+                  mcc: values.mcc_code || "",
+                  merchant: values.merchant_id || "",
+                  severity: values.severity || "",
                 })
               }
+              onReset={() => applyScope(defaultInsightScope)}
+            />
+            <button
+              type="button"
+              onClick={() => applyScope(defaultInsightScope)}
             >
               Đặt lại bộ lọc
             </button>
@@ -695,9 +592,7 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                   aria-label="Sắp xếp"
                   value={sort}
                   onChange={(e) => {
-                    setSort(e.target.value);
                     writeUrl({ sort: e.target.value, page: "1" });
-                    setPage(1);
                   }}
                 >
                   <option value="date">Ngày mới nhất</option>
@@ -1038,7 +933,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 aria-label="Trang trước"
                 disabled={page <= 1 || loading}
                 onClick={() => {
-                  setPage(page - 1);
                   writeUrl({ page: String(page - 1) });
                 }}
               >
@@ -1051,7 +945,6 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                 aria-label="Trang sau"
                 disabled={page >= pages || loading}
                 onClick={() => {
-                  setPage(page + 1);
                   writeUrl({ page: String(page + 1) });
                 }}
               >

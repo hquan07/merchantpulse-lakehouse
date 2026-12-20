@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 
 from flask import jsonify, request
 
@@ -51,7 +51,8 @@ def register(app, get_client):
             selector = "run_id=" + literal(p["run_id"]) if p.get("run_id") else "is_active"
             runs = query(f"SELECT run_id,manifest,source_matches FROM {V}v_insights_runs WHERE {selector} LIMIT 2")
             if len(runs) != 1:
-                return jsonify(dict(status="unavailable", rows=[], count=0, run_id=None))
+                return jsonify(dict(status="unavailable", rows=[], count=0, run_id=None,
+                                    checked_at=datetime.now(UTC).isoformat()))
             run = runs[0]
             manifest = json.loads(run["manifest"])
             freshness = query(f"SELECT table_name,cast(gold_updated_at AS varchar) updated_at FROM {V}v_gold_freshness")
@@ -62,6 +63,7 @@ def register(app, get_client):
                 status=status,
                 run_id=run["run_id"],
                 data_date=manifest["data_date"],
+                checked_at=datetime.now(UTC).isoformat(),
                 model_version=manifest["model_version"],
                 published_at=manifest["published_at"],
                 evaluation_mode=manifest["evaluation_mode"],
@@ -202,7 +204,8 @@ def register(app, get_client):
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         except (QueryError, KeyError, TypeError):
-            return jsonify(status="unavailable", rows=[], count=0, run_id=None)
+            return jsonify(status="unavailable", rows=[], count=0, run_id=None,
+                           checked_at=datetime.now(UTC).isoformat())
 
     app.add_url_rule("/api/insights/alert-trend", "insights_alert_trend", lambda: load("alert-trend"))
     app.add_url_rule("/api/insights/metadata", "insights_metadata", lambda: load())

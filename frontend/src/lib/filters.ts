@@ -86,3 +86,15 @@ export function navigationQuery(tab: Tab, current: URLSearchParams): string {
   next.set("page", "1");
   return next.toString();
 }
+
+export function mergeFilters(current: Filters, patch: Filters): Filters {
+  const next = { ...current, ...patch };
+  if (
+    !("page" in patch) &&
+    Object.keys(patch).some((key) => current[key] !== patch[key])
+  )
+    next.page = "1";
+  return Object.fromEntries(
+    Object.entries(next).filter(([, value]) => Boolean(value)),
+  );
+}

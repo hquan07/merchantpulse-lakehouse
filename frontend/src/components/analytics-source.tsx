@@ -26,6 +26,8 @@ export function AnalyticsSource({
               "merchant_id",
               "store_id",
               "live_refresh",
+              "cdc_sort",
+              "cdc_page",
             ])
               next.delete(key);
             next.set("page", "1");
