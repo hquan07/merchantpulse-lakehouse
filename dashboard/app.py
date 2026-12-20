@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -274,10 +275,17 @@ def _realtime_payload(window_minutes, filters=None):
       FROM {REALTIME_PROJECTION}
       WHERE window_minutes = {window_minutes}
       LIMIT 2"""
+    started = time.monotonic()
     try:
         rows = (realtime_trino or trino).query(sql, timeout_seconds=REALTIME_TIMEOUT_SECONDS, max_rows=2)
-    except QueryError:
-        logging.warning("Realtime serving projection is unavailable")
+    except QueryError as exc:
+        logging.warning(
+            "Realtime serving projection is unavailable code=%s query_id=%s window_minutes=%d elapsed_ms=%d",
+            exc.code,
+            exc.query_id or "unknown",
+            window_minutes,
+            round((time.monotonic() - started) * 1000),
+        )
         return _realtime_unavailable(
             "Projection CDC chưa sẵn sàng hoặc API chưa có quyền đọc projection.",
             window_minutes,
