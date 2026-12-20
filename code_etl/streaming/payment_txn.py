@@ -9,6 +9,7 @@ import fcntl
 import json
 import os
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from code_etl.streaming.contract import FACT_COLUMNS, TOPIC, boundary, digest, parse_event, validate_targets
@@ -186,6 +187,9 @@ class Sink:
             silver_write_ms = int((time.monotonic() - write_started) * 1000)
             self.fail("after_silver")
             metrics = {
+                "timestamp": datetime.now(UTC).isoformat(),
+                "service": "spark_cdc",
+                "stage": "batch_succeeded",
                 "batch_id": batch_id,
                 "input_rows": count,
                 "parse_errors": 0,
@@ -204,6 +208,10 @@ class Sink:
                 ).first()
                 metrics[name + "_snapshot"] = snapshot[0] if snapshot else None
             print("P8_BATCH " + json.dumps(metrics), flush=True)
+        except Exception as exc:
+            print("MP_EVENT " + json.dumps(dict(timestamp=datetime.now(UTC).isoformat(), service="spark_cdc",
+                  stage="batch_failed", batch_id=batch_id, error_class=type(exc).__name__)), flush=True)
+            raise
         finally:
             events.unpersist()
 

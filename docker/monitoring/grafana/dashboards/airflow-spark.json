@@ -1,0 +1,420 @@
+{
+  "uid": "mp-airflow-spark",
+  "title": "MerchantPulse · Airflow và Spark",
+  "tags": [
+    "merchantpulse",
+    "p1-a"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "panels": [
+    {
+      "id": 1,
+      "title": "DAG chạy / chờ / thất bại",
+      "description": "Failed count is rolling 24h.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_airflow_dag_runs",
+          "legendFormat": "{{dag}} · {{state}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "DAG duration",
+      "description": "Mean successful runtime over 24h.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_airflow_success_duration_seconds",
+          "legendFormat": "{{dag}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Tasks và retries",
+      "description": "Retry attempts for tasks ended in 24h.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_airflow_tasks",
+          "legendFormat": "{{state}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Task duration",
+      "description": "Mean successful task duration over 24h.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_airflow_task_success_duration_seconds",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Tuổi heartbeat Scheduler",
+      "description": "Metadata job heartbeat.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - mp_airflow_scheduler_heartbeat_timestamp_seconds",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Spark worker/applications",
+      "description": "Alive workers and active apps.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_spark_workers",
+          "legendFormat": "workers",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "mp_spark_active_applications",
+          "legendFormat": "applications",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Spark executor memory",
+      "description": "Master resource allocation, not heap RSS.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_spark_executor_memory_capacity_bytes",
+          "legendFormat": "capacity",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "mp_spark_executor_memory_allocated_bytes",
+          "legendFormat": "allocated",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Shuffle / spill",
+      "description": "Optional active Spark stage UI REST endpoint.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_spark_stage_bytes",
+          "legendFormat": "{{kind}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ],
+  "editable": false
+}

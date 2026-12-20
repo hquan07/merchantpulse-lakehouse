@@ -3,11 +3,13 @@
 No lock is held during SQL execution. Expiry starts when a value is complete.
 Failures are shared only with current waiters and are never cached.
 """
+import threading
+import time
 from collections import OrderedDict
 from concurrent.futures import Future
 from copy import deepcopy
-import threading
-import time
+
+from dashboard import metrics
 
 
 class SingleFlight:
@@ -38,8 +40,9 @@ class SingleFlight:
 
 
 class ResultCache:
-    def __init__(self, max_entries=256, clock=time.monotonic):
+    def __init__(self, max_entries=256, clock=time.monotonic, *, name="generic"):
         self.max_entries = max_entries
+        self.name = name
         self._clock = clock
         self._lock = threading.Lock()
         self._entries = OrderedDict()
@@ -55,8 +58,10 @@ class ResultCache:
                 item = self._entries.get(key)
                 if item and self._clock() - item[0] < ttl:
                     self._entries.move_to_end(key)
+                    metrics.increment("mp_api_cache_decisions_total", cache=self.name, result="hit")
                     return deepcopy(item[1])
                 self._entries.pop(key, None)
+                metrics.increment("mp_api_cache_decisions_total", cache=self.name, result="miss")
             value = loader()
             stored = deepcopy(value)
             with self._lock:

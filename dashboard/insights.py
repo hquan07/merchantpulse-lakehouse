@@ -37,7 +37,7 @@ def parse(args):
 
 
 def register(app, get_client):
-    cache = ResultCache(max_entries=128)
+    cache = ResultCache(max_entries=128, name="insights")
 
     def query(sql):
         return cache.get_or_load(sql, 2, lambda: get_client().query(sql, timeout_seconds=8, max_rows=5000))

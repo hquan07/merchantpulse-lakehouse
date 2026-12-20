@@ -7,6 +7,7 @@
 - Added merchant alerts, peer groups, seven-day forecasts and offline model evaluation. Investigation notes remain local to the browser.
 - Added [isolated acceptance checks](release/v0.3.0/P0-04.md) for payment duplicates, idle CDC windows, dataset scheduling and repeated Insights publication.
 - Added a [dashboard freshness center and route-local saved filters](frontend/D1.md), URL-bound CDC pagination and Insights scope, with read-only validation against retained data.
+- Added an [optional P1-A monitoring profile](tools/monitoring/README.md), provisioned Prometheus/Grafana dashboards, local alerts and read-only pipeline probes.
 
 See the [candidate scope and outstanding acceptance checks](release/v0.3.0/README.md). No release tag has been assigned to this candidate.
 

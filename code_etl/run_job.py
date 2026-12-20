@@ -17,7 +17,7 @@ from datetime import date
 
 from code_etl.shared.ops import flags
 from code_etl.shared.utils.dates import date_range
-from code_etl.shared.utils.logger import get_logger
+from code_etl.shared.utils.logger import event, get_logger
 from code_etl.shared.utils.yaml_loader import JobSpec, load_job_specs, topo_sort
 
 log = get_logger("run_job")
@@ -56,17 +56,24 @@ def run_one(spec: JobSpec, ctx, write_flags: bool) -> None:
     Chỉ ghi cờ khi write_flags (history load). Qua Airflow thì task start_flag/end_flag đã ghi,
     nếu ghi ở đây nữa thì mỗi lần chạy có hai cặp cờ.
     """
-    started = time.time()
+    started = time.monotonic()
+    context = dict(job=spec.name, run_id=ctx.run_id, cob_dt=str(ctx.cob_dt))
     log.info("=== %s (%s) cob_dt=%s run_id=%s ===", spec.name, spec.type, ctx.cob_dt, ctx.run_id)
-    if write_flags:
-        flags.write_flag(HISTORY_JOB_NAME, spec.schema, spec.table, ctx.cob_dt, "R", ctx.run_id)
-
-    job = job_class(spec.type)(spec, ctx)
-    written = job.run()
-
-    if write_flags:
-        flags.write_flag(HISTORY_JOB_NAME, spec.schema, spec.table, ctx.cob_dt, "S", ctx.run_id)
-    log.info("=== %s xong: %d dòng, %.1fs ===", spec.name, written, time.time() - started)
+    event(log, "spark_batch", "job_started", **context)
+    try:
+        if write_flags:
+            flags.write_flag(HISTORY_JOB_NAME, spec.schema, spec.table, ctx.cob_dt, "R", ctx.run_id)
+        job = job_class(spec.type)(spec, ctx)
+        written = job.run()
+        if write_flags:
+            flags.write_flag(HISTORY_JOB_NAME, spec.schema, spec.table, ctx.cob_dt, "S", ctx.run_id)
+    except Exception as exc:
+        event(log, "spark_batch", "job_failed", error_class=type(exc).__name__,
+              duration_ms=round((time.monotonic()-started)*1000), **context)
+        raise
+    elapsed = time.monotonic() - started
+    log.info("=== %s xong: %d dòng, %.1fs ===", spec.name, written, elapsed)
+    event(log, "spark_batch", "job_succeeded", rows=written, duration_ms=round(elapsed*1000), **context)
 
 
 def run(specs: list[JobSpec], days: list[date], *, rebuild: bool = False, write_flags: bool = False) -> None:

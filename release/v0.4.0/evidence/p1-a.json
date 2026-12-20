@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-20",
+  "base": "61d24e5488c81afc53dfe029bba97bed51c1400a",
+  "scopes": {
+    "retained": "Batch Gold, quality, Iceberg, Trino, CDC/Insights publication API from existing dataset",
+    "p004_batch": "Isolated Airflow metadata and Spark synthetic application",
+    "p004_cdc": "Isolated Connect, Kafka, logical slots, WAL and P004 proof"
+  },
+  "real_observation": {
+    "batch_complete_days": 61,
+    "batch_expected_days": 61,
+    "quality_date": "2026-11-30",
+    "quality_payment_rows": 14918,
+    "quality_payment_duplicate_keys": 0,
+    "quality_payment_null_keys": 0,
+    "quality_pos_status": {
+      "MATCHED": 3339,
+      "AMOUNT_MISMATCH": 4,
+      "MISSING_IN_CORE": 5,
+      "MISSING_IN_SWITCH": 3
+    },
+    "cdc_publication": "stale",
+    "insights_publication": "historical",
+    "offline_precision_at_20": {
+      "validation": 0.7571428571428571,
+      "holdout": 0.7428571428571428
+    },
+    "iceberg_snapshot_counts": {
+      "rpt_store_daily": 21,
+      "mart_merchant_360": 5,
+      "rpt_pos_recon_daily": 19
+    },
+    "trino_queue_p95_seconds": 0.001,
+    "spark_worker_count": 1,
+    "spark_executor_allocated_bytes": 536870912,
+    "spark_shuffle_read_bytes": 553397,
+    "spark_shuffle_write_bytes": 553397,
+    "spark_memory_spill_bytes": 0,
+    "spark_disk_spill_bytes": 0,
+    "connect_running": 1,
+    "active_logical_slots": 1,
+    "retained_wal_bytes": 40120,
+    "kafka_end_offset": 15,
+    "verified_checkpoint_offset": 15,
+    "verified_lag": 0
+  },
+  "grafana": {
+    "provisioned_dashboards": 6,
+    "browser_rendered": [
+      {
+        "uid": "mp-overview",
+        "title": "T\u1ed5ng quan v\u1eadn h\u00e0nh"
+      },
+      {
+        "uid": "mp-trino-api",
+        "title": "Trino v\u00e0 API"
+      },
+      {
+        "uid": "mp-airflow-spark",
+        "title": "Airflow v\u00e0 Spark"
+      }
+    ]
+  },
+  "runtime_alerts": {
+    "injected_at": "2026-12-20T09:42:47.118198+00:00",
+    "cleared_at": "2026-12-20T09:43:38.172207+00:00",
+    "alerts": {
+      "BatchCoverageIncomplete": {
+        "fired_at": "2026-12-20T09:43:36.004314+00:00",
+        "resolved_at": "2026-12-20T09:44:06.010096+00:00",
+        "detection_seconds": 48.89,
+        "resolution_seconds": 27.84
+      },
+      "CDCPipelineStale": {
+        "fired_at": "2026-12-20T09:43:36.003113+00:00",
+        "resolved_at": "2026-12-20T09:44:06.011100+00:00",
+        "detection_seconds": 48.88,
+        "resolution_seconds": 27.84
+      },
+      "SourceProbeFailed": {
+        "fired_at": "2026-12-20T09:43:36.001945+00:00",
+        "resolved_at": "2026-12-20T09:44:06.009126+00:00",
+        "detection_seconds": 48.88,
+        "resolution_seconds": 27.84
+      }
+    }
+  },
+  "scrape_loss": {
+    "started_at": "2026-12-20T09:44:13.347231+00:00",
+    "detected_at": "2026-12-20T09:45:01.434042+00:00",
+    "up": 0,
+    "source_samples": 0,
+    "alert_firing": true,
+    "restored_at": "2026-12-20T09:45:16.591169+00:00",
+    "restored_up": 1,
+    "alert_resolved": true
+  },
+  "validation": {
+    "unittest_total": 165,
+    "passed": 163,
+    "skipped": 2,
+    "monitoring_unit_tests": 8,
+    "promtool": "pass",
+    "ruff": "pass",
+    "baseline_core_tables_matched": 4,
+    "baseline_snapshot_tables_matched": 18,
+    "original_merchantpulse_containers_healthy": 9,
+    "original_flask_overview_http": 200,
+    "original_next_overview_http": 200,
+    "original_flask_freshness_http": 404
+  },
+  "resources": {
+    "monitoring_containers": 5,
+    "monitoring_total_memory_mib": 383.979,
+    "monitoring_total_cpu_percent_docker_sample": 6.59,
+    "host_available_before_mib": 10091,
+    "host_available_during_mib": 7126,
+    "host_disk_available_before_bytes": 169521246208,
+    "host_disk_available_during_bytes": 169495773184,
+    "monitoring_volume_sample": {
+      "prometheus": "404 KiB",
+      "grafana": "1.8 MiB",
+      "collector": "8 KiB",
+      "alertmanager": "4 KiB"
+    },
+    "note": "Host before/during delta includes the isolated P004 services, Spark workload and background activity."
+  }
+}
