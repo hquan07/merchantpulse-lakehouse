@@ -1,0 +1,687 @@
+{
+  "markers": [
+    {
+      "before": "2026-12-20T14:40:25.530423+00:00",
+      "after": "2026-12-20T14:40:26.350096+00:00",
+      "cutoff": "2026-12-20T21:40:26.561034+07:00",
+      "count": 5,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:40:46.581550+00:00",
+      "after": "2026-12-20T14:40:47.869662+00:00",
+      "cutoff": "2026-12-20T21:40:48.113469+07:00",
+      "count": 10,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:41:08.128403+00:00",
+      "after": "2026-12-20T14:41:09.007005+00:00",
+      "cutoff": "2026-12-20T21:41:09.172551+07:00",
+      "count": 15,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:41:29.190596+00:00",
+      "after": "2026-12-20T14:41:29.726070+00:00",
+      "cutoff": "2026-12-20T21:41:29.846477+07:00",
+      "count": 20,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:41:49.856940+00:00",
+      "after": "2026-12-20T14:41:50.625796+00:00",
+      "cutoff": "2026-12-20T21:41:50.789985+07:00",
+      "count": 30,
+      "inserted": 10,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:42:10.801734+00:00",
+      "after": "2026-12-20T14:42:11.881600+00:00",
+      "cutoff": "2026-12-20T21:42:12.064128+07:00",
+      "count": 40,
+      "inserted": 10,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:42:32.081788+00:00",
+      "after": "2026-12-20T14:42:33.523630+00:00",
+      "cutoff": "2026-12-20T21:42:33.761186+07:00",
+      "count": 50,
+      "inserted": 10,
+      "retry": false
+    },
+    {
+      "before": "2026-12-20T14:42:53.780312+00:00",
+      "after": "2026-12-20T14:42:54.291262+00:00",
+      "cutoff": "2026-12-20T21:42:54.416786+07:00",
+      "count": 60,
+      "inserted": 10,
+      "retry": false
+    }
+  ],
+  "receipts": [
+    {
+      "end": 30,
+      "cutoff": "2026-12-20T14:41:50.789985+00:00",
+      "source_snapshot": "757:757:",
+      "bronze": 1145148311911172510,
+      "silver": 8840642928400286519,
+      "serving": 4949328540166705362,
+      "bronze_at": "2026-12-20T14:42:01.261000+00:00",
+      "silver_at": "2026-12-20T14:42:05.597000+00:00",
+      "kafka_at": "2026-12-20T14:41:50.980000+00:00",
+      "serving_at": "2026-12-20T14:42:08.297000+00:00",
+      "source_count": 30,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "30",
+          "amount_total": "6862486.85",
+          "success_count": "25",
+          "failed_count": "5"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "30",
+          "amount_total": "6862486.85",
+          "success_count": "25",
+          "failed_count": "5"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "30",
+          "amount_total": "6862486.85",
+          "success_count": "25",
+          "failed_count": "5"
+        }
+      ]
+    },
+    {
+      "end": 40,
+      "cutoff": "2026-12-20T14:42:12.064128+00:00",
+      "source_snapshot": "758:758:",
+      "bronze": 8909492728556580581,
+      "silver": 1843883639285557983,
+      "serving": 4476008955980627049,
+      "bronze_at": "2026-12-20T14:42:31.205000+00:00",
+      "silver_at": "2026-12-20T14:42:35.637000+00:00",
+      "kafka_at": "2026-12-20T14:42:12.526000+00:00",
+      "serving_at": "2026-12-20T14:42:40.126000+00:00",
+      "source_count": 40,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "40",
+          "amount_total": "9307573.19",
+          "success_count": "33",
+          "failed_count": "7"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "40",
+          "amount_total": "9307573.19",
+          "success_count": "33",
+          "failed_count": "7"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "40",
+          "amount_total": "9307573.19",
+          "success_count": "33",
+          "failed_count": "7"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:43:04.738687+00:00",
+      "source_snapshot": "760:760:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 6636324204310186911,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:43:08.622000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:43:14.855402+00:00",
+      "source_snapshot": "760:760:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 2351274475240747464,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:43:18.820000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:43:24.968797+00:00",
+      "source_snapshot": "760:760:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 2984669099998401757,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:43:28.561000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:43:35.062205+00:00",
+      "source_snapshot": "760:760:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 758801742660080004,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:43:38.466000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:43:45.256999+00:00",
+      "source_snapshot": "760:760:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 4381158173798146757,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:43:48.168000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:43:55.371093+00:00",
+      "source_snapshot": "761:761:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 6805792624407133491,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:43:57.845000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    },
+    {
+      "end": 60,
+      "cutoff": "2026-12-20T14:45:29.925164+00:00",
+      "source_snapshot": "761:761:",
+      "bronze": 2486889843423136077,
+      "silver": 4941940636475624318,
+      "serving": 3845760846349161924,
+      "bronze_at": "2026-12-20T14:43:01.650000+00:00",
+      "silver_at": "2026-12-20T14:43:05.453000+00:00",
+      "kafka_at": "2026-12-20T14:42:54.616000+00:00",
+      "serving_at": "2026-12-20T14:45:31.760000+00:00",
+      "source_count": 60,
+      "windows": [
+        {
+          "window_minutes": "5",
+          "transaction_count": "55",
+          "amount_total": "13812128.60",
+          "success_count": "40",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "15",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        },
+        {
+          "window_minutes": "60",
+          "transaction_count": "60",
+          "amount_total": "14858290.44",
+          "success_count": "45",
+          "failed_count": "15"
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "stage": "api",
+      "status": "unavailable",
+      "at": "2026-12-20T14:40:32.226Z"
+    },
+    {
+      "stage": "browser",
+      "status": "Kh\u00f4ng kh\u1ea3 d\u1ee5ng",
+      "at": "2026-12-20T14:40:32.381Z"
+    },
+    {
+      "stage": "api",
+      "count": 30,
+      "status": "fresh",
+      "at": "2026-12-20T14:42:10.691Z"
+    },
+    {
+      "stage": "browser",
+      "count": "30",
+      "status": "M\u1edbi",
+      "at": "2026-12-20T14:42:14.158Z"
+    },
+    {
+      "stage": "api",
+      "count": 40,
+      "status": "fresh",
+      "at": "2026-12-20T14:42:40.551Z"
+    },
+    {
+      "stage": "browser",
+      "count": "40",
+      "status": "M\u1edbi",
+      "at": "2026-12-20T14:42:43.907Z"
+    },
+    {
+      "stage": "api",
+      "count": 60,
+      "status": "fresh",
+      "at": "2026-12-20T14:43:10.186Z"
+    },
+    {
+      "stage": "browser",
+      "count": "60",
+      "status": "M\u1edbi",
+      "at": "2026-12-20T14:43:13.388Z"
+    },
+    {
+      "stage": "browser",
+      "status": "\u0110ang t\u1ea3i",
+      "at": "2026-12-20T14:43:27.950Z"
+    },
+    {
+      "stage": "api",
+      "count": 60,
+      "status": "stale",
+      "at": "2026-12-20T14:45:12.487Z"
+    },
+    {
+      "stage": "browser",
+      "count": "60",
+      "status": "\u0110ang c\u0169",
+      "at": "2026-12-20T14:45:14.075Z"
+    }
+  ],
+  "rows": 60,
+  "amount": "14858290.44",
+  "latency_by_generator_call": {
+    "api": {
+      "upper_seconds": {
+        "samples": 8,
+        "p50": 38.1042,
+        "p95": 105.1606,
+        "p99": 105.1606
+      },
+      "exact_counts": 3,
+      "unseen_rows": 0
+    },
+    "browser": {
+      "upper_seconds": {
+        "samples": 8,
+        "p50": 41.3062,
+        "p95": 108.6276,
+        "p99": 108.6276
+      },
+      "exact_counts": 3,
+      "unseen_rows": 0
+    }
+  },
+  "throughput_rows_per_second": 0.4033,
+  "backlog": [
+    {
+      "at": "2026-12-20T14:40:52.237511+00:00",
+      "end": 10,
+      "reported": 0,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:41:01.932143+00:00",
+      "end": 10,
+      "reported": 0,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:41:11.259586+00:00",
+      "end": 15,
+      "reported": 10,
+      "lag": 5
+    },
+    {
+      "at": "2026-12-20T14:41:19.676816+00:00",
+      "end": 15,
+      "reported": 10,
+      "lag": 5
+    },
+    {
+      "at": "2026-12-20T14:41:28.334919+00:00",
+      "end": 15,
+      "reported": 10,
+      "lag": 5
+    },
+    {
+      "at": "2026-12-20T14:41:38.055045+00:00",
+      "end": 20,
+      "reported": 10,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:41:47.301196+00:00",
+      "end": 20,
+      "reported": 15,
+      "lag": 5
+    },
+    {
+      "at": "2026-12-20T14:41:56.449854+00:00",
+      "end": 30,
+      "reported": 15,
+      "lag": 15
+    },
+    {
+      "at": "2026-12-20T14:42:06.148118+00:00",
+      "end": 30,
+      "reported": 15,
+      "lag": 15
+    },
+    {
+      "at": "2026-12-20T14:42:15.412352+00:00",
+      "end": 40,
+      "reported": 30,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:42:24.039323+00:00",
+      "end": 40,
+      "reported": 30,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:42:34.364382+00:00",
+      "end": 40,
+      "reported": 30,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:42:42.773417+00:00",
+      "end": 50,
+      "reported": 40,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:42:52.056776+00:00",
+      "end": 50,
+      "reported": 40,
+      "lag": 10
+    },
+    {
+      "at": "2026-12-20T14:43:01.495399+00:00",
+      "end": 60,
+      "reported": 40,
+      "lag": 20
+    },
+    {
+      "at": "2026-12-20T14:43:10.017275+00:00",
+      "end": 60,
+      "reported": 60,
+      "lag": 0
+    },
+    {
+      "at": "2026-12-20T14:43:18.707300+00:00",
+      "end": 60,
+      "reported": 60,
+      "lag": 0
+    }
+  ],
+  "peak_sampled_lag": 20,
+  "sql_before_expiry": {
+    "passed": true,
+    "checkpoint": {
+      "query_id": "a568383e-258d-4c93-8241-3682fb0b8ecf",
+      "committed_batches": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "end_offset": 60,
+      "logical_bytes": 26268
+    },
+    "raw_sha256_equal": true,
+    "cutoff": "2026-12-20T14:43:55.371093+00:00",
+    "source_rows": 60,
+    "windows": [
+      {
+        "window": 5,
+        "status": "fresh",
+        "transaction_count": 60,
+        "amount_total": "14858290.44",
+        "success_count": 45,
+        "failed_count": 15
+      },
+      {
+        "window": 15,
+        "status": "fresh",
+        "transaction_count": 60,
+        "amount_total": "14858290.44",
+        "success_count": 45,
+        "failed_count": 15
+      },
+      {
+        "window": 60,
+        "status": "fresh",
+        "transaction_count": 60,
+        "amount_total": "14858290.44",
+        "success_count": 45,
+        "failed_count": 15
+      }
+    ]
+  },
+  "sql_after_expiry": {
+    "passed": true,
+    "checkpoint": {
+      "query_id": "a568383e-258d-4c93-8241-3682fb0b8ecf",
+      "committed_batches": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "end_offset": 60,
+      "logical_bytes": 25709
+    },
+    "raw_sha256_equal": true,
+    "cutoff": "2026-12-20T14:45:29.925164+00:00",
+    "source_rows": 60,
+    "windows": [
+      {
+        "window": 5,
+        "status": "fresh",
+        "transaction_count": 55,
+        "amount_total": "13812128.60",
+        "success_count": 40,
+        "failed_count": 15
+      },
+      {
+        "window": 15,
+        "status": "fresh",
+        "transaction_count": 60,
+        "amount_total": "14858290.44",
+        "success_count": 45,
+        "failed_count": 15
+      },
+      {
+        "window": 60,
+        "status": "fresh",
+        "transaction_count": 60,
+        "amount_total": "14858290.44",
+        "success_count": 45,
+        "failed_count": 15
+      }
+    ]
+  },
+  "scope": "Isolated insert-only run including worker restart during warmup. Generator invocation to first observed cumulative count.",
+  "tests": {
+    "host_passed": 164,
+    "host_skipped": 2,
+    "spark_passed": 6
+  }
+}

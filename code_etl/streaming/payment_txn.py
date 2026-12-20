@@ -208,6 +208,12 @@ class Sink:
                 ).first()
                 metrics[name + "_snapshot"] = snapshot[0] if snapshot else None
             print("P8_BATCH " + json.dumps(metrics), flush=True)
+            if cfg.get("experimental_publish"):
+                from code_etl.streaming.continuous import publish
+
+                publish(s, cfg, batch_id, metrics)
+                self.fail("after_experimental")
+                self.fail("after_experimental_cutoff")
         except Exception as exc:
             print("MP_EVENT " + json.dumps(dict(timestamp=datetime.now(UTC).isoformat(), service="spark_cdc",
                   stage="batch_failed", batch_id=batch_id, error_class=type(exc).__name__)), flush=True)
@@ -239,6 +245,12 @@ def main():
     validate_targets(cfg)
     cutover = json.loads(Path(cfg["cutover"]).read_text())
     cfg["cutover_lsn"] = boundary(cutover)
+    if cfg.get("experimental_publish"):
+        if cfg.get("isolated_test") is not True or cutover["source_baseline"]["rows"] != 0:
+            raise ValueError("Experimental publication requires isolated empty-source cutover")
+        timestamp = datetime.fromisoformat(cfg["experimental_cutover_at"])
+        if timestamp.tzinfo is None:
+            raise ValueError("Experimental cutover time requires timezone")
     reconciliation = json.loads(Path(cfg["reconciliation"]).read_text())
     if not reconciliation["passed"] or reconciliation["cutover_sha256"] != digest(cutover):
         raise ValueError("Require reconciliation bound to sealed cutover")
