@@ -54,7 +54,9 @@ P10_REQUIRE_BATCH=1 node tests/p10-live.mjs
 node tests/p0-acceptance-live.mjs
 ```
 
-## Điều kiện còn mở cho P0.04
+## Điều kiện còn mở tại thời điểm kết thúc P0.03
+
+Xem [nghiệm thu P0.04](P0-04.md) để biết kết quả xử lý các mục dưới đây.
 
 | Trạng thái | Việc phải làm trước khi đề xuất release |
 |---|---|

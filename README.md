@@ -2,7 +2,7 @@
 
 MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câu hỏi của đội vận hành ngân hàng. Doanh thu thay đổi ở đâu? Giao dịch POS nào lệch giữa Core và Switch? Merchant nào cần được kiểm tra hôm nay?
 
-**Trạng thái** · Nhánh `develop` đã tích hợp Next.js, phân tích CDC gần thời gian thực và Insights. [v0.3.0 đang chuẩn bị nghiệm thu](release/v0.3.0/README.md). Bản đã phát hành gần nhất là [v0.2.0](release/v0.2.0/README.md).
+**Trạng thái** · Nhánh `develop` đã tích hợp Next.js, phân tích CDC gần thời gian thực và Insights. [v0.3.0 đang nghiệm thu](release/v0.3.0/README.md). Bản đã phát hành gần nhất là [v0.2.0](release/v0.2.0/README.md).
 
 [Quickstart](release/v0.3.0/QUICKSTART.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md) · [Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
 
@@ -43,6 +43,6 @@ MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câ
 |---|---|
 | [v0.1.0](release/v0.1.0/README.md) | 01/10–30/11/2026, 61 ngày, 920.894 giao dịch, tổng amount nguồn 339.567.408.000 VND. Đây là tổng tiền nguồn, chưa áp dụng bộ lọc doanh thu. |
 | [v0.2.0](release/v0.2.0/README.md) | CDC tùy chọn đến Bronze CDC, state và Silver. Gold và dashboard của bản phát hành này dùng batch. |
-| [Ứng viên v0.3.0](release/v0.3.0/README.md) | [P0.03](release/v0.3.0/ACCEPTANCE.md) đã đối soát dữ liệu giữ lại và kiểm tra trình duyệt. Còn chờ dựng mới, CDC live và publish ML cô lập. |
+| [Ứng viên v0.3.0](release/v0.3.0/README.md) | [P0.04](release/v0.3.0/P0-04.md) đã kiểm tra batch mới trong cửa sổ giới hạn, CDC live và publish ML trên bản sao. Chưa phát hành. |
 
 Đây là demo local trên một máy. Chưa nghiệm thu backfill 334 ngày hoặc lịch sử master trước snapshot 30/11. Master nguồn bị ghi đè theo ngày nên không thể suy ra các phiên bản cũ từ trạng thái hiện tại. Các bảng trong một cửa sổ batch commit riêng, cần chờ kiểm tra chất lượng hoàn tất trước khi dùng kết quả.

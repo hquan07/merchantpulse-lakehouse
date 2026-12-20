@@ -1,0 +1,351 @@
+{
+  "application_commit": "cf67e49208e549c2ea06f673369746c56072dc03",
+  "scope": "Synthetic acceptance on one host, not a release",
+  "batch": {
+    "window": {
+      "start": "2026-11-29",
+      "end": "2026-11-30",
+      "boundary": "2026-11-28",
+      "snapshot": "2026-11-30"
+    },
+    "source": {
+      "count": 3976919,
+      "amount": "1457648385000.00",
+      "min_txn_date": "2026-01-01",
+      "max_txn_date": "2026-11-30",
+      "min_created_at": "2026-01-01T06:00:22+07:00",
+      "max_created_at": "2026-12-01T00:09:59+07:00"
+    },
+    "sftp_files": 668,
+    "source_totals_daily_and_file_hashes_unchanged": true,
+    "healthy": 11,
+    "init_exit_zero": 4,
+    "dags": [
+      "ops_create_tables_dag",
+      "bronze_core_dag",
+      "batch_window_dag"
+    ],
+    "checks_passed": 86,
+    "observed_at": "2026-12-20T03:12:11.378872+00:00",
+    "minimum_sampled_available_gib": 5.33,
+    "final_day": {
+      "source": {
+        "txn_date": "2026-11-30",
+        "all_count": 14918,
+        "all_amount": "5566802000.00",
+        "txn_count": 14230,
+        "failed_txn_count": 475,
+        "refund_count": 213,
+        "revenue": "5339832000.00",
+        "refund_amount": "65809000.00"
+      },
+      "serving": {
+        "txn_date": "2026-11-30",
+        "txn_count": 14181,
+        "failed_txn_count": 469,
+        "refund_count": 213,
+        "revenue": "5318612000.00",
+        "refund_amount": "65809000.00"
+      },
+      "arrived_next_day": [
+        {
+          "txn_type": "PAYMENT",
+          "status": "FAILED",
+          "n": 6,
+          "amount": "2075000.00"
+        },
+        {
+          "txn_type": "PAYMENT",
+          "status": "SUCCESS",
+          "n": 49,
+          "amount": "21220000.00"
+        }
+      ]
+    },
+    "closed_days": [
+      "2026-11-28",
+      "2026-11-29"
+    ],
+    "serving_vs_source": [
+      {
+        "txn_date": "2026-11-28",
+        "txn_count": 17622,
+        "failed_txn_count": 532,
+        "refund_count": 264,
+        "revenue": "6464064000.00",
+        "refund_amount": "82756000.00"
+      },
+      {
+        "txn_date": "2026-11-29",
+        "txn_count": 17773,
+        "failed_txn_count": 556,
+        "refund_count": 267,
+        "revenue": "6525704000.00",
+        "refund_amount": "80542000.00"
+      }
+    ],
+    "pos": [
+      {
+        "recon_status": "AMOUNT_MISMATCH",
+        "n": 4,
+        "diff_amount": "-4000.00"
+      },
+      {
+        "recon_status": "MATCHED",
+        "n": 8352,
+        "diff_amount": "0.00"
+      },
+      {
+        "recon_status": "MISSING_IN_CORE",
+        "n": 5,
+        "diff_amount": "-1039000.00"
+      },
+      {
+        "recon_status": "MISSING_IN_SWITCH",
+        "n": 7,
+        "diff_amount": "2347000.00"
+      }
+    ],
+    "coverage": [
+      [
+        "30D",
+        "2026-11-01",
+        "2026-11-30",
+        31,
+        3,
+        false
+      ],
+      [
+        "D",
+        "2026-11-28",
+        "2026-11-28",
+        2,
+        2,
+        true
+      ],
+      [
+        "D",
+        "2026-11-29",
+        "2026-11-29",
+        2,
+        2,
+        true
+      ],
+      [
+        "D",
+        "2026-11-30",
+        "2026-11-30",
+        2,
+        1,
+        false
+      ],
+      [
+        "M",
+        "2026-11-01",
+        "2026-11-30",
+        31,
+        3,
+        false
+      ],
+      [
+        "W",
+        "2026-11-23",
+        "2026-11-29",
+        8,
+        3,
+        false
+      ],
+      [
+        "W",
+        "2026-11-30",
+        "2026-11-30",
+        2,
+        1,
+        false
+      ]
+    ],
+    "source_ingestion": [
+      [
+        "2026-11-28",
+        "18387",
+        "6783252000"
+      ],
+      [
+        "2026-11-29",
+        "18612",
+        "6812134000"
+      ],
+      [
+        "2026-11-30",
+        "14950",
+        "5572508000"
+      ]
+    ]
+  },
+  "cdc": {
+    "operations": {
+      "c": 7,
+      "u": 6,
+      "d": 1,
+      "tombstone": 1
+    },
+    "kafka_end": 15,
+    "lag": 0,
+    "windows": [
+      {
+        "window_minutes": 5,
+        "transaction_count": 4,
+        "amount_total": "982237.28",
+        "success_count": 3,
+        "failed_count": 1
+      },
+      {
+        "window_minutes": 15,
+        "transaction_count": 4,
+        "amount_total": "982237.28",
+        "success_count": 3,
+        "failed_count": 1
+      },
+      {
+        "window_minutes": 60,
+        "transaction_count": 4,
+        "amount_total": "982237.28",
+        "success_count": 3,
+        "failed_count": 1
+      }
+    ],
+    "watermarks": [
+      "2026-12-19T17:20:00.956576+00:00",
+      "2026-12-19T17:21:05.707171+00:00"
+    ],
+    "browser_window_minutes": 15,
+    "local_spark_duplicate": [
+      {
+        "attempt": 0,
+        "bronze": 2,
+        "state": 1,
+        "silver": 1,
+        "amount": "1.00"
+      },
+      {
+        "attempt": 1,
+        "bronze": 2,
+        "state": 1,
+        "silver": 1,
+        "amount": "1.00"
+      }
+    ]
+  },
+  "ml": {
+    "scheduler_runs": [
+      "dataset_triggered__2026-12-19T17:22:34.086858+00:00",
+      "dataset_triggered__2026-12-19T17:25:57.439745+00:00"
+    ],
+    "run_id": "4f219544be27faa7265d5188",
+    "runs": 1,
+    "activations": 1,
+    "results": 15430,
+    "producer": "Airflow EmptyOperator fixtures",
+    "events_per_run": 3,
+    "successful_tasks_per_run": 7,
+    "publication": [
+      {
+        "run_id": "4f219544be27faa7265d5188",
+        "status": "PUBLISHED",
+        "rows": 15430
+      },
+      {
+        "run_id": "4f219544be27faa7265d5188",
+        "status": "already_published"
+      }
+    ]
+  },
+  "retained": {
+    "payments": {
+      "days": 61,
+      "groups": 183,
+      "mismatches": {
+        "bronze.core_payment_txn": 0,
+        "silver.fact_payment_txn": 0,
+        "gold.rpt_store_daily": 0
+      },
+      "rows": 920894,
+      "amount_vnd": "339567408000.00",
+      "source_stable": true,
+      "passed": true
+    },
+    "api_sql_checks": 266,
+    "observed_at": "2026-12-20T03:16:05.624145+00:00",
+    "readiness": {
+      "stable_snapshots": true,
+      "daily_coverage": true,
+      "continuous_calendar": true,
+      "unique_store_day": true,
+      "silver_gold_parity": true
+    },
+    "routes": [
+      "overview",
+      "sales",
+      "merchant",
+      "regions",
+      "pos",
+      "cdc",
+      "insights"
+    ],
+    "insights_ui": {
+      "heatCells": 168,
+      "forecastSeries": 20,
+      "scatterZoomAndCsv": true,
+      "merchantFilter": true,
+      "peerComparison": true,
+      "desktopAndMobile": true,
+      "overflow": false,
+      "errors": []
+    },
+    "core_tables": 4,
+    "snapshot_tables": 18,
+    "fingerprints_unchanged": true,
+    "original_containers_healthy": 9,
+    "cdc_windows": [
+      {
+        "minutes": 5,
+        "status": "stale",
+        "transaction_count": 5,
+        "amount_total": "1587260.62",
+        "success_count": 5,
+        "failed_count": 0,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      },
+      {
+        "minutes": 15,
+        "status": "stale",
+        "transaction_count": 20,
+        "amount_total": "6106210.03",
+        "success_count": 20,
+        "failed_count": 0,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      },
+      {
+        "minutes": 60,
+        "status": "stale",
+        "transaction_count": 85,
+        "amount_total": "22297971.59",
+        "success_count": 69,
+        "failed_count": 16,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      }
+    ],
+    "panel_observations": [
+      {
+        "status": "unavailable",
+        "generated_at": "2026-12-20T10:16:56.042487+07:00",
+        "source_watermark_at": null
+      },
+      {
+        "status": "stale",
+        "generated_at": "2026-12-20T10:17:19.257910+07:00",
+        "source_watermark_at": "2026-12-19T00:34:00.465058+07:00"
+      }
+    ]
+  }
+}
