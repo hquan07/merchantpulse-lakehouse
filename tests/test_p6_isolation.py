@@ -12,6 +12,20 @@ spec.loader.exec_module(p6)
 
 
 class IsolationGuards(unittest.TestCase):
+    def test_invalid_memory_rejected_before_creating_session(self):
+        for mib in (0, 1799, 8193):
+            with self.assertRaisesRegex(ValueError, "MiB"):
+                p6.initialize("mp_f3_demo", 33000, trino_memory_mib=mib)
+
+    def test_explicit_subnets(self):
+        self.assertEqual(p6.network_config(None), {})
+        pools = ["10.231.121.0/24", "10.231.122.0/24"]
+        networks = p6.network_config(pools)["networks"]
+        self.assertEqual(networks["merchant_net"]["ipam"]["config"][0]["subnet"], pools[0])
+        for invalid in (pools[:1], pools[:1] * 2, [pools[0], "8.8.8.0/24"], [pools[0], "127.0.0.0/24"]):
+            with self.assertRaises(ValueError):
+                p6.network_config(invalid)
+
     def test_existing_project_assets_are_refused(self):
         for existing in range(3):
             with self.subTest(asset=existing), patch.object(

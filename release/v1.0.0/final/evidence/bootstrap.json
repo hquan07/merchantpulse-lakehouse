@@ -1,0 +1,17 @@
+{
+  "observed_at": "2026-12-21T12:41:37.465766+00:00",
+  "source_totals": {
+    "count": 3976919,
+    "amount": "1457648385000.00",
+    "min_txn_date": "2026-01-01",
+    "max_txn_date": "2026-11-30",
+    "min_created_at": "2026-01-01T06:00:22+07:00",
+    "max_created_at": "2026-12-01T00:09:59+07:00"
+  },
+  "sftp_file_count": 668,
+  "successful_dag_task_counts": {
+    "ops_create_tables_dag": 1,
+    "bronze_core_dag": 12,
+    "batch_window_dag": 3
+  }
+}

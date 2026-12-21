@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import subprocess
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -26,7 +27,7 @@ def core():
             "docker",
             "exec",
             "-i",
-            "merchantpulse_lakehouse-postgres-core-1",
+            os.getenv("MP_PROJECT", "merchantpulse_lakehouse") + "-postgres-core-1",
             "sh",
             "-c",
             'exec psql -XqAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"',

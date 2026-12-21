@@ -1,0 +1,65 @@
+{
+  "base": "e05fcc4c9d27d21c101a05bb2a76280e5897600e",
+  "date": "2026-12-21",
+  "python": {
+    "ran": 198,
+    "passed": 198,
+    "skipped": 0,
+    "postgres": "dedicated temporary PostgreSQL 15, tmpfs"
+  },
+  "vitest": {
+    "passed": 42
+  },
+  "playwright": {
+    "passed": 42
+  },
+  "production": "Next.js 16.5.1 webpack",
+  "retained": {
+    "parity": 266,
+    "insights": {
+      "runId": "d17ec9bd0670b014692c6213",
+      "charts": 3,
+      "scenarioCsvMatchesPublishedRun": true,
+      "validationAndHoldout": true,
+      "recall": true,
+      "lossEpochs": 80,
+      "directLinkReloadAndBack": true,
+      "mobileOverflow": false,
+      "legacyState": true,
+      "errors": []
+    },
+    "workflow": {
+      "history": 4,
+      "conflict": true,
+      "reload": true,
+      "created": 30
+    }
+  },
+  "eslint": "passed",
+  "typescript": "passed",
+  "fresh": {
+    "insights": {
+      "runId": "96e28a2b45aeb8e6b80423e0",
+      "charts": 3,
+      "scenarioCsvMatchesPublishedRun": true,
+      "validationAndHoldout": true,
+      "recall": true,
+      "lossEpochs": 80,
+      "directLinkReloadAndBack": true,
+      "mobileOverflow": false,
+      "legacyState": true,
+      "errors": []
+    },
+    "workflow": {
+      "history": 4,
+      "conflict": true,
+      "reload": true,
+      "created": 30
+    }
+  },
+  "original_data": {
+    "matched": true,
+    "source_tables": 4,
+    "snapshot_tables": 18
+  }
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Final demo
+
+- Added scoped local stop and restart commands, isolated batch-to-Insights acceptance, CDC startup checks and the [F1–F8 presentation kit](release/v1.0.0/final/README.md).
+
 ## Unreleased — V1 acceptance
 
 - Added read-only daily reconciliation, API and browser failure checks, [candidate evidence and the mentor demo](release/v1.0.0/README.md). The separate experimental CDC path remains opt-in.

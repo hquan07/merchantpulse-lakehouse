@@ -1,5 +1,7 @@
 # MerchantPulse Lakehouse
 
+[Nghiệm thu F1–F8](release/v1.0.0/final/README.md) · [Slide và tài liệu thuyết trình](docs/slides/README.md)
+
 MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câu hỏi của đội vận hành ngân hàng. Doanh thu thay đổi ở đâu? Giao dịch POS nào lệch giữa Core và Switch? Merchant nào cần được kiểm tra hôm nay?
 
 **Trạng thái** · [Nghiệm thu V1 và kịch bản demo](release/v1.0.0/README.md) trên dữ liệu giả lập 61 ngày. Đã đối soát batch, dashboard, Insights và CDC cô lập. Chưa phát hành V1. [Hồ sơ xử lý và ngưỡng KPI](frontend/D2.md) lưu riêng trên máy chạy API.

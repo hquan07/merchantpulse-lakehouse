@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -46,7 +47,25 @@ def require_empty_project(project):
             raise RuntimeError('Project already has Docker assets; choose a new project. No assets were changed.')
 
 
-def initialize(project, offset):
+def network_config(subnets):
+    if subnets is None:
+        return {}
+    pools = [ipaddress.IPv4Network(cidr) for cidr in subnets]
+    private = [ipaddress.IPv4Network(cidr) for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+    if len(pools) != 2 or pools[0].overlaps(pools[1]) or any(
+        pool.prefixlen != 24 or not any(pool.subnet_of(block) for block in private) for pool in pools
+    ):
+        raise ValueError("Provide two distinct unused private /24 networks")
+    return {"networks": {
+        name: {"ipam": {"config": [{"subnet": str(pool)}]}}
+        for name, pool in zip(("merchant_net", "default"), pools, strict=True)
+    }}
+
+
+def initialize(project, offset, subnets=None, trino_memory_mib=None):
+    networks = network_config(subnets)
+    if trino_memory_mib is not None and not 1800 <= trino_memory_mib <= 8192:
+        raise ValueError("Expected 1800 to 8192 MiB for the isolated Trino container")
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{2,50}', project):
         raise ValueError('Use a lowercase project name of 3–51 letters/digits/underscore/dash')
     if ROOT == CLONE or CLONE in ROOT.parents and not ROOT.is_relative_to(CLONE/'artifacts'):
@@ -96,8 +115,10 @@ def initialize(project, offset):
         ('sftp','sftp'),('trino','trino'),('data-generator','generator')]}
     for name in ['airflow-init','airflow-webserver','airflow-scheduler','source-seed']:
         services[name] = {'image':images['airflow'],'build':{'args':{'SPARK_IMAGE':images['spark']}}}
+    if trino_memory_mib is not None:
+        services['trino']['mem_limit'] = f'{trino_memory_mib}m'
     overlay = ROOT/'compose.p6.json'
-    overlay.write_text(json.dumps({'services':services},indent=2)+'\n')
+    overlay.write_text(json.dumps({'services':services, **networks},indent=2)+'\n')
     session = {'project':project,'candidate':head,'clone':str(CLONE),'images':images,'ports':ports,
                'dashboard_port':dashboard_port,'override':str(overlay),'env_file':str(env)}
     config = json.loads(command([*base_command(session),'config','--format','json']))
@@ -153,8 +174,10 @@ if __name__ == '__main__':
         parser=argparse.ArgumentParser(description=__doc__)
         parser.add_argument('--project',required=True)
         parser.add_argument('--port-offset',type=int,default=20000)
+        parser.add_argument('--subnets', nargs=2, metavar=('MERCHANT_NET', 'DEFAULT_NET'))
+        parser.add_argument('--trino-memory-mib', type=int)
         args=parser.parse_args(sys.argv[2:])
-        initialize(args.project,args.port_offset)
+        initialize(args.project,args.port_offset,args.subnets,args.trino_memory_mib)
     else:
         require_session()
         if len(sys.argv)<3 or sys.argv[2] not in ['build','up','start','stop','ps','logs','exec','config','images']:

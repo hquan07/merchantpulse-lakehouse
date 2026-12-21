@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -14,6 +15,7 @@ from tools.cdc.p10_demo import verified
 
 def check(d):
     require_sandbox(d)
+    port = int(os.getenv("MP_API_PORT", "28490"))
     trace = d.wait_trace()
     proof = json.loads((d.out / "live-receipt.json").read_text())
     if trace["kafka_end"] != proof["end"] or trace["checkpoint"]["end_offset"] != proof["end"]:
@@ -31,7 +33,7 @@ def check(d):
             AND event_time >= timestamptz '{cutoff.isoformat()}' - interval '{minutes} minutes'
             AND event_time < timestamptz '{cutoff.isoformat()}'""")
         )
-        with urlopen(f"http://127.0.0.1:28490/api/dashboard/realtime?window_minutes={minutes}", timeout=12) as r:
+        with urlopen(f"http://127.0.0.1:{port}/api/dashboard/realtime?window_minutes={minutes}", timeout=12) as r:
             response = json.load(r)
         if datetime.fromisoformat(response["source_watermark_at"]) != cutoff:
             raise ValueError("API watermark differs from source cutoff")
