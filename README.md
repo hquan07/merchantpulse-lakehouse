@@ -35,6 +35,7 @@ MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câ
 | Mở dashboard với cả Gold và CDC | [Cấu hình hai nguồn P10](tools/cdc/P10.md#combined-read-only-demo-configuration) |
 | Kiểm tra dữ liệu đầu vào và chạy Insights | [Runbook Insights](tools/insights/README.md) |
 | Theo dõi pipeline, freshness và cảnh báo cục bộ | [Monitoring tùy chọn P1-A](tools/monitoring/README.md) |
+| Kiểm tra chất lượng và truy vết doanh thu, POS, ML | [P2-A](release/v0.6.0/P2-A.md) |
 
 **Giữ nguyên dữ liệu đang có.** Không bootstrap, seed, chạy `sim-day` hoặc reset trên baseline. Mặc định `lakehouse,batch` chạy độc lập với Kafka và Connect. Chỉ một writer được ghi cùng đích Silver tại một thời điểm. Đọc [quy trình vận hành](release/v0.2.0/OPERATIONS.md) trước khi chuyển writer.
 

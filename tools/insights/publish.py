@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 
 from dashboard.trino import Trino
 from tools.insights.readiness import TABLES, snapshots
+from tools.quality.gate import require_quality
 
 
 def literal(value):
@@ -196,6 +197,7 @@ def main():
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        attempt = require_quality(client, feature, run_id, lock_path.parent / "quality")
         for sql in DDL:
             execute(sql, args.url)
         existing = client.query(f"SELECT run_id,manifest FROM lakehouse.ml.insight_runs WHERE run_id={literal(run_id)}")
@@ -209,6 +211,8 @@ def main():
             activated = client.query(
                 f"SELECT count(*) n FROM lakehouse.ml.insight_activations WHERE run_id={literal(run_id)}"
             )[0]["n"]
+            if snapshots(client) != feature["source_snapshots"]:
+                raise ValueError("Source changed before activation")
             if not activated:
                 execute(
                     "INSERT INTO lakehouse.ml.insight_activations VALUES (" + literal(run_id) + ",current_timestamp)",
@@ -229,6 +233,7 @@ def main():
             report,
             run_id=run_id,
             status="PUBLISHED",
+            quality_attempt=attempt,
             artifact_checksums=checksums,
             source_snapshots=feature["source_snapshots"],
             data_date=feature["data_end"],
