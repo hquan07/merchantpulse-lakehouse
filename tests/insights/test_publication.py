@@ -30,6 +30,24 @@ class PublicationTests(unittest.TestCase):
         (models / "run.json").write_text(json.dumps(dict(status="EVALUATED", input_fingerprint="x")))
         return features, models
 
+    def test_failed_quality_prevents_all_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            features, models = self.fixture(Path(temporary))
+            with (
+                patch.object(sys, "argv", ["publish", "--models", str(models), "--features", str(features)]),
+                patch.dict("os.environ", INSIGHTS_LOCK_PATH=str(Path(temporary) / "test.lock")),
+                patch.object(publish, "snapshots", return_value={}),
+                patch.object(publish, "Trino") as client,
+                patch.object(publish, "execute") as execute,
+                patch.object(publish, "bulk_write") as bulk,
+            ):
+                client.return_value.query.return_value = []
+                with self.assertRaisesRegex(ValueError, "SCHEMA"):
+                    publish.main()
+                execute.assert_not_called()
+                bulk.assert_not_called()
+                self.assertFalse((models / "published.json").exists())
+
     def test_failed_staging_is_not_published(self):
         with tempfile.TemporaryDirectory() as temporary:
             features, models = self.fixture(Path(temporary))
@@ -49,6 +67,7 @@ class PublicationTests(unittest.TestCase):
                 patch.object(sys, "argv", ["publish", "--models", str(models), "--features", str(features)]),
                 patch.object(publish, "Trino", return_value=Client()),
                 patch.object(publish, "snapshots", return_value={}),
+                patch.object(publish, "require_quality", return_value="checked"),
                 patch.object(publish, "records", return_value=iter([("alerts", record)])),
                 patch.object(publish, "execute", execute),
                 patch.object(publish, "bulk_write", side_effect=RuntimeError("injected write failure")),
@@ -74,6 +93,7 @@ class PublicationTests(unittest.TestCase):
                 patch.object(sys, "argv", ["publish", "--models", str(models), "--features", str(features)]),
                 patch.object(publish, "Trino", return_value=Client()),
                 patch.object(publish, "snapshots", return_value={}),
+                patch.object(publish, "require_quality", return_value="checked"),
                 patch.object(publish, "execute", side_effect=lambda sql, url: calls.append(sql)),
             ):
                 publish.main()

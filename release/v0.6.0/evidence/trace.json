@@ -1,0 +1,26 @@
+{
+  "run_id": "d17ec9bd0670b014692c6213",
+  "source_matches": true,
+  "snapshots": {
+    "gold.rpt_store_daily": "4182561240839921311",
+    "gold.mart_merchant_360": "8806098883768130692",
+    "gold.rpt_pos_recon_daily": "6164636783822360462",
+    "silver.fact_payment_txn": "7841741820797502513",
+    "silver.dim_merchant": "4263203597930289652",
+    "silver.fact_pos_recon": "5289443683665173732",
+    "gold.rpt_store_period": "5883808047187646088",
+    "gold.rpt_merchant_period": "4609142208441617393",
+    "gold.rpt_merchant_rank_mcc": "6411613816445750506",
+    "gold.rpt_region_period": "3067642959889850410"
+  },
+  "quality_attempt": null,
+  "anomaly_revenue": {
+    "data_date": "2026-11-30",
+    "matched": true
+  },
+  "pos": {
+    "txn_date": "2026-11-30",
+    "matched": true
+  },
+  "elapsed_ms": 3697
+}

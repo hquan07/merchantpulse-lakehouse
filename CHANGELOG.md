@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — P2-A
+
+- Added the [Insights publication gate and lineage drill](release/v0.6.0/P2-A.md), versioned payment contract and KPI verification queries.
+
 ## Unreleased — sandbox experiments
 
 - Added [P1-B active-source verification](release/v0.5.0/P1-B.md) with rolling payment windows, checkpoint retries and local API/browser measurements.
