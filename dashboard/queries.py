@@ -158,9 +158,9 @@ SUMS = """coalesce(sum(revenue),0) revenue, coalesce(sum(net_revenue),0) net_rev
     cast(sum(refund_amount) AS double)/nullif(sum(revenue),0) refund_rate"""
 
 
-def _build(tab, p):
+def _build(tab, p, *, page_size=25):
     clause = where(tab, p, daily=tab in ("overview", "pos"))
-    limit = f" OFFSET {(p['page'] - 1) * 25} ROWS FETCH NEXT 25 ROWS ONLY"
+    limit = f" OFFSET {(p['page'] - 1) * page_size} ROWS FETCH NEXT {page_size} ROWS ONLY"
     order = ordering(tab, p)
     if tab == "overview":
         source = f"{V}v_store_sales_daily WHERE {clause}"

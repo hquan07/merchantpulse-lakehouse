@@ -1,0 +1,230 @@
+{
+  "rows": 10000000,
+  "seed": 712,
+  "version": "3.5.0",
+  "times_ms": {
+    "ingest_day": [
+      5404.56,
+      1901.57,
+      1866.13
+    ],
+    "backfill_7d": [
+      7708.84,
+      6445.6,
+      7472.79
+    ],
+    "silver_merge": [
+      16011.68,
+      46365.5,
+      56648.84
+    ],
+    "gold_refresh": [
+      4375.69,
+      3721.06,
+      2409.39
+    ],
+    "scan_all": [
+      546.94,
+      634.63,
+      730.37,
+      1001.43
+    ],
+    "prune": [
+      370.56,
+      326.05,
+      589.85,
+      554.66
+    ],
+    "sort_merge": [
+      14327.18,
+      12679.87,
+      11198.92,
+      11508.22
+    ],
+    "aqe": [
+      12144.72,
+      7941.01,
+      6719.83,
+      7178.74
+    ],
+    "broadcast": [
+      3690.19,
+      2450.63,
+      1712.85,
+      2213.7
+    ],
+    "preaggregate": [
+      2396.96,
+      2058.7,
+      1614.25,
+      1580.46
+    ]
+  },
+  "plans": {
+    "scan_all": [
+      "AdaptiveSparkPlan isFinalPlan=false",
+      "+- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=2064]",
+      "+- BatchScan trial.db.silver[d#940, amount#942] trial.db.silver (branch=null) [filters=, groupedBy=] RuntimeFilters: []"
+    ],
+    "prune": [
+      "AdaptiveSparkPlan isFinalPlan=false",
+      "+- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=2219]",
+      "+- BatchScan trial.db.silver[d#1056, amount#1058] trial.db.silver (branch=null) [filters=d IS NOT NULL, d = 6, groupedBy=] RuntimeFilters: []"
+    ],
+    "sort_merge": [
+      "+- Exchange hashpartitioning(mcc#1201L, 8), ENSURE_REQUIREMENTS, [plan_id=2472]",
+      "+- *(5) SortMergeJoin [merchant#1194L], [merchant#1200L], Inner",
+      ":  +- Exchange hashpartitioning(merchant#1194L, 8), ENSURE_REQUIREMENTS, [plan_id=2457]",
+      ":           +- BatchScan trial.db.silver[merchant#1194L, amount#1195] trial.db.silver (branch=null) [filters=merchant IS NOT NULL, groupedBy=] RuntimeFilters: []",
+      "+- Exchange hashpartitioning(merchant#1200L, 8), ENSURE_REQUIREMENTS, [plan_id=2463]"
+    ],
+    "aqe": [
+      "AdaptiveSparkPlan isFinalPlan=false",
+      "+- Exchange hashpartitioning(mcc#1376L, 8), ENSURE_REQUIREMENTS, [plan_id=2991]",
+      "+- SortMergeJoin [merchant#1369L], [merchant#1375L], Inner",
+      ":  +- Exchange hashpartitioning(merchant#1369L, 8), ENSURE_REQUIREMENTS, [plan_id=2983]",
+      ":        +- BatchScan trial.db.silver[merchant#1369L, amount#1370] trial.db.silver (branch=null) [filters=merchant IS NOT NULL, groupedBy=] RuntimeFilters: []",
+      "+- Exchange hashpartitioning(merchant#1375L, 8), ENSURE_REQUIREMENTS, [plan_id=2984]"
+    ],
+    "broadcast": [
+      "AdaptiveSparkPlan isFinalPlan=false",
+      "+- Exchange hashpartitioning(mcc#1565L, 8), ENSURE_REQUIREMENTS, [plan_id=3848]",
+      "+- BroadcastHashJoin [merchant#1558L], [merchant#1564L], Inner, BuildRight, false",
+      ":  +- BatchScan trial.db.silver[merchant#1558L, amount#1559] trial.db.silver (branch=null) [filters=merchant IS NOT NULL, groupedBy=] RuntimeFilters: []",
+      "+- BroadcastExchange HashedRelationBroadcastMode(List(input[0, bigint, false]),false), [plan_id=3843]"
+    ],
+    "preaggregate": [
+      "AdaptiveSparkPlan isFinalPlan=false",
+      "+- Exchange hashpartitioning(mcc#1756L, 8), ENSURE_REQUIREMENTS, [plan_id=4440]",
+      "+- SortMergeJoin [merchant#1749L], [merchant#1755L], Inner",
+      ":     +- Exchange hashpartitioning(merchant#1749L, 8), ENSURE_REQUIREMENTS, [plan_id=4429]",
+      ":              +- BatchScan trial.db.silver[merchant#1749L, amount#1750] trial.db.silver (branch=null) [filters=merchant IS NOT NULL, groupedBy=] RuntimeFilters: []",
+      "+- Exchange hashpartitioning(merchant#1755L, 8), ENSURE_REQUIREMENTS, [plan_id=4433]"
+    ]
+  },
+  "source": {
+    "n": 10000000,
+    "amount": "4504973349000.00",
+    "digest": "46967781754540523548399"
+  },
+  "gold": {
+    "n": 70000,
+    "amount": "4304268166000.00",
+    "digest": "631962130723012108326"
+  },
+  "distribution": {
+    "hot": 2002891,
+    "late": 49985,
+    "refunds": 149885,
+    "failed": 295716,
+    "merchants": 10000,
+    "mcc": 32
+  },
+  "storage": {
+    "ingest": {
+      "files": 1,
+      "bytes": 5796158,
+      "snapshots": 4
+    },
+    "bronze": {
+      "files": 7,
+      "bytes": 40953774,
+      "snapshots": 4
+    },
+    "silver": {
+      "files": 7,
+      "bytes": 44360330,
+      "snapshots": 4
+    },
+    "gold": {
+      "files": 7,
+      "bytes": 530438,
+      "snapshots": 3
+    }
+  },
+  "warehouse_bytes": 277344069,
+  "tasks": {
+    "cpu_ns": 309447593344,
+    "spill_bytes": 792718969,
+    "shuffle_written": 3052495806,
+    "shuffle_read": 2999766474,
+    "input_bytes": 1102340815
+  },
+  "passed": true,
+  "peak_bytes": 3101278208,
+  "image": "sha256:a7972fc7607579f4febc1469696881bce80b0595eaeb57a74f0dae953261f76b",
+  "elapsed_s": 295.35,
+  "disk_budget_bytes": 52194836480,
+  "summary": {
+    "ingest_day": {
+      "first": 5404.56,
+      "warm_median": 1883.85,
+      "minimum": 1866.13,
+      "maximum": 5404.56,
+      "samples": 3
+    },
+    "backfill_7d": {
+      "first": 7708.84,
+      "warm_median": 6959.195,
+      "minimum": 6445.6,
+      "maximum": 7708.84,
+      "samples": 3
+    },
+    "silver_merge": {
+      "first": 16011.68,
+      "warm_median": 51507.17,
+      "minimum": 16011.68,
+      "maximum": 56648.84,
+      "samples": 3
+    },
+    "gold_refresh": {
+      "first": 4375.69,
+      "warm_median": 3065.225,
+      "minimum": 2409.39,
+      "maximum": 4375.69,
+      "samples": 3
+    },
+    "scan_all": {
+      "first": 546.94,
+      "warm_median": 730.37,
+      "minimum": 546.94,
+      "maximum": 1001.43,
+      "samples": 4
+    },
+    "prune": {
+      "first": 370.56,
+      "warm_median": 554.66,
+      "minimum": 326.05,
+      "maximum": 589.85,
+      "samples": 4
+    },
+    "sort_merge": {
+      "first": 14327.18,
+      "warm_median": 11508.22,
+      "minimum": 11198.92,
+      "maximum": 14327.18,
+      "samples": 4
+    },
+    "aqe": {
+      "first": 12144.72,
+      "warm_median": 7178.74,
+      "minimum": 6719.83,
+      "maximum": 12144.72,
+      "samples": 4
+    },
+    "broadcast": {
+      "first": 3690.19,
+      "warm_median": 2213.7,
+      "minimum": 1712.85,
+      "maximum": 3690.19,
+      "samples": 4
+    },
+    "preaggregate": {
+      "first": 2396.96,
+      "warm_median": 1614.25,
+      "minimum": 1580.46,
+      "maximum": 2396.96,
+      "samples": 4
+    }
+  }
+}

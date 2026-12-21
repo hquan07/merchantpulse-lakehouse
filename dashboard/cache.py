@@ -59,7 +59,8 @@ class ResultCache:
                 if item and self._clock() - item[0] < ttl:
                     self._entries.move_to_end(key)
                     metrics.increment("mp_api_cache_decisions_total", cache=self.name, result="hit")
-                    return deepcopy(item[1])
+                    # SingleFlight already deep-copies for every caller after this lock is released.
+                    return item[1]
                 self._entries.pop(key, None)
                 metrics.increment("mp_api_cache_decisions_total", cache=self.name, result="miss")
             value = loader()

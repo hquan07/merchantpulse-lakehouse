@@ -145,6 +145,10 @@ def service_status():
     return jsonify(result)
 
 
+EXPORT_PAGE_SIZE = 500
+EXPORT_MAX_ROWS = 50_000
+
+
 @app.get("/api/dashboard/<tab>/export")
 def export_dashboard(tab):
     import csv
@@ -162,11 +166,11 @@ def export_dashboard(tab):
         (trino.query(queries.coverage_sql(p, True)) or [{}])[0] if tab in ("sales", "merchant", "region") else {}
     )
     complete = comparison.get("current_complete", True) and comparison.get("previous_complete", True)
-    for page in range(1, 2001):
+    for page in range(1, EXPORT_MAX_ROWS // EXPORT_PAGE_SIZE + 2):
         if time.monotonic() > deadline:
             raise QueryError("Xuất dữ liệu quá thời gian, hãy thu hẹp bộ lọc")
         page_params = dict(p, page=page)
-        sql = queries._build(tab, page_params)["rows"]
+        sql = queries._build(tab, page_params, page_size=EXPORT_PAGE_SIZE)["rows"]
         batch = trino.query(sql)
         if not complete:
             for item in batch:
@@ -174,10 +178,10 @@ def export_dashboard(tab):
                     if field in item:
                         item[field] = None
         rows.extend(batch)
-        if len(batch) < 25:
+        if len(rows) > EXPORT_MAX_ROWS:
+            raise ValueError("Phạm vi vượt 50.000 dòng, hãy thu hẹp bộ lọc trước khi xuất")
+        if len(batch) < EXPORT_PAGE_SIZE:
             break
-    else:
-        raise ValueError("Phạm vi vượt 50.000 dòng, hãy thu hẹp bộ lọc trước khi xuất")
     if read_freshness() != before:
         raise QueryError("Gold vừa cập nhật trong khi xuất, vui lòng thử lại")
     output = io.StringIO()
