@@ -6,6 +6,8 @@ MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câ
 
 [Quickstart](release/v0.3.0/QUICKSTART.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md) · [Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
 
+Mở lại môi trường đã có bằng `./start.sh` · [Các nhóm dịch vụ](tools/START.md)
+
 ## Chọn màn hình theo câu hỏi
 
 | Người dùng và câu hỏi | Màn hình | Dữ liệu và cách kiểm chứng |
