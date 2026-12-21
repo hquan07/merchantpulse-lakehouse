@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "compute": 499500,
+  "silver": {
+    "rows": 920963,
+    "ids": 920963,
+    "amount": "339592729000.00"
+  },
+  "image": "merchant-spark:3.5.0-py311"
+}

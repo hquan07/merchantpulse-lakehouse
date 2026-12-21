@@ -2,7 +2,7 @@
 
 MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câu hỏi của đội vận hành ngân hàng. Doanh thu thay đổi ở đâu? Giao dịch POS nào lệch giữa Core và Switch? Merchant nào cần được kiểm tra hôm nay?
 
-**Trạng thái** · Nhánh `develop` đã tích hợp Next.js, phân tích CDC gần thời gian thực và Insights. [v0.3.0 đang nghiệm thu](release/v0.3.0/README.md). Bản đã phát hành gần nhất là [v0.2.0](release/v0.2.0/README.md).
+**Trạng thái** · [Nghiệm thu V1 và kịch bản demo](release/v1.0.0/README.md) trên dữ liệu giả lập 61 ngày. Đã đối soát batch, dashboard, Insights và CDC cô lập. Chưa phát hành V1. [Hồ sơ xử lý và ngưỡng KPI](frontend/D2.md) lưu riêng trên máy chạy API.
 
 [Quickstart](release/v0.3.0/QUICKSTART.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md) · [Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
 
