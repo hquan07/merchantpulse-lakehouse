@@ -14,7 +14,7 @@ class ExportContract(unittest.TestCase):
             if "current_complete" in sql:
                 return [{"current_complete": True, "previous_complete": True}]
             if "OFFSET 0 ROWS" in sql:
-                return [{"merchant_id": "M000001", "merchant_name": "=bad", "revenue": "123456789012345.67"}] * 25
+                return [{"merchant_id": "M000001", "merchant_name": "=bad", "revenue": "123456789012345.67"}] * 500
             return [{"merchant_id": "M000001", "merchant_name": "Safe", "revenue": "0.01"}]
 
         with (
@@ -26,8 +26,20 @@ class ExportContract(unittest.TestCase):
         body = response.get_data(as_text=True)
         self.assertIn("123456789012345.67", body)
         self.assertIn("'=bad", body)
-        self.assertEqual(len(body.splitlines()), 27)
+        self.assertEqual(len(body.splitlines()), 502)
         self.assertTrue(all("merchant_id='M000001'" in sql for sql in calls if "OFFSET" in sql))
+
+        self.assertTrue(any("OFFSET 500 ROWS FETCH NEXT 500 ROWS ONLY" in sql for sql in calls))
+
+    def test_exact_export_limit_and_overflow(self):
+        for extra, expected in (([], 200), ([{"id": 1}], 400)):
+            with (
+                patch("dashboard.app.EXPORT_MAX_ROWS", 500),
+                patch("dashboard.app.read_freshness", return_value=[]),
+                patch("dashboard.app.trino.query", side_effect=[[{"id": 0}] * 500, extra]),
+            ):
+                response = app.test_client().get("/api/dashboard/overview/export")
+                self.assertEqual(response.status_code, expected)
 
     def test_source_change_refuses_file(self):
         with (

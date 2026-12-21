@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — P2-C
+
+- Reduced CSV pagination queries and redundant cache copies. Added [bounded Spark and dashboard benchmarks](release/v0.8.0/P2-C.md).
+
 ## Unreleased — P2-A
 
 - Added the [Insights publication gate and lineage drill](release/v0.6.0/P2-A.md), versioned payment contract and KPI verification queries.
