@@ -1,0 +1,24 @@
+{
+  "injected_at": "2026-12-21T05:42:00.905163+00:00",
+  "cleared_at": "2026-12-21T05:42:51.932401+00:00",
+  "alerts": {
+    "BatchCoverageIncomplete": {
+      "fired_at": "2026-12-21T05:42:50.992968+00:00",
+      "resolved_at": "2026-12-21T05:43:05.999064+00:00",
+      "detection_seconds": 50.09,
+      "resolution_seconds": 14.07
+    },
+    "CDCPipelineStale": {
+      "fired_at": "2026-12-21T05:42:50.993415+00:00",
+      "resolved_at": "2026-12-21T05:43:05.998120+00:00",
+      "detection_seconds": 50.09,
+      "resolution_seconds": 14.07
+    },
+    "SourceProbeFailed": {
+      "fired_at": "2026-12-21T05:42:50.992408+00:00",
+      "resolved_at": "2026-12-21T05:43:05.997042+00:00",
+      "detection_seconds": 50.09,
+      "resolution_seconds": 14.06
+    }
+  }
+}

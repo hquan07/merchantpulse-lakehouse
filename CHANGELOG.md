@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — V1 acceptance
+
+- Added read-only daily reconciliation, API and browser failure checks, [candidate evidence and the mentor demo](release/v1.0.0/README.md). The separate experimental CDC path remains opt-in.
+
 ## Unreleased — D2
 
 - Added [shared local case history and versioned KPI previews](frontend/D2.md) without changing analytics tables.

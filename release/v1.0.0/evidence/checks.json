@@ -1,0 +1,83 @@
+{
+  "quality": {
+    "allowed": true,
+    "checked_at": "2026-12-21T10:27:16.337453+00:00",
+    "attempt": "4728557e-34a3-4309-9c0c-6b2b04f3cfca",
+    "start": "2026-10-01",
+    "end": "2026-11-30",
+    "quarantined_partitions": [],
+    "checks": {
+      "AS_WAS": [
+        "BLOCK",
+        0
+      ],
+      "COVERAGE": [
+        "BLOCK",
+        0
+      ],
+      "DUPLICATE": [
+        "BLOCK",
+        0
+      ],
+      "FRESHNESS": [
+        "BLOCK",
+        0
+      ],
+      "PAYMENT": [
+        "BLOCK",
+        0
+      ],
+      "POS_EXCEPTION": [
+        "WARN",
+        434
+      ],
+      "POS_INVALID": [
+        "QUARANTINE",
+        0
+      ],
+      "PRE_HISTORY": [
+        "WARN",
+        702
+      ],
+      "REFUND": [
+        "BLOCK",
+        0
+      ],
+      "SCD2": [
+        "BLOCK",
+        0
+      ],
+      "STORE": [
+        "BLOCK",
+        0
+      ]
+    }
+  },
+  "parity": {
+    "passed": true,
+    "check_count": 266,
+    "observed_at": "2026-12-21T10:28:39.817617+00:00"
+  },
+  "baseline": [
+    "91a98251809f4deeaf29a330c134e09a05d197b855e0d651509d0f533e2bd880",
+    "91a98251809f4deeaf29a330c134e09a05d197b855e0d651509d0f533e2bd880"
+  ],
+  "workflow": {
+    "history": 4,
+    "conflict": true,
+    "reload": true,
+    "created": 30
+  },
+  "model": {
+    "runId": "d17ec9bd0670b014692c6213",
+    "charts": 3,
+    "scenarioCsvMatchesPublishedRun": true,
+    "validationAndHoldout": true,
+    "recall": true,
+    "lossEpochs": 80,
+    "directLinkReloadAndBack": true,
+    "mobileOverflow": false,
+    "legacyState": true,
+    "errors": []
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "latency": {
+    "marker_count": 45,
+    "observed": 45,
+    "unseen": 0,
+    "unseen_fraction": 0.0,
+    "source_insert_rows": 45,
+    "source_interval_seconds": 63.14,
+    "source_average_insert_tps": 0.7127,
+    "distributions_seconds": {
+      "invocation_to_serving_upper_seconds": {
+        "samples": 45,
+        "p50": 31.9854,
+        "p95": 44.1257,
+        "p99": 44.1257
+      },
+      "invocation_to_serving_lower_seconds": {
+        "samples": 45,
+        "p50": 30.3624,
+        "p95": 43.2804,
+        "p99": 43.2804
+      },
+      "commit_bracket_width_seconds": {
+        "samples": 45,
+        "p50": 1.4143,
+        "p95": 1.8216,
+        "p99": 1.8216
+      },
+      "debezium_to_kafka_seconds": {
+        "samples": 45,
+        "p50": 0.391,
+        "p95": 0.907,
+        "p99": 0.907
+      },
+      "kafka_to_bronze_seconds": {
+        "samples": 45,
+        "p50": 8.5357,
+        "p95": 28.5028,
+        "p99": 28.5068
+      }
+    },
+    "publication_ms": {
+      "samples": 4,
+      "p50": 973,
+      "p95": 3150,
+      "p99": 3150
+    },
+    "unmeasured": [
+      "real_source_commit_instant",
+      "bronze_commit_instant",
+      "API_visibility",
+      "browser_visibility"
+    ],
+    "clock_assumption": "Source, Kafka, Spark and host use the same Docker host clock; no external clock skew measured."
+  },
+  "acceptance": {
+    "started_at": "2026-12-21T05:43:03.486584+00:00",
+    "experimental": true,
+    "baseline": {
+      "rows": 5,
+      "publication_seconds": 86.371,
+      "kafka_end": 5,
+      "source_paused_for_audit": true
+    },
+    "passed": true,
+    "source_was_unpaused": true,
+    "source_rows": 49,
+    "final_kafka_end": 53,
+    "note": "Bounded reference aggregation; experimental table. Source proxy times bracket generator invocation."
+  },
+  "inspection": {
+    "passed": true,
+    "independent_sql_windows": [
+      {
+        "window_minutes": 5,
+        "transaction_count": 48,
+        "amount_total": "10335667.42",
+        "success_count": 42,
+        "failed_count": 6
+      },
+      {
+        "window_minutes": 15,
+        "transaction_count": 49,
+        "amount_total": "10335790.87",
+        "success_count": 42,
+        "failed_count": 7
+      },
+      {
+        "window_minutes": 60,
+        "transaction_count": 49,
+        "amount_total": "10335790.87",
+        "success_count": 42,
+        "failed_count": 7
+      }
+    ],
+    "checked_at": "2026-12-21T10:27:15.318871+00:00"
+  }
+}
