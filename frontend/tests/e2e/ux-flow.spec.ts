@@ -89,11 +89,14 @@ test("region breadcrumb and stored alert investigation retain scope and notes", 
   const dialog = page.getByRole("dialog", { name: "Điều tra cảnh báo" });
   await dialog
     .getByRole("combobox", { name: "Trạng thái", exact: true })
-    .selectOption("Đang xử lý");
+    .selectOption("acknowledged");
+  await dialog.getByLabel("Người phụ trách").fill("Lan");
   await dialog.getByLabel("Ghi chú").fill("Kiểm tra POS");
   await dialog.getByRole("button", { name: "Lưu xử lý" }).click();
+  await expect(dialog.getByText("Đã lưu xử lý.")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.locator(".case-queue summary").click();
+  await page.reload();
+  await page.locator(".case-queue > summary").click();
   await page.getByRole("button", { name: "Tiếp tục điều tra" }).click();
   await expect(dialog.getByLabel("Ghi chú")).toHaveValue("Kiểm tra POS");
   await page.keyboard.press("Escape");

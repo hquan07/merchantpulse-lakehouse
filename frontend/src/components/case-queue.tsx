@@ -1,92 +1,78 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-type CaseAlert = {
-  merchant_id: string;
-  data_date: string;
-  first_date?: string;
-  reason?: string;
-};
+import type { Insight } from "./insight-types";
+import { workflow, labels, failure, type Entry } from "./workflow";
+import { Thresholds } from "./thresholds";
+
 export function CaseQueue({
   runId,
   onOpen,
 }: {
   runId: string;
-  onOpen: (alert: CaseAlert) => void;
+  onOpen: (alert: Insight) => void;
 }) {
-  const [cases, setCases] = useState<
-    { key: string; status: string; alert: CaseAlert }[]
-  >([]);
-  const [error, setError] = useState("");
+  const [rows, setRows] = useState<Entry[]>([]),
+    [filter, setFilter] = useState(""),
+    [error, setError] = useState("");
   useEffect(() => {
-    const read = () => {
+    let active = true,
+      seq = 0;
+    const read = async () => {
+      const call = ++seq;
       try {
-        const rows = [];
-        const prefix = `mp-case-${runId}-`;
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i)!;
-          if (!key.startsWith(prefix)) continue;
-          const value = JSON.parse(localStorage.getItem(key) || "null");
-          if (!value || !["Đang xử lý", "Đã xác nhận"].includes(value.status))
-            continue;
-          const match = key
-            .slice(prefix.length)
-            .match(/^(.*)-(\d{4}-\d{2}-\d{2})-(.*)$/);
-          const alert =
-            value.alert ||
-            (match
-              ? {
-                  merchant_id: match[1],
-                  data_date: match[2],
-                  first_date: match[2],
-                  reason: match[3],
-                }
-              : null);
-          if (alert) rows.push({ key, status: value.status, alert });
+        const data = await workflow<{ rows: Entry[] }>("cases");
+        if (active && call === seq) {
+          setRows(data.rows);
+          setError("");
         }
-        setCases(rows);
-      } catch {
-        setError("Không đọc được xử lý cá nhân.");
+      } catch (err) {
+        if (active && call === seq) setError(failure(err));
       }
     };
-    const timer = setTimeout(read, 0);
+    void read();
     window.addEventListener("mp-cases", read);
-    window.addEventListener("storage", read);
+    window.addEventListener("focus", read);
     return () => {
-      clearTimeout(timer);
+      active = false;
       window.removeEventListener("mp-cases", read);
-      window.removeEventListener("storage", read);
+      window.removeEventListener("focus", read);
     };
   }, [runId]);
+  const visible = rows.filter((r) => !filter || r.status === filter);
   return (
     <details className="panel case-queue">
-      <summary>Cảnh báo đang xử lý · {cases.length}</summary>
+      <summary>Hồ sơ xử lý · {rows.length}</summary>
       <p className="scope-note">
-        Chỉ lưu trên trình duyệt này · các sự kiện thuộc run hiện tại, gồm Đã
-        xác nhận và Đang xử lý.
+        Các hồ sơ đã lưu trên máy chủ local, gồm cả phiên bản cũ. Cảnh báo hạ
+        tầng được theo dõi riêng trong Monitoring.
       </p>
-      {error && <p role="alert">{error}</p>}
-      {cases.length ? (
-        <ul>
-          {cases.map((item) => (
-            <li key={item.key}>
-              <Link
-                href={`/merchants/${encodeURIComponent(item.alert.merchant_id)}`}
-              >
-                {item.alert.merchant_id}
-              </Link>{" "}
-              · {item.alert.data_date} · {item.status}{" "}
-              <button onClick={() => onOpen(item.alert)}>
-                Tiếp tục điều tra
-              </button>
-            </li>
+      <label>
+        Trạng thái hồ sơ{" "}
+        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="">Tất cả</option>
+          {Object.entries(labels).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
           ))}
-        </ul>
-      ) : (
-        <p className="empty">
-          Chưa có cảnh báo đang xử lý được lưu trong run này.
-        </p>
-      )}
+        </select>
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <ul>
+        {visible.map((r) => (
+          <li key={r.id}>
+            <strong>
+              {r.alert.merchant_id} · {r.alert.source}
+            </strong>
+            {r.alert.data_date} · {r.alert.reason} · {r.alert.severity} ·{" "}
+            {labels[r.status]} · {r.owner || "Chưa nhận"}
+            {r.alert.run_id && r.alert.run_id !== runId ? " · Run cũ" : ""}
+            <button onClick={() => onOpen(r.alert)}>Tiếp tục điều tra</button>
+          </li>
+        ))}
+      </ul>
+      {!visible.length && !error && <p>Chưa có hồ sơ phù hợp.</p>}
+      <Thresholds />
     </details>
   );
 }

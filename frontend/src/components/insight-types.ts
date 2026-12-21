@@ -3,6 +3,12 @@ import type { ModelEvaluation } from "./model-evaluation";
 import type { Profile, Segment } from "./insight-details";
 
 export type Insight = {
+  incident_id?: string;
+  run_id?: string;
+  source?: string;
+  threshold?: string;
+  unit?: string;
+  rule_version?: number;
   metric?: string;
   cluster_id?: number;
   merchant_id: string;

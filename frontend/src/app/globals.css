@@ -3123,3 +3123,40 @@ details.model-chart-panel > summary {
     gap: 8px;
   }
 }
+
+.case-thresholds {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.case-thresholds fieldset {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  align-items: end;
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+.case-thresholds label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.case-thresholds input,
+.case-queue select {
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px;
+  min-width: 0;
+}
+.case-journal {
+  overflow-wrap: anywhere;
+  padding-left: 18px;
+}
+.case-journal li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}

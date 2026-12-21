@@ -20,6 +20,10 @@ const config: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/api/workflow/:path*",
+        destination: `${upstream.origin}/api/workflow/:path*`,
+      },
+      {
         source: "/api/service-status",
         destination: `${upstream.origin}/api/service-status`,
       },

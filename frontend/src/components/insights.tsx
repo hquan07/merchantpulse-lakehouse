@@ -747,13 +747,14 @@ export function Insights({ merchantId }: { merchantId?: string }) {
           labelOverrides={{ high: "Cao", medium: "Trung bình", low: "Thấp" }}
         />
       )}
-      {!merchantId && kind === "alerts" && metadata?.run_id && (
-        <CaseQueue runId={metadata.run_id} onOpen={setInvestigation} />
+      {!merchantId && kind === "alerts" && (
+        <CaseQueue runId={metadata?.run_id || ""} onOpen={setInvestigation} />
       )}
-      {investigation && metadata?.run_id && (
+      {investigation && (
         <AlertInvestigation
+          key={investigation.incident_id}
           alert={investigation}
-          runId={metadata.run_id}
+          runId={metadata?.run_id || ""}
           onClose={() => setInvestigation(undefined)}
         />
       )}

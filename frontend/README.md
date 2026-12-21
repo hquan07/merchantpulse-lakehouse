@@ -1,5 +1,6 @@
 # MerchantPulse Next.js dashboard
 
+[Quy trình điều tra và ngưỡng KPI D2](D2.md) · Trạng thái xử lý lưu riêng trong SQLite của Flask.
 Frontend App Router/React/TypeScript thay thế phần hiển thị dashboard Flask. Flask tiếp tục sở hữu SQL, validation, coverage, freshness và quyền SELECT Trino.
 
 ## Phạm vi giao diện
