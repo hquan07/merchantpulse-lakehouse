@@ -1,0 +1,32 @@
+{
+  "batch": {
+    "status": "complete",
+    "coverage": {
+      "first_day": "2026-10-01",
+      "last_day": "2026-11-30",
+      "expected_days": 61,
+      "complete_days": 61,
+      "reported_days": 61
+    }
+  },
+  "cdc": {
+    "status": "unavailable",
+    "window": 15,
+    "watermark": null
+  },
+  "insights": {
+    "status": "historical",
+    "data_date": "2026-11-30"
+  },
+  "widths": [
+    360,
+    768,
+    1280,
+    1440
+  ],
+  "initialApiRequests": 4,
+  "freshnessRequests": 2,
+  "localFilterApply": true,
+  "focusRestored": true,
+  "errors": []
+}

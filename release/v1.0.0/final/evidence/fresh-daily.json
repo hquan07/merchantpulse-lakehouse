@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-12-21T15:27:08.549159+00:00",
+  "days": 61,
+  "start": "2026-10-01",
+  "end": "2026-11-30",
+  "daily_control_sha256": "f671981c3e08587c56bcfb33eae59f6f640207571776cee9219ecca4456d3ac0",
+  "transactions": 920894,
+  "amount": "339567408000.00",
+  "revenue": "325184120000.00",
+  "successful": 880503,
+  "refunded": "4181957000.00",
+  "snapshots": {
+    "gold.rpt_store_daily": "3448562606517370304",
+    "gold.mart_merchant_360": "2139563718813850001",
+    "gold.rpt_pos_recon_daily": "5330352233674424309",
+    "silver.fact_payment_txn": "4723469365660255112",
+    "silver.dim_merchant": "5815882057043267936",
+    "silver.fact_pos_recon": "8077071587092335975",
+    "gold.rpt_store_period": "3324636748441538082",
+    "gold.rpt_merchant_period": "587589906047379554",
+    "gold.rpt_merchant_rank_mcc": "7058180219816130505",
+    "gold.rpt_region_period": "3543669585911135116"
+  }
+}

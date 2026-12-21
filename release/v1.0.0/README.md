@@ -1,5 +1,7 @@
 # V1 · Nghiệm thu và demo MerchantPulse
 
+Xem [lần kiểm tra tiếp theo F1–F8](final/README.md) cho kết quả cài mới, CDC đến trình duyệt và slide. Phần dưới giữ nguyên mốc kiểm tra V1 ban đầu.
+
 **Đạt một phần · 21/12/2026 · Chưa phát hành.** Trong 61 ngày, 880.503 khoản thanh toán thành công tạo 325.184.120.000 VND doanh thu trước hoàn tiền. Đã đối chiếu từng ngày từ Core đến bảng phục vụ dashboard. CDC chạy trong sandbox riêng. Chưa đo lại đường truyền từ nguồn CDC mới đến trình duyệt trên cùng ứng viên.
 
 MODE IMPLEMENT · SCOPE V1 · nhánh `codex/v1-acceptance`. Ứng dụng từ clean clone `020e3c8df18ac0635a5464f56405490744c2688f`. Công cụ đối soát và test bổ sung ở PR V1, không thay đổi mã ứng dụng. Dữ liệu synthetic, một máy Docker, Python 3.11, Spark 3.5, Next.js 16.5.1. Thời gian nghiệp vụ theo Asia/Ho_Chi_Minh. So sánh khoảng thời gian trong từng phép đo riêng.

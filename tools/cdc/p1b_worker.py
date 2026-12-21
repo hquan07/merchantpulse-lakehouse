@@ -137,6 +137,13 @@ def main():
         raise ValueError("Dedicated isolated session required")
     guard = (ROOT / "p10-publisher.lock").open("a")
     fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    deadline = time.monotonic() + 120
+    while not all((CHECKPOINT / name).is_file() for name in ("metadata", "p8-contract.json")):
+        if (ROOT / "live-stop").exists():
+            return
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Consumer checkpoint not ready after 120 seconds")
+        time.sleep(2)
     identity = dict(query=read(CHECKPOINT / "metadata")["id"], cutover=digest(cutover))
     if read(CHECKPOINT / "p8-contract.json")["cutover_sha256"] != identity["cutover"]:
         raise ValueError("Checkpoint cutover changed")
