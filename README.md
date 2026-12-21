@@ -1,55 +1,198 @@
 # MerchantPulse Lakehouse
 
-[Nghiệm thu F1–F8](release/v1.0.0/final/README.md) · [Slide và tài liệu thuyết trình](docs/slides/README.md)
+Nền tảng dữ liệu thanh toán dành cho ngân hàng, từ thu thập giao dịch QR/POS đến đối soát, báo cáo và phân tích merchant. Dự án dùng dữ liệu giả lập để minh họa một hệ thống Data Engineering trên máy local.
 
-MerchantPulse dùng dữ liệu thanh toán giả lập để trả lời ba câu hỏi của đội vận hành ngân hàng. Doanh thu thay đổi ở đâu? Giao dịch POS nào lệch giữa Core và Switch? Merchant nào cần được kiểm tra hôm nay?
+[Kiến trúc](#4-kiến-trúc) · [Dashboard](#8-dashboard) · [Kết quả](#10-kết-quả) · [Chạy thử](#11-chạy-thử) · [Tài liệu](#15-tài-liệu)
 
-**Trạng thái** · [Nghiệm thu V1 và kịch bản demo](release/v1.0.0/README.md) trên dữ liệu giả lập 61 ngày. Đã đối soát batch, dashboard, Insights và CDC cô lập. Chưa phát hành V1. [Hồ sơ xử lý và ngưỡng KPI](frontend/D2.md) lưu riêng trên máy chạy API.
+## 1. Tổng quan dự án
 
-[Quickstart](release/v0.3.0/QUICKSTART.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md) · [Kiến trúc và luồng dữ liệu](release/v0.3.0/ARCHITECTURE.md) · [Chạy dashboard](frontend/README.md) · [Lịch sử thay đổi](CHANGELOG.md)
+MerchantPulse kết nối dữ liệu giao dịch, danh mục và đối soát từ nhiều hệ thống để tạo một nguồn báo cáo thống nhất. Đội vận hành có thể theo dõi doanh thu, tìm giao dịch POS chênh lệch và xem hồ sơ merchant trên dashboard. Đội dữ liệu có thể truy vấn các bảng Iceberg bằng SQL và kiểm tra nguồn gốc số liệu.
 
-Mở lại môi trường đã có bằng `./start.sh` · [Các nhóm dịch vụ](tools/START.md)
+Phạm vi đã nghiệm thu gồm batch trên 61 ngày dữ liệu, dashboard, Insights và CDC trong môi trường cô lập. Đây là bản demo một máy, sử dụng dữ liệu giả lập. [Hồ sơ F1–F8](release/v1.0.0/final/README.md) ghi rõ kết quả và giới hạn.
 
-## Chọn màn hình theo câu hỏi
+## 2. Bài toán nghiệp vụ
 
-| Người dùng và câu hỏi | Màn hình | Dữ liệu và cách kiểm chứng |
+Ngân hàng nhận thanh toán cho cửa hàng và merchant, trong khi dữ liệu nằm ở Core PostgreSQL, danh mục Oracle và file đối soát Switch trên SFTP. Khi doanh thu giảm, người dùng cần kiểm tra kỳ báo cáo, giao dịch thất bại, hoàn tiền và chênh lệch POS trước khi kết luận nguyên nhân.
+
+| Người dùng | Câu hỏi | Đầu ra |
 |---|---|---|
-| Quản lý kinh doanh muốn biết doanh thu giảm ở ngày hoặc cửa hàng nào | Tổng quan, Doanh thu | Gold theo ngày/kỳ · [SQL doanh thu](sql/trino/01_sales_by_period.sql) |
-| Chuyên viên merchant muốn so sánh 2–4 merchant trong cùng kỳ | Merchant | `rpt_merchant_rank_mcc` và số liệu doanh thu · [SQL xếp hạng](sql/trino/02_rank_in_mcc.sql) |
-| Quản lý khu vực muốn tìm tỉnh, quận hoặc chi nhánh tăng trưởng | Khu vực | `rpt_region_period` · [SQL khu vực](sql/trino/03_region_growth.sql) |
-| Chuyên viên cần xem hồ sơ và lý do gợi ý sản phẩm | Merchant 360 | Snapshot mới nhất của `mart_merchant_360` · [SQL hồ sơ](sql/trino/04_merchant_360_reco.sql) |
-| Đội đối soát cần xem số lượng và số tiền chênh lệch | Đối soát POS | `rpt_pos_recon_daily` · [SQL Core và Switch](sql/trino/07_pos_recon.sql) |
-| Đội vận hành muốn xem thanh toán trong 5, 15 hoặc 60 phút qua | Chọn CDC tại Tổng quan, Doanh thu hoặc Merchant | [Snapshot P10 cô lập](tools/cdc/P10.md) |
-| Chuyên viên muốn tìm tín hiệu bất thường, nhóm tương đồng và dự báo 7 ngày | Phân tích merchant, Merchant 360 | [Kết quả Insights đã công bố](tools/insights/README.md) |
+| Quản lý kinh doanh | Doanh thu thay đổi ở ngày hoặc khu vực nào? | Tổng quan, Doanh thu, Khu vực |
+| Chuyên viên merchant | Merchant nào tăng trưởng và có thể so sánh với nhóm nào? | Xếp hạng theo ngành, Merchant 360 |
+| Đội đối soát | Core và Switch lệch số tiền hay thiếu giao dịch? | Báo cáo đối soát POS |
+| Đội vận hành | Nguồn có cập nhật không, tín hiệu nào cần kiểm tra? | CDC cô lập, trạng thái dữ liệu, Insights |
 
-## Ba phạm vi dữ liệu
+[Xem chi tiết nghiệp vụ và hạt dữ liệu](docs/business_overview.md).
 
-- **Batch Gold** tổng hợp theo ngày giao dịch và kỳ báo cáo. Kiểm tra `lakehouse.serving.v_batch_coverage` trước khi diễn giải MTD hoặc 30 ngày. Hồ sơ hiện tại có thể khác thuộc tính tại ngày giao dịch. Xem [lịch sử SCD2](sql/trino/05_scd2_history.sql) và [so sánh theo thời điểm](sql/trino/06_point_in_time_vs_current.sql).
-- **CDC P10** dùng giao dịch phát sinh sau cutover trong môi trường riêng. Panel kỹ thuật cộng PAYMENT thành công và thất bại. Doanh thu chỉ cộng PAYMENT thành công. [Ví dụ tính KPI](release/v0.3.0/ARCHITECTURE.md#vi-du-cdc) giải thích chênh lệch. Không cộng số CDC vào Gold.
-- **Insights** dùng snapshot đầu vào của lần chạy đã công bố. Cảnh báo giúp ưu tiên kiểm tra. Kết quả đánh giá trên tình huống giả lập chưa xác nhận gian lận thực tế.
+## 3. Tính năng chính
 
-## Bắt đầu từ môi trường của bạn
+- **Batch Lakehouse:** nạp nguồn vào Bronze, chuẩn hóa và lưu lịch sử ở Silver, tổng hợp báo cáo ở Gold.
+- **Đối soát:** so giao dịch POS giữa Core và Switch, phân loại thiếu giao dịch hoặc lệch số tiền.
+- **CDC:** theo dõi thay đổi từ PostgreSQL qua Debezium, Kafka và Spark. Dashboard có cửa sổ 5, 15, 60 phút khi kết nối phiên CDC riêng.
+- **Dashboard:** lọc báo cáo, xem biểu đồ và bảng, so sánh merchant, tải dữ liệu và kiểm tra độ mới.
+- **Insights và xử lý:** cảnh báo, nhóm merchant, dự báo 7 ngày, đánh giá mô hình và hồ sơ xử lý lưu riêng trong SQLite.
+- **Giám sát:** theo dõi pipeline và cảnh báo cục bộ với Prometheus, Alertmanager và Grafana.
 
-| Tình huống | Hướng dẫn |
+## 4. Kiến trúc
+
+```mermaid
+flowchart LR
+    PG["PostgreSQL · Core"] --> B["Bronze · Iceberg"]
+    OR["Oracle · MDM"] --> B
+    SF["SFTP · Switch"] --> B
+    B --> S["Silver · làm sạch, SCD2, facts"]
+    S --> G["Gold · báo cáo"]
+    G --> T["Trino · serving views"]
+    G --> I["Insights · kết quả đã công bố"]
+    I --> T
+    T --> A["Flask API"]
+    A --> N["Next.js dashboard"]
+    A <--> W[("SQLite · hồ sơ xử lý")]
+    PG -. "CDC tùy chọn" .-> D["Debezium / Kafka"]
+    D --> K["Spark Streaming"]
+    K --> C["Iceberg CDC · phiên riêng"]
+    C -. "Trino CDC riêng" .-> A
+```
+
+Spark thực hiện biến đổi dữ liệu, MinIO lưu object của bảng Iceberg, Airflow điều phối các job batch. Trino cung cấp SQL cho API và người dùng phân tích. CDC dùng nguồn và đích riêng trong phiên nghiệm thu; số liệu CDC không cộng vào Gold.
+
+[Kiến trúc chi tiết và cách tính KPI](release/v0.3.0/ARCHITECTURE.md).
+
+## 5. Luồng dữ liệu
+
+1. Generator tạo giao dịch và danh mục giả lập cho PostgreSQL, Oracle và file Switch trên SFTP.
+2. Bronze lưu dữ liệu nguồn theo ngày xử lý. File Switch được kiểm tra số dòng và tổng tiền trước khi nạp.
+3. Silver chuẩn hóa giao dịch, xử lý khóa và lịch sử thuộc tính, đối soát Core với Switch.
+4. Gold tổng hợp doanh thu theo ngày, kỳ, merchant và khu vực. Serving views cung cấp dữ liệu có thể truy vấn qua Trino.
+5. Flask xác thực tham số và đọc Trino. Next.js hiển thị báo cáo, trạng thái dữ liệu và kết quả Insights đã công bố.
+6. Với CDC, Debezium chuyển thay đổi vào Kafka; Spark ghi bảng Iceberg trong phiên riêng. Publisher tạo các cửa sổ tổng hợp cho API.
+
+Doanh thu trước hoàn tiền chỉ tính PAYMENT thành công. Tổng amount nguồn gồm nhiều loại và trạng thái giao dịch. Kiểm tra coverage trước khi diễn giải báo cáo tháng hoặc 30 ngày.
+
+## 6. Công nghệ
+
+| Công nghệ | Vai trò | Lý do sử dụng |
+|---|---|---|
+| PostgreSQL, Oracle, SFTP | Nguồn giao dịch, danh mục, file đối soát | Mô phỏng các hệ thống nguồn khác nhau |
+| Apache Spark | Batch và streaming | Biến đổi, tổng hợp và xử lý dữ liệu theo lô |
+| Apache Iceberg, MinIO | Định dạng bảng và lưu trữ object | Snapshot, thao tác bảng và lưu trữ local |
+| Airflow | Điều phối DAG | Theo dõi thứ tự và trạng thái job |
+| Trino | SQL trên lakehouse | Truy vấn serving views và đối chiếu báo cáo |
+| Debezium, Kafka | CDC và truyền sự kiện | Theo dõi thay đổi từ PostgreSQL |
+| Flask, Next.js, TypeScript | API và giao diện | Tách truy vấn dữ liệu khỏi tương tác dashboard |
+| scikit-learn, PyTorch | Thử nghiệm mô hình | So sánh phương pháp phát hiện bất thường và phân nhóm |
+| Prometheus, Alertmanager, Grafana | Giám sát | Thu thập chỉ số, hiển thị và gửi cảnh báo |
+| Docker Compose | Môi trường dịch vụ | Chạy các thành phần local theo nhóm |
+
+## 7. Kỹ thuật Data Engineering
+
+- **Medallion:** tách dữ liệu nguồn, dữ liệu chuẩn hóa và bảng báo cáo thành Bronze, Silver, Gold.
+- **SCD2 và point-in-time:** giữ phiên bản thuộc tính khi có thay đổi được quan sát, giúp báo cáo dùng thuộc tính tại ngày giao dịch. Nguồn master hiện tại không khôi phục được lịch sử trước snapshot ban đầu.
+- **Incremental và replay:** dùng khóa giao dịch, MERGE và checkpoint theo luồng xử lý; kiểm tra kết quả khi chạy lại trong phạm vi đã thử.
+- **Data Quality:** kiểm tra trùng khóa, coverage, tổng tiền, quy tắc hoàn tiền và đối soát POS. Các lỗi chặn xuất bản được phân biệt với cảnh báo.
+- **Lineage:** truy vết từ chỉ số Gold về Silver, Bronze và nguồn bằng ngày, khóa và snapshot tương ứng.
+
+[Xem kiểm tra chất lượng và truy vết](release/v0.6.0/P2-A.md) · [Runbook batch](docs/runbooks/p4_batch.md).
+
+## 8. Dashboard
+
+![Tổng quan MerchantPulse trên màn hình desktop](release/v1.0.0/evidence/overview-1440.png)
+
+| Màn hình | Cách sử dụng |
 |---|---|
-| Đã có Trino và serving views | [Khởi động Flask và Next.js](frontend/README.md#chạy-local), mở [Tổng quan](http://127.0.0.1:8092/overview) |
-| Đã có dữ liệu và volume, cần mở lại dịch vụ | [Danh sách dịch vụ baseline P9](tools/cdc/README.md#p9-batchdashboard-baseline) và [runbook cửa sổ batch](docs/runbooks/p4_batch.md) |
-| Dựng lại bản batch đã phát hành trong project trống | [Hướng dẫn riêng của v0.1.0](release/v0.1.0/README.md#manual-reproduction-from-a-clean-clone) |
-| Theo dõi một giao dịch từ Core đến Silver | [Demo P9 cô lập](tools/cdc/README.md#p9-demo-streaming-cô-lập) và [hợp đồng P8](tools/cdc/P8.md) |
-| Mở dashboard với cả Gold và CDC | [Cấu hình hai nguồn P10](tools/cdc/P10.md#combined-read-only-demo-configuration) |
-| Kiểm tra dữ liệu đầu vào và chạy Insights | [Runbook Insights](tools/insights/README.md) |
-| Theo dõi pipeline, freshness và cảnh báo cục bộ | [Monitoring tùy chọn P1-A](tools/monitoring/README.md) |
-| Kiểm tra chất lượng và truy vết doanh thu, POS, ML | [P2-A](release/v0.6.0/P2-A.md) |
-| Đo hiệu năng Spark, Trino, dashboard và CSV | [Benchmark P2-C](release/v0.8.0/P2-C.md) |
+| Tổng quan, Doanh thu | Chọn kỳ, xem KPI và diễn biến theo ngày |
+| Merchant, Merchant 360 | So sánh merchant và xem hồ sơ, lý do gợi ý sản phẩm |
+| Khu vực | Xem doanh thu theo cấp địa lý và đi sâu xuống quận, huyện |
+| Đối soát POS | Lọc nhóm lệch, xem số lượng và chênh lệch |
+| Insights | Xem cảnh báo, nhóm tương đồng, dự báo và đánh giá mô hình |
 
-**Giữ nguyên dữ liệu đang có.** Không bootstrap, seed, chạy `sim-day` hoặc reset trên baseline. Mặc định `lakehouse,batch` chạy độc lập với Kafka và Connect. Chỉ một writer được ghi cùng đích Silver tại một thời điểm. Đọc [quy trình vận hành](release/v0.2.0/OPERATIONS.md) trước khi chuyển writer.
+![Ví dụ hồ sơ xử lý cảnh báo](release/v1.0.0/evidence/workflow.png)
 
-## Phạm vi đã kiểm chứng
+Bộ lọc, trạng thái nguồn và kỳ báo cáo giúp người dùng xác định phạm vi số liệu. Hồ sơ xử lý được lưu trong SQLite của API. [Hướng dẫn dashboard](frontend/README.md) · [Quy trình xử lý](frontend/D2.md).
 
-| Mốc | Bằng chứng và giới hạn |
+## 9. ML và Insights
+
+Insights dùng snapshot merchant theo ngày để phát hiện tín hiệu doanh thu, số giao dịch, tỷ lệ lỗi và hoàn tiền bất thường. K-Means nhóm merchant theo hành vi; dự báo 7 ngày so sánh ETS với phương pháp mùa vụ. Isolation Forest và Dense Autoencoder được đánh giá offline cùng quy tắc nền.
+
+Trong bảy tình huống giả lập, Precision@20 trung bình của quy tắc là 91,43%, Isolation Forest 89,29% và Autoencoder 74,29%. Quy tắc vẫn được chọn cho cảnh báo phục vụ dashboard. Các tín hiệu hỗ trợ ưu tiên kiểm tra, chưa xác nhận gian lận thực tế.
+
+[Xem quy trình, cách chia tập theo thời gian và đánh giá](tools/insights/README.md).
+
+## 10. Kết quả
+
+| Hạng mục | Kết quả đã kiểm chứng |
 |---|---|
-| [v0.1.0](release/v0.1.0/README.md) | 01/10–30/11/2026, 61 ngày, 920.894 giao dịch, tổng amount nguồn 339.567.408.000 VND. Đây là tổng tiền nguồn, chưa áp dụng bộ lọc doanh thu. |
-| [v0.2.0](release/v0.2.0/README.md) | CDC tùy chọn đến Bronze CDC, state và Silver. Gold và dashboard của bản phát hành này dùng batch. |
-| [Ứng viên v0.3.0](release/v0.3.0/README.md) | [P0.04](release/v0.3.0/P0-04.md) đã kiểm tra batch mới trong cửa sổ giới hạn, CDC live và publish ML trên bản sao. Chưa phát hành. |
+| Batch | 61 ngày, 920.894 giao dịch từ 01/10 đến 30/11/2026 |
+| Doanh thu | 325.184.120.000 VND từ 880.503 PAYMENT thành công, trước hoàn tiền |
+| Đối chiếu | 24/24 điều kiện batch và 266 phép so sánh dashboard/SQL đạt |
+| CDC | 45 giao dịch qua 6 đợt, lag cuối bằng 0 trong phiên cô lập một partition |
+| Kiểm thử | 198 Python, 42 Vitest và 42 Playwright đạt trong lần nghiệm thu |
+| Hiệu năng | Benchmark vật lý 1–10 triệu dòng; Silver MERGE là bước tốn thời gian nhất trong phép thử |
 
-Đây là demo local trên một máy. Chưa nghiệm thu backfill 334 ngày hoặc lịch sử master trước snapshot 30/11. Master nguồn bị ghi đè theo ngày nên không thể suy ra các phiên bản cũ từ trạng thái hiện tại. Các bảng trong một cửa sổ batch commit riêng, cần chờ kiểm tra chất lượng hoàn tất trước khi dùng kết quả.
+Nguồn sinh 334 ngày, trong đó 61 ngày cuối đã được đối soát ở mốc này. [Bằng chứng F1–F8](release/v1.0.0/final/README.md) · [Benchmark P2-C](release/v0.8.0/P2-C.md).
+
+## 11. Chạy thử
+
+Với máy đã có dữ liệu, container và dependencies, kiểm tra trạng thái trước khi mở dashboard.
+
+```bash
+./start.sh status
+./start.sh dashboard --dry-run
+./start.sh dashboard
+```
+
+Mở [Tổng quan](http://127.0.0.1:8092/overview). Lệnh dashboard cần Trino và serving views đã sẵn sàng. Nếu cổng đang được dùng, kiểm tra phiên hiện tại trước khi khởi động. Dùng Ctrl+C để dừng tiến trình dashboard vừa mở trong terminal.
+
+Máy mới cần Linux, Docker Compose v2, Python 3.11, Node 24.12 và npm 11.6.2. Theo [Quickstart](release/v0.3.0/QUICKSTART.md) để chọn luồng đọc dữ liệu có sẵn hoặc tạo môi trường mới. Cài mới và nạp dữ liệu có thể cần nhiều RAM và dung lượng.
+
+- [Các nhóm dịch vụ và stop/restart](tools/START.md)
+- [Cấu hình CDC cô lập](tools/cdc/P10.md)
+- [Kịch bản demo mentor](docs/slides/DEMO.md)
+
+Giữ nguyên volume và dữ liệu baseline. Không chạy seed, reset hoặc mở thêm writer trên cùng đích Silver khi chưa xác minh phiên sở hữu.
+
+## 12. Cấu trúc repository
+
+```text
+airflow/         DAG và thành phần điều phối
+code_etl/        Job Bronze, Silver, Gold và streaming
+data_generator/  Sinh dữ liệu nguồn giả lập
+ddl/             Định nghĩa bảng và schema
+docker/          Compose, image và cấu hình dịch vụ
+sql/trino/       Truy vấn nghiệp vụ mẫu
+dashboard/       Flask API, truy vấn, cache và workflow
+frontend/        Next.js, component và kiểm thử giao diện
+tools/           Launcher, CDC, Insights, quality và benchmark
+tests/           Kiểm thử Python và hợp đồng dữ liệu
+release/         Hồ sơ nghiệm thu theo mốc
+docs/            Tài liệu nghiệp vụ, runbook và slide
+```
+
+## 13. Kiểm thử và giám sát
+
+Kiểm thử bao gồm hợp đồng dữ liệu, truy vấn API, giao diện và đối chiếu SQL. Một phần Playwright dùng mock; các kịch bản kết nối thật với Flask, Trino và Next.js được chạy riêng. Lần thử monitoring cục bộ ghi nhận ba cảnh báo sau 48,49 giây và hết sau 27,47 giây kể từ khi gỡ lỗi giả lập.
+
+```bash
+(cd frontend && npm run test:unit)
+(cd frontend && npm run test:e2e)
+```
+
+Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật cần SQLite thử riêng. [Hồ sơ kiểm thử](release/v1.0.0/final/evidence/tests.json) · [Monitoring](tools/monitoring/README.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md).
+
+## 14. Giới hạn và hướng phát triển
+
+- Dữ liệu giả lập, chạy trên một máy. Chưa kiểm chứng SLA 24 giờ hoặc CDC nhiều partition.
+- Hai lượt Airflow dùng `dag.test` một lần. Lịch tự động chưa được nghiệm thu.
+- CDC được đo trên 45 giao dịch trong phiên riêng. Trung vị từ trước lúc tạo giao dịch đến trình duyệt là 43,09 giây, với mẫu nhỏ và có mốc đếm được quan sát gộp.
+- Backfill toàn bộ 334 ngày và lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
+- Hướng tiếp theo là thử lịch tự động, chạy tải dài hơn, kiểm tra CDC nhiều partition và tối ưu MERGE với tập thay đổi nhỏ.
+
+## 15. Tài liệu
+
+| Nhu cầu | Tài liệu |
+|---|---|
+| Hiểu nghiệp vụ | [Business overview](docs/business_overview.md) |
+| Hiểu kiến trúc | [Architecture](release/v0.3.0/ARCHITECTURE.md) |
+| Chạy và vận hành | [Quickstart](release/v0.3.0/QUICKSTART.md), [Runbook launcher](tools/START.md) |
+| Kiểm chứng kết quả | [Nghiệm thu F1–F8](release/v1.0.0/final/README.md), [V1 ban đầu](release/v1.0.0/README.md) |
+| Xem slide và kịch bản | [Bộ tài liệu trình chiếu](docs/slides/README.md), [Kịch bản demo](docs/slides/DEMO.md) |
+| Theo dõi thay đổi | [Changelog](CHANGELOG.md) |
