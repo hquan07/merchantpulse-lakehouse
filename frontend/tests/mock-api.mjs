@@ -56,7 +56,8 @@ const periods = [
   { period_type: "M", period_start: "2026-10-01", period_end: "2026-10-31" },
   ...dates.map((d) => ({ period_type: "D", period_start: d, period_end: d })),
 ];
-createServer((req, res) => {
+let history = [];
+createServer(async (req, res) => {
   const u = new URL(req.url, `http://127.0.0.1:${apiPort}`);
   let status = 200;
   let body;
@@ -67,7 +68,32 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(body));
   };
-  if (u.pathname === "/api/freshness/batch")
+  if (u.pathname === "/api/workflow/cases") {
+    if (req.method === "POST") {
+      let raw = "";
+      for await (const chunk of req) raw += chunk;
+      const data = JSON.parse(raw);
+      const entry = {
+        ...data,
+        version: history.length + 1,
+        previous: history[0]?.status || "new",
+        at: new Date().toISOString(),
+        alert: {
+          merchant_id: "M000001",
+          incident_id: "abc",
+          data_date: "2026-11-30",
+          reason: "REVENUE_DROP",
+          source: "ML",
+        },
+      };
+      history.unshift(entry);
+      body = entry;
+    } else
+      body = u.searchParams.has("id")
+        ? { history }
+        : { rows: history.slice(0, 1) };
+  } else if (u.pathname === "/api/workflow/rules") body = { rows: [] };
+  else if (u.pathname === "/api/freshness/batch")
     body = {
       status: "partial",
       checked_at: "2026-12-20T03:00:00Z",
@@ -100,6 +126,7 @@ createServer((req, res) => {
     /\/api\/merchant\/[^/]+\/insights$/.test(u.pathname)
   ) {
     const alert = {
+      incident_id: "abc",
       merchant_id: "M000001",
       data_date: "2026-11-30",
       first_date: "2026-11-30",

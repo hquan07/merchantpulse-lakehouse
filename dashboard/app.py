@@ -23,6 +23,7 @@ from dashboard.insights import register as register_insights
 from dashboard.producer import producer_status
 from dashboard.realtime import validated_series
 from dashboard.trino import QueryError, Trino
+from dashboard.workflow import register as register_workflow
 
 app = Flask(__name__)
 app.json.sort_keys = False
@@ -534,3 +535,4 @@ def headers(response):
 
 
 register_insights(app, lambda: trino)
+register_workflow(app, lambda: trino)

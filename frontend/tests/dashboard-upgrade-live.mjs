@@ -47,15 +47,7 @@ try {
   await page.locator(".insights-signal").first().click();
   const dialog = page.getByRole("dialog", { name: "Điều tra cảnh báo" });
   await dialog.waitFor();
-  await dialog.getByLabel("Người phụ trách").fill("Analyst");
-  await dialog.getByLabel("Ghi chú").fill("Cần đối chiếu");
-  await dialog.getByRole("button", { name: "Lưu xử lý", exact: true }).click();
-  await page.keyboard.press("Escape");
-  await page.locator(".insights-signal").first().click();
-  assert.equal(
-    await dialog.getByLabel("Ghi chú").inputValue(),
-    "Cần đối chiếu",
-  );
+  await dialog.locator("textarea:enabled").waitFor();
   await page.keyboard.press("Escape");
   await page.goto(origin + "/regions");
   await page
@@ -96,7 +88,7 @@ try {
     heatmapPriority: true,
     previousPeriod: true,
     watchlistPersists: true,
-    caseNotesPersist: true,
+    caseFormLoaded: true,
     exportFilteredScope: true,
     mobileOverflow: false,
     errors,

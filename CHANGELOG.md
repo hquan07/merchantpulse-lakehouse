@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — D2
+
+- Added [shared local case history and versioned KPI previews](frontend/D2.md) without changing analytics tables.
+
 ## Unreleased — P2-C
 
 - Reduced CSV pagination queries and redundant cache copies. Added [bounded Spark and dashboard benchmarks](release/v0.8.0/P2-C.md).
