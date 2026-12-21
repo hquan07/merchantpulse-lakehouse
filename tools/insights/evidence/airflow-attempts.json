@@ -1,0 +1,296 @@
+[
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "publish",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 2
+  },
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:21:49.493263+00:00",
+    "task": "verify",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "publish",
+    "state": "failed",
+    "try_number": 2
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:29:12.345301+00:00",
+    "task": "verify",
+    "state": "upstream_failed",
+    "try_number": 0
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "publish",
+    "state": "failed",
+    "try_number": 2
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:35:56.480382+00:00",
+    "task": "verify",
+    "state": "upstream_failed",
+    "try_number": 0
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "publish",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:40:07.317575+00:00",
+    "task": "verify",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "publish",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T05:42:32.161451+00:00",
+    "task": "verify",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "publish",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:03:49.840764+00:00",
+    "task": "verify",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "evaluate",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "features",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "publish",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "readiness",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "score",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "train",
+    "state": "success",
+    "try_number": 1
+  },
+  {
+    "run_id": "manual__2026-12-17T09:05:22.214320+00:00",
+    "task": "verify",
+    "state": "success",
+    "try_number": 1
+  }
+]

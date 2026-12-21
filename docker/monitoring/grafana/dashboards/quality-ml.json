@@ -1,0 +1,372 @@
+{
+  "uid": "mp-quality-ml",
+  "title": "MerchantPulse · Chất lượng và ML",
+  "tags": [
+    "merchantpulse",
+    "p1-a"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Coverage còn thiếu",
+      "description": "Missing daily coverage in published range.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_batch_missing_days",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Null và duplicate payment key",
+      "description": "Bounded configured sample date.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_quality_payment_null_keys",
+          "legendFormat": "null",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "mp_quality_payment_duplicate_keys",
+          "legendFormat": "duplicate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "POS trạng thái đối soát",
+      "description": "Configured sample date.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_quality_pos_transactions",
+          "legendFormat": "{{status}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Model đã công bố",
+      "description": "Published version, not per-run ID.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_insights_model_info",
+          "legendFormat": "{{version}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Tuổi input / publish",
+      "description": "Forecast origin/input date and published run age.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time()-mp_insights_data_timestamp_seconds",
+          "legendFormat": "input date",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "time()-mp_insights_published_timestamp_seconds",
+          "legendFormat": "publish",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Precision@20 offline",
+      "description": "Synthetic controlled scenario evidence; no production ground truth.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_insights_offline_precision_at_20",
+          "legendFormat": "{{model}} / {{split}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Trạng thái Insights",
+      "description": "Source snapshot match; drift metric not yet established.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "merchantpulse-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mp_data_status{source=\"insights\"} == 1",
+          "legendFormat": "{{state}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "merchantpulse-prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Chưa có metric",
+          "custom": {
+            "drawStyle": "line",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ],
+  "editable": false
+}

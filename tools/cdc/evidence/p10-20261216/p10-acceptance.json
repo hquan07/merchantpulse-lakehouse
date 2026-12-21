@@ -1,0 +1,60 @@
+{
+  "generator_retry": {
+    "ids": [
+      "P10_9dbac0343b6fd604befb928beb2c052a",
+      "P10_9b8ce4bb6c50f3970d61de6741f8fab9",
+      "P10_346fc5b3844605b4ba51ba79fbf1d420",
+      "P10_f92187737a1fc274980bbac608445f8b",
+      "P10_90804f3e0fda8c9f36895add2ee43984"
+    ],
+    "inserted": 0,
+    "retry": true
+  },
+  "invalid_and_pause_refused": true,
+  "mutations": "update amount/status/event-time, delete+tombstone, late PAYMENT, REFUND",
+  "progress": {
+    "passed": true,
+    "lag": 0,
+    "kafka_end": 39,
+    "checkpoint": {
+      "query_id": "c00151ff-501c-4d51-ae50-6f5f25a0ee37",
+      "committed_batches": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "end_offset": 39,
+      "logical_bytes": 4787
+    },
+    "observed_at": "2026-12-16T02:59:26.493031+00:00",
+    "cutover_at": "2026-12-16T02:53:58.485227+00:00"
+  },
+  "projection_source_parity": [
+    {
+      "window_minutes": 5,
+      "transaction_count": 16,
+      "amount_total": "139.00",
+      "success_count": 10,
+      "failed_count": 6
+    },
+    {
+      "window_minutes": 15,
+      "transaction_count": 16,
+      "amount_total": "139.00",
+      "success_count": 10,
+      "failed_count": 6
+    },
+    {
+      "window_minutes": 60,
+      "transaction_count": 16,
+      "amount_total": "139.00",
+      "success_count": 10,
+      "failed_count": 6
+    }
+  ],
+  "projection_retry_idempotent": true,
+  "consumer_restart_and_replay": true
+}

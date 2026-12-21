@@ -1,0 +1,918 @@
+{
+  "source": [
+    {
+      "table": "merchant",
+      "rows": 2776,
+      "hash_sum": "194867205469572002713"
+    },
+    {
+      "table": "store",
+      "rows": 11294,
+      "hash_sum": "21821495327397151301"
+    },
+    {
+      "table": "account",
+      "rows": 2776,
+      "hash_sum": "-92708935961743270536"
+    },
+    {
+      "table": "payment_txn",
+      "rows": 3976921,
+      "hash_sum": "-15345319974336586102352"
+    }
+  ],
+  "snapshots": {
+    "gold.mart_merchant_360": [
+      {
+        "snapshot_id": "476888583658185598",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2081766992886840754",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "9133744944067145284",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2940705751563703741",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8806098883768130692",
+        "operation": "overwrite"
+      }
+    ],
+    "gold.rpt_merchant_period": [
+      {
+        "snapshot_id": "5320076992075940606",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5205420925335067403",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8715556973522768033",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3649889522633774797",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7639532206177999974",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1027334165019477244",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "590931988243070106",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "746461765838111685",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3819068410259856266",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7495426720247114110",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3555239463600754608",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8238571377925922227",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7026634660916689705",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6293205630159698198",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2413801207918180679",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4702656104897740895",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3101148687715112937",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4609142208441617393",
+        "operation": "overwrite"
+      }
+    ],
+    "gold.rpt_merchant_rank_mcc": [
+      {
+        "snapshot_id": "2411701870137164001",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6007650789539204358",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "697238104666990534",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5733508815099513218",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3338714705928309932",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3628942750112958249",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6248554634479878325",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1024162710314677711",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7142112826969178790",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6286037907173939825",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5347734638204102368",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6112889900613485515",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8332962136192141518",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "593118069230602156",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1517350677260136152",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8084519541114750933",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2446101109919356083",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6411613816445750506",
+        "operation": "overwrite"
+      }
+    ],
+    "gold.rpt_pos_recon_daily": [
+      {
+        "snapshot_id": "4836471398690692803",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1069996148738415902",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5558549948115227518",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5267391523532052933",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6182250575775119629",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3040538060971228992",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7231742919175898680",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1381667059050364705",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5269088476017108241",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4784539167232269359",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5463592271107924200",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4994761407182092051",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4112495895921514089",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "910798802126089404",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6841820450885010535",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7598765438049098663",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6563193614880569330",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2598849149923291243",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6164636783822360462",
+        "operation": "overwrite"
+      }
+    ],
+    "gold.rpt_region_period": [
+      {
+        "snapshot_id": "8651895044493992455",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1880442038626164208",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1345696007252927188",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4544359534460376970",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7408005915514931205",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1433299736729600243",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2047061605395727219",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2257599079331652774",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3696986088836582813",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "957953659013016480",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3884942854876748963",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3187204898956965399",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4923015552914729335",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "656563871793051988",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5799492623648416377",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2343932874520272781",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6484992648754575329",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3067642959889850410",
+        "operation": "overwrite"
+      }
+    ],
+    "gold.rpt_store_daily": [
+      {
+        "snapshot_id": "2428161977498590011",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1157148938659356454",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1814247992144663973",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8316633852741590776",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1740853728899440545",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7605873793167838619",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8586945759002646583",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4578745077595020596",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "139137338779996040",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7886150011636119321",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2127949026702030627",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "577883810238753342",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7547715022359836037",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3611834831854473977",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8407456680977859327",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7211339099965724736",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3707693818277896273",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2048840597550701198",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "502753995595026560",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3845970533093593225",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4182561240839921311",
+        "operation": "overwrite"
+      }
+    ],
+    "gold.rpt_store_period": [
+      {
+        "snapshot_id": "1215103048080667442",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3161077270553715329",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "404143896187651148",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7568902057608225462",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1264667366027159712",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7365638452099919453",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7210688864393169095",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3821757495984596026",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6964105847066835643",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8321301246627454418",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5808195357036327799",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3008920002387625654",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6394709672070181260",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4273731037404486287",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "821742676075827855",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7238630736029985319",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5883808047187646088",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_account": [
+      {
+        "snapshot_id": "1943405363234280813",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1769289782749649240",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_branch": [
+      {
+        "snapshot_id": "6846732301525266617",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4997389777543265225",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_district": [
+      {
+        "snapshot_id": "2716035606213833710",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "478144801289576434",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_mcc": [
+      {
+        "snapshot_id": "6873723754668482225",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "309003753844944758",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_merchant": [
+      {
+        "snapshot_id": "8115872362325036163",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "9180057366250774628",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1395803504850456750",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4263203597930289652",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_merchant_product": [
+      {
+        "snapshot_id": "223795767380744171",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5346841020450841508",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_region": [
+      {
+        "snapshot_id": "384126195516806431",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8317135076657001878",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.dim_store": [
+      {
+        "snapshot_id": "7039174001244188669",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2063738036088727305",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1473044216722367402",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "666660544897509822",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.fact_payment_txn": [
+      {
+        "snapshot_id": "179697900908143342",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7181435095299669839",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2088199419852317730",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "251128047848086473",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4567246465881226804",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "685219225239071336",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7225107491731785112",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2354718392388691584",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1596075538561278009",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4482660969227468917",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "901792042932755582",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7495502186672567896",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8551837245790532733",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "31508538820984619",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "417888021118201534",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2618264397217781733",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6543098203900914938",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "18195084905631586",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8886651538270076212",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4233809118414621707",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "9118394036696471405",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5875898744510316607",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "661887798576042961",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6228531203184049216",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8181422474171106803",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5119359241651584695",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4810219158321215459",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2038453926618822966",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4095812049546840363",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6106743693507356395",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7841741820797502513",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.fact_pos_recon": [
+      {
+        "snapshot_id": "7104473120429137682",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2591402891046304573",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3893690412727204956",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "9118545884871193247",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7588323516844463399",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3001960839003344491",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "9152198937827725751",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7382984433895289031",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5126479011696191228",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8529865708810771078",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1277198218007662945",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1864185000728924129",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "921783982536109609",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5780271483269072920",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6032195908736599193",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6627508227886581231",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7106801507868299775",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5289443683665173732",
+        "operation": "overwrite"
+      }
+    ],
+    "silver.fact_settlement": [
+      {
+        "snapshot_id": "5769856784438000602",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4301199250506954279",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7524401846886642345",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3253823554543529999",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6212386733518109713",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "1151242806475307762",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8354578116167451833",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5645852492153624379",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4674489923921736143",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2381686798713411494",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6303498554230443670",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5585833113753063096",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7512195486735735391",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "8687366617754602123",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4270884286798718051",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5677783721927871416",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "179730160222920749",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3419165895662180655",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6191634971584789287",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6865550852492919448",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "2293307780371476141",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4737159163768020543",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "38105466208744498",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "7387158000526153924",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "6733037526187445084",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4792985298255368937",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "4857633580991628961",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "3035870752277907258",
+        "operation": "overwrite"
+      },
+      {
+        "snapshot_id": "5028273943398692871",
+        "operation": "overwrite"
+      }
+    ]
+  }
+}

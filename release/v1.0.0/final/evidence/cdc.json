@@ -1,0 +1,212 @@
+{
+  "markers": [
+    {
+      "before": "2026-12-21T12:33:08.875646+00:00",
+      "after": "2026-12-21T12:33:11.469901+00:00",
+      "cutoff": "2026-12-21T19:33:11.96162+07:00",
+      "count": 5,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-21T12:33:32.005578+00:00",
+      "after": "2026-12-21T12:33:33.528189+00:00",
+      "cutoff": "2026-12-21T19:33:33.717173+07:00",
+      "count": 10,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-21T12:33:53.729124+00:00",
+      "after": "2026-12-21T12:33:54.639974+00:00",
+      "cutoff": "2026-12-21T19:33:54.817933+07:00",
+      "count": 15,
+      "inserted": 5,
+      "retry": false
+    },
+    {
+      "before": "2026-12-21T12:34:14.835497+00:00",
+      "after": "2026-12-21T12:34:15.978242+00:00",
+      "cutoff": "2026-12-21T19:34:16.418138+07:00",
+      "count": 25,
+      "inserted": 10,
+      "retry": false
+    },
+    {
+      "before": "2026-12-21T12:34:36.453823+00:00",
+      "after": "2026-12-21T12:34:38.078301+00:00",
+      "cutoff": "2026-12-21T19:34:38.385541+07:00",
+      "count": 35,
+      "inserted": 10,
+      "retry": false
+    },
+    {
+      "before": "2026-12-21T12:34:58.410550+00:00",
+      "after": "2026-12-21T12:35:00.124440+00:00",
+      "cutoff": "2026-12-21T19:35:00.589683+07:00",
+      "count": 45,
+      "inserted": 10,
+      "retry": false
+    }
+  ],
+  "observations": [
+    {
+      "stage": "api",
+      "status": "unavailable",
+      "at": "2026-12-21T12:33:16.282Z"
+    },
+    {
+      "stage": "browser",
+      "status": "Không khả dụng",
+      "at": "2026-12-21T12:33:16.386Z"
+    },
+    {
+      "stage": "api",
+      "count": 5,
+      "status": "fresh",
+      "at": "2026-12-21T12:34:00.438Z"
+    },
+    {
+      "stage": "browser",
+      "count": "5",
+      "status": "Mới",
+      "at": "2026-12-21T12:34:12.560Z"
+    },
+    {
+      "stage": "api",
+      "count": 15,
+      "status": "fresh",
+      "at": "2026-12-21T12:34:18.118Z"
+    },
+    {
+      "stage": "browser",
+      "count": "15",
+      "status": "Mới",
+      "at": "2026-12-21T12:34:27.845Z"
+    },
+    {
+      "stage": "api",
+      "count": 25,
+      "status": "fresh",
+      "at": "2026-12-21T12:34:47.831Z"
+    },
+    {
+      "stage": "browser",
+      "count": "25",
+      "status": "Mới",
+      "at": "2026-12-21T12:34:57.214Z"
+    },
+    {
+      "stage": "api",
+      "count": 35,
+      "status": "fresh",
+      "at": "2026-12-21T12:35:21.513Z"
+    },
+    {
+      "stage": "browser",
+      "count": "35",
+      "status": "Mới",
+      "at": "2026-12-21T12:35:26.407Z"
+    },
+    {
+      "stage": "api",
+      "count": 45,
+      "status": "fresh",
+      "at": "2026-12-21T12:35:39.874Z"
+    },
+    {
+      "stage": "browser",
+      "count": "45",
+      "status": "Mới",
+      "at": "2026-12-21T12:35:41.500Z"
+    },
+    {
+      "stage": "api",
+      "count": 45,
+      "status": "stale",
+      "at": "2026-12-21T12:37:19.722Z"
+    },
+    {
+      "stage": "browser",
+      "status": "Đang tải",
+      "at": "2026-12-21T12:37:26.182Z"
+    },
+    {
+      "stage": "browser",
+      "count": "45",
+      "status": "Đang cũ",
+      "at": "2026-12-21T12:37:27.774Z"
+    }
+  ],
+  "latency_by_generator_call": {
+    "api": {
+      "upper_seconds": {
+        "samples": 6,
+        "p50": 41.4634,
+        "p95": 51.5624,
+        "p99": 51.5624
+      },
+      "exact_counts": 5,
+      "unseen_rows": 0
+    },
+    "browser": {
+      "upper_seconds": {
+        "samples": 6,
+        "p50": 43.0894,
+        "p95": 63.6844,
+        "p99": 63.6844
+      },
+      "exact_counts": 5,
+      "unseen_rows": 0
+    }
+  },
+  "amount": "10655885.92",
+  "rows": 45,
+  "peak_sampled_lag": 20,
+  "verified": {
+    "passed": true,
+    "checkpoint": {
+      "query_id": "f2e886d5-e5e0-4ff0-81b5-cd72929b672c",
+      "committed_batches": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "end_offset": 45,
+      "logical_bytes": 20532
+    },
+    "raw_sha256_equal": true,
+    "cutoff": "2026-12-21T12:36:02.427766+00:00",
+    "source_rows": 45,
+    "windows": [
+      {
+        "window": 5,
+        "status": "fresh",
+        "transaction_count": 45,
+        "amount_total": "10655885.92",
+        "success_count": 38,
+        "failed_count": 7
+      },
+      {
+        "window": 15,
+        "status": "fresh",
+        "transaction_count": 45,
+        "amount_total": "10655885.92",
+        "success_count": 38,
+        "failed_count": 7
+      },
+      {
+        "window": 60,
+        "status": "fresh",
+        "transaction_count": 45,
+        "amount_total": "10655885.92",
+        "success_count": 38,
+        "failed_count": 7
+      }
+    ]
+  },
+  "last_lag": 0
+}

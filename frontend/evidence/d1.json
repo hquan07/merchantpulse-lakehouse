@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-20",
+  "base_commit": "d42eeb9bb839e6feef255c89bf79540df19ec72a",
+  "tests": {
+    "frontend_unit_passed": 42,
+    "playwright_mock_passed": 41,
+    "dashboard_python_passed": 38,
+    "cdc_python_passed": 11,
+    "p10_python_passed": 40,
+    "p10_database_skipped_this_run": 2,
+    "p0_acceptance_passed": 18,
+    "insights_python_passed": 21,
+    "insights_model_venv_passed": 4,
+    "build": true,
+    "typecheck": true,
+    "lint": true
+  },
+  "live": {
+    "freshness_center": {
+      "batch": {
+        "status": "complete",
+        "coverage": {
+          "first_day": "2026-10-01",
+          "last_day": "2026-11-30",
+          "expected_days": 61,
+          "complete_days": 61,
+          "reported_days": 61
+        }
+      },
+      "cdc": {
+        "status": "stale",
+        "window": 15,
+        "watermark": "2026-12-19T00:34:00.465058+07:00"
+      },
+      "insights": {
+        "status": "historical",
+        "data_date": "2026-11-30"
+      },
+      "widths": [360, 768, 1280, 1440],
+      "initialApiRequests": 4,
+      "freshnessRequests": 2,
+      "localFilterApply": true,
+      "focusRestored": true,
+      "errors": []
+    },
+    "sql_api_parity": {
+      "passed": true,
+      "checks": 266,
+      "observed_at": "2026-12-20T09:01:57.113609+00:00"
+    },
+    "routes": [
+      "overview",
+      "sales",
+      "merchant",
+      "regions",
+      "pos",
+      "cdc",
+      "insights"
+    ],
+    "cdc_windows": [
+      {
+        "minutes": 5,
+        "status": "stale",
+        "transaction_count": 5,
+        "amount_total": "1587260.62",
+        "success_count": 5,
+        "failed_count": 0,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      },
+      {
+        "minutes": 15,
+        "status": "stale",
+        "transaction_count": 20,
+        "amount_total": "6106210.03",
+        "success_count": 20,
+        "failed_count": 0,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      },
+      {
+        "minutes": 60,
+        "status": "stale",
+        "transaction_count": 85,
+        "amount_total": "22297971.59",
+        "success_count": 69,
+        "failed_count": 16,
+        "published": "2026-12-19T00:34:45.347226+07:00"
+      }
+    ],
+    "insights_ui": {
+      "heatCells": 168,
+      "forecastSeries": 20,
+      "scatterZoomAndCsv": true,
+      "merchantFilter": true,
+      "peerComparison": true,
+      "desktopAndMobile": true,
+      "overflow": false,
+      "errors": []
+    },
+    "errors": []
+  },
+  "observations": {
+    "overview_initial_api_requests": {
+      "before_running_dashboard": 5,
+      "after_isolated_production": 4
+    },
+    "static_js_css_assets": {
+      "before_p004_production": {
+        "files": 30,
+        "uncompressed_bytes": 1736347
+      },
+      "after_d1_production": {
+        "files": 31,
+        "uncompressed_bytes": 1676214
+      }
+    },
+    "freshness_text_min_contrast_ratio_against_card": 7.5
+  },
+  "baseline": {
+    "core_tables": 4,
+    "snapshot_tables": 18,
+    "matched": true,
+    "containers_healthy": 9
+  }
+}

@@ -83,6 +83,7 @@ def main():
             equal(f"{tab}.{i}.rows_bounded", len(result["rows"]) <= 25, True)
             chart_total = sum(Decimal(str(r["revenue"])) for r in result["chart"])
             equal(f"{tab}.{i}.chart_total", chart_total, expected["revenue"])
+            equal(f"{tab}.{i}.chart_txn_count", sum(r["txn_count"] for r in result["chart"]), expected["txn_count"])
             if i == 0:
                 samples[tab] = result["summary"][0]
         second = api(tab, **filters, page=2)
@@ -93,6 +94,53 @@ def main():
             bool({r[id_key] for r in first["rows"]} & {r[id_key] for r in second["rows"]}),
             False,
         )
+    merchant_name = tr.query(
+        f"SELECT merchant_name FROM {V}v_store_sales_daily WHERE {daily} "
+        f"AND merchant_id='{sample['merchant_id']}' LIMIT 1"
+    )[0]["merchant_name"]
+    region_name = tr.query(
+        f"SELECT geo_name FROM {V}v_region_sales_period WHERE {period} AND geo_level='PROVINCE' LIMIT 1"
+    )[0]["geo_name"]
+    rank_period = "period_type='M' AND period_start=DATE '2026-11-01'"
+    searchable = [
+        ("overview", "v_store_sales_daily", daily, ("merchant_name",), merchant_name[:4].strip(), "revenue"),
+        (
+            "sales",
+            "v_store_sales_period",
+            period,
+            ("merchant_name", "store_name", "province_name", "mcc_name"),
+            merchant_name[:4].strip(),
+            "revenue",
+        ),
+        (
+            "merchant",
+            "v_merchant_rank_mcc",
+            rank_period,
+            ("merchant_name", "mcc_name"),
+            merchant_name[:4].strip(),
+            "revenue",
+        ),
+        (
+            "region",
+            "v_region_sales_period",
+            period + " AND geo_level='PROVINCE'",
+            ("geo_name", "province_code", "area"),
+            region_name[:4].strip(),
+            "revenue",
+        ),
+        ("pos", "v_pos_recon_daily", daily, ("merchant_name",), merchant_name[:4].strip(), "txn_count"),
+    ]
+    for tab, view, base, columns, term, metric in searchable:
+        result = api(tab, **filters, search=term)
+        escaped = term.replace("'", "''")
+        search_clause = (
+            "(" + " OR ".join(f"strpos(lower(coalesce({column},'')),lower('{escaped}'))>0" for column in columns) + ")"
+        )
+        expected = tr.query(f"SELECT coalesce(sum({metric}),0) value FROM {V}{view} WHERE {base} AND {search_clause}")[
+            0
+        ]["value"]
+        equal(f"search.{tab}.applied", result["filters"]["search"], term)
+        equal(f"search.{tab}.{metric}", result["summary"][0][metric], expected)
     for kind, start in [("D", "2026-11-30"), ("W", "2026-11-30")]:
         result = api("sales", period_type=kind, start=start, end="2026-11-30")
         expected = metrics("v_store_sales_daily", "txn_date=DATE '2026-11-30'")
@@ -145,10 +193,16 @@ def main():
     result = api("region", **filters, geo_level="PROVINCE", area=area)
     expected = tr.query(f"SELECT sum(revenue) revenue FROM {V}v_store_sales_daily WHERE {daily} AND area='{area}'")[0]
     equal("region.area_filter", result["summary"][0]["revenue"], expected["revenue"])
-    for status in ["", "MATCHED", "AMOUNT_MISMATCH", "MISSING_IN_CORE", "MISSING_IN_SWITCH"]:
+    for status in ["", "EXCEPTIONS", "MATCHED", "AMOUNT_MISMATCH", "MISSING_IN_CORE", "MISSING_IN_SWITCH"]:
         selected = {"recon_status": status} if status else {}
         result = api("pos", **filters, **selected)
-        clause = daily + (f" AND recon_status='{status}'" if status else "")
+        clause = daily + (
+            " AND recon_status<>'MATCHED'"
+            if status == "EXCEPTIONS"
+            else f" AND recon_status='{status}'"
+            if status
+            else ""
+        )
         expected = tr.query(f"""SELECT sum(core_amount) core_amount,sum(switch_amount) switch_amount,
            sum(core_amount)-sum(switch_amount) diff_amount,sum(txn_count) txn_count,
            sum(CASE WHEN recon_status='MATCHED' THEN 0 ELSE txn_count END) exception_count,
@@ -156,6 +210,12 @@ def main():
         for key, value in expected.items():
             equal(f"pos.{status or 'all'}.{key}", result["summary"][0][key], value)
         equal(f"pos.{status}.chart", sum(r["txn_count"] for r in result["chart"]), expected["txn_count"])
+        for key in ("core_amount", "switch_amount", "diff_amount", "absolute_group_diff"):
+            equal(
+                f"pos.{status or 'all'}.trend.{key}",
+                sum(Decimal(str(r[key])) for r in result["trend"]),
+                Decimal(str(expected[key])),
+            )
         samples[f"pos_{status or 'all'}"] = result["summary"][0]
     result = api("pos", **filters, merchant_id=sample["merchant_id"])
     checks["pos.merchant_filter"] = all(r["merchant_id"] == sample["merchant_id"] for r in result["rows"])

@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "table": "silver.fact_payment_txn",
+  "grain": "one Core transaction",
+  "key": ["txn_id"],
+  "timezone": "Asia/Ho_Chi_Minh",
+  "currency": "VND",
+  "amount_meaning": "unsigned transaction amount including failures and refunds, no rounding",
+  "status": ["SUCCESS", "FAILED"],
+  "txn_type": ["PAYMENT", "REFUND"],
+  "late": "recompute D and D-1 by event date, require complete D+1 ingestion",
+  "pii": "internal identifiers, no row samples in evidence",
+  "columns": {
+    "txn_id":"varchar", "txn_date":"date", "txn_hour":"integer",
+    "merchant_id":"varchar", "store_id":"varchar", "channel":"varchar",
+    "txn_type":"varchar", "status":"varchar", "amount":"decimal(18,2)",
+    "original_txn_id":"varchar", "terminal_id":"varchar",
+    "event_time":"timestamp(6) with time zone", "created_at":"timestamp(6) with time zone",
+    "store_mcc_code":"varchar", "store_branch_code":"varchar",
+    "store_province_code":"varchar", "store_district_code":"varchar",
+    "merchant_mcc_code":"varchar", "cob_dt":"date"
+  },
+  "nullable": ["original_txn_id", "terminal_id"]
+}

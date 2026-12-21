@@ -1,0 +1,199 @@
+{
+  "allowed": true,
+  "attempt": "525a65f8-22ba-407c-aa94-c153d9ab0c2b",
+  "checked_at": "2026-12-21T05:08:50.863507+00:00",
+  "checks": {
+    "AS_WAS": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "COVERAGE": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "DUPLICATE": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "FRESHNESS": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "PAYMENT": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "POS_EXCEPTION": {
+      "counts": {
+        "2026-10-01": 9,
+        "2026-10-02": 6,
+        "2026-10-03": 6,
+        "2026-10-04": 12,
+        "2026-10-05": 10,
+        "2026-10-06": 6,
+        "2026-10-07": 6,
+        "2026-10-08": 8,
+        "2026-10-09": 4,
+        "2026-10-10": 10,
+        "2026-10-11": 8,
+        "2026-10-12": 7,
+        "2026-10-13": 5,
+        "2026-10-14": 8,
+        "2026-10-15": 5,
+        "2026-10-16": 6,
+        "2026-10-17": 8,
+        "2026-10-18": 4,
+        "2026-10-19": 3,
+        "2026-10-20": 9,
+        "2026-10-21": 5,
+        "2026-10-22": 11,
+        "2026-10-23": 2,
+        "2026-10-24": 6,
+        "2026-10-25": 6,
+        "2026-10-26": 4,
+        "2026-10-27": 10,
+        "2026-10-28": 9,
+        "2026-10-29": 6,
+        "2026-10-30": 8,
+        "2026-10-31": 5,
+        "2026-11-01": 10,
+        "2026-11-02": 4,
+        "2026-11-03": 6,
+        "2026-11-04": 9,
+        "2026-11-05": 6,
+        "2026-11-06": 6,
+        "2026-11-07": 7,
+        "2026-11-08": 11,
+        "2026-11-09": 6,
+        "2026-11-10": 9,
+        "2026-11-11": 8,
+        "2026-11-12": 10,
+        "2026-11-13": 9,
+        "2026-11-14": 7,
+        "2026-11-15": 3,
+        "2026-11-16": 7,
+        "2026-11-17": 4,
+        "2026-11-18": 8,
+        "2026-11-19": 10,
+        "2026-11-20": 4,
+        "2026-11-21": 9,
+        "2026-11-22": 3,
+        "2026-11-23": 6,
+        "2026-11-24": 4,
+        "2026-11-25": 6,
+        "2026-11-26": 12,
+        "2026-11-27": 10,
+        "2026-11-28": 7,
+        "2026-11-29": 9,
+        "2026-11-30": 12
+      },
+      "level": "WARN"
+    },
+    "POS_INVALID": {
+      "counts": {},
+      "level": "QUARANTINE"
+    },
+    "PRE_HISTORY": {
+      "counts": {
+        "2026-10-01": 162,
+        "2026-10-02": 145,
+        "2026-10-03": 161,
+        "2026-10-04": 112,
+        "2026-10-05": 64,
+        "2026-10-06": 42,
+        "2026-10-07": 16
+      },
+      "level": "WARN"
+    },
+    "REFUND": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "SCD2": {
+      "counts": {},
+      "level": "BLOCK"
+    },
+    "STORE": {
+      "counts": {},
+      "level": "BLOCK"
+    }
+  },
+  "contract": "1.0.0",
+  "end": "2026-11-30",
+  "lineage": {
+    "eventTime": "2026-12-21T05:08:50.863507+00:00",
+    "eventType": "COMPLETE",
+    "inputs": [
+      {
+        "name": "gold.rpt_store_daily",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "gold.mart_merchant_360",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "gold.rpt_pos_recon_daily",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "silver.fact_payment_txn",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "silver.dim_merchant",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "silver.fact_pos_recon",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "gold.rpt_store_period",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "gold.rpt_merchant_period",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "gold.rpt_merchant_rank_mcc",
+        "namespace": "iceberg://lakehouse"
+      },
+      {
+        "name": "gold.rpt_region_period",
+        "namespace": "iceberg://lakehouse"
+      }
+    ],
+    "job": {
+      "name": "insights.quality",
+      "namespace": "merchantpulse"
+    },
+    "outputs": [
+      {
+        "name": "quality/525a65f8-22ba-407c-aa94-c153d9ab0c2b.json",
+        "namespace": "file://merchantpulse"
+      }
+    ],
+    "producer": "https://github.com/hquan07/merchantpulse-lakehouse",
+    "run": {
+      "runId": "525a65f8-22ba-407c-aa94-c153d9ab0c2b"
+    },
+    "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/definitions/RunEvent"
+  },
+  "quarantined_partitions": [],
+  "run_id": "read-only",
+  "snapshots": {
+    "gold.mart_merchant_360": "8806098883768130692",
+    "gold.rpt_merchant_period": "4609142208441617393",
+    "gold.rpt_merchant_rank_mcc": "6411613816445750506",
+    "gold.rpt_pos_recon_daily": "6164636783822360462",
+    "gold.rpt_region_period": "3067642959889850410",
+    "gold.rpt_store_daily": "4182561240839921311",
+    "gold.rpt_store_period": "5883808047187646088",
+    "silver.dim_merchant": "4263203597930289652",
+    "silver.fact_payment_txn": "7841741820797502513",
+    "silver.fact_pos_recon": "5289443683665173732"
+  },
+  "start": "2026-10-01"
+}

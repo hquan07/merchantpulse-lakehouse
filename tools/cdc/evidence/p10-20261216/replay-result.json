@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "rows": 19,
+  "bronze_offsets_unchanged": true,
+  "main_query_id_preserved": true,
+  "replay_checkpoint": "/var/lib/merchantpulse/checkpoints/p9-replay-1797390102264938424"
+}

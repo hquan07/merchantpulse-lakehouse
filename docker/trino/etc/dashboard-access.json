@@ -9,7 +9,7 @@
     {"owner": true}
   ],
   "tables": [
-    {"user": "merchantpulse_dashboard", "catalog": "lakehouse", "schema": "serving", "table": "v_(store_sales_daily|store_sales_period|merchant_sales_period|merchant_rank_mcc|region_sales_period|merchant_360_latest|merchant_recommendation|pos_recon_daily|batch_coverage|gold_freshness)", "privileges": ["SELECT"]},
+    {"user": "merchantpulse_dashboard", "catalog": "lakehouse", "schema": "serving", "table": "v_(store_sales_daily|store_sales_period|merchant_sales_period|merchant_rank_mcc|region_sales_period|merchant_360_latest|merchant_recommendation|pos_recon_daily|batch_coverage|gold_freshness|insights_runs|insights_results)", "privileges": ["SELECT"]},
     {"user": "merchantpulse_dashboard", "privileges": []},
     {"privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]}
   ],

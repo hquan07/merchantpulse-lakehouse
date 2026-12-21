@@ -12,20 +12,36 @@ const screens = {
  region:{title:'Tăng trưởng khu vực',subtitle:'Từ tỉnh / thành đến quận / huyện và chi nhánh.',table:'Hiệu quả theo cấp địa lý',chart:'Khu vực theo doanh thu',note:'Chỉ tổng hợp một cấp địa lý mỗi lần để tránh đếm trùng. Không cộng số merchant/store của nhiều vùng vì một merchant có thể xuất hiện ở nhiều nơi. Growth dùng cùng kỳ trước; kỳ thiếu coverage được đánh dấu rõ.',sort:{revenue:'Doanh thu ↓',growth:'Tăng trưởng ↓',name:'Tên khu vực ↑'}},
  pos:{title:'Đối soát POS',subtitle:'Theo dõi chênh lệch giữa Core và Switch theo merchant / ngày.',table:'Chi tiết đối soát',chart:'Giao dịch theo trạng thái',note:'Chênh lệch có dấu = tiền Core − tiền Switch. Tổng |lệch nhóm| cộng trị tuyệt đối trên grain merchant × ngày × trạng thái, không phải tổng sai lệch tuyệt đối từng giao dịch. GD sai lệch gồm mọi trạng thái khác MATCHED.',sort:{difference:'|Chênh lệch| ↓',date:'Ngày mới nhất',name:'Tên merchant ↑'}}
 };
-let meta, tab='overview', page=1, data, loading=false, generation=0;
-const saved = {};
+let meta, tab='overview', page=1, data, loading=false, generation=0, contextNotice='';
+let selectedMetric='', selectedMerchant='';
+const shared = {};
+const tabNames=['overview','sales','merchant','region','pos'];
+const tabFilters={overview:['province_code','mcc_code','merchant_id','store_id'],sales:['province_code','mcc_code','merchant_id','store_id'],merchant:['mcc_code','merchant_id'],region:['province_code','area','geo_level','geo_code'],pos:['merchant_id','recon_status']};
+function stateFromUrl() {
+ const q=new URLSearchParams(location.search), state={};
+ for(const key of Object.keys(shared)) delete shared[key];
+ const candidate=q.get('tab'); tab=tabNames.includes(candidate)?candidate:'overview';
+ for(const key of ['start','end','period_type','sort','search','province_code','mcc_code','merchant_id','store_id','area','geo_level','geo_code','recon_status']) if(q.has(key)) state[key]=q.get(key);
+ const p=Number(q.get('page')); state.page=Number.isInteger(p)&&p>0&&p<=2000?p:1;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(state.start||'')) state.start='2026-11-01';
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(state.end||'')) state.end='2026-11-30';
+ Object.assign(shared,state); page=state.page;
+}
 async function get(path) {const r=await fetch(path); const body=await r.json(); if(!r.ok) throw new Error(body.error || 'Không tải được dữ liệu'); return body;}
 function option(value,text,selected) {return `<option value="${esc(value)}" ${String(value)===String(selected)?'selected':''}>${esc(text)}</option>`;}
 function select(name,title,opts,current,all=true) {return `<label>${title}<select name="${name}">${all?option('','Tất cả',current):''}${opts.map(([v,t])=>option(v,t,current)).join('')}</select></label>`;}
 function form() {
- const p=saved[tab]||{}; let html='';
+ const p=shared; let html='';
  if(['sales','merchant','region'].includes(tab)) {
   const periods=meta.periods.map(r=>[`${r.period_type}|${r.period_start}|${r.period_end}`,`${{D:'Ngày',W:'Tuần',M:'Tháng'}[r.period_type]} · ${r.period_start} → ${r.period_end}`]);
-  const preferred=periods.find(([v])=>v==='M|2026-11-01|2026-11-30')?.[0]||periods[0]?.[0];
-  html+=select('period','Kỳ báo cáo',periods,p.period||preferred,false);
+  const current=`${p.period_type||'M'}|${p.start||'2026-11-01'}|${p.end||'2026-11-30'}`;
+  const preferred=periods.find(([v])=>v===current)?.[0]||periods.find(([v])=>v==='M|2026-11-01|2026-11-30')?.[0]||periods[0]?.[0];
+  if(preferred!==current) contextNotice='Màn hình này chỉ có các kỳ Gold đã tổng hợp; đã chọn kỳ có sẵn. Hãy kiểm tra khoảng ngày trước khi dùng kết quả.';
+  html+=select('period','Kỳ Gold có sẵn',periods,preferred,false);
  } else {
   html+=`<label>Từ ngày<input type="date" name="start" value="${esc(p.start||'2026-11-01')}" required></label><label>Đến ngày<input type="date" name="end" value="${esc(p.end||'2026-11-30')}" required></label>`;
  }
+ html+=`<label>Tìm theo tên<input name="search" placeholder="Merchant, store hoặc khu vực" value="${esc(p.search||'')}" maxlength="64" autocomplete="off"></label>`;
  if(['overview','sales','region'].includes(tab)) html+=select('province_code','Tỉnh / thành',meta.provinces.map(r=>[r.province_code,`${r.province_code} · ${r.province_name}`]),p.province_code);
  if(['overview','sales','merchant'].includes(tab)) html+=select('mcc_code','Ngành MCC',meta.mcc.map(r=>[r.mcc_code,`${r.mcc_code} · ${r.mcc_name}`]),p.mcc_code);
  if(tab==='region') {
@@ -34,16 +50,32 @@ function form() {
   html+=`<label>Mã khu vực<input name="geo_code" placeholder="Ví dụ: mã tỉnh" value="${esc(p.geo_code||'')}" maxlength="64"></label>`;
  } else html+=`<label>Mã merchant<input name="merchant_id" placeholder="Nhập mã merchant" value="${esc(p.merchant_id||'')}" maxlength="64"></label>`;
  if(['overview','sales'].includes(tab)) html+=`<label>Mã store<input name="store_id" placeholder="Nhập mã store" value="${esc(p.store_id||'')}" maxlength="64"></label>`;
- if(tab==='pos') html+=select('recon_status','Trạng thái',meta.statuses.map(r=>[r.recon_status,r.recon_status]),p.recon_status);
+ if(tab==='pos') html+=select('recon_status','Trạng thái',[['EXCEPTIONS','Tất cả sai lệch'],...meta.statuses.map(r=>[r.recon_status,r.recon_status])],p.recon_status);
  html+=select('sort','Sắp xếp',Object.entries(screens[tab].sort),p.sort||Object.keys(screens[tab].sort)[0],false);
  $('filters').innerHTML=html+'<button class="primary" type="submit">Áp dụng</button>';
 }
 function params() {
- const p=Object.fromEntries(new FormData($('filters'))); saved[tab]=p;
+ const p=Object.fromEntries(new FormData($('filters')));
+ for(const [key,value] of Object.entries(p)) if(key!=='period') {if(value)shared[key]=value;else delete shared[key];}
+ if(p.period) {const [kind,start,end]=p.period.split('|');Object.assign(shared,{period_type:kind,start,end});}
  const q=new URLSearchParams();
- for(const [k,v] of Object.entries(p)) if(v && k!=='period') q.set(k,v);
- if(p.period) {const [kind,start,end]=p.period.split('|'); q.set('period_type',kind);q.set('start',start);q.set('end',end);}
+ for(const key of tabFilters[tab]) if(shared[key]) q.set(key,shared[key]);
+ for(const key of ['start','end','period_type','search','sort']) if(shared[key]) q.set(key,shared[key]);
  q.set('page',page); return q;
+}
+function writeUrl(mode='replace') {
+ const q=new URLSearchParams({tab});
+ for(const key of ['start','end','period_type','sort','search']) if(shared[key]) q.set(key,shared[key]);
+ for(const key of tabFilters[tab]) if(shared[key]) q.set(key,shared[key]);
+ q.set('page',String(page));
+ const url=`${location.pathname}?${q}`;
+ if(mode==='push') history.pushState(null,'',url); else history.replaceState(null,'',url);
+}
+function captureForm() {
+ if(!$('filters').elements.length) return;
+ const values=Object.fromEntries(new FormData($('filters')));
+ for(const [key,value] of Object.entries(values)) if(key!=='period') {if(value)shared[key]=value;else delete shared[key];}
+ if(values.period) {const [kind,start,end]=values.period.split('|');Object.assign(shared,{period_type:kind,start,end});}
 }
 function fmt(key,value) {
  if(value===null||value===undefined) return '—';
@@ -60,13 +92,85 @@ function freshness(rows) {
  $('freshness').textContent=`Gold last updated: ${stamps.at(-1)||'chưa có snapshot'} · Báo cáo tới ${data?.filters?.end||'—'} · cob_dt ${data?.summary?.[0]?.data_cob_dt||'—'} · ${stamps.length} bảng`;
  $('freshness-detail').innerHTML=rows.map(r=>`<p><b>${esc(r.table_name)}</b><br>${esc(r.gold_updated_at||'Chưa có snapshot')}</p>`).join('')+'<p>Thời điểm commit Iceberg, tách biệt với ngày báo cáo. Các bảng không có transaction chung.</p>';
 }
+const metricHelp = {
+ net_revenue:'Doanh thu trừ tiền hoàn thành công, theo ngày ghi nhận hoàn.',
+ revenue:'Tổng PAYMENT thành công trong phạm vi đã lọc.',
+ txn_count:'Số giao dịch thành công; riêng POS là số bản ghi đối soát.',
+ avg_ticket:'Tổng doanh thu / số giao dịch thành công.',
+ success_rate:'Thành công / (thành công + thất bại).',
+ refund_rate:'Tiền hoàn / doanh thu, không phải tỷ lệ số giao dịch.',
+ refund_amount:'Tiền hoàn thành công ghi nhận trong kỳ.',
+ failed_txn_count:'Số PAYMENT thất bại trong kỳ.',
+ pos_txn_count:'Số PAYMENT thành công qua POS trong khoảng ngày đã lọc.',
+ qr_txn_count:'Số PAYMENT thành công qua QR trong khoảng ngày đã lọc.',
+ refund_count:'Số giao dịch hoàn thành công ghi nhận trong kỳ; khác với số PAYMENT thất bại.',
+ merchants:'Số merchant có báo cáo trong kỳ và MCC đã lọc; hạng vẫn giữ nguyên.',
+ regions:'Số khu vực thuộc đúng một cấp địa lý đang chọn.',
+ core_amount:'Tổng tiền Core trong nhóm dữ liệu đang lọc.',
+ switch_amount:'Tổng tiền Switch trong nhóm dữ liệu đang lọc.',
+ diff_amount:'Tổng Core − Switch có dấu; các nhóm có thể bù trừ nhau.',
+ absolute_group_diff:'Cộng |Core − Switch| theo nhóm merchant × ngày × trạng thái.',
+ exception_count:'Mọi trạng thái đối soát khác MATCHED. Chọn để xem các nhóm này.'
+};
+function metricKeys() {
+ return tab==='pos'?['exception_count','absolute_group_diff','diff_amount','txn_count','core_amount','switch_amount']:tab==='merchant'?['merchants','revenue']:tab==='region'?['revenue','txn_count','regions']:tab==='sales'?['revenue','net_revenue','avg_ticket','refund_amount','refund_count','refund_rate']:['revenue','txn_count','success_rate','failed_txn_count','pos_txn_count','qr_txn_count'];
+}
+function metricGroup(index) {
+ const groups=tab==='overview'?{0:['Hoạt động thanh toán','Giá trị và độ ổn định trong khoảng ngày đã chọn'],4:['Cơ cấu kênh thanh toán','Số giao dịch thành công theo kênh POS / QR']}:tab==='sales'?{0:['Giá trị bán hàng','Doanh thu gộp, ròng và giá trị giao dịch trung bình'],3:['Hoàn tiền trong kỳ','Ghi nhận theo ngày hoàn tiền, có thể liên quan giao dịch của kỳ trước']}:{};
+ const group=groups[index];
+ return group?`<div class="kpi-group"><h2>${esc(group[0])}</h2><p>${esc(group[1])}</p></div>`:'';
+}
 function cards(summary) {
- let keys=tab==='pos'?['core_amount','switch_amount','diff_amount','exception_count','txn_count','absolute_group_diff']:tab==='merchant'?['revenue','merchants']:tab==='region'?['revenue','txn_count','regions']:['net_revenue','revenue','txn_count','avg_ticket','success_rate','refund_rate','refund_amount','failed_txn_count'];
- $('kpis').innerHTML=keys.map(k=>`<article class="kpi" title="${esc(screens[tab].note)}"><div class="label">${esc(tab==='pos'&&k==='txn_count'?'GD đối soát':labels[k])}</div><strong>${esc(fmt(k,summary[k]))}</strong><small>${moneyFields.test(k)?'VND · ':''}${tab==='pos'?'Đối soát Core / Switch':'Theo bộ lọc đã áp dụng'}</small></article>`).join('');
+ const keys=metricKeys();
+ $('kpis').dataset.layout=tab;
+ $('kpis').innerHTML=keys.map((k,i)=>`${metricGroup(i)}<button type="button" class="kpi ${tab==='overview'&&i>=4?'channel-kpi':''} ${i===0?'primary-kpi':''} ${['exception_count','absolute_group_diff','failed_txn_count'].includes(k)?'attention-kpi':''}" data-metric="${k}" aria-pressed="${selectedMetric===k}"><span class="label">${esc(tab==='pos'&&k==='txn_count'?'GD đối soát':labels[k])}</span><strong>${esc(fmt(k,summary[k]))}</strong><small>${moneyFields.test(k)?'VND · ':''}${esc(data.filters.start)} → ${esc(data.filters.end)}</small><span class="kpi-action">${k==='exception_count'?'Xem nhóm sai lệch':canTrend(k)?'Xem xu hướng':'Xem ý nghĩa / dữ liệu'} →</span></button>`).join('');
+ $('kpis').querySelectorAll('[data-metric]').forEach(el=>el.addEventListener('click',()=>{
+  selectedMetric=el.dataset.metric;
+  if(tab==='pos'&&selectedMetric==='exception_count') {applySelection({recon_status:'EXCEPTIONS'});return;}
+  render();
+  if((tab==='merchant'||tab==='region')&&!canTrend(selectedMetric)) $('table-title').scrollIntoView({behavior:'smooth',block:'center'});
+ }));
+ $('metric-detail').textContent=selectedMetric?`${labels[selectedMetric]}: ${metricHelp[selectedMetric]||''}`:'Chọn KPI để xem ý nghĩa hoặc xu hướng. Chọn cột / điểm trên biểu đồ để xem dữ liệu liên quan.';
+ $('metric-detail').hidden=false;
+}
+function canTrend(key) {
+ return ['overview','sales'].includes(tab)?['revenue','net_revenue','txn_count'].includes(key):tab==='pos'?['core_amount','switch_amount','diff_amount','absolute_group_diff'].includes(key):tab==='region'&&['revenue','txn_count'].includes(key);
+}
+function applySelection(values) {
+ captureForm();Object.assign(shared,values);page=1;contextNotice='';form();load({history:'push'});
+}
+function selectRegion(row) {
+ if(row.geo_level==='PROVINCE') applySelection({province_code:row.geo_code,geo_level:'DISTRICT',geo_code:''});
+ else applySelection({geo_code:row.geo_code});
+}
+function selectDay(day) {
+ if(tab==='sales'&&!meta.periods.some(r=>r.period_type==='D'&&r.period_start===day&&r.period_end===day)) {
+  $('metric-detail').textContent=`Chưa có kỳ Gold ngày ${day}; giữ nguyên phạm vi báo cáo.`;return;
+ }
+ applySelection({start:day,end:day,period_type:'D'});
 }
 function bars(rows,name,value) {
  const max=Math.max(...rows.map(r=>Math.abs(Number(r[value]))),1);
- return rows.map(r=>`<div class="bar-row"><span title="${esc(r[name])}">${esc(String(r[name]||'—').slice(0,22))}</span><svg class="bar-track" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect width="${100*Math.abs(Number(r[value]))/max}" height="12" rx="3" fill="#2b9477"/></svg><span>${esc(compact(r[value]))}</span></div>`).join('');
+ return rows.map((r,i)=>`<button type="button" class="bar-row" data-bar="${i}" aria-label="${esc(r[name])}: ${esc(fmt(value,r[value]))}${moneyFields.test(value)?' VND':''}. ${tab==='pos'?'Lọc trạng thái':tab==='region'?'Xem khu vực':'Chọn merchant trong bảng'}"><span title="${esc(r[name])} · ${esc(fmt(value,r[value]))}${moneyFields.test(value)?' VND':''}">${esc(r[name])}</span><svg class="bar-track" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect width="${100*Math.abs(Number(r[value]))/max}" height="12" rx="3" fill="#2b9477"/></svg><span>${esc(compact(r[value]))}</span></button>`).join('');
+}
+function drawCharts() {
+ const regionMetric=selectedMetric==='txn_count'?'txn_count':'revenue';
+ const rows=tab==='merchant'?data.rows.slice(0,10):data.chart;
+ $('chart-title').textContent=tab==='region'?`${labels[regionMetric]} theo khu vực (12 vùng dẫn đầu doanh thu)`:screens[tab].chart;
+ $('chart').innerHTML=tab==='region'?bars(rows,'geo_name',regionMetric):tab==='pos'?bars(rows,'recon_status','txn_count'):tab==='merchant'?bars(rows,'merchant_name','revenue'):line(rows,canTrend(selectedMetric)?[selectedMetric]:['revenue','net_revenue']);
+ $('chart-extra').innerHTML=tab==='pos'?line(data.trend,canTrend(selectedMetric)?[selectedMetric]:['diff_amount']):'';
+ $('chart').querySelectorAll('[data-bar]').forEach(el=>el.addEventListener('click',()=>{
+  const row=rows[Number(el.dataset.bar)];
+  if(tab==='pos') applySelection({recon_status:row.recon_status});
+  else if(tab==='region') selectRegion(row);
+  else {selectedMerchant=row.merchant_id;table(data.rows);const target=$('tbody').querySelector('[data-selected="true"]');target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus();$('metric-detail').innerHTML=`${esc(row.merchant_name)} · ${esc(row.merchant_id)} — Đã chọn hàng trong bảng. <button type="button" id="open-selected-profile">Mở Merchant 360</button>`;$('open-selected-profile').addEventListener('click',()=>profile(row.merchant_id));}
+ }));
+ document.querySelectorAll('[data-day]').forEach(el=>{
+  const announce=()=>{$('point-detail').textContent=el.getAttribute('aria-label');};
+  el.addEventListener('mouseenter',announce);el.addEventListener('focus',announce);
+  el.addEventListener('click',()=>selectDay(el.dataset.day));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectDay(el.dataset.day);}});
+ });
 }
 function compact(n){return new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1}).format(Number(n));}
 function line(rows,fields) {
@@ -74,38 +178,40 @@ function line(rows,fields) {
  const width=720,height=180,left=52,top=12,bottom=145;
  const values=rows.flatMap(r=>fields.map(k=>Number(r[k]||0))), max=Math.max(...values,1),min=Math.min(...values,0),range=max-min||1;
  const x=i=>left+(width-left-15)*i/Math.max(rows.length-1,1),y=v=>bottom-(bottom-top)*(v-min)/range;
- let svg=`<div class="legend">${fields.map((k,i)=>`<span>${i?'◦':'●'} ${esc(labels[k])}</span>`).join('')}</div><svg role="img" aria-label="Biểu đồ xu hướng" viewBox="0 0 ${width} ${height}">`;
+ let svg=`<div class="legend">${fields.map((k,i)=>`<span>${i?'◦':'●'} ${esc(labels[k])}</span>`).join('')}</div><svg role="group" aria-label="Biểu đồ xu hướng. Chọn điểm để xem dữ liệu ngày" viewBox="0 0 ${width} ${height}">`;
  for(let i=0;i<4;i++){const v=min+range*i/3;svg+=`<line x1="${left}" x2="${width}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eee7"/><text x="0" y="${y(v)+4}">${esc(compact(v))}</text>`;}
- fields.forEach((k,j)=>{svg+=`<polyline points="${rows.map((r,i)=>`${x(i)},${y(Number(r[k]||0))}`).join(' ')}" fill="none" stroke="${j?'#a2bb78':'#168266'}" stroke-width="2.5"/>`; rows.forEach((r,i)=>{svg+=`<circle cx="${x(i)}" cy="${y(Number(r[k]||0))}" r="3" fill="${j?'#a2bb78':'#168266'}"><title>${esc(r.txn_date)} · ${esc(labels[k])}: ${esc(fmt(k,r[k]))}</title></circle>`;});});
+ fields.forEach((k,j)=>{svg+=`<polyline points="${rows.map((r,i)=>`${x(i)},${y(Number(r[k]||0))}`).join(' ')}" fill="none" stroke="${j?'#a2bb78':'#168266'}" stroke-width="2.5"/>`; rows.forEach((r,i)=>{svg+=`<circle tabindex="0" role="button" data-day="${esc(r.txn_date)}" aria-label="${esc(r.txn_date)} · ${esc(labels[k])}: ${esc(fmt(k,r[k]))}${moneyFields.test(k)?' VND':''}. Xem ngày này" cx="${x(i)}" cy="${y(Number(r[k]||0))}" r="5" fill="${j?'#a2bb78':'#168266'}"><title>${esc(r.txn_date)} · ${esc(labels[k])}: ${esc(fmt(k,r[k]))}</title></circle>`;});});
  [0,Math.floor((rows.length-1)/2),rows.length-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{svg+=`<text x="${x(i)}" y="174" text-anchor="middle">${esc(rows[i].txn_date)}</text>`;});
  return svg+'</svg>';
 }
 function table(rows) {
  const keys=Object.keys(rows[0]||{});
- $('thead').innerHTML=keys.length?'<tr>'+keys.map(k=>`<th scope="col">${esc(tab==='pos'&&k==='txn_count'?'Số GD đối soát':labels[k]||k)}</th>`).join('')+'</tr>':'';
- $('tbody').innerHTML=rows.length?rows.map(r=>'<tr>'+keys.map(k=>`<td class="${typeof r[k]==='number'||moneyFields.test(k)?'number':''} ${((k.startsWith('growth')||k==='rank_change')&&r[k]!==null)?(Number(r[k])<0?'negative':'positive'):''}">${k==='merchant_id'?`<button data-merchant="${esc(r[k])}">${esc(r[k])}</button>`:esc(fmt(k,r[k]))}</td>`).join('')+'</tr>').join(''):'<tr><td>Không có dữ liệu phù hợp. Hãy đổi bộ lọc.</td></tr>';
+ $('thead').innerHTML=keys.length?'<tr>'+keys.map(k=>`<th scope="col" class="${selectedMetric===k?'selected-column':''}">${esc(tab==='pos'&&k==='txn_count'?'Số GD đối soát':labels[k]||k)}</th>`).join('')+'<th scope="col">Thao tác</th></tr>':'';
+ $('tbody').innerHTML=rows.length?rows.map(r=>`<tr tabindex="-1" data-selected="${r.merchant_id===selectedMerchant}">`+keys.map(k=>`<td class="${selectedMetric===k?'selected-column':''} ${typeof r[k]==='number'||moneyFields.test(k)?'number':''} ${((k.startsWith('growth')||k==='rank_change')&&r[k]!==null)?(Number(r[k])<0?'negative':'positive'):''}">${k==='merchant_id'?`<button data-merchant="${esc(r[k])}" aria-label="Mở Merchant 360 ${esc(r[k])}">${esc(r[k])}</button>`:esc(fmt(k,r[k]))}</td>`).join('')+`<td class="row-actions">${tab==='sales'&&r.merchant_id?`<button data-pos="${esc(r.merchant_id)}" aria-label="Mở đối soát POS cho ${esc(r.merchant_name||r.merchant_id)}">Đối soát POS</button>`:''}${tab==='region'&&r.geo_level==='PROVINCE'?`<button data-region="${esc(r.geo_code)}" aria-label="Xem quận huyện thuộc ${esc(r.geo_name)}">Xem quận / huyện</button>`:''}</td></tr>`).join(''):'<tr><td colspan="12">Không có dữ liệu phù hợp. Hãy đổi bộ lọc.</td></tr>';
  $('tbody').querySelectorAll('[data-merchant]').forEach(el=>el.addEventListener('click',()=>profile(el.dataset.merchant)));
+ $('tbody').querySelectorAll('[data-pos]').forEach(el=>el.addEventListener('click',()=>change('pos',()=>{shared.merchant_id=el.dataset.pos;})));
+ $('tbody').querySelectorAll('[data-region]').forEach(el=>el.addEventListener('click',()=>{captureForm();shared.province_code=el.dataset.region;shared.geo_level='DISTRICT';delete shared.geo_code;tab='region';page=1;form();load({history:'push'});}));
 }
 function render() {
  const config=screens[tab],s=data.summary[0]||{},coverage=data.coverage?.[0];
  $('status').className=''; $('status').textContent='';
- if(coverage && (coverage.is_complete===false||coverage.current_complete===false||coverage.previous_complete===false)) {$('status').className='warning';$('status').textContent='Chưa đủ kỳ: coverage hiện tại hoặc kỳ trước chưa hoàn chỉnh. Không hiển thị tăng trưởng / biến động hạng khi kỳ so sánh chưa đủ.';}
+ if(contextNotice) {$('status').className='warning';$('status').textContent=contextNotice;}
+ else if(coverage && (coverage.is_complete===false||coverage.current_complete===false||coverage.previous_complete===false)) {$('status').className='warning';$('status').textContent='Chưa đủ kỳ: coverage hiện tại hoặc kỳ trước chưa hoàn chỉnh. Không hiển thị tăng trưởng / biến động hạng khi kỳ so sánh chưa đủ.';}
  cards(s); freshness(data.freshness); table(data.rows);
- $('chart').innerHTML=tab==='region'?bars(data.chart,'geo_name','revenue'):tab==='pos'?bars(data.chart,'recon_status','txn_count'):tab==='merchant'?bars(data.rows.slice(0,10),'merchant_name','revenue'):line(data.chart,['revenue','net_revenue']);
- $('chart-extra').innerHTML=tab==='pos'?line(data.trend,['diff_amount']):'';
- $('channel').innerHTML=tab==='overview'?`<p>POS: <b>${fmt('pos_txn_count',s.pos_txn_count)}</b> GD &nbsp; · &nbsp; QR: <b>${fmt('qr_txn_count',s.qr_txn_count)}</b> GD thành công</p>`:'';
+ drawCharts();
+ $('channel').innerHTML='';
  $('note').textContent=config.note; $('contract').textContent=data.query_contract;
  const total=Number(data.count[0]?.total||0); $('row-count').textContent=`${number.format(total)} dòng · Tối đa 25 dòng/trang`;
  $('page').textContent=`Trang ${page} / ${Math.max(1,Math.ceil(total/25))}`;
  $('prev').disabled=page===1; $('next').disabled=page*25>=total;
  $('export').disabled=!data.rows.length;
 }
-async function load() {
- const id=++generation; loading=true; $('status').className='loading';$('status').textContent='Đang truy vấn Trino…';
+async function load(options={}) {
+ const id=++generation; loading=true;selectedMerchant='';$('point-detail').textContent=''; $('status').className='loading';$('status').textContent='Đang truy vấn Trino…';
  $('kpis').innerHTML='';$('chart').innerHTML='';$('chart-extra').innerHTML='';$('thead').innerHTML='';$('tbody').innerHTML='';$('profile').hidden=true;
  $('prev').disabled=true;$('next').disabled=true;$('export').disabled=true;
  $('freshness').textContent='Đang kiểm tra phiên dữ liệu Gold…';$('channel').innerHTML='';$('note').textContent=screens[tab].note;$('contract').textContent='';$('row-count').textContent='';$('page').textContent='';
- try {const result=await get(`/api/dashboard/${tab}?${params()}`);if(id!==generation)return;data=result;render();}
+ try {const query=params();writeUrl(options.history||'replace');const result=await get(`/api/dashboard/${tab}?${query}`);if(id!==generation)return;data=result;render();}
  catch(e){if(id!==generation)return;data=null;$('status').className='error';$('status').textContent=`${e.message}. Kiểm tra Trino và thử Tải lại dữ liệu.`;}
  finally {if(id===generation)loading=false;}
 }
@@ -118,16 +224,18 @@ async function profile(merchant) {
   panel.scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){if(id===generation)panel.textContent=e.message;}
 }
-function change(next) {
- if(meta&&$('filters').elements.length)saved[tab]=Object.fromEntries(new FormData($('filters')));
+function change(next,mutate=()=>{}) {
+ captureForm();contextNotice='';selectedMetric='';mutate();
  tab=next;page=1;window.scrollTo(0,0);const c=screens[tab];$('title').textContent=c.title;$('subtitle').textContent=c.subtitle;$('table-title').textContent=c.table;$('chart-title').textContent=c.chart;
  $('note-title').textContent=tab==='pos'?'Sai lệch cần theo dõi.':tab==='region'?'Tăng trưởng có cơ sở.':'Dòng tiền, nhìn rõ hơn.';
  document.querySelectorAll('[data-tab]').forEach(el=>{el.classList.toggle('active',el.dataset.tab===tab);el.setAttribute('aria-current',el.dataset.tab===tab?'page':'false');});
- form();load();
+ form();load({history:'push'});
 }
-$('filters').addEventListener('submit',e=>{e.preventDefault();page=1;load();});
-$('refresh').addEventListener('click',async()=>{try{meta=await get('/api/metadata');if(!$('filters').elements.length)form();load();}catch(e){$('status').className='error';$('status').textContent=e.message;}});
-$('prev').addEventListener('click',()=>{if(!loading&&page>1){page--;load();}});$('next').addEventListener('click',()=>{if(!loading){page++;load();}});
-$('export').addEventListener('click',()=>{if(!data?.rows.length)return;const keys=Object.keys(data.rows[0]);const quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const csv='\uFEFF'+[keys,...data.rows.map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`merchantpulse-${tab}-page-${page}.csv`;a.click();URL.revokeObjectURL(url);});
+$('filters').addEventListener('submit',e=>{e.preventDefault();contextNotice='';page=1;load({history:'push'});});
+$('refresh').addEventListener('click',async()=>{try{meta=await get('/api/metadata');contextNotice='';if(!$('filters').elements.length)form();load();}catch(e){$('status').className='error';$('status').textContent=e.message;}});
+$('prev').addEventListener('click',()=>{if(!loading&&page>1){page--;load({history:'push'});}});$('next').addEventListener('click',()=>{if(!loading){page++;load({history:'push'});}});
+$('export').addEventListener('click',()=>{if(!data?.rows.length)return;const keys=Object.keys(data.rows[0]);const quote=v=>{const text=String(v??'');const safe=typeof v==='number'?text:text.replace(/^[=+@-]/,"'$&");return '"'+safe.replace(/"/g,'""')+'"';};const csv='\uFEFF'+[keys,...data.rows.map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`merchantpulse-${tab}-page-${page}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{if(meta)change(el.dataset.tab);}));
-(async()=>{try{meta=await get('/api/metadata');change('overview');}catch(e){$('status').className='error';$('status').textContent=e.message+' · Khởi động Trino / cài serving view rồi nhấn Tải lại dữ liệu.';}})();
+$('share').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);$('status').className='';$('status').textContent='Đã sao chép liên kết bộ lọc của máy này.';}catch(_){$('status').className='warning';$('status').textContent='Không thể sao chép tự động. Hãy sao chép địa chỉ hiện tại trên thanh trình duyệt.';}});
+window.addEventListener('popstate',()=>{selectedMetric='';stateFromUrl();contextNotice='';const c=screens[tab];$('title').textContent=c.title;$('subtitle').textContent=c.subtitle;$('table-title').textContent=c.table;$('chart-title').textContent=c.chart;document.querySelectorAll('[data-tab]').forEach(el=>{el.classList.toggle('active',el.dataset.tab===tab);el.setAttribute('aria-current',el.dataset.tab===tab?'page':'false');});form();load();});
+(async()=>{try{meta=await get('/api/metadata');stateFromUrl();const c=screens[tab];$('title').textContent=c.title;$('subtitle').textContent=c.subtitle;$('table-title').textContent=c.table;$('chart-title').textContent=c.chart;document.querySelectorAll('[data-tab]').forEach(el=>{el.classList.toggle('active',el.dataset.tab===tab);el.setAttribute('aria-current',el.dataset.tab===tab?'page':'false');});form();load();}catch(e){$('status').className='error';$('status').textContent=e.message+' · Khởi động Trino / cài serving view rồi nhấn Tải lại dữ liệu.';}})();

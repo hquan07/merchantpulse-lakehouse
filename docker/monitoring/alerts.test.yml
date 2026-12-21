@@ -1,0 +1,84 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="merchantpulse"}'
+        values: '1 1 1 1 1 1 1 1 1'
+      - series: 'mp_target_configured{target="core_tcp"}'
+        values: '1 1 1 1 1 1 1 1 1'
+      - series: 'mp_target_up{target="core_tcp"}'
+        values: '0 0 0 0 0 1 1 1 1'
+      - series: 'mp_target_configured{target="optional"}'
+        values: '0 0 0 0 0 0 0 0 0'
+      - series: 'mp_target_up{target="optional"}'
+        values: '0 0 0 0 0 0 0 0 0'
+      - series: 'mp_data_status{source="cdc",state="stale"}'
+        values: '1 1 1 1 1 0 0 0 0'
+      - series: 'mp_batch_missing_days'
+        values: '2 2 2 2 2 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: SourceProbeFailed
+        exp_alerts:
+          - exp_labels: {target: core_tcp, severity: warning}
+            exp_annotations:
+              summary: Configured probe is unavailable
+              impact: Metrics for target are unknown
+              action: Check endpoint and service before interpreting values
+      - eval_time: 1m
+        alertname: CDCPipelineStale
+        exp_alerts:
+          - exp_labels: {source: cdc, state: stale, severity: warning}
+            exp_annotations:
+              summary: CDC publication or verified source watermark is stale
+              impact: Realtime reports show an old snapshot
+              action: Check producer, connector, checkpoint and projection
+      - eval_time: 1m
+        alertname: BatchCoverageIncomplete
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Incomplete published batch coverage
+              impact: Comparisons and totals may be partial
+              action: Review source ingestion and batch coverage
+      - eval_time: 2m
+        alertname: SourceProbeFailed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: CDCPipelineStale
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: BatchCoverageIncomplete
+        exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: 'up{job="merchantpulse"}'
+        values: '0 0 0 0 0 1 1 1 1'
+      - series: 'mp_quality_payment_duplicate_keys'
+        values: '1 1 1 1 1 0 0 0 0'
+      - series: 'mp_quality_payment_null_keys'
+        values: '0 0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: CollectorUnavailable
+        exp_alerts:
+          - exp_labels: {job: merchantpulse, severity: critical}
+            exp_annotations:
+              summary: Collector unavailable
+              impact: Monitoring observations are missing
+              action: Check collector health and scrape status
+      - eval_time: 1m
+        alertname: PaymentQualityViolation
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Payment key quality violation
+              action: Investigate the bounded quality sample and ETL
+      - eval_time: 2m
+        alertname: CollectorUnavailable
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: PaymentQualityViolation
+        exp_alerts: []

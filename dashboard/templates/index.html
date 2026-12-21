@@ -8,14 +8,16 @@
 <button data-tab="merchant">♧ <span>Merchant</span></button><button data-tab="region">◎ <span>Khu vực</span></button><button data-tab="pos">⇄ <span>Đối soát POS</span></button></nav>
 <div class="aside-note"><span class="dot"></span> BATCH WORKSPACE<p>Dữ liệu giả lập · Chỉ đọc<br>Gold → Serving → Trino</p></div></aside>
 <main><header><div class="eyebrow">MERCHANT OPERATIONS / BATCH ANALYTICS</div><span class="badge">LOCAL DEMO · READ ONLY</span></header>
-<section class="heading"><div><h1 id="title">Tổng quan hoạt động</h1><p id="subtitle">Theo dõi dòng thanh toán và hiệu quả kinh doanh merchant.</p></div><button id="refresh" class="secondary">↻ Tải lại dữ liệu</button></section>
+<section class="heading"><div><h1 id="title">Tổng quan hoạt động</h1><p id="subtitle">Theo dõi dòng thanh toán và hiệu quả kinh doanh merchant.</p></div><div class="heading-actions"><button id="share" class="secondary" type="button">Sao chép liên kết</button><button id="refresh" class="secondary" type="button">↻ Tải lại dữ liệu</button></div></section>
 <div class="freshness"><span id="freshness">Đang kiểm tra dữ liệu Gold…</span><details><summary>Chi tiết cập nhật</summary><div id="freshness-detail"></div></details></div>
 <form id="filters" class="filters" aria-label="Bộ lọc"></form>
 <div id="status" role="status" aria-live="polite"></div>
 <section id="kpis" class="kpis" aria-label="KPI"></section>
+<div id="metric-detail" class="metric-detail" role="status" aria-live="polite" hidden></div>
+<div id="point-detail" class="point-detail" role="status" aria-live="polite"></div>
 <section class="panels"><article class="panel chart-panel"><div class="panel-heading"><h2 id="chart-title">Diễn biến doanh thu</h2><span>THEO BỘ LỌC HIỆN TẠI</span></div><div id="chart" class="chart"></div><div id="chart-extra"></div></article>
 <article class="panel note-panel"><div class="eyebrow">ĐỌC ĐÚNG SỐ LIỆU</div><h2 id="note-title">Dòng tiền, nhìn rõ hơn.</h2><p id="note"></p><div id="channel"></div><div class="contract">Nguồn: lakehouse.serving qua Trino<br><span id="contract"></span></div></article></section>
-<section class="panel table-panel"><div class="panel-heading"><h2 id="table-title">Chi tiết</h2><div><button type="button" id="export" class="secondary">↓ CSV trang này</button></div></div>
+<section class="panel table-panel"><div class="panel-heading"><h2 id="table-title">Chi tiết</h2><div><button type="button" id="export" class="secondary" aria-label="Xuất tối đa 25 dòng của trang hiện tại thành CSV">↓ CSV trang này · tối đa 25 dòng</button></div></div>
 <div class="table-scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 <div class="pagination"><span id="row-count"></span><div><button id="prev" class="secondary">← Trước</button><span id="page"></span><button id="next" class="secondary">Sau →</button></div></div></section>
 <section id="profile" class="panel" hidden></section>

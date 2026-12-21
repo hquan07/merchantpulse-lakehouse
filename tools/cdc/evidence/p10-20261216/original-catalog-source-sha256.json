@@ -1,0 +1,18 @@
+{
+  "code_etl/streaming/analytics.py": "440d3d1266669e1dc297fa4cc8ecd1ff1ec0700f2f45295609796fe6dcac8db6",
+  "code_etl/streaming/catalog.py": "2c10d6e663a73b58c47dfc5e4ca4cb58461ad89a8c0dba4edddc576560cf56ab",
+  "dashboard/analytics.py": "8d7a8e62ba3e035235138dd07d8315e851c0fc79225adffc26ab6b3fe75289f9",
+  "data_generator/realtime.py": "de09fa206c2453b28203059d1f9c957ecfaf82eea55b9fa3144bea34a8bb1828",
+  "frontend/README.md": "66ef88a837d661b28ab5d162a0b2e42aaa3228eb358593eadfc6c7a89498b404",
+  "frontend/src/components/cdc-analytics.tsx": "c493eecb06a67f3006bc135268a7cdc6821921e5cb837617e2c32f86d208a020",
+  "frontend/src/components/charts.tsx": "b9ba9003f5fa85f3fef643935cf22856d30326efc0c71d774b963d12e3582e74",
+  "frontend/src/lib/types.ts": "9b89fe7608f8630452e49d8c8bd47dcb3e778b76b1f8ed7389c8d5100a675f5a",
+  "frontend/tests/cdc-analytics.test.tsx": "92cd7b8bd1607e5bd618a601fa1259fd0e8a27230f708d072662f18a03e8b156",
+  "frontend/tests/cdc-catalog-live.mjs": "3b749d634eec7c22220bc9a89b795172c55c49bc7c11b222fe7c77d146aadc12",
+  "tests/test_p10_catalog.py": "385edfe4acdb8bb6159dbcacbdad1ec6caec51f7c70e9d80187fddfde0a7e261",
+  "tools/cdc/P10.md": "2925bde2dff41298464b5616de9941f7b3e19250e8bdae80ae4a4c060a7e3288",
+  "tools/cdc/p10_catalog.py": "a774ac2732d5b33576d90d04f269032dea66a7839c3558f5df5ed10085174c73",
+  "tools/cdc/p10_catalog_acceptance.py": "ee8ccdf71b1fecce2251a14e86af0135adbd490eb7c9d5ab0d2e48e4eb6429eb",
+  "tools/cdc/p10_catalog_dimensions.py": "c5a2e576f0f5db096adc46a571069c239c5381fb1223ec79071cdcb90c82b14d",
+  "tools/cdc/p10_projection.py": "50354b8e9176b84424e33ad057c59b1a359ea2985e425331753d04f4b552e628"
+}

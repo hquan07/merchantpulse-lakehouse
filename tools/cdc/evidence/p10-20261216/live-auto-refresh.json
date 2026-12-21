@@ -1,0 +1,150 @@
+{
+  "passed": true,
+  "browser": {
+    "passed": true,
+    "changes": [
+      {
+        "status": "fresh",
+        "message": null,
+        "data": {
+          "transaction_count": 5,
+          "amount_total": "16.25",
+          "success_count": 4,
+          "failed_count": 1
+        },
+        "generated_at": "2026-12-16T10:25:57.443112+07:00",
+        "latest_event_at": "2026-12-16T10:16:51.896076+07:00",
+        "source_watermark_at": "2026-12-16T10:24:12.081806+07:00",
+        "projection_updated_at": "2026-12-16T10:24:26.950573+07:00",
+        "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+        "lag_seconds": 105,
+        "freshness_threshold_seconds": 180,
+        "window_minutes": 15,
+        "window_start": "2026-12-16T10:09:12.081806+07:00",
+        "window_end": "2026-12-16T10:24:12.081806+07:00",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "scope": "Chỉ giao dịch sau CDC cutover · Demo CDC cô lập · dữ liệu tổng hợp"
+      },
+      {
+        "status": "fresh",
+        "message": null,
+        "data": {
+          "transaction_count": 10,
+          "amount_total": "32.50",
+          "success_count": 8,
+          "failed_count": 2
+        },
+        "generated_at": "2026-12-16T10:26:27.467165+07:00",
+        "latest_event_at": "2026-12-16T10:25:20.382883+07:00",
+        "source_watermark_at": "2026-12-16T10:26:10.464180+07:00",
+        "projection_updated_at": "2026-12-16T10:26:24.249800+07:00",
+        "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+        "lag_seconds": 17,
+        "freshness_threshold_seconds": 180,
+        "window_minutes": 15,
+        "window_start": "2026-12-16T10:11:10.464180+07:00",
+        "window_end": "2026-12-16T10:26:10.464180+07:00",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "scope": "Chỉ giao dịch sau CDC cutover · Demo CDC cô lập · dữ liệu tổng hợp"
+      },
+      {
+        "status": "fresh",
+        "message": null,
+        "data": {
+          "transaction_count": 15,
+          "amount_total": "48.75",
+          "success_count": 12,
+          "failed_count": 3
+        },
+        "generated_at": "2026-12-16T10:28:12.463198+07:00",
+        "latest_event_at": "2026-12-16T10:26:56.582263+07:00",
+        "source_watermark_at": "2026-12-16T10:27:44.788113+07:00",
+        "projection_updated_at": "2026-12-16T10:28:04.583070+07:00",
+        "cutover_at": "2026-12-16T09:53:58.485227+07:00",
+        "lag_seconds": 27,
+        "freshness_threshold_seconds": 180,
+        "window_minutes": 15,
+        "window_start": "2026-12-16T10:12:44.788113+07:00",
+        "window_end": "2026-12-16T10:27:44.788113+07:00",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "scope": "Chỉ giao dịch sau CDC cutover · Demo CDC cô lập · dữ liệu tổng hợp"
+      }
+    ],
+    "errors": []
+  },
+  "code_sha256": {
+    "tools/cdc/p10_demo.py": "afb03c05a09dd33aad8eab7d758ca77d7d58e5f8d35a438c3db349c1832c8931",
+    "frontend/src/components/realtime-panel.tsx": "eb15521114ec4bff84e38da6fa158f1a64596ba0ae9954982bbdd4f6a6d441a2",
+    "tests/test_p10_publication.py": "25650eb91c0b702811fdcab3b7eaee1f3d128221cdc1eab4b373dc759bb23b53",
+    "frontend/tests/p10-auto-refresh-live.mjs": "164dbd99baf9990205f75caf953806521aac4d971ce53e7989cfb3d09cbe9c0c"
+  },
+  "limits": {
+    "cycles": 3,
+    "payments_per_cycle": 5,
+    "rest_between_cycles_seconds": 30,
+    "session": "ui_live_20261216_01"
+  },
+  "generator_after_session": "paused_verified",
+  "baseline_writes": false,
+  "receipts": [
+    {
+      "session": "ui_live_20261216_01",
+      "cycle": 1,
+      "cycles": 3,
+      "generated": {
+        "ids": [
+          "P10_36f7722bfee43813cc6a1a68a3dd3682",
+          "P10_65f6249fc3b1dce035b7021acf2a377b",
+          "P10_e44228fa5fa796bb2cb9ec4c2cbbba50",
+          "P10_93e4dd10e01bb0e2f646e65903efc86a",
+          "P10_68a40d8d83fd32adb3e200be36874532"
+        ],
+        "inserted": 5,
+        "retry": false
+      },
+      "observed_at": "2026-12-16T03:26:10.464180+00:00",
+      "kafka_end": 52,
+      "lag": 0
+    },
+    {
+      "session": "ui_live_20261216_01",
+      "cycle": 2,
+      "cycles": 3,
+      "generated": {
+        "ids": [
+          "P10_d2fa5c44a864a7c7a6860068236b08de",
+          "P10_fc496333010a23e339557073fc4888b0",
+          "P10_c86463d974596459d34800c93ebd3a00",
+          "P10_ccc8a6cbba1ba661f000d572ab51009f",
+          "P10_c3ca65b9d7fc0e1802fc45e055483232"
+        ],
+        "inserted": 5,
+        "retry": false
+      },
+      "observed_at": "2026-12-16T03:27:44.788113+00:00",
+      "kafka_end": 57,
+      "lag": 0
+    },
+    {
+      "session": "ui_live_20261216_01",
+      "cycle": 3,
+      "cycles": 3,
+      "generated": {
+        "ids": [
+          "P10_10365398f911bbdc0eeeacb3b15b3aff",
+          "P10_7cb32d4aabec670e68a36ce2551826f9",
+          "P10_b359c3fd9c0eb94e556b918b1872938f",
+          "P10_9d8b139f5a80f89276ed72edbbd138e2",
+          "P10_fb59f3d7e8f18abc0ee2c1253a40473f"
+        ],
+        "inserted": 5,
+        "retry": false
+      },
+      "observed_at": "2026-12-16T03:29:25.114042+00:00",
+      "kafka_end": 62,
+      "lag": 0
+    }
+  ],
+  "final_browser_transaction_count": 20,
+  "final_browser_amount_total": "65.00"
+}

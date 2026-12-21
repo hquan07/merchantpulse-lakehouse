@@ -1,0 +1,104 @@
+{
+  "checked_at": "2026-12-21T05:20:48.808594+00:00",
+  "retention_days": 7,
+  "retain_latest": 3,
+  "action": "report_only",
+  "readers_begin": {
+    "other_visible_queries": 0
+  },
+  "tables": {
+    "gold.rpt_store_daily": {
+      "versions": 21,
+      "oldest_hours": 229,
+      "outside_window": 18,
+      "live_files": 61,
+      "live_bytes": 6283603,
+      "partitions": 61,
+      "current_snapshot": "4182561240839921311"
+    },
+    "gold.mart_merchant_360": {
+      "versions": 5,
+      "oldest_hours": 228,
+      "outside_window": 2,
+      "live_files": 1,
+      "live_bytes": 289078,
+      "partitions": 1,
+      "current_snapshot": "8806098883768130692"
+    },
+    "gold.rpt_pos_recon_daily": {
+      "versions": 19,
+      "oldest_hours": 228,
+      "outside_window": 16,
+      "live_files": 61,
+      "live_bytes": 912128,
+      "partitions": 61,
+      "current_snapshot": "6164636783822360462"
+    },
+    "silver.fact_payment_txn": {
+      "versions": 31,
+      "oldest_hours": 229,
+      "outside_window": 28,
+      "live_files": 70,
+      "live_bytes": 20020873,
+      "partitions": 62,
+      "current_snapshot": "7841741820797502513"
+    },
+    "silver.dim_merchant": {
+      "versions": 4,
+      "oldest_hours": 229,
+      "outside_window": 1,
+      "live_files": 1,
+      "live_bytes": 158972,
+      "partitions": 1,
+      "current_snapshot": "4263203597930289652"
+    },
+    "silver.fact_pos_recon": {
+      "versions": 18,
+      "oldest_hours": 228,
+      "outside_window": 15,
+      "live_files": 61,
+      "live_bytes": 2464264,
+      "partitions": 61,
+      "current_snapshot": "5289443683665173732"
+    },
+    "gold.rpt_store_period": {
+      "versions": 17,
+      "oldest_hours": 228,
+      "outside_window": 14,
+      "live_files": 73,
+      "live_bytes": 12062326,
+      "partitions": 73,
+      "current_snapshot": "5883808047187646088"
+    },
+    "gold.rpt_merchant_period": {
+      "versions": 18,
+      "oldest_hours": 228,
+      "outside_window": 15,
+      "live_files": 73,
+      "live_bytes": 5079528,
+      "partitions": 73,
+      "current_snapshot": "4609142208441617393"
+    },
+    "gold.rpt_merchant_rank_mcc": {
+      "versions": 18,
+      "oldest_hours": 228,
+      "outside_window": 15,
+      "live_files": 73,
+      "live_bytes": 3430744,
+      "partitions": 73,
+      "current_snapshot": "6411613816445750506"
+    },
+    "gold.rpt_region_period": {
+      "versions": 18,
+      "oldest_hours": 228,
+      "outside_window": 15,
+      "live_files": 73,
+      "live_bytes": 786155,
+      "partitions": 73,
+      "current_snapshot": "3067642959889850410"
+    }
+  },
+  "readers_end": {
+    "other_visible_queries": 0
+  }
+}

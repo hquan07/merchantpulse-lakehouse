@@ -1,0 +1,16 @@
+{
+  "data_generator/realtime.py": "efb7a6ef523faa075590b83ab7727e8c0f19495c262183bd52d10aec60bcc633",
+  "frontend/README.md": "f466d8084dcb508f1fcbbd3767ba38d08f6d25d98117b76ba5dbbea1c27b45b5",
+  "frontend/src/components/cdc-analytics.tsx": "5787af6f9ba55c919dee66f074b221e8c08bfdd286fa1e8ae4a6a9e598e7d197",
+  "frontend/src/components/charts.tsx": "4bc295a3a7e426405d4a9f1108ee19274dd3a57c4a4e863b7e295f7660b58e49",
+  "frontend/tests/cdc-analytics.test.tsx": "0fbd545eae898b60324e8d1adf247e605a8a0ddcd1dca160b7aa1dcc0c259a75",
+  "frontend/tests/cdc-merchant-live.mjs": "401d12e85f8337c4168a0d66e755a045b7f5d11261c064800d0348d358e273df",
+  "tests/test_p10_generator.py": "f4dab8c64c3f25d7b31ba11ac8642b29ac981e2e0a262193062c45224f990cd6",
+  "tests/test_p10_merchants.py": "d6d10150b8077135c3a036b463f2de27c50e0da11f1e9681179ae9ff6163602f",
+  "tests/test_p10_service.py": "790b473e3873a18bfab72c0d4096c34a826d1be63960d1d6f30347f8c7984c95",
+  "tools/cdc/P10.md": "20f56ee9d0a07538370468a800ff8d126f6d01fdc9af32a4feabc5efb4c460d6",
+  "tools/cdc/p10_merchant_acceptance.py": "a3836c5f49129a00d18323e8a9ec63b14588711e5b98b7c92d4269438f28cdbe",
+  "tools/cdc/p10_merchant_dimensions.py": "6fef256d814708ea0af3bdb2e32a41a6f5fb2f9620cbcf4c4e3a88519c1b0665",
+  "tools/cdc/p10_merchants.py": "91592f91c5cb62b90e2e26f2aa79c51d722fa0ee45ad22e76fed6c9d9f9befff",
+  "tools/cdc/p10_service.py": "1a1a4ede35bdd08e1ad5ea00cc9690349301be8c0ff8edcf27ba9b516ea4a6fb"
+}

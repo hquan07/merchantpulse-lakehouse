@@ -1,0 +1,14 @@
+{
+  "gap": {
+    "status": "partial",
+    "ms": 2.27
+  },
+  "export": {
+    "status": 503,
+    "ms": 0.97
+  },
+  "insights": {
+    "status": "stale",
+    "ms": 2035.94
+  }
+}

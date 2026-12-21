@@ -1,0 +1,295 @@
+{
+  "date": "2026-12-20",
+  "base": "ed4d3fff6dcd24327ce410cf835871dfa93ce7c6",
+  "status": "experimental_bounded_acceptance_passed",
+  "runtime": {
+    "started_at": "2026-12-20T14:14:53.973977+00:00",
+    "experimental": true,
+    "baseline": {
+      "rows": 5,
+      "publication_seconds": 67.862,
+      "kafka_end": 5,
+      "source_paused_for_audit": true
+    },
+    "passed": true,
+    "source_was_unpaused": true,
+    "publications": [
+      {
+        "schema_version": 1,
+        "experimental": true,
+        "passed": true,
+        "topic": "cdc.core.payment_txn",
+        "partition": 0,
+        "prefix_end_offset": 10,
+        "batch_id": 2,
+        "bronze_snapshot": 8763804332181087124,
+        "silver_snapshot": 5102130387013482205,
+        "serving_snapshot": 5884686833748599613,
+        "prefix_observed_at": "2026-12-20T14:16:32.082612+00:00",
+        "serving_committed_at": "2026-12-20T14:16:34.172740+00:00",
+        "prefix_rows": 10,
+        "windows": [
+          {
+            "window_minutes": 5,
+            "transaction_count": 10,
+            "amount_total": "2440415.52",
+            "success_count": 6,
+            "failed_count": 4
+          },
+          {
+            "window_minutes": 15,
+            "transaction_count": 10,
+            "amount_total": "2440415.52",
+            "success_count": 6,
+            "failed_count": 4
+          },
+          {
+            "window_minutes": 60,
+            "transaction_count": 10,
+            "amount_total": "2440415.52",
+            "success_count": 6,
+            "failed_count": 4
+          }
+        ],
+        "publication_ms": 2090,
+        "source_caught_up_to_wall_clock": false
+      },
+      {
+        "schema_version": 1,
+        "experimental": true,
+        "passed": true,
+        "topic": "cdc.core.payment_txn",
+        "partition": 0,
+        "prefix_end_offset": 23,
+        "batch_id": 3,
+        "bronze_snapshot": 4083366569427673938,
+        "silver_snapshot": 3129978580739255636,
+        "serving_snapshot": 6574700588385827863,
+        "prefix_observed_at": "2026-12-20T14:16:41.525046+00:00",
+        "serving_committed_at": "2026-12-20T14:16:42.444576+00:00",
+        "prefix_rows": 19,
+        "windows": [
+          {
+            "window_minutes": 5,
+            "transaction_count": 18,
+            "amount_total": "4279137.07",
+            "success_count": 13,
+            "failed_count": 5
+          },
+          {
+            "window_minutes": 15,
+            "transaction_count": 19,
+            "amount_total": "4279260.52",
+            "success_count": 13,
+            "failed_count": 6
+          },
+          {
+            "window_minutes": 60,
+            "transaction_count": 19,
+            "amount_total": "4279260.52",
+            "success_count": 13,
+            "failed_count": 6
+          }
+        ],
+        "publication_ms": 920,
+        "source_caught_up_to_wall_clock": false
+      },
+      {
+        "schema_version": 1,
+        "experimental": true,
+        "passed": true,
+        "topic": "cdc.core.payment_txn",
+        "partition": 0,
+        "prefix_end_offset": 43,
+        "batch_id": 4,
+        "bronze_snapshot": 6336223297287021784,
+        "silver_snapshot": 1532750419478987125,
+        "serving_snapshot": 589103939306151710,
+        "prefix_observed_at": "2026-12-20T14:17:05.618220+00:00",
+        "serving_committed_at": "2026-12-20T14:17:06.660257+00:00",
+        "prefix_rows": 39,
+        "windows": [
+          {
+            "window_minutes": 5,
+            "transaction_count": 38,
+            "amount_total": "8359343.37",
+            "success_count": 32,
+            "failed_count": 6
+          },
+          {
+            "window_minutes": 15,
+            "transaction_count": 39,
+            "amount_total": "8359466.82",
+            "success_count": 32,
+            "failed_count": 7
+          },
+          {
+            "window_minutes": 60,
+            "transaction_count": 39,
+            "amount_total": "8359466.82",
+            "success_count": 32,
+            "failed_count": 7
+          }
+        ],
+        "publication_ms": 1042,
+        "source_caught_up_to_wall_clock": false
+      },
+      {
+        "schema_version": 1,
+        "experimental": true,
+        "passed": true,
+        "topic": "cdc.core.payment_txn",
+        "partition": 0,
+        "prefix_end_offset": 53,
+        "batch_id": 5,
+        "bronze_snapshot": 885318899241907415,
+        "silver_snapshot": 1277177645865736962,
+        "serving_snapshot": 7466914660896008528,
+        "prefix_observed_at": "2026-12-20T14:17:35.348554+00:00",
+        "serving_committed_at": "2026-12-20T14:17:35.968298+00:00",
+        "prefix_rows": 49,
+        "windows": [
+          {
+            "window_minutes": 5,
+            "transaction_count": 48,
+            "amount_total": "10335667.42",
+            "success_count": 42,
+            "failed_count": 6
+          },
+          {
+            "window_minutes": 15,
+            "transaction_count": 49,
+            "amount_total": "10335790.87",
+            "success_count": 42,
+            "failed_count": 7
+          },
+          {
+            "window_minutes": 60,
+            "transaction_count": 49,
+            "amount_total": "10335790.87",
+            "success_count": 42,
+            "failed_count": 7
+          }
+        ],
+        "publication_ms": 620,
+        "source_caught_up_to_wall_clock": false
+      }
+    ],
+    "source_rows": 49,
+    "final_kafka_end": 53
+  },
+  "latency": {
+    "marker_count": 45,
+    "observed": 45,
+    "unseen": 0,
+    "unseen_fraction": 0.0,
+    "source_insert_rows": 45,
+    "source_interval_seconds": 59.763,
+    "source_average_insert_tps": 0.753,
+    "distributions_seconds": {
+      "invocation_to_serving_upper_seconds": {
+        "samples": 45,
+        "p50": 28.1524,
+        "p95": 34.1038,
+        "p99": 34.1038
+      },
+      "invocation_to_serving_lower_seconds": {
+        "samples": 45,
+        "p50": 27.1248,
+        "p95": 33.396,
+        "p99": 33.396
+      },
+      "commit_bracket_width_seconds": {
+        "samples": 45,
+        "p50": 0.7077,
+        "p95": 1.0829,
+        "p99": 1.0829
+      },
+      "debezium_to_kafka_seconds": {
+        "samples": 45,
+        "p50": 0.466,
+        "p95": 0.578,
+        "p99": 0.968
+      },
+      "kafka_to_bronze_seconds": {
+        "samples": 45,
+        "p50": 19.09,
+        "p95": 27.2245,
+        "p99": 27.2265
+      }
+    },
+    "publication_ms": {
+      "samples": 4,
+      "p50": 920,
+      "p95": 2090,
+      "p99": 2090
+    },
+    "unmeasured": [
+      "real_source_commit_instant",
+      "bronze_commit_instant",
+      "API_visibility",
+      "browser_visibility"
+    ],
+    "clock_assumption": "Source, Kafka, Spark and host use the same Docker host clock; no external clock skew measured."
+  },
+  "retry": {
+    "passed": true,
+    "batch_id": 7,
+    "prefix_end": 63,
+    "rows": 59,
+    "same_batch_reexecuted": true,
+    "no_duplicate_bronze": true,
+    "checkpoint": {
+      "query_id": "ac56ea22-45d7-4a92-9657-348f3c139638",
+      "committed_batches": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "end_offset": 63,
+      "logical_bytes": 6397
+    }
+  },
+  "retry_same_cutoff": true,
+  "retry_all_windows_equal": true,
+  "retry_cutoff": "2026-12-20T14:27:09.012235+00:00",
+  "checks": {
+    "host_tests": 165,
+    "passed": 163,
+    "skipped": 2,
+    "new_prefix_tests": 6,
+    "ruff": "pass",
+    "diff_check": "pass",
+    "core_baseline_tables": 4,
+    "snapshot_baseline_tables": 18,
+    "test_containers_stopped": true,
+    "volumes_retained": true,
+    "original_overview_api_http": 200,
+    "original_next_overview_http": 200
+  },
+  "candidate_files": {
+    "code_etl/streaming/continuous.py": "0241f373e4fc045d1a1b8c9eba20a517cb8b5457e435ca8a6ee0c271b9af4879",
+    "code_etl/streaming/payment_txn.py": "5b111d5c470a3635a4a95fc1799685413f4c64c87464fc84786449064ddd18af",
+    "tools/cdc/p1b_acceptance.py": "badfbe31d9cbad5a271ed25ab0de7d7773ae3262caa0efa00339f274029f4fa1",
+    "tools/cdc/p1b_retry_acceptance.py": "f3a48620f6497e8eb129fa0d3553fec26dd449fcb95d6059e9af399dbda25656",
+    "tools/cdc/p1b_inspect.py": "cf8051342202bcc15e4a62824e593c5467e42fc6a27e8870ce0069965e074c86",
+    "tools/cdc/p1b_latency.py": "5259c5e2d1ec3463de28b9f25d534beec4bda2edcaed31eb18a57dc38aaeef96",
+    "tests/test_continuous_publication.py": "e18d488e13db2a9ce477b234322c3585104d3a1f578095fb53fdf14ea4451346"
+  },
+  "known_limits": [
+    "real_source_commit_instant",
+    "bronze_commit_instant",
+    "API_visibility",
+    "browser_visibility",
+    "incremental_aggregation",
+    "source_transaction_watermark",
+    "idle_expiry",
+    "extended_soak",
+    "multiple_partitions"
+  ]
+}
