@@ -509,7 +509,7 @@ sources if it can execute one-shot seed jobs. For an existing installation, use
 explicit service lists/`--no-deps` and inspect DAG states first.
 
 ```bash
-python3.11 -m unittest discover -s tests -p test_p7_contracts.py -v
+python3.11 -m unittest discover -s tests -p test_cdc.py -v
 bash -n docker/streaming/init-topics.sh
 ```
 

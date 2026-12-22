@@ -7,8 +7,8 @@ Ngày 21/12/2026 (Asia/Ho_Chi_Minh), base `8a782c2`. Phạm vi là một luồng
 Từ gốc repo, dùng Python 3.11 với môi trường dashboard, Trino đã có dữ liệu và biến DASHBOARD_TRINO_URL nếu khác mặc định. Fixture chỉ cần Trino, dùng SELECT trên dữ liệu giả lập ngay trong câu lệnh.
 
 ```bash
-python -m unittest discover -s tests -p test_p2_quality.py
-python -m unittest discover -s tests/insights
+python -m unittest discover -s tests -p test_quality.py
+python -m unittest discover -s tests -p 'test_insights.py'
 python -m tools.quality.fixtures
 python -m tools.quality.gate 2026-10-01 2026-11-30 --output artifacts/p2-a
 python -m tools.quality.trace

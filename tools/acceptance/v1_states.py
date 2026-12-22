@@ -5,7 +5,7 @@ from time import monotonic, sleep
 from unittest.mock import patch
 
 from dashboard.app import app
-from tests.insights.test_api import ApiTests
+from tests.test_insights import ApiTests
 
 
 def measure():

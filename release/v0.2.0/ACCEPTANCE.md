@@ -49,7 +49,7 @@ Build/start commands and the backup/maintenance horizon are in OPERATIONS.md.
 The following are operator-invoked tools, not CI/CD or scheduled services:
 
 ```bash
-python3.11 -m unittest tests.test_release_recovery tests.test_p9_isolation tests.test_p8_contracts tests.test_p7_contracts tests.test_p6_isolation -v
+python3.11 -m unittest tests.test_operations tests.test_cdc -v
 .venv/bin/python -m unittest discover -s tests -p test_dashboard.py -v
 python3.11 -m tools.cdc.p9_demo init --project merchantpulse_p9_demo_NEW --images IMAGE_OVERRIDES.json
 python3.11 -m tools.cdc.p9_demo start

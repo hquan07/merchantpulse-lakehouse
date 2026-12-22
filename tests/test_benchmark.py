@@ -1,3 +1,5 @@
+"""Tests for benchmark."""
+
 import json
 import unittest
 from pathlib import Path
@@ -58,3 +60,7 @@ class BenchmarkTests(unittest.TestCase):
         hit[0]["nested"].append(3)
         self.assertEqual(cache.get_or_load(("snapshot-a", "q"), 60, self.fail), [{"nested": [1, None]}])
         self.assertEqual(cache.get_or_load(("snapshot-b", "q"), 60, lambda: []), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
