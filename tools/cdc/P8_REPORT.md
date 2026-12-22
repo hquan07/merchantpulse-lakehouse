@@ -37,7 +37,7 @@ khi kiểm tra reconciliation và quyền sở hữu writer theo [runbook](P8.md
 | `docker/docker-compose.yml` | Service `payment-txn-stream` chỉ profile streaming, volume bền vững và budget |
 | `tools/cdc/p8_integration.py`, `p8_fixture.py`, hai file Compose test, `p8_rest.py` | PostgreSQL/Debezium/Kafka/Spark/Iceberg thật, failure injection và restart/replay, hai catalog lane cô lập |
 | `tools/cdc/p8_baseline.py`, `p8_reconcile.py`, `p8_batch_smoke.py` | Đối soát và smoke baseline read-only |
-| `tests/test_cdc.py`, `tests/fixtures/p7_payment.json` | Unit/contract từ message P7 thật |
+| `tests/test_cdc.py`, `tests/p7_payment.json` | Unit/contract từ message P7 thật |
 | `README.md`, `tools/cdc/P8.md`, báo cáo này, evidence JSON | Vận hành, giới hạn và bằng chứng |
 
 Không sửa image Spark batch, job Bronze overwrite, Silver YAML batch, Gold,
