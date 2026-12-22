@@ -42,9 +42,26 @@ Thumbs.db
 
 # Local batch validation artifacts
 artifacts/
-# Temporarily keep local project documentation out of new commits.
+# Keep project documentation and presentation deliverables only.
+# Local plans, drafts and historical screenshots stay on the host.
 /docs/*
+!/docs/architecture.md
+!/docs/business_overview.md
+!/docs/how_to_run.md
+!/docs/runbooks/
+/docs/runbooks/*
+!/docs/runbooks/p3_batch_demo.md
+!/docs/runbooks/p4_batch.md
+!/docs/runbooks/p5_dashboard.md
 !/docs/slides/
+/docs/slides/*
+!/docs/slides/README.md
+!/docs/slides/DEMO.md
+!/docs/slides/NOI_DUNG_PPTX.md
+!/docs/slides/MerchantPulse.pptx
+!/docs/slides/MerchantPulse.pdf
+!/docs/slides/MerchantPulse_Mentor_Review.pptx
+!/docs/slides/MerchantPulse_Mentor_Review.pdf
 
 # Local immutable ML feature and model runs
 /.insights-local/
