@@ -164,7 +164,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class P8Contracts(unittest.TestCase):
     def setUp(self):
-        self.fixture = json.loads((ROOT / "tests/fixtures/p7_payment.json").read_text())
+        self.fixture = json.loads((ROOT / "tests/p7_payment.json").read_text())
 
     def parse(self, value=None, key=None):
         return parse_event(

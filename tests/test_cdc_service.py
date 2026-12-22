@@ -19,7 +19,7 @@ from tools.cdc.p10_demo import live, publish
 from tools.cdc.p10_progress import trace
 from tools.cdc.p10_service import atomic, control, cycle, lock, read, start, validate, worker
 
-FIXTURE = Path(__file__).parent / "fixtures/p7_payment.json"
+FIXTURE = Path(__file__).parent / "p7_payment.json"
 
 
 def record(offset, lsn, *, op="c", amount=12345, status="SUCCESS", timestamp=None):
