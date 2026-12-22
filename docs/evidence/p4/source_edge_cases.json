@@ -1,8 +1,0 @@
-{
-  "refunds_in_ingestion_window": 744,
-  "partial_refunds": 231,
-  "delayed_refunds": 639,
-  "max_refund_lag_days": 7,
-  "late_transactions": 262,
-  "sftp_csv_files_retained": 668
-}

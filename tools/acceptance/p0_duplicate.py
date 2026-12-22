@@ -29,7 +29,7 @@ def run(spark):
             source_db="core_db",
         ),
     )
-    event = json.loads(Path("/opt/project/tests/fixtures/p7_payment.json").read_text())
+    event = json.loads(Path("/opt/project/tests/p7_payment.json").read_text())
     stamp = datetime.now(UTC)
     events = spark.createDataFrame(
         [(TOPIC, 0, offset, stamp, json.dumps(event["key"]), json.dumps(event["value"])) for offset in (0, 1)],

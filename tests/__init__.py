@@ -1,0 +1,1 @@
+"""MerchantPulse functional test suites."""

@@ -118,7 +118,7 @@ lưu baseline mới, rồi retry cùng phạm vi. Không so với hằng số P3
 
 5. JSON nằm tại `artifacts/p4/<run_id>/quality.json` (ignored trong Git), không chứa dòng PII.
    Khi retry, giữ bản JSON cũ có timestamp và đánh dấu bản hiện tại chưa passed cho tới lúc gate xong; không dùng artifact success cũ để thay trạng thái task hiện tại.
-   Chỉ lưu các bản bằng chứng đã rà soát dưới `docs/evidence/p4/`.
+   Giữ artifact của phiên ở thư mục local; công bố kết quả đã rà soát trong hồ sơ nghiệm thu.
 6. Chạy xong thì pause DAG. Chỉ mở rộng từng cửa sổ nhỏ sau khi gate/rerun qua và còn đủ RAM.
 
 ```bash
@@ -163,7 +163,7 @@ Một lock ở mức ứng dụng chưa thay thế được điều phối chung
 
 ## Kết quả đầu-cuối và chạy lại
 
-Bằng chứng đã rà soát nằm trong [docs/evidence/p4](../evidence/p4/).
+Đây là kết quả P4 lịch sử. Bằng chứng chi tiết của phiên được giữ local trong `docs/evidence/p4/`. Xem [nghiệm thu batch mới](../../release/v1.0.0/final/README.md) để đối chiếu phạm vi hiện tại.
 
 | Ingestion cob_dt | PostgreSQL = Bronze = Silver, số dòng | Tổng amount (VND) |
 |---|---:|---:|
@@ -210,7 +210,7 @@ Gold đã đủ lịch sử 30 ngày/334 ngày. Không có dashboard, release ba
 Bài backfill cũ `manual__p4_old_window_20261129` cũng success, 85 gate qua (phạm vi file
 nhỏ hơn). Runner đã ghi nhận cần giữ mốc 30/11; cờ ops có đủ 6 báo cáo Gold cho cả
 29/11 và 30/11, cộng Merchant 360 ngày 30/11. Fingerprint cả 29 bảng và Gold daily không
-đổi so với lượt đầu. Xem `old_window.json` và `runtime_state.json` trong thư mục bằng chứng.
+đổi so với lượt đầu. Chi tiết nằm trong `old_window.json` và `runtime_state.json` của phiên P4 local.
 
 Khi kết thúc: `batch_window_dag` đã paused; không còn DagRun/Spark app hoạt động;
 `spark_pool=1`; các service healthy, các service one-shot exited 0. Connection ops/SFTP

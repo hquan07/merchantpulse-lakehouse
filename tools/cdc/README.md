@@ -12,6 +12,14 @@ Bản này pin dependency, tách alias image khỏi v0.1.0 và có hai fresh res
 Gold/dashboard vẫn theo batch. Các báo cáo P7/P8/P9 bên dưới giữ bằng chứng tại thời
 điểm từng phase; gate release hiện tại ở thư mục release/v0.2.0.
 
+## Kafka UI tùy chọn
+
+Xem topic, key/value Debezium JSON, partition/offset/timestamp và consumer groups
+qua Kafbat UI chỉ đọc tại localhost. Profile `kafka-ui` không tự bật streaming.
+Demo P9 có network riêng; dùng helper xác minh session và attach UI project riêng,
+không dùng Compose baseline để bật demo. Lệnh mở/dừng UI, probe, quyền thực tế và
+kết quả nghiệm thu: [runbook Kafka UI](KAFKA_UI.md).
+
 ## P9 batch/dashboard baseline
 
 Đọc [release v0.1.0](../../release/v0.1.0/README.md) để dựng **mới** toàn bộ batch
@@ -509,7 +517,7 @@ sources if it can execute one-shot seed jobs. For an existing installation, use
 explicit service lists/`--no-deps` and inspect DAG states first.
 
 ```bash
-python3.11 -m unittest discover -s tests -p test_p7_contracts.py -v
+python3.11 -m unittest discover -s tests -p test_cdc.py -v
 bash -n docker/streaming/init-topics.sh
 ```
 

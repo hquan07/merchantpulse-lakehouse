@@ -202,7 +202,7 @@ curl -fsS http://127.0.0.1:8090/api/insights/metadata |
 ```bash
 python3.11 -m venv .insights-local/venv
 .insights-local/venv/bin/python -m pip install -r tools/insights/requirements.lock
-.insights-local/venv/bin/python -m unittest discover -s tests/insights -p test_models_completion.py -v
+.insights-local/venv/bin/python -m unittest discover -s tests -p test_insights_models.py -v
 ```
 
 **Chạy pipeline có ghi** là thao tác riêng. [Launcher](../../tools/insights/airflow_launcher.py) dùng container cố định `merchantpulse_lakehouse-iceberg-rest-1`, host network và mặc định image `mp-v020-airflow:rc`. SQLite chỉ tách metadata Airflow. Đổi checkout hoặc đặt `MP_P6_SESSION` không chuyển đích ghi Insights sang P6.
