@@ -1,0 +1,15 @@
+# Separate UI project; attach only to the already running P9 network.
+# Use tools.cdc.kafka_ui to validate the P9 manifest, labels and loopback port.
+services:
+  kafka-ui:
+    extends:
+      file: ../docker-compose.yml
+      service: kafka-ui
+    labels:
+      merchantpulse.kafka-ui.demo: ${KAFKA_UI_DEMO_PROJECT:?Use tools.cdc.kafka_ui with a P9 session}
+      merchantpulse.p9.session: ${KAFKA_UI_DEMO_TOKEN:?Use tools.cdc.kafka_ui with a P9 session}
+
+networks:
+  merchant_net:
+    external: true
+    name: ${KAFKA_UI_DEMO_NETWORK:?Use tools.cdc.kafka_ui with a P9 session}

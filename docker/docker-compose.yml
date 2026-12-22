@@ -644,6 +644,39 @@ services:
       start_period: 40s
     networks: [merchant_net]
 
+  # Opt-in observer only. No dependency may start baseline Kafka or its writers.
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1@sha256:c0585fdfed6a9b8adedc3b0965113d4a84f292d61e58a2c7dcc603394defb7d1
+    profiles: [kafka-ui]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: merchantpulse
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-cdc:9092
+      KAFKA_CLUSTERS_0_READONLY: 'true'
+      KAFKA_CLUSTERS_0_DEFAULTKEYSERDE: String
+      KAFKA_CLUSTERS_0_DEFAULTVALUESERDE: String
+      DYNAMIC_CONFIG_ENABLED: 'false'
+      AUTH_TYPE: DISABLED
+      MCP_ENABLED: 'false'
+      JAVA_OPTS: -Xms128m -Xmx384m
+      LOGGING_LEVEL_IO_KAFBAT_UI: INFO
+    ports:
+      - '127.0.0.1:${KAFKA_UI_PORT:-18082}:8080'
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: 'no'
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O - http://127.0.0.1:8080/actuator/health | grep -q ''"status":"UP"''']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [merchant_net]
+
 networks:
   merchant_net:
 
