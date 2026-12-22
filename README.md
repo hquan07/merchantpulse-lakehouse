@@ -176,7 +176,7 @@ Kiểm thử bao gồm hợp đồng dữ liệu, truy vấn API, giao diện v�
 (cd frontend && npm run test:e2e)
 ```
 
-Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật cần SQLite thử riêng. [Hồ sơ kiểm thử](release/v1.0.0/final/evidence/tests.json) · [Monitoring](tools/monitoring/README.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md).
+Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật cần SQLite thử riêng. [Hướng dẫn chạy test](tests/README.md) · [Hồ sơ kiểm thử](release/v1.0.0/final/evidence/tests.json) · [Monitoring](tools/monitoring/README.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md).
 
 ## 14. Giới hạn và hướng phát triển
 

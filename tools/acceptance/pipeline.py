@@ -60,7 +60,7 @@ if __name__=='__main__':
     try:
         stage=sys.argv[1]
         if stage=='bootstrap':
-            compose('p4_unit_tests.txt','exec','-T','-w','/opt/project','airflow-scheduler','python','-m','unittest','discover','-s','tests','-p','test_p4_contracts.py','-v')
+            compose('p4_unit_tests.txt','exec','-T','-w','/opt/project','airflow-scheduler','python','-m','unittest','discover','-s','tests','-p','test_batch.py','-v')
             compose('dag_import_errors.txt','exec','-T','airflow-scheduler','airflow','dags','list-import-errors','--output','json')
             run_dag('ops_create_tables_dag','manual__p6_tables',{})
             run_dag('bronze_core_dag','manual__p6_bronze_core',{'cob_dt':'2026-11-30'})

@@ -166,8 +166,8 @@ without evaluation fields shows an explicit empty state. The default published
 Autoencoder remains an offline experiment and the baseline continues serving.
 
 ```bash
-.venv/bin/python -m unittest discover -s tests/insights -v
-.insights-local/venv/bin/python -m unittest discover -s tests/insights -p 'test_models_completion.py' -v
+.venv/bin/python -m unittest discover -s tests -p 'test_insights.py' -v
+.insights-local/venv/bin/python -m unittest discover -s tests -p 'test_insights_models.py' -v
 .venv/bin/python -m unittest discover -s tests -p 'test_dashboard*.py'
 .venv/bin/python -m tools.insights.verify_runtime --rollback-probe
 cd frontend

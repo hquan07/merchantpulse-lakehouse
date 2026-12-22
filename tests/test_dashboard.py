@@ -1,15 +1,20 @@
-"""Contract tests for input boundaries, weighted KPIs and coverage/cache behavior."""
+"""Tests for dashboard."""
 
 import io
 import json
+import threading
 import unittest
-from datetime import datetime, timedelta, timezone
+from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
+from code_etl.streaming.realtime import projection_rows
 from dashboard import queries
 from dashboard.app import _cache, app
+from dashboard.cache import ResultCache, SingleFlight
+from dashboard.realtime import validated_series
 from dashboard.trino import QueryError, Trino
 
 
@@ -57,9 +62,9 @@ class DashboardContract(unittest.TestCase):
                         self.assertEqual(parts["count"], base["count"])
         for tab in queries.TABS:
             for sort in ("revenue_asc;DROP TABLE x", "owner_phone_asc", "random_desc", "revenue_desc NULLS FIRST"):
-                self.assertEqual(self.client.get(f"/api/dashboard/{tab}", query_string={"sort":sort}).status_code, 400)
+                self.assertEqual(self.client.get(f"/api/dashboard/{tab}", query_string={"sort": sort}).status_code, 400)
         # Legacy links and the absolute-difference POS shortcut keep their meaning.
-        self.assertEqual(queries.ordering("pos", queries.parse("pos", {"sort":"difference"})), "abs(diff_amount) DESC")
+        self.assertEqual(queries.ordering("pos", queries.parse("pos", {"sort": "difference"})), "abs(diff_amount) DESC")
 
     def test_name_search_is_bounded_literal_and_view_scoped(self):
         for tab in queries.TABS:
@@ -138,18 +143,22 @@ class DashboardContract(unittest.TestCase):
 
     def test_realtime_endpoint_is_bounded_read_only_and_preserves_decimal(self):
         now = datetime.now(timezone.utc)
-        projection = [{
-            "transaction_count": 7,
-            "amount_total": Decimal("9007199254740993.25"),
-            "success_count": 5,
-            "failed_count": 2,
-            "latest_event_at": now.isoformat(),
-            "source_watermark_at": now.isoformat(),
-            "projection_updated_at": now.isoformat(),
-            "cutover_at": (now - timedelta(minutes=4)).isoformat(),
-        }]
-        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}), \
-                patch("dashboard.app.trino.query", return_value=projection) as query:
+        projection = [
+            {
+                "transaction_count": 7,
+                "amount_total": Decimal("9007199254740993.25"),
+                "success_count": 5,
+                "failed_count": 2,
+                "latest_event_at": now.isoformat(),
+                "source_watermark_at": now.isoformat(),
+                "projection_updated_at": now.isoformat(),
+                "cutover_at": (now - timedelta(minutes=4)).isoformat(),
+            }
+        ]
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}),
+            patch("dashboard.app.trino.query", return_value=projection) as query,
+        ):
             result = self.client.get("/api/dashboard/realtime?window_minutes=15")
         self.assertEqual(result.status_code, 200)
         body = result.get_json()
@@ -165,14 +174,24 @@ class DashboardContract(unittest.TestCase):
     def test_batch_freshness_counts_gaps_and_uses_snapshot_times(self):
         gold = [{"table_name": "rpt_store_daily", "gold_updated_at": "2026-12-12T03:57:38+07:00"}]
         for coverage, expected in (
-            (dict(first_day="2026-11-01", last_day="2026-11-30", expected_days=30, reported_days=30,
-                  complete_days=30), "complete"),
-            (dict(first_day="2026-11-01", last_day="2026-11-30", expected_days=30, reported_days=29,
-                  complete_days=28), "partial"),
-            (dict(first_day=None, last_day=None, expected_days=None, reported_days=0, complete_days=0),
-             "unavailable"),
+            (
+                dict(
+                    first_day="2026-11-01", last_day="2026-11-30", expected_days=30, reported_days=30, complete_days=30
+                ),
+                "complete",
+            ),
+            (
+                dict(
+                    first_day="2026-11-01", last_day="2026-11-30", expected_days=30, reported_days=29, complete_days=28
+                ),
+                "partial",
+            ),
+            (dict(first_day=None, last_day=None, expected_days=None, reported_days=0, complete_days=0), "unavailable"),
         ):
-            with self.subTest(expected=expected), patch("dashboard.app.trino.query", side_effect=[gold, [coverage], gold]):
+            with (
+                self.subTest(expected=expected),
+                patch("dashboard.app.trino.query", side_effect=[gold, [coverage], gold]),
+            ):
                 response = self.client.get("/api/freshness/batch")
             self.assertEqual(response.status_code, 200)
             body = response.get_json()
@@ -190,9 +209,7 @@ class DashboardContract(unittest.TestCase):
 
     def test_trino_errors_preserve_safe_diagnostic_context(self):
         query_id = "20261220_031655_00000_7nxwy"
-        first_page = io.BytesIO(
-            json.dumps({"id": query_id, "nextUri": "http://trino:8080/v1/statement/next"}).encode()
-        )
+        first_page = io.BytesIO(json.dumps({"id": query_id, "nextUri": "http://trino:8080/v1/statement/next"}).encode())
         with patch("dashboard.trino.urlopen", side_effect=[first_page, TimeoutError("socket details")]):
             with self.assertRaises(QueryError) as result:
                 Trino().query("SELECT 1")
@@ -229,18 +246,22 @@ class DashboardContract(unittest.TestCase):
 
     def test_realtime_endpoint_distinguishes_stale_and_unavailable_from_empty(self):
         now = datetime.now(timezone.utc)
-        stale_row = [{
-            "transaction_count": 0,
-            "amount_total": Decimal("0.00"),
-            "success_count": 0,
-            "failed_count": 0,
-            "latest_event_at": None,
-            "source_watermark_at": (now - timedelta(minutes=5)).isoformat(),
-            "projection_updated_at": (now - timedelta(minutes=5)).isoformat(),
-            "cutover_at": (now - timedelta(hours=1)).isoformat(),
-        }]
-        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}), \
-                patch("dashboard.app.trino.query", return_value=stale_row):
+        stale_row = [
+            {
+                "transaction_count": 0,
+                "amount_total": Decimal("0.00"),
+                "success_count": 0,
+                "failed_count": 0,
+                "latest_event_at": None,
+                "source_watermark_at": (now - timedelta(minutes=5)).isoformat(),
+                "projection_updated_at": (now - timedelta(minutes=5)).isoformat(),
+                "cutover_at": (now - timedelta(hours=1)).isoformat(),
+            }
+        ]
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}),
+            patch("dashboard.app.trino.query", return_value=stale_row),
+        ):
             stale = self.client.get("/api/dashboard/realtime").get_json()
         self.assertEqual(stale["status"], "stale")
         self.assertEqual(stale["data"]["transaction_count"], 0)
@@ -259,10 +280,14 @@ class DashboardContract(unittest.TestCase):
                 self.assertEqual(self.client.get(f"/api/dashboard/realtime?{query}").status_code, 400)
 
     def test_separate_cdc_client_does_not_receive_batch_queries(self):
-        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180",
-                                      "DASHBOARD_REALTIME_SOURCE_LABEL": "Demo CDC cô lập"}), \
-                patch("dashboard.app.realtime_trino") as cdc, \
-                patch("dashboard.app.trino.query", return_value=[]) as batch:
+        with (
+            patch.dict(
+                "os.environ",
+                {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180", "DASHBOARD_REALTIME_SOURCE_LABEL": "Demo CDC cô lập"},
+            ),
+            patch("dashboard.app.realtime_trino") as cdc,
+            patch("dashboard.app.trino.query", return_value=[]) as batch,
+        ):
             cdc.query.return_value = []
             self.assertEqual(self.client.get("/api/metadata").status_code, 200)
             cdc.query.assert_not_called()
@@ -275,8 +300,10 @@ class DashboardContract(unittest.TestCase):
             self.assertEqual(body["status"], "unavailable")
 
     def test_realtime_without_config_does_not_query_any_runtime(self):
-        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": ""}), \
-                patch("dashboard.app.trino.query") as query:
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": ""}),
+            patch("dashboard.app.trino.query") as query,
+        ):
             body = self.client.get("/api/dashboard/realtime").get_json()
         query.assert_not_called()
         self.assertEqual(body["status"], "unavailable")
@@ -284,12 +311,20 @@ class DashboardContract(unittest.TestCase):
 
     def test_realtime_fresh_commit_does_not_hide_stale_source_watermark(self):
         now = datetime.now(timezone.utc)
-        row = dict(transaction_count=0, amount_total="0.00", success_count=0, failed_count=0,
-                   latest_event_at=None, source_watermark_at=(now - timedelta(hours=1)).isoformat(),
-                   projection_updated_at=(now - timedelta(seconds=1)).isoformat(),
-                   cutover_at=(now - timedelta(days=1)).isoformat())
-        with patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}), \
-                patch("dashboard.app.trino.query", return_value=[row]):
+        row = dict(
+            transaction_count=0,
+            amount_total="0.00",
+            success_count=0,
+            failed_count=0,
+            latest_event_at=None,
+            source_watermark_at=(now - timedelta(hours=1)).isoformat(),
+            projection_updated_at=(now - timedelta(seconds=1)).isoformat(),
+            cutover_at=(now - timedelta(days=1)).isoformat(),
+        )
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "60"}),
+            patch("dashboard.app.trino.query", return_value=[row]),
+        ):
             body = self.client.get("/api/dashboard/realtime").get_json()
         self.assertEqual(body["status"], "stale")
         self.assertGreaterEqual(body["lag_seconds"], 3600)
@@ -301,6 +336,416 @@ class DashboardContract(unittest.TestCase):
         self.assertEqual(result.mimetype, "application/json")
         self.assertEqual(result.get_json(), {"error": "Lỗi nội bộ dashboard. Vui lòng thử tải lại."})
         self.assertNotIn("secret", result.get_data(as_text=True))
+
+
+def concurrent_calls(call, release):
+    """Wait for both followers to join the same flight before releasing the leader."""
+    waiting = threading.Event()
+    lock = threading.Lock()
+    count = [0]
+
+    class ObservedFuture(Future):
+        def result(self, timeout=None):
+            with lock:
+                count[0] += 1
+                if count[0] == 2:
+                    waiting.set()
+            return super().result(timeout)
+
+    with patch("dashboard.cache.Future", ObservedFuture), ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = [pool.submit(call) for _ in range(3)]
+        try:
+            assert waiting.wait(5), "followers did not join the flight"
+        finally:
+            release.set()
+        return jobs
+
+
+class CacheContracts(unittest.TestCase):
+    def test_ttl_starts_after_load_and_cache_is_lru_bounded(self):
+        clock = [0]
+        cache = ResultCache(max_entries=2, clock=lambda: clock[0])
+        calls = []
+
+        def load():
+            calls.append(1)
+            clock[0] += 40
+            return [{"growth": 1}]
+
+        result = cache.get_or_load("a", 30, load)
+        result[0]["growth"] = None
+        clock[0] = 60
+        self.assertEqual(cache.get_or_load("a", 30, load), [{"growth": 1}])
+        self.assertEqual(len(calls), 1)
+        clock[0] = 71
+        cache.get_or_load("a", 30, load)
+        self.assertEqual(len(calls), 2)
+        cache.get_or_load("b", 30, lambda: 2)
+        cache.get_or_load("a", 30, load)  # A is most recently used.
+        cache.get_or_load("c", 30, lambda: 3)
+        self.assertEqual(len(cache._entries), 2)
+        self.assertEqual(cache.get_or_load("b", 30, lambda: 99), 99)
+
+    def test_singleflight_shares_success_failure_and_allows_retry(self):
+        for fail in (False, True):
+            with self.subTest(fail=fail):
+                flight = SingleFlight()
+                release = threading.Event()
+                calls = []
+
+                def load():
+                    calls.append(1)
+                    if not release.wait(5):
+                        raise RuntimeError("test timed out")
+                    if fail:
+                        raise QueryError("temporary failure")
+                    return {"rows": [1]}
+
+                jobs = concurrent_calls(lambda: flight.run("scope", load), release)
+                for job in jobs:
+                    if fail:
+                        with self.assertRaises(QueryError):
+                            job.result()
+                    else:
+                        self.assertEqual(job.result(), {"rows": [1]})
+                self.assertEqual(len(calls), 1)
+                self.assertFalse(flight._pending)
+                self.assertEqual(flight.run("scope", lambda: "retry"), "retry")
+
+    def test_failed_values_are_not_cached(self):
+        cache = ResultCache()
+        with self.assertRaises(QueryError):
+            cache.get_or_load("x", 300, lambda: (_ for _ in ()).throw(QueryError("down")))
+        self.assertEqual(cache.get_or_load("x", 300, lambda: "recovered"), "recovered")
+
+
+class EndpointCacheContracts(unittest.TestCase):
+    def setUp(self):
+        strict = patch("dashboard.app.FRESHNESS_CACHE_SECONDS", 0)
+        strict.start()
+        self.addCleanup(strict.stop)
+        _cache.clear()
+        self.calls = []
+        self.token = "A"
+
+    def query(self, sql):
+        self.calls.append(sql)
+        if sql == queries.FRESHNESS:
+            return [{"table_name": "gold", "gold_updated_at": self.token}]
+        if "current_complete" in sql:
+            return [{"current_complete": True, "previous_complete": True}]
+        if "AS is_complete" in sql:
+            return [{"is_complete": True}]
+        return []
+
+    def test_page_and_sort_only_reload_rows_for_all_tabs(self):
+        for tab in queries.TABS:
+            with self.subTest(tab=tab), patch("dashboard.app.trino.query", side_effect=self.query):
+                _cache.clear()
+                self.calls.clear()
+                client = app.test_client()
+                self.assertEqual(client.get(f"/api/dashboard/{tab}").status_code, 200)
+                initial = len(self.calls)
+                self.assertEqual(client.get(f"/api/dashboard/{tab}?page=2").status_code, 200)
+                self.assertEqual(len(self.calls) - initial, 3)  # before, rows, after
+                n = len(self.calls)
+                sort = queries.SORT_COLUMNS[tab][0] + "_asc"
+                self.assertEqual(client.get(f"/api/dashboard/{tab}?sort={sort}").status_code, 200)
+                self.assertEqual(len(self.calls) - n, 3)
+                n = len(self.calls)
+                self.assertEqual(client.get(f"/api/dashboard/{tab}?sort={sort}").status_code, 200)
+                self.assertEqual(len(self.calls) - n, 2)  # fresh before/after, no data SQL
+                for part, sql in queries.build(tab, queries.parse(tab, {})).items():
+                    if part != "rows":
+                        self.assertEqual(self.calls.count(sql), 1, part)
+                n = len(self.calls)
+                self.token += "B"
+                self.assertEqual(client.get(f"/api/dashboard/{tab}?sort={sort}").status_code, 200)
+                self.assertGreater(len(self.calls) - n, 3)
+
+    def test_filter_change_reloads_aggregates_but_same_token_reuses_metadata(self):
+        with patch("dashboard.app.trino.query", side_effect=self.query):
+            client = app.test_client()
+            for path in (
+                "/api/metadata",
+                "/api/metadata",
+                "/api/dashboard/overview",
+                "/api/dashboard/overview?province_code=BD",
+            ):
+                self.assertEqual(client.get(path).status_code, 200)
+            for sql in queries.METADATA.values():
+                self.assertEqual(self.calls.count(sql), 1)
+            a = queries.build("overview", queries.parse("overview", {}))["summary"]
+            b = queries.build("overview", queries.parse("overview", {"province_code": "BD"}))["summary"]
+            self.assertEqual(self.calls.count(a), 1)
+            self.assertEqual(self.calls.count(b), 1)
+
+    def test_identical_http_requests_share_entire_load(self):
+        release = threading.Event()
+
+        def query(sql):
+            if not release.wait(5):
+                raise RuntimeError("test timed out")
+            return self.query(sql)
+
+        def get():
+            with app.test_client() as client:
+                return client.get("/api/dashboard/overview").status_code
+
+        with patch("dashboard.app.trino.query", side_effect=query):
+            jobs = concurrent_calls(get, release)
+            self.assertEqual([job.result() for job in jobs], [200] * 3)
+        self.assertEqual(len(self.calls), 10)
+        self.assertFalse(_cache._flights._pending)
+
+    def test_report_and_metadata_survive_30_seconds_but_have_independent_expiry(self):
+        clock = [0]
+        with (
+            patch.object(_cache, "_clock", lambda: clock[0]),
+            patch("dashboard.app.trino.query", side_effect=self.query),
+        ):
+            client = app.test_client()
+            for path in ("/api/metadata", "/api/dashboard/overview"):
+                self.assertEqual(client.get(path).status_code, 200)
+            clock[0] = 40
+            n = len(self.calls)
+            for path in ("/api/metadata", "/api/dashboard/overview"):
+                self.assertEqual(client.get(path).status_code, 200)
+            self.assertEqual(len(self.calls) - n, 4)  # only freshness, not data SQL
+            clock[0] = 301
+            n = len(self.calls)
+            self.assertEqual(client.get("/api/metadata").status_code, 200)
+            self.assertEqual(len(self.calls) - n, 2)
+            n = len(self.calls)
+            self.assertEqual(client.get("/api/dashboard/overview").status_code, 200)
+            self.assertEqual(len(self.calls) - n, 10)
+
+    def test_cached_data_does_not_bypass_freshness_failure(self):
+        with patch("dashboard.app.trino.query", side_effect=self.query):
+            self.assertEqual(app.test_client().get("/api/metadata").status_code, 200)
+        with patch("dashboard.app.trino.query", side_effect=QueryError("down")):
+            self.assertEqual(app.test_client().get("/api/metadata").status_code, 503)
+
+
+class ShortResponseCacheContracts(unittest.TestCase):
+    def setUp(self):
+        from dashboard import app as mod
+
+        self.mod = mod
+        mod._cache.clear()
+        mod._responses.clear()
+        self.clock = [0]
+        self.token = "A"
+        self.calls = []
+        for patcher in (
+            patch.object(mod, "FRESHNESS_CACHE_SECONDS", 3),
+            patch.object(mod._responses, "_clock", lambda: self.clock[0]),
+            patch.object(mod.trino, "query", side_effect=self.query),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(mod._responses.clear)
+
+    def query(self, sql):
+        self.calls.append(sql)
+        if sql == queries.FRESHNESS:
+            return [{"table_name": "gold", "gold_updated_at": self.token}]
+        if "current_complete" in sql:
+            return [{"current_complete": True, "previous_complete": True}]
+        if "AS is_complete" in sql:
+            return [{"is_complete": True}]
+        return []
+
+    def test_warm_response_has_no_sql_then_rechecks_at_expiry(self):
+        client = app.test_client()
+        first = client.get("/api/metadata")
+        self.assertEqual(first.status_code, 200)
+        count = len(self.calls)
+        self.token = "B"
+        self.clock[0] = 2.9
+        self.assertEqual(client.get("/api/metadata").get_json(), first.get_json())
+        self.assertEqual(len(self.calls), count)
+        self.clock[0] = 3
+        result = client.get("/api/metadata")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.get_json()["freshness"][0]["gold_updated_at"], "B")
+        self.assertGreater(len(self.calls), count + 2)
+
+    def test_scope_separation_and_failure_after_expiry(self):
+        client = app.test_client()
+        self.assertEqual(client.get("/api/dashboard/overview").status_code, 200)
+        n = len(self.calls)
+        self.assertEqual(client.get("/api/dashboard/overview?merchant_id=M000001").status_code, 200)
+        self.assertGreater(len(self.calls), n)
+        self.clock[0] = 3
+        with patch.object(self.mod.trino, "query", side_effect=QueryError("down")):
+            self.assertEqual(client.get("/api/dashboard/overview").status_code, 503)
+        self.assertEqual(client.get("/api/dashboard/overview").status_code, 200)
+
+    def test_mid_load_commit_rejects_response_and_retry_succeeds(self):
+        def changing(sql):
+            result = self.query(sql)
+            if sql != queries.FRESHNESS:
+                self.token = "B"
+            return result
+
+        with patch.object(self.mod.trino, "query", side_effect=changing):
+            self.assertEqual(app.test_client().get("/api/metadata").status_code, 503)
+        self.assertEqual(app.test_client().get("/api/metadata").status_code, 200)
+
+    def test_pool_is_shared_across_requests_and_never_exceeds_four_data_queries(self):
+        lock = threading.Lock()
+        four_active, release = threading.Event(), threading.Event()
+        active = maximum = 0
+
+        def blocked(sql):
+            nonlocal active, maximum
+            with lock:
+                active += 1
+                maximum = max(active, maximum)
+                if active == 4:
+                    four_active.set()
+            try:
+                if not release.wait(5):
+                    raise RuntimeError("query wait timed out")
+                return [{"value": sql}]
+            finally:
+                with lock:
+                    active -= 1
+
+        with patch.object(self.mod.trino, "query", side_effect=blocked), ThreadPoolExecutor(max_workers=2) as clients:
+            jobs = [
+                clients.submit(self.mod.execute, {str(i): f"SELECT {i + n * 8}" for i in range(8)}, str(n))
+                for n in range(2)
+            ]
+            try:
+                self.assertTrue(four_active.wait(5))
+            finally:
+                release.set()
+            for job in jobs:
+                self.assertEqual(len(job.result()), 8)
+        self.assertEqual(maximum, 4)
+        self.assertEqual(active, 0)
+
+
+class ExportContract(unittest.TestCase):
+    def test_all_pages_keep_filter_and_exact_decimal_and_escape_formula(self):
+        calls = []
+
+        def query(sql):
+            calls.append(sql)
+            if "current_complete" in sql:
+                return [{"current_complete": True, "previous_complete": True}]
+            if "OFFSET 0 ROWS" in sql:
+                return [{"merchant_id": "M000001", "merchant_name": "=bad", "revenue": "123456789012345.67"}] * 500
+            return [{"merchant_id": "M000001", "merchant_name": "Safe", "revenue": "0.01"}]
+
+        with (
+            patch("dashboard.app.read_freshness", return_value=[{"token": "same"}]),
+            patch("dashboard.app.trino.query", side_effect=query),
+        ):
+            response = app.test_client().get("/api/dashboard/merchant/export?merchant_id=M000001")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("123456789012345.67", body)
+        self.assertIn("'=bad", body)
+        self.assertEqual(len(body.splitlines()), 502)
+        self.assertTrue(all("merchant_id='M000001'" in sql for sql in calls if "OFFSET" in sql))
+
+        self.assertTrue(any("OFFSET 500 ROWS FETCH NEXT 500 ROWS ONLY" in sql for sql in calls))
+
+    def test_exact_export_limit_and_overflow(self):
+        for extra, expected in (([], 200), ([{"id": 1}], 400)):
+            with (
+                patch("dashboard.app.EXPORT_MAX_ROWS", 500),
+                patch("dashboard.app.read_freshness", return_value=[]),
+                patch("dashboard.app.trino.query", side_effect=[[{"id": 0}] * 500, extra]),
+            ):
+                response = app.test_client().get("/api/dashboard/overview/export")
+                self.assertEqual(response.status_code, expected)
+
+    def test_source_change_refuses_file(self):
+        with (
+            patch("dashboard.app.read_freshness", side_effect=[[{"token": "a"}], [{"token": "b"}]]),
+            patch("dashboard.app.trino.query", return_value=[]),
+        ):
+            response = app.test_client().get("/api/dashboard/merchant/export")
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("attachment", response.headers.get("Content-Disposition", ""))
+
+    def test_export_filters_are_allowlisted(self):
+        with patch("dashboard.app.trino.query") as query:
+            response = app.test_client().get("/api/dashboard/merchant/export?sql=DROP")
+        self.assertEqual(response.status_code, 400)
+        query.assert_not_called()
+
+    def test_leader_query_is_not_tied_to_pagination(self):
+        first = queries.build("merchant", queries.parse("merchant", {"page": "1"}))
+        second = queries.build("merchant", queries.parse("merchant", {"page": "2"}))
+        self.assertEqual(first["chart"], second["chart"])
+        self.assertNotEqual(first["rows"], second["rows"])
+
+
+class RealtimeChartContract(unittest.TestCase):
+    def setUp(self):
+        self.end = datetime.now(UTC) - timedelta(seconds=1)
+        self.row = projection_rows(
+            [
+                dict(
+                    op="c",
+                    txn_type="PAYMENT",
+                    status="SUCCESS",
+                    amount=Decimal("9007199254740993.25"),
+                    event_time=self.end - timedelta(seconds=1),
+                )
+            ],
+            self.end,
+            self.end - timedelta(hours=1),
+            self.end,
+        )[1]
+        self.summary = {
+            key: self.row[key] for key in ("transaction_count", "success_count", "failed_count", "amount_total")
+        }
+
+    def test_exact_series_and_summary_share_a_single_query(self):
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
+            patch("dashboard.app.trino.query", return_value=[self.row]) as query,
+        ):
+            data = app.test_client().get("/api/dashboard/realtime?window_minutes=15").get_json()
+        self.assertEqual(query.call_count, 1)
+        self.assertIn("series_json", query.call_args.args[0])
+        self.assertEqual(data["series_status"], "available")
+        self.assertEqual(len(data["series"]), 15)
+        self.assertEqual(data["series"][-1]["amount_total"], "9007199254740993.25")
+        self.assertEqual(data["data"]["amount_total"], "9007199254740993.25")
+
+    def test_mismatched_amount_gap_duplicate_and_count_fail_closed(self):
+        original = json.loads(self.row["series_json"])
+        for mode in ("amount", "gap", "duplicate", "count"):
+            points = json.loads(json.dumps(original))
+            if mode == "amount":
+                points[-1]["amount_total"] = "0.01"
+            if mode == "gap":
+                points.pop()
+            if mode == "duplicate":
+                points[1] = points[0]
+            if mode == "count":
+                points[-1]["transaction_count"] = 1.5
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                validated_series(json.dumps(points), 15, self.end, self.summary)
+
+    def test_missing_or_invalid_series_preserves_valid_summary_without_fake_points(self):
+        self.row["series_json"] = "[]"
+        with (
+            patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
+            patch("dashboard.app.trino.query", return_value=[self.row]),
+        ):
+            data = app.test_client().get("/api/dashboard/realtime").get_json()
+        self.assertEqual(data["status"], "fresh")
+        self.assertEqual(data["series_status"], "unavailable")
+        self.assertIsNone(data["series"])
+        self.assertEqual(data["data"]["transaction_count"], 1)
 
 
 if __name__ == "__main__":

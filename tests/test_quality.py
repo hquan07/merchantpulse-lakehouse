@@ -1,3 +1,5 @@
+"""Tests for quality."""
+
 import json
 import unittest
 from copy import deepcopy
@@ -72,3 +74,7 @@ class QualityTests(unittest.TestCase):
         for end in ("2026-09-30", "2027-12-31", "2026-11-01' OR true"):
             with self.assertRaises(ValueError):
                 rules(self.day, end)
+
+
+if __name__ == "__main__":
+    unittest.main()

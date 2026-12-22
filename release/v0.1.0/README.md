@@ -96,7 +96,7 @@ python3.11 -m venv .venv
 .venv/bin/pip install -r dashboard/requirements.txt
 .venv/bin/pip check
 .venv/bin/python -m unittest discover -s tests -p test_dashboard.py -v
-python3.11 -m unittest discover -s tests -p test_p6_isolation.py -v
+python3.11 -m unittest discover -s tests -p test_operations.py -v
 python3.11 tools/acceptance/dashboard_checks.py parity
 ```
 
