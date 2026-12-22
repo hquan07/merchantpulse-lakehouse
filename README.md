@@ -146,6 +146,7 @@ Máy mới cần Linux, Docker Compose v2, Python 3.11, Node 24.12 và npm 11.6.
 
 - [Các nhóm dịch vụ và stop/restart](tools/START.md)
 - [Cấu hình CDC cô lập](tools/cdc/P10.md)
+- [Kafka UI chỉ đọc trên localhost](tools/cdc/KAFKA_UI.md)
 - [Kịch bản demo mentor](docs/slides/DEMO.md)
 
 Giữ nguyên volume và dữ liệu baseline. Không chạy seed, reset hoặc mở thêm writer trên cùng đích Silver khi chưa xác minh phiên sở hữu.
