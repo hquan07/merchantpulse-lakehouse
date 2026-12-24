@@ -1,6 +1,5 @@
 """Local case journal. All analytical queries use SELECT on serving views."""
 
-import hashlib
 import json
 import os
 import re
@@ -12,6 +11,8 @@ from pathlib import Path
 
 from flask import jsonify, request
 
+from code_etl.shared.business.kpi_rules import digest, incident
+from dashboard import metrics
 from dashboard.auth import actor
 from dashboard.queries import literal
 
@@ -22,6 +23,9 @@ NEXT = {
     "resolved": "investigating",
 }
 UNITS = {"revenue": "VND", "txn_count": "count"}
+ALERT_FIELDS = set(
+    "merchant_id data_date incident_id severity source reason actual threshold unit rule_version".split()
+)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journal(
  id TEXT, version INTEGER, payload TEXT NOT NULL, PRIMARY KEY(id,version));
@@ -37,11 +41,42 @@ def connect():
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=5)
     db.executescript(SCHEMA)
+    collect(db, Path(os.getenv("MP_KPI_ALERTS", "artifacts/kpi_alerts")))
     return db
 
 
-def digest(data):
-    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+def created(alert, at, by):
+    return dict(
+        id=alert["incident_id"],
+        alert=alert,
+        version=1,
+        previous=None,
+        status="new",
+        action="created",
+        at=at,
+        note="",
+        owner="",
+        actor=by,
+        reason="",
+    )
+
+
+def collect(db, folder):
+    """Import incidents left by the daily pipeline (code_etl/ops/kpi_alerts.py). A bad file never blocks cases."""
+    files = {path.stem: path for path in folder.glob("kpi-*.json")} if folder.is_dir() else {}
+    known = {row[0] for row in db.execute("SELECT id FROM journal WHERE version=1 AND id LIKE 'kpi-%'")}
+    for key in files.keys() - known:
+        try:
+            record = json.loads(files[key].read_text())
+            alert = record["alert"]
+            if alert["incident_id"] != key or set(alert) != ALERT_FIELDS or alert["reason"] not in UNITS:
+                raise ValueError("Unexpected incident")
+            item = created(alert, datetime.fromisoformat(record["at"]).isoformat(), "pipeline")
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            metrics.log_event("workflow", outcome="incident_rejected", error_class=type(error).__name__)
+            continue
+        db.execute("INSERT OR IGNORE INTO journal VALUES (?,1,?)", (key, json.dumps(item)))
+    db.commit()
 
 
 def field(body, key, limit, required=True):
@@ -211,38 +246,12 @@ def register(app, get_client):
             if version != body["version"] or body.get("preview") != digest(result):
                 return None
             result.update(version=version + 1, at=now, actor=actor())
-            created = 0
+            result["created"] = 0
             for hit in result["hits"]:
-                incident = "kpi-" + digest([key, hit["d"]])[:32]
-                alert = dict(
-                    merchant_id=result["merchant_id"],
-                    data_date=hit["d"],
-                    incident_id=incident,
-                    severity=result["severity"],
-                    source="KPI",
-                    reason=result["metric"],
-                    actual=hit["actual"],
-                    threshold=result["threshold"],
-                    unit=result["unit"],
-                    rule_version=version + 1,
-                )
-                item = dict(
-                    id=incident,
-                    alert=alert,
-                    version=1,
-                    previous=None,
-                    status="new",
-                    action="created",
-                    at=now,
-                    note="",
-                    owner="",
-                    actor=actor(),
-                    reason="",
-                )
-                created += db.execute(
-                    "INSERT OR IGNORE INTO journal VALUES (?,1,?)", (incident, json.dumps(item))
+                item = created(incident(result, hit["d"], hit["actual"]), now, actor())
+                result["created"] += db.execute(
+                    "INSERT OR IGNORE INTO journal VALUES (?,1,?)", (item["id"], json.dumps(item))
                 ).rowcount
-            result["created"] = created
             db.execute("INSERT INTO rules VALUES (?,?,?)", (key, version + 1, json.dumps(result)))
             return result
 
