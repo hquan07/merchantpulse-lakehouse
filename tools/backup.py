@@ -39,7 +39,8 @@ DATABASES = (("ops", "postgres", "POSTGRES_DB"), ("catalog", "postgres", "ICEBER
              ("airflow", "postgres", "AIRFLOW_DB"), ("core", "postgres-core", "POSTGRES_DB"))
 VOLUMES = {"minio": "minio-data", "sftp": "sftp-data"}
 DATA_VOLUMES = (*VOLUMES.values(), "postgres-data", "postgres-core-data", "oracle-data")
-LOCAL = {"cases.sqlite3": "artifacts/workflow/cases.sqlite3", "users.json": ".dashboard/users.json"}
+# Quyền đọc như dashboard vẫn tạo: Airflow (người dùng khác) đọc ngưỡng KPI trong sổ sự cố; mã băm mật khẩu thì kín
+LOCAL = {"cases.sqlite3": ("artifacts/workflow/cases.sqlite3", 0o644), "users.json": (".dashboard/users.json", 0o600)}
 # Schema của danh mục nằm trong XEPDB1; đăng nhập bằng quyền hệ điều hành nên không có mật khẩu trong tham số lệnh
 ORACLE = r"""set -eu
 export ORACLE_PDB_SID=XEPDB1
@@ -166,7 +167,7 @@ def dump_all(stack, folder):
                                        "dumpfile=mp_mdm.dmp logfile=mp_mdm.log >/dev/null 2>&1 "
                                        "|| { tail -5 /tmp/mp_mdm.log >&2; exit 1; }\n"
                                        "cat /tmp/mp_mdm.dmp; rm -f /tmp/mp_mdm.dmp /tmp/mp_mdm.log", stdout=out)
-    for name, relative in LOCAL.items():
+    for name, (relative, _) in LOCAL.items():
         source = ROOT / relative
         if name.endswith(".sqlite3") and source.exists():
             with closing(sqlite3.connect(source)) as live, closing(sqlite3.connect(folder / name)) as copy:
@@ -221,8 +222,20 @@ def require_empty(stack):
         if volume in existing and run(["docker", "run", "--rm", "--entrypoint", "ls", "-v", f"{volume}:/v:ro",
                                        IMAGE, "-A", "/v"]).strip():
             raise BackupError(f"Volume {volume} đã có dữ liệu: khôi phục không bao giờ ghi đè")
-    if found := [path for path in LOCAL.values() if (ROOT / path).exists()]:
+    if found := [path for path, _ in LOCAL.values() if (ROOT / path).exists()]:
         raise BackupError("Đã có " + ", ".join(found) + ": dời đi trước khi khôi phục")
+
+
+def restore_local(restic, chosen, saved):
+    for name, (relative, mode) in LOCAL.items():
+        if name in saved:
+            target = ROOT / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.parent.chmod(0o755 if mode & 0o004 else 0o700)
+            target.touch(mode=mode)
+            target.write_bytes(subprocess.run([str(a) for a in restic.command("dump", chosen, f"/backup/dumps/{name}")],
+                                              check=True, stdout=subprocess.PIPE).stdout)
+            target.chmod(mode)
 
 
 def restore(stack, restic, compose, snapshot=None):
@@ -250,13 +263,7 @@ def restore(stack, restic, compose, snapshot=None):
                                        "table_exists_action=replace exclude=user >/dev/null 2>&1 "
                                        "|| { grep ORA- /tmp/mp_mdm.log >&2; exit 1; }\n"
                                        "rm -f /tmp/mp_mdm.dmp /tmp/mp_mdm.log")
-    for name, relative in LOCAL.items():
-        if name in manifest["files"]:
-            target = ROOT / relative
-            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            target.write_bytes(subprocess.run([str(a) for a in restic.command("dump", chosen, f"/backup/dumps/{name}")],
-                                              check=True, stdout=subprocess.PIPE).stdout)
-            target.chmod(0o600)
+    restore_local(restic, chosen, manifest["files"])
     return {"snapshot": chosen[:8], "taken": manifest["started"], "revision": manifest["revision"],
             "tables": len(manifest["tables"])}
 

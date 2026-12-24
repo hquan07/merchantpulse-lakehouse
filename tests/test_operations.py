@@ -615,6 +615,17 @@ class OffMachineBackup(unittest.TestCase):
                 self.assertEqual("init" in calls[-1], created)
                 self.assertIn("timeout", calls[0])
 
+    def test_restored_files_keep_the_access_their_readers_need(self):
+        restic = Mock(spec=backup.Restic)
+        restic.command.side_effect = lambda *args: ["printf", args[-1]]
+        backup.restore_local(restic, "abc", {"cases.sqlite3": {}, "users.json": {}})
+        modes = {name: (self.root / path).stat().st_mode & 0o777 for name, (path, _) in backup.LOCAL.items()}
+        # Airflow runs as another user and reads the KPI thresholds; password hashes stay private.
+        self.assertEqual(modes, {"cases.sqlite3": 0o644, "users.json": 0o600})
+        self.assertEqual((self.root / "artifacts/workflow").stat().st_mode & 0o555, 0o555)
+        self.assertEqual((self.root / ".dashboard").stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.root / ".dashboard/users.json").read_text(), "/backup/dumps/users.json")
+
     def test_unverified_copy_is_never_restored(self):
         restic = Mock(return_value=json.dumps([dict(time="1", short_id="ab", id="abc", tags=[])]))
         with self.assertRaisesRegex(backup.BackupError, "chưa đạt kiểm tra"):
