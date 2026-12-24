@@ -112,8 +112,8 @@ def run_validation(start, end, snapshot, output=None, previous=None):
         psycopg2.connect(
             host=os.environ["CORE_HOST"],
             dbname=os.environ["CORE_DB"],
-            user=os.environ["CORE_USER"],
-            password=os.environ["CORE_PASSWORD"],
+            user=os.environ["CORE_READER_USER"],
+            password=os.environ["CORE_READER_PASSWORD"],
         )
     ) as core:
         core.set_session(readonly=True)

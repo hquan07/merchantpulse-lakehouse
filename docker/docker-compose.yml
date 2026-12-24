@@ -42,8 +42,8 @@ x-tz: &tz
   TZ: ${TZ}
 
 x-minio-env: &minio-env
-  AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
-  AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+  AWS_ACCESS_KEY_ID: ${MINIO_ETL_USER}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_ETL_PASSWORD:?Thêm tài khoản dịch vụ vào docker/.env theo docker/.env.example}
   AWS_REGION: us-east-1
 
 x-source-env: &source-env
@@ -51,6 +51,8 @@ x-source-env: &source-env
   CORE_DB: ${CORE_DB}
   CORE_USER: ${CORE_USER}
   CORE_PASSWORD: ${CORE_PASSWORD}
+  CORE_READER_USER: ${CORE_READER_USER}
+  CORE_READER_PASSWORD: ${CORE_READER_PASSWORD}
   ORACLE_HOST: oracle
   ORACLE_USER: ${ORACLE_USER}
   ORACLE_APP_PASSWORD: ${ORACLE_APP_PASSWORD}
@@ -123,6 +125,42 @@ services:
     networks: [merchant_net]
 
   # ---------------------------------------------------------------------------
+  # postgres-accounts — tài khoản riêng cho Airflow, catalog và ETL đọc nguồn; chạy mỗi lần `up` rồi thoát.
+  # Database tạo từ bản cũ được chuyển chủ sở hữu tại đây, không đổi dữ liệu.
+  # ---------------------------------------------------------------------------
+  postgres-accounts:
+    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
+    profiles: [lakehouse]
+    entrypoint: ["/bin/bash", "/ddl/ops/20_service_accounts.sh"]
+    environment:
+      <<: *tz
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AIRFLOW_DB: ${AIRFLOW_DB}
+      AIRFLOW_DB_USER: ${AIRFLOW_DB_USER}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      ICEBERG_DB: ${ICEBERG_DB}
+      ICEBERG_DB_USER: ${ICEBERG_DB_USER}
+      ICEBERG_DB_PASSWORD: ${ICEBERG_DB_PASSWORD}
+      OPS_PG_DB: ${OPS_PG_DB}
+      OPS_PG_USER: ${OPS_PG_USER}
+      CORE_DB: ${CORE_DB}
+      CORE_USER: ${CORE_USER}
+      CORE_PASSWORD: ${CORE_PASSWORD}
+      CORE_READER_USER: ${CORE_READER_USER}
+      CORE_READER_PASSWORD: ${CORE_READER_PASSWORD}
+    volumes:
+      - ../ddl:/ddl:ro
+    restart: "no"
+    mem_limit: 128m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-core:
+        condition: service_healthy
+    networks: [merchant_net]
+
+  # ---------------------------------------------------------------------------
   # minio — object storage. Bucket: lakehouse (warehouse), landing (SFTP bất biến). Console: http://localhost:9001
   # ---------------------------------------------------------------------------
   minio:
@@ -162,21 +200,20 @@ services:
       <<: *tz
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      WAREHOUSE: ${MINIO_WAREHOUSE_BUCKET}
+      LANDING: ${MINIO_LANDING_BUCKET}
+      MINIO_ETL_USER: ${MINIO_ETL_USER}
+      MINIO_ETL_PASSWORD: ${MINIO_ETL_PASSWORD}
+      MINIO_CATALOG_USER: ${MINIO_CATALOG_USER}
+      MINIO_CATALOG_PASSWORD: ${MINIO_CATALOG_PASSWORD}
+      MINIO_TRINO_USER: ${MINIO_TRINO_USER}
+      MINIO_TRINO_PASSWORD: ${MINIO_TRINO_PASSWORD}
     depends_on:
       minio:
         condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-        attempt=0
-        until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do
-          attempt=$$((attempt + 1))
-          if [ $$attempt -ge 10 ]; then exit 1; fi
-          sleep 2
-        done
-        mc mb --ignore-existing local/${MINIO_WAREHOUSE_BUCKET} &&
-        mc mb --ignore-existing local/${MINIO_LANDING_BUCKET} &&
-        echo 'bucket sẵn sàng'
-      "
+    entrypoint: ["/bin/sh", "/setup.sh"]
+    volumes:
+      - ./minio/setup.sh:/setup.sh:ro
     networks: [merchant_net]
 
   # ---------------------------------------------------------------------------
@@ -187,22 +224,25 @@ services:
     profiles: [lakehouse]
     hostname: iceberg-rest
     environment:
-      <<: [*tz, *minio-env]
+      <<: *tz
+      AWS_ACCESS_KEY_ID: ${MINIO_CATALOG_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_CATALOG_PASSWORD}
+      AWS_REGION: us-east-1
       CATALOG_WAREHOUSE: s3://${MINIO_WAREHOUSE_BUCKET}
       CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
       CATALOG_S3_ENDPOINT: http://minio:9000
       CATALOG_S3_PATH__STYLE__ACCESS: "true"
       CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
       CATALOG_URI: jdbc:postgresql://postgres:5432/${ICEBERG_DB}
-      CATALOG_JDBC_USER: ${POSTGRES_USER}
-      CATALOG_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
+      CATALOG_JDBC_USER: ${ICEBERG_DB_USER}
+      CATALOG_JDBC_PASSWORD: ${ICEBERG_DB_PASSWORD}
       CATALOG_JDBC_INITIALIZE__TABLES: "true"
     ports:
       - "127.0.0.1:${ICEBERG_REST_PORT:-8181}:8181"
     mem_limit: 384m
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-accounts:
+        condition: service_completed_successfully
       mc:
         condition: service_completed_successfully
     healthcheck:
@@ -377,7 +417,7 @@ services:
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
       AIRFLOW__CORE__DEFAULT_TIMEZONE: ${TZ}
       AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: ${TZ}
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${AIRFLOW_DB}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB}
       AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
       AIRFLOW__WEBSERVER__WORKERS: "1"
       AIRFLOW__CORE__PARALLELISM: "4"
@@ -411,8 +451,8 @@ services:
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - airflow-logs:/opt/airflow/logs
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-accounts:
+        condition: service_completed_successfully
     networks: [merchant_net]
     mem_limit: 800m
 
@@ -483,8 +523,8 @@ services:
     profiles: [batch]
     hostname: trino
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      TRINO_S3_ACCESS_KEY: ${MINIO_TRINO_USER}
+      TRINO_S3_SECRET_KEY: ${MINIO_TRINO_PASSWORD}
       <<: *tz
     ports:
       - "127.0.0.1:${TRINO_PORT:-8085}:8080"

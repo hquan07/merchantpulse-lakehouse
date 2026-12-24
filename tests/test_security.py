@@ -1,7 +1,8 @@
-"""Trino default-deny rules."""
+"""Trino default-deny rules, service accounts."""
 
 import json
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -45,6 +46,33 @@ class TrinoRules(unittest.TestCase):
             rule = self.match("tables", user="analyst", catalog="lakehouse", schema=schema, table=table)
             hidden = {column["name"] for column in rule["columns"] if not column["allow"]}
             self.assertEqual(hidden, {"owner_name", "owner_phone", "tax_code"})
+
+
+class ServiceAccounts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        args = ["docker", "compose", "--env-file", str(ROOT / "docker/.env.example"), "-f",
+                str(ROOT / "docker/docker-compose.yml"), "--profile", "*", "config", "--format", "json"]
+        cls.services = json.loads(subprocess.check_output(args, text=True, cwd=ROOT))["services"]
+
+    def test_administrator_credentials_stay_with_their_server_and_setup_job(self):
+        allowed = {"MINIO_ROOT_PASSWORD": {"minio", "mc"}, "POSTGRES_PASSWORD": {"postgres", "postgres-accounts",
+                   "postgres-core"}, "ORACLE_PASSWORD": {"oracle"}}
+        for variable, owners in allowed.items():
+            holders = {name for name, item in self.services.items() if variable in (item.get("environment") or {})}
+            self.assertEqual(holders, owners, variable)
+        for name, service in self.services.items():
+            environment = service.get("environment") or {}
+            self.assertNotEqual(environment.get("AWS_ACCESS_KEY_ID"), "minioadmin", name)
+            self.assertNotIn("//postgres:", environment.get("AIRFLOW__DATABASE__SQL_ALCHEMY_CONN", ""), name)
+
+    def test_services_do_not_share_an_account(self):
+        environment = {name: service.get("environment") or {} for name, service in self.services.items()}
+        storage = {environment["spark-worker"]["AWS_ACCESS_KEY_ID"], environment["iceberg-rest"]["AWS_ACCESS_KEY_ID"],
+                   environment["trino"]["TRINO_S3_ACCESS_KEY"]}
+        self.assertEqual(len(storage), 3)
+        self.assertNotEqual(environment["iceberg-rest"]["CATALOG_JDBC_USER"], "postgres")
+        self.assertIn("//airflow_app:", environment["airflow-scheduler"]["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"])
 
 
 if __name__ == "__main__":

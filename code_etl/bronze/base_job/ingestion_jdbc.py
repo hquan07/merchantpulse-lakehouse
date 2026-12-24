@@ -29,8 +29,8 @@ def connection_options(system: str) -> dict[str, str]:
     if system == "postgres_core":
         return {
             "url": f"jdbc:postgresql://{os.environ['CORE_HOST']}:5432/{os.environ['CORE_DB']}",
-            "user": os.environ["CORE_USER"],
-            "password": os.environ["CORE_PASSWORD"],
+            "user": os.environ["CORE_READER_USER"],
+            "password": os.environ["CORE_READER_PASSWORD"],
             "driver": "org.postgresql.Driver",
         }
     if system == "oracle":

@@ -52,6 +52,25 @@ class P7Contracts(unittest.TestCase):
             f.flush()
             before = self.render(f.name)
             after = self.render(ROOT / "docker/docker-compose.yml")
+        # After v0.1.0 every service got its own account, SFTP a pinned host key and Airflow alert settings.
+        # test_security covers those; resources, commands, images and data volumes must still match.
+        del after["services"]["postgres-accounts"]
+        added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
+        added_volumes.add("/opt/sftp-known-hosts")
+        for config in (before, after):
+            config["services"]["mc"].pop("entrypoint")
+            config["services"]["airflow-init"].pop("command")
+            for name in ("iceberg-rest", "airflow-init"):
+                config["services"][name].pop("depends_on")
+            for service in config["services"].values():
+                service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]
+                service["environment"] = {
+                    key: value
+                    for key, value in service.get("environment", {}).items()
+                    if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
+                                           "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
+                    and key not in ("WAREHOUSE", "LANDING", "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN")
+                }
         # Release hardening adds immutable digests, without changing image tags or service behavior.
         for config in (before, after):
             for service in config["services"].values():

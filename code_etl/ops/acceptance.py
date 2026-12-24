@@ -74,8 +74,8 @@ def verify(day):
             psycopg2.connect(
                 host=os.environ["CORE_HOST"],
                 dbname=os.environ["CORE_DB"],
-                user=os.environ["CORE_USER"],
-                password=os.environ["CORE_PASSWORD"],
+                user=os.environ["CORE_READER_USER"],
+                password=os.environ["CORE_READER_PASSWORD"],
             )
         ) as conn,
         conn.cursor() as cursor,

@@ -68,7 +68,7 @@ def main():
                     spark.sql(isolated(statement))
 
         # Only source readiness flags are supplied by the fixture. All ETL and writes use real jobs.
-        env = {"CORE_HOST": source, "CORE_USER": "postgres", "CORE_DB": "postgres", "CORE_PASSWORD": ""}
+        env = {"CORE_HOST": source, "CORE_READER_USER": "postgres", "CORE_DB": "postgres", "CORE_READER_PASSWORD": ""}
         with (
             closing(psycopg2.connect(host=source, user="postgres", dbname="postgres")) as conn,
             patch.dict(os.environ, env),
