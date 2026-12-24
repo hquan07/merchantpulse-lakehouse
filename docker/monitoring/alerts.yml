@@ -108,7 +108,7 @@ groups:
           severity: critical
         annotations:
           summary: Airflow health component is unhealthy
-          action: Inspect scheduler heartbeat and Airflow metadata
+          action: Inspect the scheduler, the DAG processor and Airflow metadata
       - alert: TrinoQueueHigh
         expr: mp_trino_cluster{metric="queued_queries"} > 5
         for: 2m

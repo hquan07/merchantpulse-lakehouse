@@ -21,6 +21,7 @@ expected = [
     "spark-worker",
     "airflow-webserver",
     "airflow-scheduler",
+    "airflow-dag-processor",
     "trino",
 ]
 oneshot = ["postgres-accounts", "mc", "catalog-migrate", "catalog-setup"]

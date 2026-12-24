@@ -272,7 +272,7 @@ def health(url):
 def airflow_health(url):
     data = read_json(url)
     rows = []
-    for component in ("metadatabase", "scheduler"):
+    for component in ("metadatabase", "scheduler", "dag_processor"):
         status = data[component]["status"]
         if status not in ("healthy", "unhealthy"):
             raise ValueError("unknown Airflow health status")
@@ -332,7 +332,7 @@ def airflow(dsn):
         count(*) FILTER (WHERE state='failed' AND end_date>=now()-interval '24 hours'),
         coalesce(sum(greatest(try_number-1,0)) FILTER (WHERE end_date>=now()-interval '24 hours'),0),
         avg(duration) FILTER (WHERE state='success' AND end_date>=now()-interval '24 hours')
-      FROM task_instance WHERE dag_id=ANY(%s)""",
+      FROM task_instance WHERE dag_id=ANY(%s) AND working_set""",  # Airflow 3 keeps earlier attempts as rows too
         (list(DAGS),),
     )[0]
     for state, count in zip(("queued", "running", "failed_24h", "retry_attempts_24h"), tasks[:4], strict=True):

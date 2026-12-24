@@ -2,9 +2,8 @@
 
 from datetime import timedelta
 
-from airflow import DAG
-from airflow.models.param import Param
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG, Param
 
 from code_etl.ops.batch_window import run_window
 from code_etl.ops.validate_batch import install_serving_views, run_validation

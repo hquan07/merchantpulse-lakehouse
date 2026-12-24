@@ -2,6 +2,8 @@
 
 Cập nhật 25/12/2026 trên nhánh `fix/hoan-thien-v1`. **Chưa phát hành.** Bảng này bổ sung cho [nghiệm thu V1](README.md) và [F1–F8](final/README.md), không thay các kết quả cũ.
 
+Các kết quả dưới đây đo với Spark 3.5.0, Iceberg 1.4.3 và Airflow 2.10. Phần nâng cấp sau đó nằm trong [CHANGELOG](../../CHANGELOG.md).
+
 Chạy trên một máy Linux, stack Compose riêng dựng từ clone sạch, dữ liệu giả lập, giờ Việt Nam. [Số liệu gốc](evidence/daily-pipeline.json).
 
 | Tiêu chí | Trạng thái | Đã kiểm chứng | Còn thiếu |

@@ -97,7 +97,7 @@ report["active_dagruns"] = json.loads(
     )
 )
 report["unpaused_dags"] = json.loads(
-    pg("postgres", "SELECT coalesce(json_agg(dag_id),'[]') FROM dag WHERE NOT is_paused AND is_active;", "airflow")
+    pg("postgres", "SELECT coalesce(json_agg(dag_id),'[]') FROM dag WHERE NOT is_paused AND NOT is_stale;", "airflow")
 )
 report["source_flags"] = json.loads(
     pg(

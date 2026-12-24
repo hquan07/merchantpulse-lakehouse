@@ -72,7 +72,7 @@ tasks = json.loads(
 )
 assert all(r["state"] == "success" for r in runs)
 assert all(t["state"] == "success" and t["try_number"] == 1 for t in tasks)
-assert sql("airflow", "SELECT count(*) FROM dag WHERE is_active AND NOT is_paused;") == "0"
+assert sql("airflow", "SELECT count(*) FROM dag WHERE NOT is_stale AND NOT is_paused;") == "0"
 assert sql("airflow", "SELECT slots FROM slot_pool WHERE pool='spark_pool';") == "1"
 (ROOT / "evidence/final_airflow.json").write_text(
     json.dumps({"runs": runs, "tasks": tasks, "all_dags_paused": True, "spark_pool_slots": 1}, indent=2) + "\n"

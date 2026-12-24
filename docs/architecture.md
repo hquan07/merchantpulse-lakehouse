@@ -54,7 +54,7 @@ Python 3.11 là baseline cho venv PyCharm, generator, Airflow và Spark driver/e
 | Apache Iceberg | 1.7.2 (format v2) | Table format | `MERGE`/`DELETE` có ACID (một câu lệnh = một commit), partition ẩn kiểu `days(txn_date)`, snapshot để dọn bằng maintenance |
 | Iceberg REST catalog | Lakekeeper 0.15.3 | Danh mục bảng | Spark và Trino dùng chung một catalog; danh mục nằm ở Postgres nên không mất khi restart container. Thay `tabulario/iceberg-rest`, bản mẫu để thử nghiệm và không còn được cập nhật |
 | Apache Spark | 3.5.10, Python 3.11, Java 11 (standalone: 1 master, 1 worker 2 core) | Công cụ ETL | `spark.sql` chạy `MERGE INTO` trên Iceberg; JDBC đọc nguồn; mọi logic bằng SQL/DataFrame, không dùng Python UDF |
-| Apache Airflow | 2.10.0, Python 3.11 | Điều phối | `SparkSubmitOperator`, `SqlSensor`, `SFTPSensor`; dựng DAG từ YAML |
+| Apache Airflow | 3.4.1, Python 3.11 | Điều phối | `SparkSubmitOperator`, `SqlSensor`, `SFTPSensor`; dựng DAG từ YAML |
 | Trino | 481 | Truy vấn, phục vụ BI | Đọc Iceberg qua cùng catalog; truy vấn tương tác bằng SQL mà không phải dựng job Spark cho mỗi câu hỏi |
 | Postgres (`postgres`) | 15 | Metadata Airflow, catalog Iceberg, bảng cờ `ops` | Gom ba việc vào một instance để tiết kiệm RAM |
 | Docker Compose | profile `lakehouse`, `batch`, `tools` | Dựng toàn bộ trên một máy | Mỗi service có `mem_limit`, `healthcheck` và `depends_on: service_healthy` |
@@ -162,7 +162,7 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 
 Một file `docker/docker-compose.yml`, mạng `merchant_net`, ba profile: `lakehouse` (postgres, postgres-core, postgres-accounts, minio, mc, iceberg-rest, catalog-migrate, catalog-setup), `batch`
 (oracle, sftp, spark, airflow, trino), `tools` (data-generator). Ngân sách RAM nằm ở đầu file compose; profile `lakehouse + batch`
-có tổng trần 12624 MiB (12,33 GiB) sau điều chỉnh 12/12/2026; dashboard dự trù thêm 256 MiB. Worker có trần 3584m, quảng bá 2560m/2 cores, đủ sức chứa cấu hình cho hai executor 1g/1 core. Batch vẫn tuần tự qua `spark_pool` 1 slot; streaming chỉ triển khai sau baseline, có ngân sách driver riêng. P4 giữ scheduler 2000m và Trino 1800m/heap 768m sau các lỗi tài nguyên đã quan sát. Ngân sách đầy đủ sau streaming là 16464 MiB (16,08 GiB), chưa phải benchmark workload thực. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
+có tổng trần 13224 MiB (12,91 GiB) từ khi Airflow 3 thêm `airflow-dag-processor`; dashboard dự trù thêm 256 MiB. Worker có trần 3584m, quảng bá 2560m/2 cores, đủ sức chứa cấu hình cho hai executor 1g/1 core. Batch vẫn tuần tự qua `spark_pool` 1 slot; streaming chỉ triển khai sau baseline, có ngân sách driver riêng. P4 giữ scheduler 2000m và Trino 1800m/heap 768m sau các lỗi tài nguyên đã quan sát. Ngân sách đầy đủ sau streaming là 18088 MiB (17,66 GiB), chưa phải benchmark workload thực. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
 
 | Giao diện | Địa chỉ |
 |---|---|
@@ -218,5 +218,5 @@ compatibility/resource limits và vận hành: [runbook P5](runbooks/p5_dashboar
 ## 10. Kiểm tra tự động
 
 [CI](../.github/workflows/ci.yml) chạy trên mỗi pull request: ruff và test Python, test số liệu bằng Spark và Iceberg thật, nạp toàn bộ DAG
-trong Airflow 2.10, pip-audit, và lint, kiểm tra kiểu, unit test, build, Playwright cho giao diện. CI không dựng Oracle, MinIO, Trino hay
+trong Airflow 3.4, pip-audit, và lint, kiểm tra kiểu, unit test, build, Playwright cho giao diện. CI không dựng Oracle, MinIO, Trino hay
 Spark standalone; phần đó cần chạy nghiệm thu trong project riêng ([release/v0.1.0](../release/v0.1.0/README.md)).

@@ -159,7 +159,7 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
             ("data-generator", "generator"),
         ]
     }
-    for name in ["airflow-init", "airflow-webserver", "airflow-scheduler", "source-seed"]:
+    for name in ["airflow-init", "airflow-webserver", "airflow-scheduler", "airflow-dag-processor", "source-seed"]:
         services[name] = {"image": images["airflow"], "build": {"args": {"SPARK_IMAGE": images["spark"]}}}
     if trino_memory_mib is not None:
         services["trino"]["mem_limit"] = f"{trino_memory_mib}m"

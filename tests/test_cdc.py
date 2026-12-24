@@ -55,7 +55,7 @@ class P7Contracts(unittest.TestCase):
         # After v0.1.0 every service got its own account, SFTP a pinned host key and Airflow alert settings.
         # test_security covers those; resources, commands, images and data volumes must still match.
         # The catalog server itself was replaced; test_catalog covers it.
-        for name in ("postgres-accounts", "catalog-migrate", "catalog-setup", "iceberg-rest"):
+        for name in ("postgres-accounts", "catalog-migrate", "catalog-setup", "iceberg-rest", "airflow-dag-processor"):
             del after["services"][name]
         del before["services"]["iceberg-rest"]
         added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
@@ -66,6 +66,10 @@ class P7Contracts(unittest.TestCase):
             config["services"]["sftp-data-init"].pop("command")
             for name in ("trino", "airflow-init"):
                 config["services"][name].pop("depends_on")
+            # Airflow 3 renamed its processes and settings; test_airflow_3_settings covers them.
+            for name in ("airflow-webserver", "airflow-scheduler"):
+                for field in ("command", "depends_on", "healthcheck", "hostname"):
+                    config["services"][name].pop(field, None)
             for service in config["services"].values():
                 service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]
                 service["environment"] = {
@@ -73,8 +77,8 @@ class P7Contracts(unittest.TestCase):
                     for key, value in service.get("environment", {}).items()
                     if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
                                            "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
-                    and key not in ("WAREHOUSE", "LANDING", "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN",
-                                    "AIRFLOW__WEBSERVER__BASE_URL")
+                    and not key.startswith("AIRFLOW__")
+                    and key not in ("WAREHOUSE", "LANDING")
                 }
         # Release hardening adds immutable digests, without changing image tags or service behavior.
         for config in (before, after):
@@ -93,6 +97,7 @@ class P7Contracts(unittest.TestCase):
                 for place, key in ((service, "image"), (args, "SPARK_IMAGE")):
                     if key in place:
                         place[key] = place[key].replace("-spark3.5.10", "").replace("3.5.10", "3.5.0")
+                        place[key] = place[key].replace("merchant-airflow:3.4.1", "merchant-airflow:2.10.0")
         # Only the source's explicitly required logical replication settings change.
         old_source = before["services"].pop("postgres-core")
         new_source = after["services"].pop("postgres-core")
@@ -102,6 +107,20 @@ class P7Contracts(unittest.TestCase):
         self.assertEqual(old_source, new_source)
         self.assertEqual(before["services"], after["services"])
         self.assertFalse({"kafka-cdc", "connect-cdc", "kafka-cdc-init"} & after["services"].keys())
+
+    def test_airflow_3_settings(self):
+        services = self.render(ROOT / "docker/docker-compose.yml")["services"]
+        parts = ["airflow-init", "airflow-webserver", "airflow-scheduler", "airflow-dag-processor"]
+        self.assertEqual([services[name]["command"][-1] for name in parts[1:]],
+                         ["api-server", "scheduler", "dag-processor"])
+        environments = [services[name]["environment"] for name in parts]
+        for key in ("AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS", "AIRFLOW__API_AUTH__JWT_SECRET",
+                    "AIRFLOW__CORE__EXECUTION_API_SERVER_URL", "AIRFLOW__CORE__AUTH_MANAGER"):
+            self.assertEqual(len({environment[key] for environment in environments}), 1, key)
+        # Without this a run scheduled on day D would process day D instead of D-1.
+        self.assertEqual(environments[0]["AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS"], "true")
+        self.assertGreaterEqual(len(environments[0]["AIRFLOW__API_AUTH__JWT_SECRET"]), 64)
+        self.assertFalse([key for key in environments[0] if key.startswith("AIRFLOW__WEBSERVER__")])
 
     def test_every_published_port_binds_loopback(self):
         config = self.render(ROOT / "docker/docker-compose.yml", profile="*")

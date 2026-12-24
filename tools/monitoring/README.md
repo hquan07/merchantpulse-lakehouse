@@ -59,7 +59,7 @@ uses one Flask process. Multiworker aggregation is outside this profile.
 | `MONITOR_MINIO_HEALTH_URL` | `http://127.0.0.1:19000/minio/health/live` |
 | `MONITOR_ICEBERG_HEALTH_URL` | `http://127.0.0.1:8181/health` |
 | `MONITOR_CORE_DSN`, `MONITOR_AIRFLOW_DSN` | Optional PostgreSQL DSN; read-only transactions and statement timeout |
-| `MONITOR_AIRFLOW_HEALTH_URL` | Optional Airflow `/health` |
+| `MONITOR_AIRFLOW_HEALTH_URL` | Optional Airflow `/api/v2/monitor/health` |
 | `MONITOR_SPARK_MASTER_URL` | Optional Spark master UI base URL |
 | `MONITOR_SPARK_STAGES_URL` | Optional active application `/api/v1/applications/<app-id>/stages`; update for the chosen application |
 | `MONITOR_CONNECT_URL` | Optional Kafka Connect REST base URL |

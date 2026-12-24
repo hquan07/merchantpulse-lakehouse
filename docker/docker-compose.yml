@@ -19,16 +19,17 @@
 #   spark-worker         3584m     batch     8081
 #   airflow-webserver     800m     batch     8084
 #   airflow-scheduler    2000m     batch     (driver Spark chạy trong task, client mode)
+#   airflow-dag-processor 600m     batch     (Airflow 3 tách phần đọc file DAG khỏi scheduler)
 #   trino                1800m     batch     8085
 #   ----------------------------------------------------
-#   lakehouse + batch: 12624 MiB = 12.328125 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
-#   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 12.578125 GiB.
+#   lakehouse + batch: 13224 MiB = 12.914 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
+#   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 13.164 GiB.
 #   P7 streaming: Kafka 1536 MiB + Connect 1024 MiB; topic-init one-shot 384 MiB.
-#   P7 + batch + dashboard: 15440 MiB = 15.078125 GiB (trần; không phải peak).
+#   P7 + batch + dashboard: 16040 MiB = 15.664 GiB (trần; không phải peak).
 #   P8 Spark local[1] consumer: 2048 MiB (driver + Python + native); heap 768 MiB.
-#   Toàn bộ batch + dashboard + streaming: 17488 MiB = 17.078125 GiB, chưa phải benchmark.
+#   Toàn bộ batch + dashboard + streaming: 18088 MiB = 17.664 GiB, chưa phải benchmark.
 #   Spark worker 3584 MiB chỉ phục vụ batch; P8 local[1] nằm trong cap consumer riêng.
-#   Máy ~22.7 GiB: trần stack ~17.1 GiB còn ~5.6 GiB cho OS/apps; phải đo headroom thực tế.
+#   Máy ~22.7 GiB: trần stack ~17.7 GiB còn ~5.0 GiB cho OS/apps; phải đo headroom thực tế.
 #   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: release/v0.1.0/README.md.
 #   data-generator/source-seed 1024m, airflow-init 800m: tải one-shot, tính riêng khi khởi tạo.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
@@ -423,7 +424,7 @@ services:
   airflow-init: &airflow-common
     build:
       context: ./airflow
-    image: merchant-airflow:2.10.0-spark3.5.10-py311
+    image: merchant-airflow:3.4.1-spark3.5.10-py311
     profiles: [batch]
     entrypoint: /bin/bash
     command:
@@ -452,20 +453,25 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
       AIRFLOW__CORE__DEFAULT_TIMEZONE: ${TZ}
-      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: ${TZ}
+      # Run theo lịch ngày D xử lý dữ liệu ngày D-1 (common.py). Mặc định của Airflow 3 bỏ khoảng dữ liệu, làm lệch một ngày
+      AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS: "true"
+      # Task gọi API này để lấy ngữ cảnh và báo trạng thái, thay vì nối thẳng vào database như Airflow 2
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-webserver:8080/execution/
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW__API_AUTH__JWT_SECRET:?Thiếu AIRFLOW__API_AUTH__JWT_SECRET trong docker/.env}
+      AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB}
-      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
+      AIRFLOW__API__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
       # Đường dẫn log trong cảnh báo phải mở được từ máy host
-      AIRFLOW__WEBSERVER__BASE_URL: http://localhost:${AIRFLOW_PORT:-8084}
-      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__API__BASE_URL: http://localhost:${AIRFLOW_PORT:-8084}
+      AIRFLOW__API__WORKERS: "1"
       AIRFLOW__CORE__PARALLELISM: "4"
-      # DAG là file tĩnh: parse lại mỗi 30s (mặc định) tốn CPU của container scheduler, đang dùng chung với driver Spark
-      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "300"
-      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      # DAG là file tĩnh: parse lại mỗi 30s (mặc định) chỉ tốn CPU
+      AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "300"
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
       # Task dài (history_load chạy cả dải trong 1 spark-submit) bị coi là zombie nếu máy đứng quá ngưỡng (mặc định 300s)
-      AIRFLOW__SCHEDULER__SCHEDULER_ZOMBIE_TASK_THRESHOLD: "900"
+      AIRFLOW__SCHEDULER__TASK_INSTANCE_HEARTBEAT_TIMEOUT: "900"
       # UI tự làm mới lưới run mỗi 3s (mặc định) → webserver 1 worker bị gọi liên tục
-      AIRFLOW__WEBSERVER__AUTO_REFRESH_INTERVAL: "30"
+      AIRFLOW__API__AUTO_REFRESH_INTERVAL: "30"
       AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER}
       AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
       PYTHONPATH: /opt/project:/opt/spark/python:/opt/spark/python/lib/py4j-src.zip
@@ -498,10 +504,12 @@ services:
     networks: [merchant_net]
     mem_limit: 800m
 
+  # Tên service giữ từ Airflow 2 để nâng cấp tại chỗ thay đúng container cũ; Airflow 3 gọi tiến trình này là api-server
   airflow-webserver:
     <<: *airflow-common
+    hostname: airflow-webserver
     entrypoint: []
-    command: ["airflow", "webserver"]
+    command: ["airflow", "api-server"]
     ports:
       - "127.0.0.1:${AIRFLOW_PORT:-8084}:8080"
     depends_on:
@@ -509,7 +517,7 @@ services:
         condition: service_completed_successfully
     mem_limit: 800m
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/v2/monitor/health >/dev/null || exit 1"]
       interval: 20s
       timeout: 10s
       retries: 15
@@ -523,9 +531,27 @@ services:
     depends_on:
       airflow-init:
         condition: service_completed_successfully
+      airflow-webserver:
+        condition: service_healthy
     mem_limit: 2000m
     healthcheck:
       test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname airflow-scheduler"]
+      interval: 180s
+      timeout: 40s
+      retries: 5
+      start_period: 60s
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    hostname: airflow-dag-processor
+    entrypoint: []
+    command: ["airflow", "dag-processor"]
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    mem_limit: 600m
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --hostname airflow-dag-processor"]
       interval: 180s
       timeout: 40s
       retries: 5

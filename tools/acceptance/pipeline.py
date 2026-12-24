@@ -101,7 +101,8 @@ def run_dag(dag, run_id, conf):
                 "airflow",
                 (
                     f"SELECT coalesce(json_agg(t),'[]') FROM (SELECT task_id,state,try_number,start_date,end_date "
-                    f"FROM task_instance WHERE dag_id='{dag}' AND run_id='{run_id}' ORDER BY task_id) t;"
+                    "FROM task_instance WHERE working_set "
+                    f"AND dag_id='{dag}' AND run_id='{run_id}' ORDER BY task_id) t;"
                 ),
             )
         )
