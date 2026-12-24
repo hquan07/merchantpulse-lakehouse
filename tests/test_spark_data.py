@@ -206,6 +206,97 @@ class StoreDimension(SparkCase):
         )
 
 
+class LateTransactions(SparkCase):
+    tables = (
+        "silver.fact_payment_txn", "gold.rpt_store_daily", "silver.dim_region", "silver.dim_district",
+        "silver.dim_branch", "silver.dim_mcc", *(f"gold.{table}" for table in PERIOD_REPORTS),
+    )  # fmt: skip
+    cob = date(2026, 12, 9)
+    late_day = date(2026, 11, 25)
+
+    def fact(self, txn, day, amount, cob=None):
+        return {
+            "txn_id": txn, "txn_date": day, "txn_hour": 9, "merchant_id": "M1", "store_id": "S1", "channel": "QR",
+            "txn_type": "PAYMENT", "status": "SUCCESS", "amount": Decimal(amount), "store_mcc_code": "5411",
+            "merchant_mcc_code": "5411", "store_branch_code": "B1", "store_province_code": "P1",
+            "store_district_code": "D1", "cob_dt": cob or day,
+        }  # fmt: skip
+
+    def publish(self, day, **params):
+        for table in ("rpt_store_daily", *PERIOD_REPORTS):
+            run(f"gold/report/{table}.yml", day, **params)
+
+    def revenue(self, table, where):
+        return rows(f"SELECT revenue FROM lakehouse.gold.{table} WHERE {where}")[0][0]
+
+    def setUp(self):
+        """One fixture for the class: every test only reads it or repeats the same run."""
+
+    @classmethod
+    def setUpClass(cls):
+        self = cls()
+        SparkCase.setUp(self)
+        first = date(2026, 11, 23)
+        days = [first + timedelta(days=i) for i in range((cls.cob - first).days + 1)]
+        insert("silver.fact_payment_txn", [self.fact(f"T{day}", day, 100) for day in days])
+        insert("silver.dim_region", [{"region_code": "P1", "region_name": "Province"}])
+        # Publish every period once, then receive one payment that is fourteen days late.
+        self.publish(cls.cob - timedelta(days=1), lookback_days=15)
+        insert("silver.fact_payment_txn", [self.fact("LATE", cls.late_day, 5000, cls.cob)])
+        self.publish(cls.cob)
+
+    def test_late_day_is_recalculated_and_other_days_are_untouched(self):
+        self.assertEqual(self.revenue("rpt_store_daily", f"txn_date=DATE '{self.late_day}'"), Decimal("5100.00"))
+        self.assertEqual(
+            rows(f"SELECT txn_date FROM lakehouse.gold.rpt_store_daily WHERE cob_dt=DATE '{self.cob}' ORDER BY 1"),
+            [(self.late_day,), (self.cob - timedelta(days=1),), (self.cob,)],
+        )
+
+    def test_every_affected_period_matches_the_daily_detail(self):
+        for table in PERIOD_REPORTS[:2]:
+            for kind, start, expected in (
+                ("D", self.late_day, 5100), ("W", date(2026, 11, 23), 5700), ("M", date(2026, 11, 1), 5800),
+            ):  # fmt: skip
+                with self.subTest(table=table, kind=kind):
+                    where = f"period_type='{kind}' AND period_start=DATE '{start}'"
+                    self.assertEqual(self.revenue(table, where), Decimal(expected))
+        self.assertEqual(
+            self.revenue(
+                "rpt_region_period", "geo_level='PROVINCE' AND period_type='M' AND period_start=DATE '2026-11-01'"
+            ),
+            Decimal(5800),
+        )
+
+    def test_following_periods_compare_with_the_corrected_revenue(self):
+        for table in ("rpt_store_period", "rpt_merchant_period", "rpt_region_period"):
+            for kind, start, expected in (
+                ("D", self.late_day + timedelta(days=1), 5100), ("W", date(2026, 11, 30), 5700),
+                ("M", date(2026, 12, 1), 5800),
+            ):  # fmt: skip
+                with self.subTest(table=table, kind=kind):
+                    actual = rows(
+                        f"SELECT DISTINCT prev_period_revenue FROM lakehouse.gold.{table} "
+                        f"WHERE period_type='{kind}' AND period_start=DATE '{start}'"
+                    )
+                    self.assertEqual(actual, [(Decimal(expected),)])
+
+    def test_rank_rows_match_merchant_periods_and_reruns_are_stable(self):
+        def snapshot():
+            return {
+                table: rows(f"SELECT * FROM lakehouse.gold.{table} ORDER BY 1,2,3,4,5")
+                for table in ("rpt_store_daily", *PERIOD_REPORTS)
+            }
+
+        columns = "period_type, period_start, merchant_id, revenue"
+        self.assertEqual(
+            rows(f"SELECT {columns} FROM lakehouse.gold.rpt_merchant_rank_mcc ORDER BY 1,2,3"),
+            rows(f"SELECT {columns} FROM lakehouse.gold.rpt_merchant_period ORDER BY 1,2,3"),
+        )
+        before = snapshot()
+        self.publish(self.cob)
+        self.assertEqual(snapshot(), before)
+
+
 class PosReconciliation(SparkCase):
     tables = (
         "bronze.core_payment_txn", "bronze.switch_pos", "silver.fact_payment_txn", "silver.fact_pos_recon",

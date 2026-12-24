@@ -9,11 +9,13 @@ job:
     trong kỳ. RANK() nên hòa cùng hạng; percentile = 1 - (rank - 1) / n. Merchant doanh thu 0 vẫn có dòng,
     rank NULL, không tính vào n. prev_rank là hạng kỳ liền trước TRONG CÙNG MCC, rank_change dương là lên hạng;
     merchant đổi ngành giữa hai kỳ thì cả hai để NULL vì hạng của hai ngành không so được với nhau.
-    Chỉ tính lại các kỳ mà rpt_merchant_period vừa ghi trong cùng cob_dt.
+    Tính lại đúng các kỳ mà rpt_merchant_period tính lại trong cùng cob_dt.
 
 source:
   # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
-  tables: [gold.rpt_merchant_period, silver.dim_mcc]
+  tables: [gold.rpt_merchant_period, silver.dim_mcc, silver.fact_payment_txn]
+  # Giao dịch trễ từ 2 ngày: ngày cũ vừa nhận giao dịch cũng được tính lại (overwrite.find_late_days)
+  late_arrivals: {table: silver.fact_payment_txn, date: txn_date}
 
 target:
   overwrite_scope: periods
@@ -22,19 +24,19 @@ target:
   table: rpt_merchant_rank_mcc    # DDL: ddl/lakehouse/gold/rpt_merchant_rank_mcc.sql
   grain: "1 dòng / (merchant, loại kỳ, ngày đầu kỳ)"
 
+params:
+  lookback_days: 1                # phải bằng lookback_days của rpt_merchant_period
+
 # SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
 # Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
 sql: |
-  -- cur: các kỳ rpt_merchant_period vừa ghi ở cob_dt này; prev_start = ngày đầu kỳ liền trước
-  WITH cur AS (
-      SELECT period_type, period_start, mcc_code, merchant_id, revenue, growth_pct,
-             CASE period_type
-                 WHEN 'D' THEN date_sub(period_start, 1)
-                 WHEN 'W' THEN date_sub(period_start, 7)
-                 ELSE add_months(period_start, -1)
-             END AS prev_start
-      FROM lakehouse.gold.rpt_merchant_period
-      WHERE cob_dt = DATE '{{ cob_dt }}' AND mcc_code IS NOT NULL
+  -- cur: đúng các kỳ rpt_merchant_period tính lại ở cob_dt này; prev_start = ngày đầu kỳ liền trước
+  WITH {{ periods_cte }},
+  cur AS (
+      SELECT m.period_type, m.period_start, m.mcc_code, m.merchant_id, m.revenue, m.growth_pct, p.prev_start
+      FROM lakehouse.gold.rpt_merchant_period m
+      JOIN periods p ON p.period_type = m.period_type AND p.period_start = m.period_start
+      WHERE m.mcc_code IS NOT NULL
   ),
   -- cur_ranked: RANK trong cùng (kỳ, MCC), chỉ merchant có doanh thu; n = số merchant được xếp
   cur_ranked AS (
