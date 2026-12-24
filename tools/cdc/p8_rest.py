@@ -69,7 +69,7 @@ def main():
                 "passed": True,
                 "project": it.PROJECT,
                 "catalog": "REST 1.6.0 + PostgreSQL JDBC + MinIO S3",
-                "iceberg_client": "1.4.3",
+                "iceberg_client": "1.7.2",
                 "bronze_events": 8,
                 "silver_rows": 4,
                 "silver_amount": "234.00",

@@ -1,5 +1,5 @@
 # Runtime constraints verified before v0.2.0; base images are digest pinned.
-pyspark==3.5.0
+pyspark==3.5.10
 py4j==0.10.9.7
 adal==1.2.7
 adlfs==2024.7.0

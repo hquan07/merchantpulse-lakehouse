@@ -2,7 +2,7 @@
   "upstream_images": {
     "python:3.11-slim-bullseye": "python:3.11-slim-bullseye@sha256:9e25f400253a5fa3191813d6a67eb801ca1e6f012b3bd2588fa6920b59e3eba6",
     "python:3.11-slim": "python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34",
-    "apache/spark:3.5.0-python3": "apache/spark:3.5.0-python3@sha256:0ed5154e6b32ac3af1272d4d65e9f65b13afcfe80b41ad10bd059bcd6317863c",
+    "apache/spark:3.5.10-python3": "apache/spark:3.5.10-python3@sha256:d79ec39f0552167c9f706ba372458a41b608ffe2f7227dd9e692f653361b377a",
     "apache/airflow:2.10.0-python3.11": "apache/airflow:2.10.0-python3.11@sha256:6390b7340623bfc0b041f26d02fc1ff2abc8c76330b6eaa226f851e1b4f0b88b",
     "atmoz/sftp:alpine": "atmoz/sftp:alpine@sha256:a4d5c4c5d7e43148f42ff049af68258f6b0a9dadacccd279bc6ef66de5ab680d",
     "pgsty/minio:RELEASE.2026-08-04T00-00-00Z": "pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372",

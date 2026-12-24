@@ -338,7 +338,7 @@ services:
   spark-master:
     build:
       context: ./spark
-    image: merchant-spark:3.5.0-py311-v0.2.0
+    image: merchant-spark:3.5.10-py311-v0.2.0
     profiles: [batch]
     hostname: spark-master
     environment:
@@ -360,7 +360,7 @@ services:
     networks: [merchant_net]
 
   spark-worker:
-    image: merchant-spark:3.5.0-py311-v0.2.0
+    image: merchant-spark:3.5.10-py311-v0.2.0
     profiles: [batch]
     hostname: spark-worker
     environment:
@@ -394,7 +394,7 @@ services:
   airflow-init: &airflow-common
     build:
       context: ./airflow
-    image: merchant-airflow:2.10.0-py311-v0.2.0
+    image: merchant-airflow:2.10.0-spark3.5.10-py311
     profiles: [batch]
     entrypoint: /bin/bash
     command:
@@ -637,7 +637,7 @@ services:
   payment-txn-stream:
     build:
       context: ./streaming
-    image: merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0
+    image: merchant-stream:3.5.10-kafka3.4.1-iceberg1.7.2-v0.2.0
     profiles: [streaming]
     environment:
       <<: [*tz, *minio-env]
