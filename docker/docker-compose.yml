@@ -424,6 +424,8 @@ services:
       AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: ${TZ}
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB}
       AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
+      # Đường dẫn log trong cảnh báo phải mở được từ máy host
+      AIRFLOW__WEBSERVER__BASE_URL: http://localhost:${AIRFLOW_PORT:-8084}
       AIRFLOW__WEBSERVER__WORKERS: "1"
       AIRFLOW__CORE__PARALLELISM: "4"
       # DAG là file tĩnh: parse lại mỗi 30s (mặc định) tốn CPU của container scheduler, đang dùng chung với driver Spark
