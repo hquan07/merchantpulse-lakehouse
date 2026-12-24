@@ -316,6 +316,9 @@ services:
       - "127.0.0.1:${SFTP_PORT:-2222}:22"
     volumes:
       - sftp-data:/home/${SFTP_USER}/upload
+      - ./sftp/10-host-keys.sh:/etc/sftp.d/10-host-keys.sh:ro
+      - sftp-host-keys:/host-keys
+      - sftp-known-hosts:/known-hosts
     depends_on:
       sftp-data-init:
         condition: service_completed_successfully
@@ -404,8 +407,10 @@ services:
           --conn-extra '{"deploy-mode": "client"}'
         airflow connections add ops_pg --conn-type postgres --conn-host "$${OPS_PG_HOST}" --conn-port 5432 \
           --conn-schema "$${OPS_PG_DB}" --conn-login "$${OPS_PG_USER}" --conn-password "$${OPS_PG_PASSWORD}"
+        host_key="$$(cut -d' ' -f2,3 "$${SFTP_KNOWN_HOSTS}")"
         airflow connections add sftp_default --conn-type sftp --conn-host sftp --conn-port 22 \
-          --conn-login "$${SFTP_USER}" --conn-password "$${SFTP_PASSWORD}"
+          --conn-login "$${SFTP_USER}" --conn-password "$${SFTP_PASSWORD}" \
+          --conn-extra "{\"no_host_key_check\": false, \"host_key\": \"$${host_key}\"}"
         airflow pools set spark_pool 1 "Cluster Spark batch chỉ chạy một ứng dụng tại một thời điểm"
     environment: &airflow-env
       <<: [*tz, *minio-env, *source-env]
@@ -434,6 +439,7 @@ services:
       SFTP_HOST: sftp
       SFTP_USER: ${SFTP_USER}
       SFTP_PASSWORD: ${SFTP_PASSWORD}
+      SFTP_KNOWN_HOSTS: /opt/sftp-known-hosts/known_hosts
       OPS_PG_HOST: postgres
       OPS_PG_DB: ${OPS_PG_DB}
       OPS_PG_USER: ${OPS_PG_USER}
@@ -446,6 +452,7 @@ services:
     volumes:
       - ..:/opt/project
       - sftp-data:/opt/project/data_generator/out/sftp
+      - sftp-known-hosts:/opt/sftp-known-hosts:ro
       - ../airflow/dags:/opt/airflow/dags
       - ../airflow/plugins:/opt/airflow/plugins
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -453,6 +460,8 @@ services:
     depends_on:
       postgres-accounts:
         condition: service_completed_successfully
+      sftp:
+        condition: service_healthy
     networks: [merchant_net]
     mem_limit: 800m
 
@@ -731,5 +740,7 @@ volumes:
   airflow-logs:
   trino-data:
   sftp-data:
+  sftp-host-keys:
+  sftp-known-hosts:
   kafka-cdc-data:
   payment-txn-checkpoints:

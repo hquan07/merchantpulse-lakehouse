@@ -1,10 +1,19 @@
-"""Trino default-deny rules, service accounts."""
+"""Trino default-deny rules, service accounts and the pinned SFTP host key."""
 
 import json
+import os
 import re
+import socket
 import subprocess
+import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import paramiko
+
+from code_etl.shared.utils import sftp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -73,6 +82,63 @@ class ServiceAccounts(unittest.TestCase):
         self.assertEqual(len(storage), 3)
         self.assertNotEqual(environment["iceberg-rest"]["CATALOG_JDBC_USER"], "postgres")
         self.assertIn("//airflow_app:", environment["airflow-scheduler"]["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"])
+
+
+class Server(paramiko.ServerInterface):
+    def __init__(self, attempts):
+        self.attempts = attempts
+
+    def check_auth_password(self, username, password):
+        self.attempts.append(username)
+        return paramiko.AUTH_SUCCESSFUL
+
+    def check_channel_request(self, kind, chanid):
+        return paramiko.OPEN_SUCCEEDED
+
+
+class PinnedHostKey(unittest.TestCase):
+    def serve(self, key):
+        listener = socket.create_server(("127.0.0.1", 0))
+        attempts, transports = [], []
+
+        def accept():
+            transport = paramiko.Transport(listener.accept()[0])
+            transports.append(transport)
+            transport.add_server_key(key)
+            transport.set_subsystem_handler("sftp", paramiko.SFTPServer)
+            try:
+                transport.start_server(server=Server(attempts))
+            except (paramiko.SSHException, EOFError):
+                pass
+
+        threading.Thread(target=accept, daemon=True).start()
+        self.addCleanup(lambda: [t.close() for t in transports])
+        self.addCleanup(listener.close)
+        return listener.getsockname()[1], attempts
+
+    def connect(self, server_key, pinned_key):
+        port, attempts = self.serve(server_key)
+        with tempfile.NamedTemporaryFile("w", suffix=".hosts") as known:
+            if pinned_key:
+                known.write(f"127.0.0.1 {pinned_key.get_name()} {pinned_key.get_base64()}\n")
+                known.flush()
+            env = {"SFTP_HOST": "127.0.0.1", "SFTP_PORT": str(port), "SFTP_USER": "u", "SFTP_PASSWORD": "p",
+                   "SFTP_KNOWN_HOSTS": known.name}
+            try:
+                with patch.dict(os.environ, env), sftp.connect() as client:
+                    self.assertIsNotNone(client)
+            finally:
+                self.attempts = attempts
+
+    def test_only_the_pinned_server_receives_the_password(self):
+        real, other = paramiko.ECDSAKey.generate(), paramiko.ECDSAKey.generate()
+        self.connect(real, real)
+        self.assertEqual(self.attempts, ["u"])
+        with self.assertRaises(paramiko.SSHException):
+            self.connect(other, real)
+        self.assertEqual(self.attempts, [])
+        with self.assertRaisesRegex(RuntimeError, "khóa ghim"):
+            self.connect(real, None)
 
 
 if __name__ == "__main__":

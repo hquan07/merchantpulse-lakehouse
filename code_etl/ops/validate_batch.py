@@ -16,6 +16,7 @@ from pathlib import Path
 import requests
 
 from code_etl.shared.utils.dates import date_range
+from code_etl.shared.utils.sftp import connect as connect_sftp
 from code_etl.shared.utils.yaml_loader import load_job_specs
 
 
@@ -236,14 +237,9 @@ def run_validation(start, end, snapshot, output=None, previous=None):
                 tr.query(f"SELECT {tc} FROM lakehouse.bronze.mdm_{table} WHERE cob_dt=DATE '{snapshot}'"),
             )
     # Read SFTP without modifying it and compare every business field to Bronze.
-    import paramiko
-
-    transport = paramiko.Transport((os.environ["SFTP_HOST"], 22))
-    transport.connect(username=os.environ["SFTP_USER"], password=os.environ["SFTP_PASSWORD"])
-    sftp = paramiko.SFTPClient.from_transport(transport)
     switch = {}
     file_digests = {}
-    try:
+    with connect_sftp() as sftp:
         for d in date_range(boundary, end):
             for kind, table, columns in [
                 ("pos_switch", "switch_pos", "txn_id,merchant_id,store_id,amount,event_time,switch_ref"),
@@ -279,9 +275,6 @@ def run_validation(start, end, snapshot, output=None, previous=None):
                     rows,
                     tr.query(f"SELECT {selected} FROM lakehouse.bronze.{table} WHERE cob_dt=DATE '{d}'"),
                 )
-    finally:
-        sftp.close()
-        transport.close()
     core_by = {t: (m, s, amount, d) for t, m, s, amount, d in pos_core}
     recon = []
     status_counts = defaultdict(int)
