@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from code_etl.streaming.realtime import projection_rows
 from dashboard import queries
 from dashboard.app import _cache, app
+from dashboard.auth import local_client
 from dashboard.cache import ResultCache, SingleFlight
 from dashboard.realtime import validated_series
 from dashboard.trino import QueryError, Trino
@@ -24,7 +25,7 @@ class DashboardContract(unittest.TestCase):
         strict.start()
         self.addCleanup(strict.stop)
         _cache.clear()
-        self.client = app.test_client()
+        self.client = local_client(app)
 
     def test_rejects_unsupported_filters_and_sql_injection(self):
         for path in (
@@ -443,7 +444,7 @@ class EndpointCacheContracts(unittest.TestCase):
             with self.subTest(tab=tab), patch("dashboard.app.trino.query", side_effect=self.query):
                 _cache.clear()
                 self.calls.clear()
-                client = app.test_client()
+                client = local_client(app)
                 self.assertEqual(client.get(f"/api/dashboard/{tab}").status_code, 200)
                 initial = len(self.calls)
                 self.assertEqual(client.get(f"/api/dashboard/{tab}?page=2").status_code, 200)
@@ -465,7 +466,7 @@ class EndpointCacheContracts(unittest.TestCase):
 
     def test_filter_change_reloads_aggregates_but_same_token_reuses_metadata(self):
         with patch("dashboard.app.trino.query", side_effect=self.query):
-            client = app.test_client()
+            client = local_client(app)
             for path in (
                 "/api/metadata",
                 "/api/metadata",
@@ -489,7 +490,7 @@ class EndpointCacheContracts(unittest.TestCase):
             return self.query(sql)
 
         def get():
-            with app.test_client() as client:
+            with local_client(app) as client:
                 return client.get("/api/dashboard/overview").status_code
 
         with patch("dashboard.app.trino.query", side_effect=query):
@@ -504,7 +505,7 @@ class EndpointCacheContracts(unittest.TestCase):
             patch.object(_cache, "_clock", lambda: clock[0]),
             patch("dashboard.app.trino.query", side_effect=self.query),
         ):
-            client = app.test_client()
+            client = local_client(app)
             for path in ("/api/metadata", "/api/dashboard/overview"):
                 self.assertEqual(client.get(path).status_code, 200)
             clock[0] = 40
@@ -522,9 +523,9 @@ class EndpointCacheContracts(unittest.TestCase):
 
     def test_cached_data_does_not_bypass_freshness_failure(self):
         with patch("dashboard.app.trino.query", side_effect=self.query):
-            self.assertEqual(app.test_client().get("/api/metadata").status_code, 200)
+            self.assertEqual(local_client(app).get("/api/metadata").status_code, 200)
         with patch("dashboard.app.trino.query", side_effect=QueryError("down")):
-            self.assertEqual(app.test_client().get("/api/metadata").status_code, 503)
+            self.assertEqual(local_client(app).get("/api/metadata").status_code, 503)
 
 
 class ShortResponseCacheContracts(unittest.TestCase):
@@ -557,7 +558,7 @@ class ShortResponseCacheContracts(unittest.TestCase):
         return []
 
     def test_warm_response_has_no_sql_then_rechecks_at_expiry(self):
-        client = app.test_client()
+        client = local_client(app)
         first = client.get("/api/metadata")
         self.assertEqual(first.status_code, 200)
         count = len(self.calls)
@@ -572,7 +573,7 @@ class ShortResponseCacheContracts(unittest.TestCase):
         self.assertGreater(len(self.calls), count + 2)
 
     def test_scope_separation_and_failure_after_expiry(self):
-        client = app.test_client()
+        client = local_client(app)
         self.assertEqual(client.get("/api/dashboard/overview").status_code, 200)
         n = len(self.calls)
         self.assertEqual(client.get("/api/dashboard/overview?merchant_id=M000001").status_code, 200)
@@ -590,8 +591,8 @@ class ShortResponseCacheContracts(unittest.TestCase):
             return result
 
         with patch.object(self.mod.trino, "query", side_effect=changing):
-            self.assertEqual(app.test_client().get("/api/metadata").status_code, 503)
-        self.assertEqual(app.test_client().get("/api/metadata").status_code, 200)
+            self.assertEqual(local_client(app).get("/api/metadata").status_code, 503)
+        self.assertEqual(local_client(app).get("/api/metadata").status_code, 200)
 
     def test_pool_is_shared_across_requests_and_never_exceeds_four_data_queries(self):
         lock = threading.Lock()
@@ -644,7 +645,7 @@ class ExportContract(unittest.TestCase):
             patch("dashboard.app.read_freshness", return_value=[{"token": "same"}]),
             patch("dashboard.app.trino.query", side_effect=query),
         ):
-            response = app.test_client().get("/api/dashboard/merchant/export?merchant_id=M000001")
+            response = local_client(app).get("/api/dashboard/merchant/export?merchant_id=M000001")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("123456789012345.67", body)
@@ -661,7 +662,7 @@ class ExportContract(unittest.TestCase):
                 patch("dashboard.app.read_freshness", return_value=[]),
                 patch("dashboard.app.trino.query", side_effect=[[{"id": 0}] * 500, extra]),
             ):
-                response = app.test_client().get("/api/dashboard/overview/export")
+                response = local_client(app).get("/api/dashboard/overview/export")
                 self.assertEqual(response.status_code, expected)
 
     def test_source_change_refuses_file(self):
@@ -669,13 +670,13 @@ class ExportContract(unittest.TestCase):
             patch("dashboard.app.read_freshness", side_effect=[[{"token": "a"}], [{"token": "b"}]]),
             patch("dashboard.app.trino.query", return_value=[]),
         ):
-            response = app.test_client().get("/api/dashboard/merchant/export")
+            response = local_client(app).get("/api/dashboard/merchant/export")
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("attachment", response.headers.get("Content-Disposition", ""))
 
     def test_export_filters_are_allowlisted(self):
         with patch("dashboard.app.trino.query") as query:
-            response = app.test_client().get("/api/dashboard/merchant/export?sql=DROP")
+            response = local_client(app).get("/api/dashboard/merchant/export?sql=DROP")
         self.assertEqual(response.status_code, 400)
         query.assert_not_called()
 
@@ -712,7 +713,7 @@ class RealtimeChartContract(unittest.TestCase):
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]) as query,
         ):
-            data = app.test_client().get("/api/dashboard/realtime?window_minutes=15").get_json()
+            data = local_client(app).get("/api/dashboard/realtime?window_minutes=15").get_json()
         self.assertEqual(query.call_count, 1)
         self.assertIn("series_json", query.call_args.args[0])
         self.assertEqual(data["series_status"], "available")
@@ -741,7 +742,7 @@ class RealtimeChartContract(unittest.TestCase):
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]),
         ):
-            data = app.test_client().get("/api/dashboard/realtime").get_json()
+            data = local_client(app).get("/api/dashboard/realtime").get_json()
         self.assertEqual(data["status"], "fresh")
         self.assertEqual(data["series_status"], "unavailable")
         self.assertIsNone(data["series"])

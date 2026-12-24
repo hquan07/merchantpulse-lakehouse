@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 from code_etl.streaming.payment_txn import require_retained_offsets
 from dashboard import metrics
 from dashboard.app import app
+from dashboard.auth import local_client
 from dashboard.cache import ResultCache
 from tools import local_ops as ops
 from tools import start
@@ -94,7 +95,7 @@ class StartTests(unittest.TestCase):
 
 class ApiTelemetryTests(unittest.TestCase):
     def setUp(self):
-        self.client = app.test_client()
+        self.client = local_client(app)
         metrics._COUNTERS.clear()
         metrics._HISTOGRAMS.clear()
 

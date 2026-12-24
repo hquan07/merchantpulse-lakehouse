@@ -21,6 +21,7 @@ from code_etl.streaming.contract import boundary, parse_event, validate_targets
 from code_etl.streaming.realtime import projection_rows
 from dashboard.analytics import report
 from dashboard.app import app
+from dashboard.auth import local_client
 from dashboard.producer import producer_status
 from data_generator.realtime import generate, sample, select_pairs
 from tools.cdc.p10_catalog import EXPORT_SQL, master_sql, validate_snapshot
@@ -369,7 +370,7 @@ class CdcBusinessAnalytics(unittest.TestCase):
         self.assertEqual(body["summary"]["revenue"], "9007199254740997.50")
 
     def test_endpoint_is_one_bounded_projection_query_and_rejects_sql_filters(self):
-        client = app.test_client()
+        client = local_client(app)
         with (
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]) as query,
@@ -389,7 +390,7 @@ class CdcBusinessAnalytics(unittest.TestCase):
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]),
         ):
-            body = app.test_client().get("/api/dashboard/realtime/analytics?window_minutes=5").get_json()
+            body = local_client(app).get("/api/dashboard/realtime/analytics?window_minutes=5").get_json()
         self.assertEqual(body["status"], "unavailable")
         self.assertIsNone(body["summary"])
 

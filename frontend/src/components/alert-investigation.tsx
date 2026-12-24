@@ -259,7 +259,9 @@ export function AlertInvestigation({
       <ol className="case-journal">
         {entries.map((r) => (
           <li key={r.version}>
-            {new Date(r.at).toLocaleString("vi-VN")} · {r.owner || "Hệ thống"} ·{" "}
+            {new Date(r.at).toLocaleString("vi-VN")} ·{" "}
+            {r.actor || "Không rõ người thao tác"}
+            {" · "}phụ trách {r.owner || "chưa nhận"} ·{" "}
             {r.previous ? labels[r.previous] : "Khởi tạo"} → {labels[r.status]}
             <br />
             {r.reason} {r.note}

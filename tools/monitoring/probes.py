@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import socket
@@ -32,11 +33,17 @@ DAGS = (
     "merchant_insights_dag",
     *(f"gold_{table}_dag" for table in GOLD),
 )
+API_URL = os.getenv("MONITOR_API_URL", "").rstrip("/")
+API_TOKEN = os.getenv("MONITOR_API_TOKEN", "")
 RECON_STATUSES = ("MATCHED", "AMOUNT_MISMATCH", "MISSING_IN_CORE", "MISSING_IN_SWITCH")
 
 
 def read_http(url, *, timeout=3, limit=2_000_000):
-    with urlopen(Request(url, headers={"X-Trino-User": "merchantpulse_dashboard"}), timeout=timeout) as response:
+    headers = {"X-Trino-User": "merchantpulse_dashboard"}
+    # The dashboard API needs a login; every other probed endpoint must never receive its token.
+    if API_TOKEN and url.startswith(API_URL + "/api/"):
+        headers["Authorization"] = "Bearer " + API_TOKEN
+    with urlopen(Request(url, headers=headers), timeout=timeout) as response:
         body = response.read(limit + 1)
     if len(body) > limit:
         raise ValueError("response too large")

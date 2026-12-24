@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from dashboard import metrics, queries
+from dashboard import auth, metrics, queries
 from dashboard.analytics import ID
 from dashboard.analytics import report as analytics_report
 from dashboard.cache import ResultCache, SingleFlight
@@ -534,5 +534,6 @@ def headers(response):
     return response
 
 
+auth.register(app)
 register_insights(app, lambda: trino)
 register_workflow(app, lambda: trino)

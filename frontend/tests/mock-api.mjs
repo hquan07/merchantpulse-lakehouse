@@ -68,13 +68,16 @@ createServer(async (req, res) => {
     });
     res.end(JSON.stringify(body));
   };
-  if (u.pathname === "/api/workflow/cases") {
+  if (u.pathname === "/api/auth/session")
+    body = { user: { name: "lan", role: "operator" } };
+  else if (u.pathname === "/api/workflow/cases") {
     if (req.method === "POST") {
       let raw = "";
       for await (const chunk of req) raw += chunk;
       const data = JSON.parse(raw);
       const entry = {
         ...data,
+        actor: "lan",
         version: history.length + 1,
         previous: history[0]?.status || "new",
         at: new Date().toISOString(),

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { AuthGate } from "@/components/auth-gate";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "MerchantPulse | Thanh toán & hiệu quả kinh doanh",
@@ -15,7 +16,9 @@ export default function RootLayout({
     <html lang="vi">
       <body>
         <Suspense fallback={<p className="loading">Đang mở MerchantPulse…</p>}>
-          <AppShell>{children}</AppShell>
+          <AuthGate>
+            <AppShell>{children}</AppShell>
+          </AuthGate>
         </Suspense>
       </body>
     </html>

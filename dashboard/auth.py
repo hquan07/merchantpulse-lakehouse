@@ -1,0 +1,215 @@
+"""Đăng nhập dashboard: phiên cookie ký, mật khẩu băm scrypt, quyền xem hoặc vận hành.
+
+Người dùng nằm trong một file JSON do lệnh sau tạo, không có tài khoản hay mật khẩu mặc định:
+    python -m dashboard.auth add TEN --role operator
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import hmac
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+from datetime import timedelta
+from pathlib import Path
+
+from flask import g, jsonify, redirect, render_template, request, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+ROLES = ("viewer", "operator")
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{1,39}")
+MIN_PASSWORD = 12
+PUBLIC = {"login_page", "login_api", "session_info", "static", "service_status", "prometheus_metrics"}
+# Khóa WSGI cho client chạy trong cùng tiến trình (test, nghiệm thu). Header HTTP luôn có tiền tố HTTP_ nên
+# không thể đặt được khóa này từ bên ngoài.
+LOCAL_USER = "merchantpulse.local_user"
+MAX_FAILURES, LOCK_SECONDS = 5, 60
+_failures: dict[str, list[float]] = {}
+_lock = threading.Lock()
+_dummy = generate_password_hash(secrets.token_hex(16))
+
+
+def users_path() -> Path:
+    return Path(os.getenv("MP_DASHBOARD_USERS", ".dashboard/users.json"))
+
+
+def users() -> dict[str, dict]:
+    path = users_path()
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def write_private(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    temporary = path.with_suffix(".tmp")
+    with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as out:
+        out.write(text)
+    temporary.replace(path)
+
+
+def secret_key() -> str:
+    """Khóa ký phiên: từ môi trường, hoặc file cạnh danh sách người dùng để phiên sống qua restart.
+
+    File do save_user tạo. Chưa có người dùng thì không ai đăng nhập được, nên một khóa tạm trong bộ nhớ là đủ.
+    """
+    if key := os.getenv("MP_DASHBOARD_SECRET_KEY"):
+        if len(key) < 32:
+            raise ValueError("MP_DASHBOARD_SECRET_KEY cần ít nhất 32 ký tự")
+        return key
+    path = users_path().with_name("session.key")
+    return path.read_text() if path.exists() else secrets.token_hex(32)
+
+
+def save_user(name: str, password: str, role: str) -> None:
+    if not NAME.fullmatch(name) or role not in ROLES:
+        raise ValueError("Tên gồm 2–40 chữ, số, dấu . _ - và quyền là viewer hoặc operator")
+    if len(password) < MIN_PASSWORD:
+        raise ValueError(f"Mật khẩu cần ít nhất {MIN_PASSWORD} ký tự")
+    key = users_path().with_name("session.key")
+    if not key.exists():
+        write_private(key, secrets.token_hex(32))
+    record = {"password": generate_password_hash(password), "role": role}
+    write_private(users_path(), json.dumps({**users(), name: record}, indent=2) + "\n")
+
+
+def _stamp(record: dict) -> str:
+    """Đổi mật khẩu hoặc xóa người dùng làm mọi phiên cũ hết hiệu lực."""
+    return record["password"][-16:]
+
+
+def current_user() -> dict | None:
+    if local := request.environ.get(LOCAL_USER):
+        return local
+    name = session.get("user")
+    record = users().get(name) if name else None
+    if record and hmac.compare_digest(session.get("stamp", ""), _stamp(record)):
+        return {"name": name, "role": record["role"]}
+    token, given = os.getenv("MP_DASHBOARD_SERVICE_TOKEN", ""), request.headers.get("Authorization", "")
+    if len(token) >= 32 and hmac.compare_digest(given.encode(), f"Bearer {token}".encode()):
+        return {"name": "service", "role": "viewer"}
+    return None
+
+
+def actor() -> str | None:
+    """Người đang thao tác, lấy từ phiên chứ không từ nội dung gửi lên."""
+    user = g.get("user")
+    return user["name"] if user else None
+
+
+def sign_in(name: str, password: str) -> str | None:
+    """Mở phiên; trả lý do nếu từ chối. Tên không tồn tại vẫn tốn thời gian băm như thường."""
+    now = time.monotonic()
+    with _lock:
+        recent = [t for t in _failures.get(name, []) if now - t < LOCK_SECONDS]
+        if len(recent) >= MAX_FAILURES:
+            return "Sai quá nhiều lần. Thử lại sau một phút."
+        # Ghi trước khi băm để các yêu cầu song song không vượt được giới hạn
+        if len(_failures) > 1000:
+            _failures.clear()
+        _failures[name] = [*recent, now]
+    record = users().get(name)
+    if not check_password_hash(record["password"] if record else _dummy, password) or not record:
+        return "Sai tên đăng nhập hoặc mật khẩu."
+    with _lock:
+        _failures.pop(name, None)
+    session.clear()
+    session.permanent = True
+    session.update(user=name, stamp=_stamp(record))
+    return None
+
+
+def register(app) -> None:
+    app.secret_key = secret_key()
+    app.config.update(
+        SESSION_COOKIE_NAME="mp_session",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Strict",
+        SESSION_COOKIE_SECURE=os.getenv("MP_DASHBOARD_HTTPS") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+    )
+
+    @app.before_request
+    def require_login():
+        g.user = current_user()
+        if request.endpoint in PUBLIC:
+            return None
+        if g.user is None:
+            if request.path.startswith("/api/"):
+                return jsonify(error="Cần đăng nhập."), 401
+            return redirect("/login")
+        if request.method not in ("GET", "HEAD", "OPTIONS") and request.endpoint != "logout":
+            if g.user["role"] != "operator":
+                return jsonify(error="Tài khoản chỉ có quyền xem."), 403
+        return None
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login_page():
+        error = None
+        if request.method == "POST":
+            error = sign_in(request.form.get("name", "")[:40], request.form.get("password", "")[:200])
+            if error is None:
+                return redirect("/")
+        return render_template("login.html", error=error), 401 if error else 200
+
+    @app.post("/api/auth/login")
+    def login_api():
+        body = request.get_json(silent=True)
+        name, password = (body.get("name"), body.get("password")) if isinstance(body, dict) else (None, None)
+        if not isinstance(name, str) or not isinstance(password, str) or len(name) > 40 or len(password) > 200:
+            return jsonify(error="Cần tên đăng nhập và mật khẩu."), 400
+        if error := sign_in(name, password):
+            return jsonify(error=error), 401
+        return jsonify(user=current_user())
+
+    @app.get("/api/auth/session")
+    def session_info():
+        return jsonify(user=g.user)
+
+    @app.post("/api/auth/logout")
+    def logout():
+        session.clear()
+        return jsonify(user=None)
+
+
+def local_client(app, name: str = "local-check", role: str = "operator"):
+    """Client trong cùng tiến trình cho test và công cụ nghiệm thu; không mở đường đăng nhập qua HTTP."""
+    client = app.test_client()
+    client.environ_base[LOCAL_USER] = {"name": name, "role": role}
+    return client
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Quản lý người dùng dashboard")
+    commands = parser.add_subparsers(dest="command", required=True)
+    add = commands.add_parser("add", help="thêm người dùng hoặc đổi mật khẩu")
+    add.add_argument("name")
+    add.add_argument("--role", choices=ROLES, default="viewer")
+    commands.add_parser("remove", help="xóa người dùng").add_argument("name")
+    commands.add_parser("list", help="liệt kê người dùng")
+    args = parser.parse_args()
+    if args.command == "list":
+        for name, record in users().items():
+            print(name, record["role"])
+    elif args.command == "remove":
+        remaining = users()
+        if remaining.pop(args.name, None) is None:
+            sys.exit("Không có người dùng này")
+        write_private(users_path(), json.dumps(remaining, indent=2) + "\n")
+    else:
+        password = getpass.getpass("Mật khẩu: ")
+        if password != getpass.getpass("Nhập lại: "):
+            sys.exit("Hai lần nhập không khớp")
+        try:
+            save_user(args.name, password, args.role)
+        except ValueError as exc:
+            sys.exit(str(exc))
+        print(f"Đã lưu {args.name}")
+
+
+if __name__ == "__main__":
+    main()

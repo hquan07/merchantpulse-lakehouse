@@ -5,11 +5,12 @@ from time import monotonic, sleep
 from unittest.mock import patch
 
 from dashboard.app import app
+from dashboard.auth import local_client
 from tests.test_insights import ApiTests
 
 
 def measure():
-    http = app.test_client()
+    http = local_client(app)
     result = {}
     with (
         patch("dashboard.app.read_freshness", return_value=[{"gold_updated_at": "same"}]),
