@@ -2,7 +2,8 @@
 
 Ngày xử lý do nguồn quyết định, không do đồng hồ: `plan_day` chạy tiếp ngày còn dở, hoặc lấy ngày kế tiếp của nguồn.
 Nguồn đang chậm hơn hôm qua thì run thành công tự gọi run tiếp theo, nên pipeline bắt kịp từng ngày một, đúng thứ tự.
-Bảng và phụ thuộc lấy từ YAML, giống các DAG lẻ; các DAG lẻ vẫn dùng để chạy lại từng bảng.
+Bảng và phụ thuộc lấy từ YAML, giống các DAG lẻ. Khác ở chỗ nhiều bảng chạy chung một phiên Spark
+(`spark_groups`) để khỏi trả giá khởi động cho từng bảng; các DAG lẻ vẫn dùng để chạy lại từng bảng.
 """
 from __future__ import annotations
 
@@ -12,18 +13,34 @@ from airflow import DAG
 from airflow.models.param import Param
 from airflow.operators.python import PythonOperator, ShortCircuitOperator
 from airflow.operators.trigger_dagrun import TriggerDagRunOperator
-from airflow.utils.task_group import TaskGroup
 
-from code_etl.shared.utils.yaml_loader import load_job_specs, topo_sort
+from code_etl.shared.utils.yaml_loader import JobSpec, load_job_specs, topo_sort
 from common import DEFAULT_ARGS, START_DATE
 from failure import alert_run_timeout, table_failure
 from sftp_fetch import fetch_to_landing
 from source_day import simulate_day
-from table_dag import add_table_tasks
+from spark_task import make_spark_group
+from table_dag import insight_datasets
 
 DAG_ID = "daily_pipeline_dag"
 DAY = "{{ ti.xcom_pull(task_ids='plan_day') }}"
-SPECS = topo_sort(load_job_specs("bronze,silver,gold"))
+
+
+def spark_groups(specs: list[JobSpec]) -> dict[str, list[JobSpec]]:
+    """Chia bảng thành các nhóm chạy chung một Spark: mỗi tầng một nhóm, cộng nhóm `switch`.
+
+    `switch` gồm file đối soát và mọi bảng phụ thuộc nó, để thiếu file Switch không chặn doanh thu của ngày.
+    """
+    groups: dict[str, list[JobSpec]] = {"bronze": [], "silver": [], "gold": [], "switch": []}
+    behind_switch: set[str] = set()
+    for spec in topo_sort(specs):
+        if spec.type == "ingestion_file" or behind_switch.intersection(spec.source_tables):
+            behind_switch.add(spec.table_id)
+        groups["switch" if spec.table_id in behind_switch else spec.schema].append(spec)
+    return groups
+
+
+GROUPS = spark_groups(load_job_specs("bronze,silver,gold"))
 
 
 def plan_day(requested: str, run_id: str) -> str | None:
@@ -97,18 +114,14 @@ with DAG(
     )
     planned >> source >> fetch
 
-    groups: dict[str, TaskGroup] = {}
-    layers = {}
-    for layer in ("bronze", "silver", "gold"):
-        with TaskGroup(group_id=layer) as layers[layer]:
-            for spec in (s for s in SPECS if s.schema == layer):
-                with TaskGroup(group_id=spec.table) as groups[spec.table_id]:
-                    add_table_tasks(spec, DAG_ID, cob_dt=DAY)
-    for spec in SPECS:
-        if spec.schema == "bronze":
-            (fetch if spec.type == "ingestion_file" else source) >> groups[spec.table_id]
-        for table_id in spec.source_tables:
-            groups[table_id] >> groups[spec.table_id]
+    # Mỗi nhóm là một spark-submit; khởi động Spark tốn nhiều thời gian hơn tính một bảng nhỏ
+    sparks = {name: make_spark_group(f"spark_{name}", specs, DAG_ID, DAY, outlets=insight_datasets(specs))
+              for name, specs in GROUPS.items()}
+    owner = {spec.table_id: name for name, specs in GROUPS.items() for spec in specs}
+    for name, specs in GROUPS.items():
+        (fetch if name == "switch" else source) >> sparks[name]
+        for upstream in {owner[table] for spec in specs for table in spec.source_tables} - {name}:
+            sparks[upstream] >> sparks[name]
 
     checked = PythonOperator(
         task_id="quality", python_callable=quality, on_failure_callback=on_failure,
@@ -122,4 +135,4 @@ with DAG(
         op_kwargs={"day": DAY, "run_id": "{{ run_id }}"},
     )
     next_day = TriggerDagRunOperator(task_id="next_day", trigger_dag_id=DAG_ID)
-    list(layers.values()) >> checked >> fresh >> finished >> next_day
+    list(sparks.values()) >> checked >> fresh >> finished >> next_day

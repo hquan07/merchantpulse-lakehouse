@@ -10,9 +10,9 @@ from datetime import timedelta
 
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
 
-from code_etl.shared.utils.yaml_loader import load_job_spec
+from code_etl.shared.utils.yaml_loader import JobSpec, load_job_spec
 from common import COB_DT, PROJECT
-from failure import table_failure
+from failure import table_failure, tables_failure
 
 # Cấu hình mặc định cho mọi job. Số nhỏ là cố ý: laptop 16GB, worker chỉ 1800m và pool chỉ 1 slot
 # (ngân sách RAM ở đầu docker-compose.yml), nên một job không được chiếm quá ~1,8GB.
@@ -55,3 +55,16 @@ def make_spark_task(task_id: str, configs: str, cob_dt: str = COB_DT, **kwargs) 
     args = ["--configs", configs, "--cob_dt", cob_dt]
     return make_spark_submit(task_id, "code_etl/run_job.py", args,
                              on_failure_callback=table_failure(spec.schema, spec.table, cob_dt), **kwargs)
+
+
+def make_spark_group(task_id: str, specs: list[JobSpec], dag_id: str, cob_dt: str = COB_DT,
+                     **kwargs) -> SparkSubmitOperator:
+    """Nhiều bảng trong MỘT spark-submit: chỉ trả giá khởi động Spark một lần.
+
+    run_job tự sắp thứ tự theo `source.tables` và ghi cờ R/S cho từng bảng ngay khi bảng đó xong. Thử lại thì làm lại
+    cả nhóm; mọi job ghi đè hoặc MERGE theo khóa nên bảng đã xong không đổi kết quả.
+    """
+    args = ["--configs", ",".join(spec.config for spec in specs), "--cob_dt", cob_dt, "--write_flags", dag_id]
+    return make_spark_submit(task_id, "code_etl/run_job.py", args,
+                             on_failure_callback=tables_failure([(s.schema, s.table) for s in specs], cob_dt),
+                             **kwargs)

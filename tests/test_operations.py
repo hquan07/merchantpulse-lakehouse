@@ -203,8 +203,9 @@ class BatchTelemetryTests(unittest.TestCase):
         ):
             job = job_class.return_value.return_value
             job.run.return_value = 12
-            run_job.run_one(spec, ctx, True)
+            run_job.run_one(spec, ctx, "daily")
             self.assertEqual([call.args[4] for call in flag.call_args_list], ["R", "S"])
+            self.assertEqual({call.args[0] for call in flag.call_args_list}, {"daily"})
             self.assertEqual([call.args[2] for call in event.call_args_list], ["job_started", "job_succeeded"])
             self.assertEqual(event.call_args.kwargs["rows"], 12)
             self.assertEqual(event.call_args.kwargs["run_id"], "run-test")
@@ -213,10 +214,18 @@ class BatchTelemetryTests(unittest.TestCase):
             event.reset_mock()
             job.run.side_effect = RuntimeError("failed fixture")
             with self.assertRaises(RuntimeError):
-                run_job.run_one(spec, ctx, True)
+                run_job.run_one(spec, ctx, "daily")
             self.assertEqual([call.args[4] for call in flag.call_args_list], ["R"])
             self.assertEqual([call.args[2] for call in event.call_args_list], ["job_started", "job_failed"])
             self.assertEqual(event.call_args.kwargs["error_class"], "RuntimeError")
+
+    def test_flag_name_is_optional_and_defaults_to_the_history_load(self):
+        from code_etl.run_job import parse_args
+
+        base = ["--configs", "gold", "--cob_dt", "2026-11-30"]
+        self.assertIsNone(parse_args(base).write_flags)
+        self.assertEqual(parse_args([*base, "--write_flags"]).write_flags, "history_load")
+        self.assertEqual(parse_args([*base, "--write_flags", "daily_pipeline_dag"]).write_flags, "daily_pipeline_dag")
 
 
 spec = importlib.util.spec_from_file_location(

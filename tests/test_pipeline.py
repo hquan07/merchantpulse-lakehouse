@@ -148,15 +148,54 @@ class DagStructure(unittest.TestCase):
     def test_daily_pipeline_contains_every_table_in_dependency_order(self):
         from code_etl.shared.utils.yaml_loader import load_job_specs
 
-        specs = load_job_specs("bronze,silver,gold")
-        for spec in specs:
-            start = self.daily.get_task(f"{spec.table_id}.start_flag")
-            for source in spec.source_tables:
-                self.assertIn(f"{source}.end_flag", start.upstream_task_ids)
+        specs = {spec.config: spec for spec in load_job_specs("bronze,silver,gold")}
+        groups = {}
+        for task in self.daily.tasks:
+            if task.task_id.startswith("spark_"):
+                args = task.application_args
+                self.assertEqual(args[args.index("--write_flags") + 1], "daily_pipeline_dag")
+                groups[task.task_id] = args[args.index("--configs") + 1].split(",")
+        self.assertEqual(set(groups), {"spark_bronze", "spark_silver", "spark_gold", "spark_switch"})
+        self.assertEqual(sorted(sum(groups.values(), [])), sorted(specs))  # every table exactly once
+        owner = {specs[config].table_id: name for name, configs in groups.items() for config in configs}
+        for name, configs in groups.items():
+            upstream = {task.task_id for task in self.daily.get_task(name).get_flat_relatives(upstream=True)}
+            self.assertIn("source", upstream)
+            for config in configs:
+                for table in specs[config].source_tables:
+                    self.assertIn(owner[table], {name, *upstream}, f"{config} reads {table}")
         before_quality = {task.task_id for task in self.daily.get_task("quality").get_flat_relatives(upstream=True)}
-        self.assertLessEqual({f"{spec.table_id}.end_flag" for spec in specs}, before_quality)
+        self.assertLessEqual(set(groups), before_quality)
         self.assertEqual(self.daily.max_active_runs, 1)
         self.assertLess(self.daily.dagrun_timeout, timedelta(days=1))
+
+    def test_missing_switch_file_does_not_block_revenue(self):
+        behind_fetch = {task.task_id for task in self.daily.get_task("fetch_switch_files").get_flat_relatives()}
+        self.assertIn("spark_switch", behind_fetch)
+        self.assertFalse({"spark_bronze", "spark_silver", "spark_gold"} & behind_fetch)
+
+    def test_insights_still_hears_about_every_input_table(self):
+        published = {dataset.uri for task in self.daily.tasks for dataset in task.outlets}
+        self.assertEqual(published, {f"merchantpulse://gold/{table}" for table in
+                                     ("rpt_store_daily", "rpt_pos_recon_daily", "mart_merchant_360")})
+
+    def test_group_failure_flags_only_unfinished_tables(self):
+        from unittest.mock import MagicMock, patch
+
+        callback = self.daily.get_task("spark_gold").on_failure_callback
+        context = {"ti": MagicMock(dag_id="daily_pipeline_dag", run_id="r"), "task": MagicMock()}
+        context["task"].render_template.return_value = "2026-12-01"
+        with (
+            patch("code_etl.shared.ops.alerts.send_alert") as alert,
+            patch("code_etl.shared.ops.flags.latest_statuses", return_value={"rpt_store_daily": "S"}),
+            patch("code_etl.shared.ops.flags.write_flag") as flag,
+        ):
+            callback(context)
+        alert.assert_called_once()
+        flagged = {call.args[2] for call in flag.call_args_list}
+        self.assertNotIn("rpt_store_daily", flagged)
+        self.assertIn("rpt_store_period", flagged)
+        self.assertEqual({call.args[4] for call in flag.call_args_list}, {"F"})
 
     def test_one_day_is_used_by_every_task(self):
         for task in self.daily.tasks:

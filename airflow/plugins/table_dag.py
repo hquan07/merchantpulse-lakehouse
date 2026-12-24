@@ -20,12 +20,15 @@ from spark_task import make_spark_task
 INSIGHT_INPUTS = ("gold.rpt_store_daily", "gold.rpt_pos_recon_daily", "gold.mart_merchant_360")
 
 
+def insight_datasets(specs: list[JobSpec]) -> list[Dataset]:
+    return [Dataset("merchantpulse://gold/" + s.table) for s in specs if s.table_id in INSIGHT_INPUTS]
+
+
 def add_table_tasks(spec: JobSpec, dag_id: str, *, cob_dt: str = COB_DT, **spark_options):
     """Chuỗi start_flag → spark → end_flag của một bảng trong DAG đang mở; trả task đầu tiên."""
     start = make_flag_task("start_flag", spec, status="R", job_name=dag_id, cob_dt=cob_dt)
     end = make_flag_task("end_flag", spec, status="S", job_name=dag_id, cob_dt=cob_dt)
-    if spec.table_id in INSIGHT_INPUTS:
-        end.outlets = [Dataset("merchantpulse://gold/" + spec.table)]
+    end.outlets = insight_datasets([spec])
     start >> make_spark_task(f"spark_{spec.table}", configs=spec.config, cob_dt=cob_dt, **spark_options) >> end
     return start
 
