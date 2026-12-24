@@ -42,12 +42,14 @@ class JobContext:
     cob_dt:  ngày dữ liệu đang xử lý (không phải ngày giao dịch, D10).
     rebuild: chỉ SCD2 dùng: xóa dim rồi phát lại Bronze từ đầu (`--rebuild`).
     run_id:  mã lần chạy (run_id của Airflow hoặc `manual-xxxx`), ghi vào bảng cờ để truy vết.
+    changed_days: ngày giao dịch cũ phải tính lại vì Silver đã đổi (ops/refresh_changed_gold.py).
     """
 
     spark: SparkSession
     cob_dt: date
     rebuild: bool
     run_id: str
+    changed_days: tuple[date, ...] = ()
 
 
 class BaseJob:

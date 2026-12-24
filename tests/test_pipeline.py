@@ -107,8 +107,8 @@ class Alerts(unittest.TestCase):
         self.assertNotIn("secret-token", "\n".join(logs.output))
 
     def test_failed_status_is_accepted_by_code_and_schema(self):
-        ddl = (ROOT / "ddl/ops/10_ops.sql").read_text()
-        checks = re.findall(r"CHECK \(status IN \(([^)]*)\)\)", ddl)
+        flag_table = (ROOT / "ddl/ops/10_ops.sql").read_text().split("CREATE TABLE IF NOT EXISTS ops.gold_sync")[0]
+        checks = re.findall(r"CHECK \(status IN \(([^)]*)\)\)", flag_table)
         self.assertEqual(len(checks), 2)
         for allowed in checks:
             self.assertEqual({value.strip(" '") for value in allowed.split(",")}, set(flags.STATUSES))
@@ -134,7 +134,7 @@ class DagStructure(unittest.TestCase):
 
     def test_all_dags_import(self):
         self.assertEqual(self.bag.import_errors, {})
-        self.assertEqual(len(self.bag.dags), 34)
+        self.assertEqual(len(self.bag.dags), 35)
 
     def test_every_task_retries_and_alerts(self):
         for dag in self.bag.dags.values():
