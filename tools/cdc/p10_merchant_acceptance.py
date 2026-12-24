@@ -7,17 +7,17 @@ import time
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import urlopen
 
 from tools.cdc.p9_demo import save
 from tools.cdc.p10_demo import generate, verified
 from tools.cdc.p10_merchants import fixture_ids
 from tools.cdc.p10_service import control, lock, read
+from tools.dashboard_api import open_api
 
 
 def response(minutes=15, **filters):
     params = urlencode(dict(window_minutes=minutes, **filters))
-    with urlopen("http://127.0.0.1:8090/api/dashboard/realtime/analytics?" + params, timeout=10) as reply:
+    with open_api("http://127.0.0.1:8090/api/dashboard/realtime/analytics?" + params, timeout=10) as reply:
         return json.load(reply)
 
 

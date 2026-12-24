@@ -36,8 +36,9 @@ Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
    Trino ──► view lakehouse.serving ──► DBeaver / BI; truy vấn mẫu trong sql/trino/
 
  ĐIỀU PHỐI: Airflow chạy `spark-submit run_job.py --configs <YAML> --cob_dt <ngày>`;
-            mỗi bảng ghi cờ R (đang chạy) / S (xong) vào Postgres `ops.flag_job_etl`;
-            DAG sau dùng SqlSensor chờ cờ S của bảng nó đọc.
+            `daily_pipeline_dag` chạy trọn một ngày: nguồn → Bronze → Silver → Gold → đối soát → độ mới;
+            mỗi bảng ghi cờ R (đang chạy) / S (xong) / F (lỗi hẳn) vào Postgres `ops.flag_job_etl`;
+            DAG lẻ của từng bảng dùng SqlSensor chờ cờ S của bảng nó đọc.
 ```
 
 ## 2. Công nghệ và lý do chọn
@@ -79,22 +80,32 @@ Gold chỉ đọc Silver/Gold, không đọc Bronze. PII chỉ ra khỏi Silver 
 dẫn xuất từ nó. Trong Airflow, `cob_dt` lấy từ `data_interval_start` đổi sang giờ VN: run theo lịch 01:00 ngày D xử lý
 `cob_dt = D − 1`. Không dùng `{{ ds }}` vì là ngày UTC. Trigger tay: `--conf '{"cob_dt":"YYYY-MM-DD"}'`.
 
-### DAG (30 DAG)
+### DAG (34 DAG)
 
 | Nhóm | DAG | Cách dựng |
 |---|---|---|
+| **Hằng ngày (1)** | `daily_pipeline_dag`, 01:00 | Một DAG cho cả ngày. Task của từng bảng sinh từ YAML bằng cùng hàm với DAG lẻ (`add_table_tasks`), phụ thuộc lấy từ `source.tables` |
 | Bronze (3) | `bronze_core_dag`, `bronze_mdm_dag`, `bronze_switch_dag` | **1 DAG mỗi nguồn**, mỗi bảng một TaskGroup độc lập `start_flag → ingest → end_flag` |
 | Silver (11) | 8 `silver_dim_*_dag`, 3 `silver_fact_*_dag` | **1 DAG mỗi bảng**: `check_source → start_flag → spark_<bảng> → end_flag` |
 | Gold (7) | 6 `gold_rpt_*_dag`, `gold_mart_merchant_360_dag` | như Silver |
 | Backfill (6) | `backfill_{core,switch,silver,gold}_dag`, `history_load_dag`, `batch_window_dag` | P4 dùng window thủ công ≤7 ngày, có boundary, lock, JVM ngắn và gate nguồn; các đường dài cũ chưa nghiệm chứng toàn dải |
-| Vận hành (3) | `ops_create_tables_dag`, `ops_iceberg_maintenance_dag`, `source_simulate_dag` | tạo bảng, dọn file Iceberg, giả lập nguồn |
+| Vận hành (4) | `ops_create_tables_dag`, `ops_iceberg_maintenance_dag`, `source_simulate_dag`, `data_freshness_dag` (08:00) | tạo bảng, dọn file Iceberg, giả lập nguồn, báo động khi Gold cũ hơn hôm qua |
+| Phân tích và CDC (2) | `merchant_insights_dag`, `realtime_source_dag` | Insights chạy theo Dataset của ba bảng Gold; nguồn phát thử cho CDC |
 
-Lịch (giờ VN): Bronze 01:00 → Silver dim 02:00 → Silver fact 02:30 → Gold 03:00 – 03:30. Lịch chỉ là mốc thức dậy; thứ tự thật
-do cờ quyết định.
+Chỉ `daily_pipeline_dag` và `data_freshness_dag` có lịch hằng ngày. DAG lẻ của từng bảng có `schedule=None`, dùng khi học hoặc
+chạy lại một bảng.
+
+**Chọn ngày.** `daily_pipeline_dag` không lấy ngày từ đồng hồ. Master ở nguồn bị ghi đè mỗi ngày, nên ngày đang đứng chưa xong thì
+phải làm lại ngày đó; xong rồi mới sang ngày kế tiếp (`code_etl/ops/daily_plan.py`). Còn chậm hơn hôm qua thì run thành công tự gọi
+run tiếp theo.
+
+**Khi lỗi.** Mỗi task thử lại 2 lần. Hết lượt thì `failure.py` gửi cảnh báo (webhook `MP_ALERT_WEBHOOK_URL`, luôn kèm một dòng log có
+cấu trúc) và ghi cờ `F`, nên sensor của DAG sau dừng ngay thay vì chờ hết 3 giờ. Riêng `history_load_dag` không tự thử lại vì mỗi task
+chạy nhiều giờ.
 
 ### Cờ ETL và sensor
 
-- Bảng `ops.flag_job_etl` chỉ INSERT. Mỗi lần chạy ghi `R` lúc bắt đầu và `S` lúc xong, theo `(schema, table, cob_dt)`.
+- Bảng `ops.flag_job_etl` chỉ INSERT. Mỗi lần chạy ghi `R` lúc bắt đầu, `S` lúc xong hoặc `F` khi lỗi hẳn, theo `(schema, table, cob_dt)`.
 - `check_source` của DAG Silver/Gold gồm một `SqlSensor` cho mỗi bảng trong `source.tables` của YAML. Sensor kiểm cờ
   **mới nhất** có phải `S` không. Một bảng đang chạy lại (vừa ghi `R` sau `S` cũ) sẽ chặn DAG sau.
 - Phụ thuộc chỉ khai báo ở một nơi: `source.tables` trong YAML. DAG đọc nó để sinh sensor, `run_job` đọc nó để sắp thứ tự.
@@ -114,7 +125,7 @@ code_etl/
   templates/                  mẫu YAML và DAG để thêm bảng mới
 airflow/
   dags/                       mỗi file chỉ khai báo YAML và lịch
-  plugins/                    common (cob_dt), etl_flag (cờ, sensor), spark_task, table_dag (dựng DAG 1 bảng), sftp_fetch
+  plugins/                    common (cob_dt), etl_flag (cờ, sensor), spark_task, table_dag (dựng DAG 1 bảng), sftp_fetch, source_day, failure (cảnh báo, cờ F)
 ddl/                          nguồn duy nhất của DDL: nguồn, ops, bảng Iceberg (mỗi bảng một file)
 ```
 
@@ -133,8 +144,9 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 | Vấn đề | Giải pháp | Nơi trong code |
 |---|---|---|
 | Chạy lại không đổi kết quả (idempotency) | Mỗi tầng ghi bằng cách thay đúng phần của mình (overwrite theo `cob_dt`, `MERGE`, `overwritePartitions`) | `shared/spark/iceberg_utils.py`, `*/base_job/` |
-| Giao dịch đến trễ | Bronze lọc theo `created_at` (lúc vào hệ thống) chứ không theo `event_time`; fact `MERGE` theo `txn_id`, partition theo `txn_date` | `bronze/core/payment_txn.yml`, `fact_merge.py` |
+| Giao dịch đến trễ | Bronze lọc theo `created_at` (lúc vào hệ thống) chứ không theo `event_time`; fact `MERGE` theo `txn_id`, partition theo `txn_date`. YAML khai báo `source.late_arrivals`: job tìm mọi ngày giao dịch mà lần chạy này vừa nhận thêm dòng và tính lại đúng các ngày đó; SQL và phạm vi ghi đè dùng chung một danh sách ngày, dòng nằm ngoài phạm vi thì job dừng | `bronze/core/payment_txn.yml`, `fact_merge.py`, `overwrite.py` |
 | Lịch sử thuộc tính (SCD2) | Một câu `MERGE` với "staged union": dòng đổi vào nguồn hai lần, lần 1 đóng version cũ, lần 2 chèn version mới. Một commit nên fail giữa chừng không để lại 2 bản `is_current` | `silver/base_job/scd_type2.py` |
+| Đổi tên khác đổi thuộc tính | `overwrite_columns` là cột nhãn (tên cửa hàng): sửa tại chỗ trên version hiện hành, không tạo version. Cột tracked (kể cả `merchant_id` của cửa hàng) tạo version mới | `silver/dim/dim_store.yml`, `scd_type2.py` |
 | Chạy lùi ngày làm hỏng lịch sử | SCD2 chỉ chạy tiến: `cob_dt < max(effective_from)` thì `ForwardOnlyError`; chặn thêm snapshot đổi cùng ngày; không dùng `--rebuild` trên dữ liệu đang vận hành | `scd_type2.py` |
 | Báo cáo quá khứ bị kéo theo thuộc tính mới | Fact join dim **tại ngày giao dịch** (`txn_date >= effective_from AND txn_date < effective_to`), không join `is_current`. Chỉ Merchant 360 dùng thuộc tính hiện tại | `silver/fact/fact_payment_txn.yml`, `gold/` |
 | Version đầu của một key không join được giao dịch cũ | `effective_from = LEAST(open_date, cob_dt)` | `scd_type2.py` |
@@ -146,7 +158,7 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 
 ## 7. Triển khai
 
-Một file `docker/docker-compose.yml`, mạng `merchant_net`, ba profile: `lakehouse` (postgres, postgres-core, minio, mc, iceberg-rest), `batch`
+Một file `docker/docker-compose.yml`, mạng `merchant_net`, ba profile: `lakehouse` (postgres, postgres-core, postgres-accounts, minio, mc, iceberg-rest), `batch`
 (oracle, sftp, spark, airflow, trino), `tools` (data-generator). Ngân sách RAM nằm ở đầu file compose; profile `lakehouse + batch`
 có tổng trần 12624 MiB (12,33 GiB) sau điều chỉnh 12/12/2026; dashboard dự trù thêm 256 MiB. Worker có trần 3584m, quảng bá 2560m/2 cores, đủ sức chứa cấu hình cho hai executor 1g/1 core. Batch vẫn tuần tự qua `spark_pool` 1 slot; streaming chỉ triển khai sau baseline, có ngân sách driver riêng. P4 giữ scheduler 2000m và Trino 1800m/heap 768m sau các lỗi tài nguyên đã quan sát. Ngân sách đầy đủ sau streaming là 16464 MiB (16,08 GiB), chưa phải benchmark workload thực. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
 
@@ -156,6 +168,21 @@ có tổng trần 12624 MiB (12,33 GiB) sau điều chỉnh 12/12/2026; dashboar
 | Trino | http://localhost:8085 |
 | Spark master | http://localhost:18080 |
 | MinIO console | http://localhost:19001 |
+
+### Quyền truy cập
+
+Mọi cổng chỉ mở trên `127.0.0.1`. Hệ thống chưa có TLS nên không đưa ra mạng ngoài.
+
+| Lớp | Cách làm | Nơi khai báo |
+|---|---|---|
+| Trino | Mặc định từ chối. Vai trò: `merchantpulse_dashboard` (view serving), `analyst` (chỉ đọc, không thấy tên chủ, SĐT, mã số thuế), `ml_readiness_observer`, `ml_publisher`, `p4-quality` (tạo view serving), `p10_projection_owner`. Không ai ghi được Bronze, Silver, Gold qua Trino | `docker/trino/etc/dashboard-access.json` |
+| Dashboard | Đăng nhập bằng phiên cookie; quyền `viewer` hoặc `operator`. Nhật ký hồ sơ ghi `actor` từ phiên, không từ nội dung gửi lên | `dashboard/auth.py` |
+| MinIO | `mp-etl`, `mp-catalog`, `mp-trino`; tài khoản root chỉ còn ở MinIO và job tạo tài khoản. ETL không xóa được file landing | `docker/minio/setup.sh` |
+| Postgres | `airflow_app`, `iceberg_app` sở hữu database riêng, không phải superuser; `core_reader` chỉ đọc nguồn | `ddl/ops/20_service_accounts.sh` |
+| SFTP | Khóa máy chủ cố định trong volume; client so khóa trước khi gửi mật khẩu | `docker/sftp/10-host-keys.sh`, `shared/utils/sftp.py` |
+
+**Còn hở:** Trino chưa xác thực, nên tên vai trò là do client tự khai; phân quyền chỉ có nghĩa khi cổng nằm trên loopback. Oracle vẫn
+dùng chung tài khoản sở hữu schema cho giả lập nguồn và ETL. Scheduler vừa giả lập nguồn vừa chạy ETL nên giữ cả hai tài khoản `core`.
 
 ## 8. Giới hạn và đánh đổi
 
@@ -167,21 +194,24 @@ có tổng trần 12624 MiB (12,33 GiB) sau điều chỉnh 12/12/2026; dashboar
 - **Phạm vi dữ liệu**: kỳ P4 được chốt tại 30/11 với hai tháng lịch sử; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
   cutoff không thể tái dựng từ nguồn hiện tại. Không có transaction chung cho các bảng khi refresh.
 - **Một node**: Spark và Trino tranh nhau RAM; giữ Trino healthy cho batch_window/gate, dùng JVM ngắn và không tăng song song.
-- P4 chỉ hoàn thiện batch. Dashboard thuộc Giai đoạn 5, nghiệm thu/release baseline Giai đoạn 6, CDC/streaming từ Giai đoạn 7 trở đi.
+- **CDC tách khỏi Gold**: luồng Kafka/Debezium là tùy chọn, chỉ phục vụ cửa sổ 5/15/60 phút; báo cáo Gold vẫn theo batch.
 
-## 9. Dashboard P5 (read-only)
+## 9. Dashboard
 
-Đã thêm Flask 3.1.2 + HTML/CSS/JS trên Python 3.11; không cần Node hay API microservice riêng.
-Luồng: browser → dashboard/API cùng origin → Trino (`merchantpulse_dashboard`) → allowlist serving views.
+Giao diện chính là Next.js 16 ([frontend/README.md](../frontend/README.md)), gọi API Flask 3.1.3 qua proxy cùng origin. Flask cũng phục vụ
+một giao diện HTML đơn giản, không cần Node.
+Luồng: browser → Next.js → Flask → Trino (`merchantpulse_dashboard`) → allowlist serving views.
 Không có đường browser → Iceberg/MinIO/Trino. Backend chỉ SELECT, filter được validate, bảng 25 dòng/trang,
-query timeout 45 giây, cache 30 giây keyed theo commit Gold. CSP giới hạn network cùng origin.
+query timeout 45 giây, cache theo commit Gold. Không truyền ngày thì lấy tháng mới nhất có trong Gold. CSP giới hạn network cùng origin.
 
 View P5 `serving.v_gold_freshness` chỉ đọc snapshot metadata 7 bảng Gold để công bố committed_at;
-không sửa schema/nghiệp vụ/data P4. Trino file ACL giới hạn principal dashboard ở SELECT serving,
-giữ quyền principal batch khác. Runtime local P4 chưa có authentication/TLS, dashboard bind loopback.
+không sửa schema/nghiệp vụ/data P4. Quyền truy cập: mục 7.
 Bảng Gold không có transaction chung; API phát hiện commit đổi trong lúc query và yêu cầu tải lại.
 Coverage P4 quyết định hiển thị growth/rank change, không thay NULL bằng 0. Chi tiết query/filter,
 compatibility/resource limits và vận hành: [runbook P5](runbooks/p5_dashboard.md).
 
-P5 feature xếp trên P4 `9bf516d` vì develop còn thiếu chuỗi P3/P4; không merge/release.
-P6 baseline đã nghiệm thu từ clone sạch cho 61 ngày, 01/10–30/11/2026; xem [baseline v0.1.0](../release/v0.1.0/README.md). CDC/streaming chưa triển khai.
+## 10. Kiểm tra tự động
+
+[CI](../.github/workflows/ci.yml) chạy trên mỗi pull request: ruff và test Python, test số liệu bằng Spark và Iceberg thật, nạp toàn bộ DAG
+trong Airflow 2.10, pip-audit, và lint, kiểm tra kiểu, unit test, build, Playwright cho giao diện. CI không dựng Oracle, MinIO, Trino hay
+Spark standalone; phần đó cần chạy nghiệm thu trong project riêng ([release/v0.1.0](../release/v0.1.0/README.md)).

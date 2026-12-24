@@ -2,6 +2,7 @@
 
 Không chờ cờ dim: dim chỉ có một cob_dt là ngày cắt.
 """
+
 from __future__ import annotations
 
 import pendulum
@@ -9,7 +10,7 @@ from airflow import DAG
 from airflow.utils.task_group import TaskGroup
 
 from common import DEFAULT_ARGS
-from etl_flag import load_job_specs_in_dir, make_source_sensors, make_flag_task
+from etl_flag import load_job_specs_in_dir, make_flag_task, make_source_sensors
 from spark_task import make_spark_task
 
 DAG_ID = "backfill_silver_dag"
@@ -30,7 +31,9 @@ with DAG(
     for spec in SPECS:
         with TaskGroup(group_id=spec.table):
             sensors = make_source_sensors(spec, skip_dims=True)
-            (sensors
-             >> make_flag_task("start_flag", spec, status="R", job_name=DAG_ID)
-             >> make_spark_task("spark", configs=spec.config)
-             >> make_flag_task("end_flag", spec, status="S", job_name=DAG_ID))
+            (
+                sensors
+                >> make_flag_task("start_flag", spec, status="R", job_name=DAG_ID)
+                >> make_spark_task("spark", configs=spec.config)
+                >> make_flag_task("end_flag", spec, status="S", job_name=DAG_ID)
+            )

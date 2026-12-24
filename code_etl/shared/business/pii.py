@@ -3,6 +3,7 @@
 Macro trả về *biểu thức Spark SQL* (chuỗi), được `sql_renderer` thay vào `{{ mask_name(owner_name) }}`.
 Salt chỉ nằm trong closure của UDF pii_owner_key; không nội suy vào SQL hoặc Catalyst plan.
 """
+
 from __future__ import annotations
 
 import os
@@ -39,15 +40,19 @@ MACROS = {"mask_name": mask_name, "mask_phone": mask_phone, "owner_key": owner_k
 def register_owner_key(spark):
     import hashlib
     import re
+
     from pyspark.sql.types import StringType
-    salt = os.environ.get('PII_HASH_SALT')
+
+    salt = os.environ.get("PII_HASH_SALT")
     if not salt:
         return  # Non-PII jobs do not require a salt; owner_key() refuses a missing salt.
+
     def hash_phone(phone):
         if phone is None:
             return None
-        digits = re.sub('[^0-9]', '', phone)
-        if digits.startswith('84'):
-            digits = '0' + digits[2:]
+        digits = re.sub("[^0-9]", "", phone)
+        if digits.startswith("84"):
+            digits = "0" + digits[2:]
         return hashlib.sha256((digits + salt).encode()).hexdigest()
-    spark.udf.register('pii_owner_key', hash_phone, StringType())
+
+    spark.udf.register("pii_owner_key", hash_phone, StringType())

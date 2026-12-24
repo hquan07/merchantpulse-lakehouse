@@ -6,6 +6,7 @@
 *.pem
 *.key
 secrets/
+.dashboard/
 
 # Python
 __pycache__/

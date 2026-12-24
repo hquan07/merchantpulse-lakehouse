@@ -37,7 +37,7 @@ npm ci
 npm run dev
 ```
 
-Mở http://127.0.0.1:8092. Browser chỉ gọi API cùng origin. `API_INTERNAL_URL` mặc định `http://127.0.0.1:8090`; nếu đổi, đặt biến đó cho cả build/config load và quá trình chạy. Không dùng `NEXT_PUBLIC_` cho upstream.
+Mở http://127.0.0.1:8092 và đăng nhập. Tạo tài khoản lần đầu theo [runbook P5](../docs/runbooks/p5_dashboard.md#đăng-nhập). Browser chỉ gọi API cùng origin. `API_INTERNAL_URL` mặc định `http://127.0.0.1:8090`; nếu đổi, đặt biến đó cho cả build/config load và quá trình chạy. Không dùng `NEXT_PUBLIC_` cho upstream.
 
 Bản production:
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from dashboard.app import app
+from dashboard.auth import local_client
 
 
 class WorkflowTests(unittest.TestCase):
@@ -34,7 +35,7 @@ class WorkflowTests(unittest.TestCase):
         )
         self.query = query.start()
         self.addCleanup(query.stop)
-        self.http = app.test_client()
+        self.http = local_client(app)
         self.case = dict(id="abc", version=0, request_id="r1", status="acknowledged", owner="Lan", run_id="runA")
         self.rule = dict(
             metric="revenue",
@@ -59,14 +60,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.post(note="changed").status_code, 409)
         self.assertEqual(self.post(id="gone", request_id="gone").status_code, 400)
         self.assertEqual(self.post(version=1, status="investigating", request_id="r2").status_code, 200)
-        entries = app.test_client().get("/api/workflow/cases?id=abc").json["history"]
+        entries = local_client(app).get("/api/workflow/cases?id=abc").json["history"]
         self.assertEqual([r["version"] for r in entries], [2, 1])
         self.assertEqual(entries[0]["alert"]["source"], "POS")
         self.assertTrue(all(c.args[0].startswith("SELECT") for c in self.query.call_args_list))
 
     def test_concurrent_tabs(self):
         def save(token):
-            return app.test_client().post("/api/workflow/cases", json=dict(self.case, request_id=token)).status_code
+            return local_client(app).post("/api/workflow/cases", json=dict(self.case, request_id=token)).status_code
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertEqual(sorted(pool.map(save, ["a", "b"])), [200, 409])

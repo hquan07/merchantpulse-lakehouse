@@ -12,6 +12,7 @@ from pathlib import Path
 
 from flask import jsonify, request
 
+from dashboard.auth import actor
 from dashboard.queries import literal
 
 NEXT = {
@@ -68,7 +69,7 @@ def write(body, prepare, commit):
     token = field(body, "request_id", 80)
     if type(body.get("version")) is not int or body["version"] < 0:
         raise ValueError("Thiếu phiên bản")
-    fingerprint = digest([request.path, body])
+    fingerprint = digest([request.path, actor(), body])
     with closing(connect()) as db, db:
         replay = receipt(db, token, fingerprint)
         if replay:
@@ -176,6 +177,7 @@ def register(app, get_client):
                 status=status,
                 previous=previous,
                 owner=owner,
+                actor=actor(),
                 note=note,
                 reason=reason,
                 at=now,
@@ -208,7 +210,7 @@ def register(app, get_client):
             version = db.execute("SELECT coalesce(max(version),0) FROM rules WHERE id=?", (key,)).fetchone()[0]
             if version != body["version"] or body.get("preview") != digest(result):
                 return None
-            result.update(version=version + 1, at=now)
+            result.update(version=version + 1, at=now, actor=actor())
             created = 0
             for hit in result["hits"]:
                 incident = "kpi-" + digest([key, hit["d"]])[:32]
@@ -234,6 +236,7 @@ def register(app, get_client):
                     at=now,
                     note="",
                     owner="",
+                    actor=actor(),
                     reason="",
                 )
                 created += db.execute(

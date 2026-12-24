@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libbz2-1.0 libffi7 libgdbm6 liblzma5 libncursesw6 libreadline8 libsqlite3-0 libssl1.1 libtinfo6 libuuid1 tzdata zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && python3.11 -c "import bz2, ctypes, lzma, readline, sqlite3, ssl" \
-    && python3.11 -m pip install --constraint /tmp/merchantpulse-constraints.txt --no-cache-dir PyYAML==6.0.1 psycopg2-binary==2.9.9 pytest==8.2.2
+    && python3.11 -m pip install --constraint /tmp/merchantpulse-constraints.txt --no-cache-dir PyYAML==6.0.1 psycopg2-binary==2.9.9
 
 # Tắt cảnh báo "Cannot locate configuration" của S3A metrics
 RUN mkdir -p /opt/spark/conf /opt/spark/work \

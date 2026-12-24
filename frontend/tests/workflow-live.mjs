@@ -1,11 +1,22 @@
-// Requires an isolated, empty MP_CASE_DB and a retained published demo run.
+// Requires an isolated, empty MP_CASE_DB, a retained published demo run and an operator account.
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 const origin = process.env.MP_WORKFLOW_TEST_URL;
 assert(origin && /^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
 const browser = await chromium.launch();
 try {
+  const signIn = async (p) => {
+    const login = await p.request.post(origin + "/api/auth/login", {
+      headers: { Origin: origin },
+      data: {
+        name: process.env.MP_WORKFLOW_USER,
+        password: process.env.MP_WORKFLOW_PASSWORD,
+      },
+    });
+    assert(login.ok(), "Set MP_WORKFLOW_USER and MP_WORKFLOW_PASSWORD");
+  };
   const page = await browser.newPage();
+  await signIn(page);
   page.setDefaultTimeout(45000);
   const before = await page.request.get(origin + "/api/workflow/cases");
   assert.deepEqual(
@@ -22,6 +33,7 @@ try {
   };
   const first = await open(page);
   const other = await browser.newPage();
+  await signIn(other);
   const second = await open(other);
   async function save(dialog, status, reason) {
     await dialog.getByLabel("Người phụ trách").fill("Demo");

@@ -6,9 +6,11 @@ import { Thresholds } from "./thresholds";
 
 export function CaseQueue({
   runId,
+  range,
   onOpen,
 }: {
   runId: string;
+  range: { start: string; end: string };
   onOpen: (alert: Insight) => void;
 }) {
   const [rows, setRows] = useState<Entry[]>([]),
@@ -72,7 +74,7 @@ export function CaseQueue({
         ))}
       </ul>
       {!visible.length && !error && <p>Chưa có hồ sơ phù hợp.</p>}
-      <Thresholds />
+      <Thresholds range={range} />
     </details>
   );
 }

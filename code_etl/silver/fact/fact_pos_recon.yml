@@ -9,11 +9,14 @@ job:
   description: >                  # hiện ở mô tả DAG
     Đối soát giao dịch POS thành công giữa Core và Switch theo txn_id (D16): run cob_dt đối soát
     txn_date = cob_dt - 1, vì giao dịch cuối ngày có thể tới Core sau nửa đêm (nằm ở partition cob_dt).
+    Ngày được đối soát luôn là ngày của event_time, không phải ngày của file.
 
 source:
   date_offsets:
     bronze.core_payment_txn: [-1, 0]
     bronze.switch_pos: [-1]
+  # Giao dịch POS tới Core trễ từ 2 ngày: đối soát lại đúng ngày của nó
+  late_arrivals: {table: bronze.core_payment_txn, date: "{{ biz_date(event_time) }}", where: "channel = 'POS'"}
   tables: [bronze.core_payment_txn, bronze.switch_pos]   # DAG chờ cờ S của cả hai phía cùng cob_dt
 
 target:
@@ -22,26 +25,33 @@ target:
   schema: silver
   table: fact_pos_recon           # DDL: ddl/lakehouse/silver/fact_pos_recon.sql, partition days(txn_date)
   grain: "1 dòng / txn_id POS"
-  # Không có merge_keys: SQL trả về TOÀN BỘ đối soát của một ngày, overwritePartitions thay trọn partition đó,
+  # Không có merge_keys: SQL trả về TOÀN BỘ đối soát của mỗi ngày trong recalc_days và thay trọn partition đó,
   # nên chạy lại sau khi nguồn sửa thì dòng không còn lệch cũng biến mất (MERGE sẽ để sót lại).
 
-# SQL Spark. {{ cob_dt_prev }} = cob_dt - 1 = ngày giao dịch được đối soát.
+# SQL Spark. {{ recalc_days }} = các ngày giao dịch được đối soát, thường chỉ có cob_dt - 1.
 #   recon_status: MATCHED | MISSING_IN_CORE | MISSING_IN_SWITCH | AMOUNT_MISMATCH
 sql: |
-  -- Phía Core: POS thành công của ngày cob_dt - 1; đọc Bronze hai ngày vì giao dịch 23h có thể nằm ở cob_dt
+  -- Phía Core: POS thành công của các ngày đối soát; giao dịch có thể tới Bronze ở mọi cob_dt từ ngày đó trở đi
   WITH core AS (
       SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date
       FROM lakehouse.bronze.core_payment_txn
-      WHERE cob_dt BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt }}'
+      WHERE cob_dt >= DATE '{{ recalc_first }}'
         AND channel = 'POS'
         AND {{ revenue_filter }}
-        AND {{ biz_date(event_time) }} BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
+        AND {{ biz_date(event_time) }} IN ({{ recalc_days }})
   ),
-  -- Phía Switch: file pos_switch của ngày cob_dt - 1
+  -- Phía Switch: lọc theo event_time vì file ngày D có thể chứa giao dịch 00:05 ngày D+1 (nên đọc thêm file hôm
+  -- trước). Giao dịch lặp lại ở hai file thì giữ bản ở file mới nhất.
   switch_txn AS (
-      SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date
-      FROM lakehouse.bronze.switch_pos
-      WHERE cob_dt BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
+      SELECT txn_id, merchant_id, store_id, amount, txn_date
+      FROM (
+          SELECT txn_id, merchant_id, store_id, amount, {{ biz_date(event_time) }} AS txn_date,
+                 row_number() OVER (PARTITION BY txn_id ORDER BY cob_dt DESC) AS rn
+          FROM lakehouse.bronze.switch_pos
+          WHERE cob_dt >= date_sub(DATE '{{ recalc_first }}', 1)
+            AND {{ biz_date(event_time) }} IN ({{ recalc_days }})
+      ) f
+      WHERE rn = 1
   )
   -- FULL OUTER JOIN: giữ giao dịch chỉ có ở một phía để biết bên nào thiếu
   SELECT coalesce(c.txn_id, s.txn_id)           AS txn_id,

@@ -68,17 +68,20 @@ def literal(value):
     return "'" + value + "'"
 
 
-def parse(tab, args):
+def parse(tab, args, latest_period=None):
+    """Kiểm tra bộ lọc. Không truyền ngày thì gọi `latest_period()` sau khi mọi bộ lọc khác đã hợp lệ."""
     if tab not in TABS:
         raise ValueError("Màn hình không hợp lệ")
     allowed = {"start", "end", "period_type", "page", "sort", "search", *FIELDS[tab]}
     if set(args) - allowed:
         raise ValueError("Bộ lọc không được hỗ trợ trên màn hình này")
-    start, end = (
-        date.fromisoformat(args.get(k, default)) for k, default in (("start", "2026-11-01"), ("end", "2026-11-30"))
-    )
-    if not 0 <= (end - start).days <= 366:
-        raise ValueError("Khoảng ngày phải từ 1 tới 367 ngày")
+    dates = [args.get(key) for key in ("start", "end")]
+    if any(dates) or latest_period is None:
+        if not all(dates):
+            raise ValueError("Cần cả ngày bắt đầu và ngày kết thúc")
+        start, end = map(date.fromisoformat, dates)
+        if not 0 <= (end - start).days <= 366:
+            raise ValueError("Khoảng ngày phải từ 1 tới 367 ngày")
     kind = args.get("period_type", "M")
     if kind not in ("D", "W", "M"):
         raise ValueError("Kỳ phải là D/W/M")
@@ -100,6 +103,8 @@ def parse(tab, args):
         raise ValueError("Từ khóa tìm kiếm tối đa 64 ký tự và không chứa ký tự điều khiển hoặc dấu chấm phẩy")
     if search:
         filters["search"] = search
+    if not any(dates):
+        start, end = latest_period()
     return dict(start=str(start), end=str(end), period_type=kind, page=page, sort=order, **filters)
 
 

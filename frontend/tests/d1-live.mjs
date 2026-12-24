@@ -1,14 +1,14 @@
 // Read-only browser acceptance against the retained synthetic batch and CDC projection.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
-import { chromium } from "@playwright/test";
+import { launch } from "./live-browser.mjs";
 
 const origin = process.env.D1_BASE_URL || "http://127.0.0.1:28092";
 const out = process.env.D1_EVIDENCE;
 assert(out, "Set D1_EVIDENCE to a local output directory");
 await mkdir(out, { recursive: true });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launch({ headless: true });
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },

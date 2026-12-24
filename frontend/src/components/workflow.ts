@@ -1,3 +1,4 @@
+import { checkSession } from "@/lib/api";
 import type { Insight } from "./insight-types";
 
 export const labels = {
@@ -17,6 +18,7 @@ export type Entry = {
   id: string;
   version: number;
   owner: string;
+  actor?: string | null;
   note: string;
   reason: string;
   status: Status;
@@ -36,6 +38,7 @@ export async function workflow<T>(path: string, body?: object): Promise<T> {
         }
       : {}),
   });
+  checkSession(response);
   const data = await response.json();
   if (!response.ok) throw Error(data.error || "Không đọc được hồ sơ xử lý.");
   return data;

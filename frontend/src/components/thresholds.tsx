@@ -17,7 +17,11 @@ type Rule = {
   preview: string;
   created: number;
 };
-export function Thresholds() {
+export function Thresholds({
+  range,
+}: {
+  range: { start: string; end: string };
+}) {
   const [rules, setRules] = useState<Rule[]>([]),
     [preview, setPreview] = useState<Rule>(),
     [busy, setBusy] = useState(false),
@@ -128,12 +132,12 @@ export function Thresholds() {
               name="start"
               type="date"
               required
-              defaultValue="2026-11-01"
+              defaultValue={range.start}
             />
           </label>
           <label>
             Đến ngày
-            <input name="end" type="date" required defaultValue="2026-11-30" />
+            <input name="end" type="date" required defaultValue={range.end} />
           </label>
           <button>{preview ? "Lưu và đánh giá" : "Xem trước tác động"}</button>
         </fieldset>

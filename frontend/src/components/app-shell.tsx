@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { UserMenu } from "./auth-gate";
 import { FreshnessCenter } from "./freshness-center";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="readonly">
               <span /> Chỉ đọc
             </span>
+            <UserMenu />
           </div>
         </header>
         <main id="main" tabIndex={-1}>

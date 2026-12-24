@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased — v1.0 completion
+
+Report corrections. Gold computed before these fixes must be recomputed for the affected days.
+
+- The MCC ranking compares with the previous period inside the same industry. A merchant that changed industry has no previous rank.
+- `dim_store` updates a renamed store in place and opens a new version when its merchant changes.
+- Payments that arrive days late trigger a recompute of exactly the transaction days they belong to, in Silver and in the dependent Gold reports.
+- Rerunning `fact_pos_recon` no longer duplicates rows.
+- Reports without dates use the newest month in Gold instead of November 2026.
+
+Operation.
+
+- `daily_pipeline_dag` runs one data day from source to reconciliation and freshness, resumes an unfinished day, then moves to the next one. Tasks retry twice, a final failure sends an alert and writes the `F` flag.
+- `data_freshness_dag` alerts at 08:00 when Gold is behind.
+- GitHub Actions runs ruff, Python and Spark data tests, DAG imports, pip-audit and the full frontend checks on every pull request.
+
+Security. **Existing installations need new variables in `docker/.env`; see [upgrade steps](docs/how_to_run.md#nâng-cấp-từ-bản-trước).**
+
+- All published ports bind to 127.0.0.1. Flask 3.1.3 and Werkzeug 3.1.9.
+- The dashboard requires a login, with viewer and operator roles. Case history records the signed-in user.
+- Trino denies by default and grants access per role. User names are not authenticated yet.
+- Airflow, the Iceberg catalog, ETL and Trino each use their own Postgres or MinIO account. SFTP clients verify a pinned host key.
+
+Repository.
+
+- Released under the [MIT license](LICENSE).
+- Rewrote the README with a project overview and demo guide, then reorganised it into 15 parts with curated docs (#26, #27).
+- Merged 35 Python test modules into 11 and moved the CDC fixtures into `tests/` (#28, #29).
+- Added a read-only Kafka UI for CDC demos (#30).
+
 ## Unreleased — Final demo
 
 - Added scoped local stop and restart commands, isolated batch-to-Insights acceptance, CDC startup checks and the [F1–F8 presentation kit](release/v1.0.0/final/README.md).

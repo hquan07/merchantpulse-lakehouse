@@ -11,6 +11,8 @@ services:
     mem_limit: 256m
     environment:
       MONITOR_API_URL: ${MONITOR_API_URL-http://127.0.0.1:8090}
+      # Same value as MP_DASHBOARD_SERVICE_TOKEN of the Flask process
+      MONITOR_API_TOKEN: ${MONITOR_API_TOKEN:-}
       MONITOR_API_METRICS_EXPECTED: ${MONITOR_API_METRICS_EXPECTED:-0}
       MONITOR_TRINO_URL: ${MONITOR_TRINO_URL-http://127.0.0.1:8085}
       MONITOR_TRINO_OBSERVER: ${MONITOR_TRINO_OBSERVER:-ml_readiness_observer}

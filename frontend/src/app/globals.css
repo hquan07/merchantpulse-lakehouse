@@ -3160,3 +3160,32 @@ details.model-chart-panel > summary {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+.login form {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 380px);
+  padding: 24px;
+}
+.login h1 {
+  font-size: 1.25rem;
+}
+.login label {
+  display: grid;
+  gap: 6px;
+}
+.user-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 760px) {
+  .user-menu > span {
+    display: none;
+  }
+}

@@ -209,8 +209,8 @@ def serving(d, port=28085):
     props = (
         (ROOT / "docker/trino/catalog/lakehouse.properties")
         .read_text()
-        .replace("${ENV:MINIO_ROOT_USER}", "p8admin")
-        .replace("${ENV:MINIO_ROOT_PASSWORD}", "isolated_minio_only")
+        .replace("${ENV:TRINO_S3_ACCESS_KEY}", "p8admin")
+        .replace("${ENV:TRINO_S3_SECRET_KEY}", "isolated_minio_only")
     )
     (cfg / "catalog/lakehouse.properties").write_text(props)
     overlay = {

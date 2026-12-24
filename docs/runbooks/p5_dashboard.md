@@ -8,7 +8,7 @@ Feature `feature/p5-01-readonly-dashboard` xếp trên `9bf516d` (P4-04). Remote
 `docs/Quan_Final_Project.md` có thay đổi dashboard do người dùng để lại trước P5; giữ nguyên,
 không đưa phần diff đó vào commit P5. P5-01 là feature có phạm vi hữu hạn, không phải nhánh phase dài hạn.
 
-MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.2 + HTML/CSS/JS**:
+MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.3 + HTML/CSS/JS**:
 Python 3.11 cùng baseline ETL, không cần Node/build frontend, server/API trong cùng process.
 Trino dùng HTTP JSON protocol qua thư viện chuẩn, không thêm driver Iceberg/MinIO.
 Dependencies được pin trong `dashboard/requirements.txt`. Chạy local bằng Flask dev server,
@@ -39,6 +39,19 @@ Mở <http://127.0.0.1:8090>. `DASHBOARD_TRINO_URL` là cấu hình phía server
 `TRINO_PORT` trong `.env` khác mặc định. Browser chỉ tải `/`, `/static/*`, `/api/*` cùng origin;
 CSP `connect-src 'self'` chặn truy cập Trino/storage trực tiếp. Không có credential storage
 trong UI hoặc API response. `Ctrl+C` dừng riêng dashboard, giữ nguyên stack/dữ liệu P4.
+
+### Đăng nhập
+
+Không có tài khoản mặc định. Tạo tài khoản trên máy chạy Flask; lệnh hỏi mật khẩu:
+
+```bash
+.venv/bin/python -m dashboard.auth add TEN --role operator
+```
+
+- `viewer` xem báo cáo; `operator` thêm quyền xử lý hồ sơ và đặt ngưỡng KPI. Nhật ký hồ sơ ghi tên người đang đăng nhập.
+- Phiên kéo dài 12 giờ. Sai 5 lần thì tài khoản bị khóa 60 giây.
+- Tài khoản nằm trong `.dashboard/users.json` (mật khẩu đã băm), Git bỏ qua thư mục này.
+- Máy gọi máy (giám sát, script): đặt `MP_DASHBOARD_SERVICE_TOKEN` khi chạy Flask và gửi `Authorization: Bearer ...`. Token chỉ có quyền đọc.
 
 Không cần service Compose mới: thêm **một process Python**, không JVM/Node; cache tối đa
 64 bộ kết quả, mỗi bộ bảng 25 dòng, metadata/chart tối đa 500 dòng; cache 30 giây.

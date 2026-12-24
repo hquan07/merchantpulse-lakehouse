@@ -21,6 +21,7 @@ from code_etl.streaming.contract import boundary, parse_event, validate_targets
 from code_etl.streaming.realtime import projection_rows
 from dashboard.analytics import report
 from dashboard.app import app
+from dashboard.auth import local_client
 from dashboard.producer import producer_status
 from data_generator.realtime import generate, sample, select_pairs
 from tools.cdc.p10_catalog import EXPORT_SQL, master_sql, validate_snapshot
@@ -51,9 +52,33 @@ class P7Contracts(unittest.TestCase):
             f.flush()
             before = self.render(f.name)
             after = self.render(ROOT / "docker/docker-compose.yml")
+        # After v0.1.0 every service got its own account, SFTP a pinned host key and Airflow alert settings.
+        # test_security covers those; resources, commands, images and data volumes must still match.
+        del after["services"]["postgres-accounts"]
+        added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
+        added_volumes |= {"/opt/sftp-known-hosts", "/artifacts"}
+        for config in (before, after):
+            config["services"]["mc"].pop("entrypoint")
+            config["services"]["airflow-init"].pop("command")
+            config["services"]["sftp-data-init"].pop("command")
+            for name in ("iceberg-rest", "airflow-init"):
+                config["services"][name].pop("depends_on")
+            for service in config["services"].values():
+                service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]
+                service["environment"] = {
+                    key: value
+                    for key, value in service.get("environment", {}).items()
+                    if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
+                                           "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
+                    and key not in ("WAREHOUSE", "LANDING", "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN",
+                                    "AIRFLOW__WEBSERVER__BASE_URL")
+                }
         # Release hardening adds immutable digests, without changing image tags or service behavior.
         for config in (before, after):
             for service in config["services"].values():
+                # Host ports moved to loopback after v0.1.0; numbers and targets stay the same.
+                for port in service.get("ports", []):
+                    port.pop("host_ip", None)
                 if "image" in service:
                     service["image"] = service["image"].split("@sha256:")[0].removesuffix("-v0.2.0")
                     if service["image"] == "merchant-sftp:0.2.0":
@@ -70,6 +95,16 @@ class P7Contracts(unittest.TestCase):
         self.assertEqual(old_source, new_source)
         self.assertEqual(before["services"], after["services"])
         self.assertFalse({"kafka-cdc", "connect-cdc", "kafka-cdc-init"} & after["services"].keys())
+
+    def test_every_published_port_binds_loopback(self):
+        config = self.render(ROOT / "docker/docker-compose.yml", profile="*")
+        published = {
+            f"{name}:{port['target']}": port.get("host_ip")
+            for name, service in config["services"].items()
+            for port in service.get("ports", [])
+        }
+        self.assertGreaterEqual(len(published), 15)
+        self.assertEqual({k: v for k, v in published.items() if v != "127.0.0.1"}, {})
 
     def test_streaming_is_small_pinned_and_durable(self):
         conf = self.render(ROOT / "docker/docker-compose.yml", profile="streaming")
@@ -356,7 +391,7 @@ class CdcBusinessAnalytics(unittest.TestCase):
         self.assertEqual(body["summary"]["revenue"], "9007199254740997.50")
 
     def test_endpoint_is_one_bounded_projection_query_and_rejects_sql_filters(self):
-        client = app.test_client()
+        client = local_client(app)
         with (
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]) as query,
@@ -376,7 +411,7 @@ class CdcBusinessAnalytics(unittest.TestCase):
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]),
         ):
-            body = app.test_client().get("/api/dashboard/realtime/analytics?window_minutes=5").get_json()
+            body = local_client(app).get("/api/dashboard/realtime/analytics?window_minutes=5").get_json()
         self.assertEqual(body["status"], "unavailable")
         self.assertIsNone(body["summary"])
 

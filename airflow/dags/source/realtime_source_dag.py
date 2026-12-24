@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
+from failure import alert_task_failure
+
 
 def create_batch(run_id, count):
     import os
@@ -24,7 +26,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=True,
-    default_args={"retries": 1, "retry_delay": timedelta(seconds=10)},
+    default_args={"retries": 1, "retry_delay": timedelta(seconds=10), "on_failure_callback": alert_task_failure},
     dagrun_timeout=timedelta(minutes=2),
     tags=["source", "isolated-p10"],
 ) as dag:

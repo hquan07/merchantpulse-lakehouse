@@ -11,6 +11,8 @@ from airflow import DAG
 from airflow.datasets import Dataset
 from airflow.operators.python import PythonOperator
 
+from failure import alert_task_failure
+
 GOLD_DATASETS = [
     Dataset("merchantpulse://gold/" + table)
     for table in ("rpt_store_daily", "rpt_pos_recon_daily", "mart_merchant_360")
@@ -39,7 +41,7 @@ with DAG(
     max_active_tasks=1,
     is_paused_upon_creation=True,
     dagrun_timeout=timedelta(minutes=60),
-    default_args=dict(retries=1, retry_delay=timedelta(seconds=30)),
+    default_args=dict(retries=1, retry_delay=timedelta(seconds=30), on_failure_callback=alert_task_failure),
     tags=["ml", "insights", "post-gold"],
 ) as dag:
     previous = None

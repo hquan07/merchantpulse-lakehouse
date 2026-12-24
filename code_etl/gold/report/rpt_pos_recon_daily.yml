@@ -10,7 +10,9 @@ job:
 
 source:
   # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
-  tables: [silver.fact_pos_recon]
+  tables: [silver.fact_pos_recon, silver.fact_payment_txn]
+  # Giao dịch trễ từ 2 ngày: ngày cũ vừa nhận giao dịch cũng được tính lại (overwrite.find_late_days)
+  late_arrivals: {table: silver.fact_payment_txn, date: txn_date, where: "channel = 'POS'"}
 
 target:
   overwrite_scope: previous_day
@@ -22,7 +24,7 @@ target:
 # SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
 # Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
 sql: |
-  -- gộp phần fact_pos_recon do run cob_dt ghi (giao dịch ngày cob_dt - 1);
+  -- gộp phần fact_pos_recon do run cob_dt ghi (các ngày trong recalc_days, thường chỉ cob_dt - 1);
   -- diff_amount = tiền Core - tiền Switch
   SELECT txn_date,
          merchant_id,
@@ -33,5 +35,5 @@ sql: |
          CAST(coalesce(sum(core_amount), 0) - coalesce(sum(switch_amount), 0) AS DECIMAL(18,2)) AS diff_amount,
          date_add(txn_date, 1) AS cob_dt
   FROM lakehouse.silver.fact_pos_recon
-  WHERE txn_date BETWEEN DATE '{{ cob_dt_prev_start }}' AND DATE '{{ cob_dt_prev }}'
+  WHERE txn_date IN ({{ recalc_days }})
   GROUP BY txn_date, merchant_id, recon_status

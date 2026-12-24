@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
+export const AUTH_REQUIRED = "mp-auth-required";
+export function checkSession(response: Response) {
+  if (response.status === 401) window.dispatchEvent(new Event(AUTH_REQUIRED));
+  return response;
+}
 export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal, cache: "no-store" });
+  const response = checkSession(
+    await fetch(path, { signal, cache: "no-store" }),
+  );
   let body;
   try {
     body = await response.json();

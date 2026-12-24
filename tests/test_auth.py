@@ -1,0 +1,122 @@
+"""Dashboard login, roles and the audited actor."""
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from dashboard import auth
+from dashboard.app import app
+
+PASSWORD = "correct horse battery"
+CASE = {"id": "abc", "version": 0, "request_id": "r1", "status": "acknowledged", "owner": "Lan", "run_id": "runA"}
+ALERT = [{"payload": json.dumps({"merchant_id": "M1", "incident_id": "abc", "reason": "POS_MISSING_IN_CORE"})}]
+
+
+class Login(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        files = {"MP_DASHBOARD_USERS": str(self.root / "users.json"), "MP_CASE_DB": str(self.root / "cases.db")}
+        env = patch.dict(os.environ, files)
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(auth._failures.clear)
+        auth.save_user("minh", PASSWORD, "operator")
+        auth.save_user("an", PASSWORD, "viewer")
+        query = patch("dashboard.app.trino.query", return_value=ALERT)
+        query.start()
+        self.addCleanup(query.stop)
+
+    def client(self, name=None):
+        client = app.test_client()
+        if name:
+            self.assertEqual(self.login(client, name).status_code, 200)
+        return client
+
+    def login(self, client, name, password=PASSWORD):
+        return client.post("/api/auth/login", json={"name": name, "password": password})
+
+    def test_every_route_except_the_public_ones_needs_login(self):
+        client = self.client()
+        for rule in app.url_map.iter_rules():
+            if rule.endpoint in auth.PUBLIC:
+                continue
+            path = rule.rule.replace("<merchant_id>", "M1").replace("<tab>", "overview").replace("<ident>", "M1")
+            method = "POST" if "POST" in rule.methods else "GET"
+            response = client.open(path, method=method, json={} if method == "POST" else None)
+            with self.subTest(path=path):
+                self.assertEqual(response.status_code, 401 if path.startswith("/api/") else 302)
+        self.assertEqual(client.get("/api/auth/session").json, {"user": None})
+
+    def test_client_cannot_claim_an_identity(self):
+        client = self.client()
+        forged = {auth.LOCAL_USER: "x", "X-Forwarded-User": "minh", "Authorization": "Bearer "}
+        self.assertEqual(client.get("/api/workflow/cases", headers=forged).status_code, 401)
+        client.set_cookie("mp_session", "eyJ1c2VyIjoibWluaCJ9.forged.signature")
+        self.assertEqual(client.get("/api/workflow/cases").status_code, 401)
+
+    def test_journal_records_the_signed_in_person_not_the_submitted_name(self):
+        client = self.client("minh")
+        saved = client.post("/api/workflow/cases", json={**CASE, "actor": "an"})
+        self.assertEqual(saved.status_code, 200)
+        entry = client.get("/api/workflow/cases?id=abc").json["history"][0]
+        self.assertEqual((entry["actor"], entry["owner"]), ("minh", "Lan"))
+
+    def test_viewer_reads_but_cannot_write(self):
+        client = self.client("an")
+        self.assertEqual(client.get("/api/workflow/cases").status_code, 200)
+        self.assertEqual(client.post("/api/workflow/cases", json=CASE).status_code, 403)
+        self.assertEqual(client.post("/api/auth/logout", json={}).status_code, 200)
+        self.assertEqual(client.get("/api/workflow/cases").status_code, 401)
+
+    def test_password_change_and_removal_end_existing_sessions(self):
+        client = self.client("minh")
+        auth.save_user("minh", PASSWORD + "2", "operator")
+        self.assertEqual(client.get("/api/workflow/cases").status_code, 401)
+        client = self.client("an")
+        auth.write_private(auth.users_path(), "{}")
+        self.assertEqual(client.get("/api/workflow/cases").status_code, 401)
+
+    def test_repeated_failures_are_locked_even_with_the_right_password(self):
+        client = self.client()
+        for _ in range(auth.MAX_FAILURES):
+            self.assertEqual(self.login(client, "minh", "wrong").status_code, 401)
+        self.assertEqual(self.login(client, "minh").status_code, 401)
+        self.assertEqual(self.login(client, "an").status_code, 200)
+
+    def test_cookie_and_files_are_private(self):
+        header = self.login(self.client(), "minh").headers["Set-Cookie"]
+        self.assertIn("HttpOnly", header)
+        self.assertIn("SameSite=Strict", header)
+        self.assertEqual(auth.users_path().stat().st_mode & 0o777, 0o600)
+        self.assertNotIn(PASSWORD, auth.users_path().read_text())
+        for name, password, role in (("x", PASSWORD, "viewer"), ("lan", "short", "viewer"), ("lan", PASSWORD, "root")):
+            with self.assertRaises(ValueError):
+                auth.save_user(name, password, role)
+
+    def test_service_token_is_read_only(self):
+        token = "t" * 40
+        headers = {"Authorization": f"Bearer {token}"}
+        client = self.client()
+        self.assertEqual(client.get("/api/workflow/cases", headers=headers).status_code, 401)
+        with patch.dict(os.environ, MP_DASHBOARD_SERVICE_TOKEN=token):
+            self.assertEqual(client.get("/api/workflow/cases", headers=headers).status_code, 200)
+            self.assertEqual(client.post("/api/workflow/cases", headers=headers, json=CASE).status_code, 403)
+        with patch.dict(os.environ, MP_DASHBOARD_SERVICE_TOKEN="short"):
+            headers = {"Authorization": "Bearer short"}
+            self.assertEqual(client.get("/api/workflow/cases", headers=headers).status_code, 401)
+
+    def test_server_rendered_login_page(self):
+        client = self.client()
+        self.assertEqual(client.get("/").headers["Location"], "/login")
+        self.assertEqual(client.post("/login", data={"name": "minh", "password": "no"}).status_code, 401)
+        self.assertEqual(client.post("/login", data={"name": "minh", "password": PASSWORD}).headers["Location"], "/")
+        self.assertEqual(client.get("/").status_code, 200)
+
+
+if __name__ == "__main__":
+    unittest.main()
