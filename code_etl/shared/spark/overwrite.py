@@ -44,9 +44,10 @@ def find_late_days(job):
 
 
 def overwrite_result(job):
-    job.late_days = find_late_days(job)
+    job.late_days = sorted({*find_late_days(job), *job.ctx.changed_days})
     if job.late_days:
-        job.log.info('%s: late transactions, also replacing %s', job.target, [str(d) for d in job.late_days])
+        job.log.info('%s: late or changed transactions, also replacing %s', job.target,
+                     [str(d) for d in job.late_days])
     result = job.read_sql().cache()
     try:
         n = result.count()

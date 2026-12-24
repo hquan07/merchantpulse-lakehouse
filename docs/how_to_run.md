@@ -477,10 +477,21 @@ Database `ops` tạo trước bản này chưa cho phép cờ `F`. Chạy một 
 
 ```bash
 docker compose -f docker/docker-compose.yml exec postgres sh -c \
-  'psql -v ON_ERROR_STOP=1 -v ops_user="$OPS_PG_USER" -U "$POSTGRES_USER" -d "$OPS_PG_DB" -f /ddl/ops/10_ops.sql'
+  'psql -v ON_ERROR_STOP=1 -v ops_user="$OPS_PG_USER" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /ddl/ops/10_ops.sql'
 ```
 
 Không chạy song song cách chính với cách từng DAG dưới đây trên cùng một ngày.
+
+### Đưa thay đổi CDC vào Gold
+
+Chỉ cần khi đang chạy CDC. Pipeline ngày không biết CDC vừa sửa hoặc xóa một giao dịch cũ, nên Gold của ngày đó giữ số cũ cho tới khi được tính lại.
+
+1. Tạo bảng mốc `ops.gold_sync`: chạy lại lệnh `10_ops.sql` ở trên.
+2. Bật công tắc `gold_refresh_changes_dag`. DAG chạy 30 phút một lần, tìm các ngày có giao dịch bị sửa, xóa hoặc dời ngày rồi tính lại đúng những ngày đó cùng tuần và tháng chứa chúng. Không có gì đổi thì không ghi gì.
+
+- **Lần đầu, hoặc khi mốc quá cũ:** job so toàn bộ `rpt_store_daily` với Silver nên lâu hơn các lần sau.
+- **Pipeline ngày đang chạy dở:** job bỏ lượt, lượt sau làm tiếp. DAG xanh mà Gold chưa đổi thì xem dòng "để lượt sau" trong log.
+- **Đối soát POS không đổi theo CDC**, vì đọc giao dịch từ Bronze của batch.
 
 ### Cách từng DAG: khi học hoặc chạy lại một bảng
 

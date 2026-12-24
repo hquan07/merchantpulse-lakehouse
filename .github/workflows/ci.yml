@@ -48,6 +48,8 @@ jobs:
           - { name: fact merge and columnar read, tests: tests.test_spark_data.FactMerge tests.test_spark_data.ColumnarRead }
           - { name: store history, tests: tests.test_spark_data.StoreDimension }
           - { name: POS reconciliation, tests: tests.test_spark_data.PosReconciliation }
+          - { name: CDC changes to Gold (1), tests: tests.test_spark_data.ChangedGold.test_update_delete_and_moved_day_reach_gold tests.test_spark_data.ChangedGold.test_interrupted_refresh_is_finished_by_the_next_run }
+          - { name: CDC changes to Gold (2), tests: tests.test_spark_data.ChangedGold.test_nothing_is_rewritten_when_silver_did_not_change tests.test_spark_data.ChangedGold.test_lost_watermark_falls_back_to_comparing_every_day tests.test_spark_data.ChangedGold.test_days_gold_never_published_are_left_to_the_batch }
           - { name: rank and overwrite, tests: tests.test_spark_data.MerchantRank tests.test_spark_data.OverwriteGuard }
     env:
       MP_REQUIRE_SPARK: "1" # a missing runtime fails instead of skipping

@@ -12,6 +12,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from code_etl.shared.utils.yaml_loader import load_job_spec
 
@@ -342,6 +343,126 @@ class LateTransactions(SparkCase):
         before = snapshot()
         self.publish(self.cob)
         self.assertEqual(snapshot(), before)
+
+
+class ChangedGold(SparkCase):
+    """CDC edits old rows in Silver after Gold was published; Gold must follow, and only where it must."""
+
+    REPORTS = ("rpt_store_daily", *PERIOD_REPORTS)
+    tables = (
+        "silver.fact_payment_txn", "silver.fact_settlement", "silver.dim_region", "silver.dim_district",
+        "silver.dim_branch", "silver.dim_mcc", "silver.dim_merchant", "silver.dim_store", "silver.dim_account",
+        "silver.dim_merchant_product", "gold.mart_merchant_360", *(f"gold.{table}" for table in REPORTS),
+    )  # fmt: skip
+    first, last = date(2026, 11, 23), date(2026, 12, 9)
+    fact = LateTransactions.fact
+
+    def setUp(self):
+        from code_etl.ops import refresh_changed_gold
+        from code_etl.shared.business.pii import register_owner_key
+
+        super().setUp()
+        salt = patch.dict(os.environ, PII_HASH_SALT="test-salt")
+        salt.start()
+        self.addCleanup(salt.stop)
+        register_owner_key(spark)
+        self.module = refresh_changed_gold
+        self.state = []
+        days = [self.first + timedelta(days=i) for i in range((self.last - self.first).days + 1)]
+        insert("silver.fact_payment_txn", [self.fact(f"T{day}", day, 100) for day in days])
+        insert("silver.dim_region", [{"region_code": "P1", "region_name": "Province"}])
+        insert("silver.dim_merchant", [{"merchant_id": "M1", "merchant_name": "M", "mcc_code": "5411",
+                                        "branch_code": "B1", "status": "ACTIVE", "is_current": True}])  # fmt: skip
+        for table in self.REPORTS:
+            run(f"gold/report/{table}.yml", self.last, lookback_days=(self.last - self.first).days)
+        run("gold/mart/mart_merchant_360.yml", self.last)
+        self.assertEqual(self.refresh(), [])  # the first run finds nothing to repair and sets the watermark
+
+    def refresh(self):
+        return self.module.refresh(
+            spark, self.last, "test", self.module.read_state(self.state), lambda *row: self.state.append(row)
+        )
+
+    def cdc(self, sql):
+        spark.sql(sql.replace("FACT", "lakehouse.silver.fact_payment_txn"))
+
+    def gold(self, *skip):
+        tables = [f"gold.{table}" for table in self.REPORTS] + ["gold.mart_merchant_360"]
+        return {
+            table: sorted(
+                (tuple(row) for row in spark.table(f"lakehouse.{table}").drop(*skip).collect()), key=repr
+            )
+            for table in tables
+        }
+
+    def assert_same_as_full_rebuild(self):
+        repaired = self.gold("cob_dt", "_updated_at")
+        for table in self.REPORTS:
+            run(f"gold/report/{table}.yml", self.last, lookback_days=(self.last - self.first).days)
+        run("gold/mart/mart_merchant_360.yml", self.last)
+        self.assertEqual(repaired, self.gold("cob_dt", "_updated_at"))
+
+    def test_update_delete_and_moved_day_reach_gold(self):
+        updated, deleted, source, target = (date(2026, 11, d) for d in (24, 26, 28, 29))
+        self.cdc(f"UPDATE FACT SET amount = 700 WHERE txn_id = 'T{updated}'")
+        self.cdc(f"DELETE FROM FACT WHERE txn_id = 'T{deleted}'")
+        self.cdc(f"UPDATE FACT SET txn_date = DATE '{target}' WHERE txn_id = 'T{source}'")
+        self.assertEqual(self.refresh(), [updated, deleted, source, target])
+        self.assertEqual(
+            rows("SELECT txn_date, revenue FROM lakehouse.gold.rpt_store_daily "
+                 "WHERE txn_date BETWEEN DATE '2026-11-24' AND DATE '2026-11-29' ORDER BY 1"),
+            [(updated, Decimal(700)), (date(2026, 11, 25), Decimal(100)), (date(2026, 11, 27), Decimal(100)),
+             (target, Decimal(200))],
+        )  # fmt: skip
+        self.assert_same_as_full_rebuild()
+
+    def test_nothing_is_rewritten_when_silver_did_not_change(self):
+        def snapshots():
+            return rows("SELECT count(*) FROM lakehouse.gold.rpt_store_daily.snapshots")
+
+        self.cdc("UPDATE FACT SET amount = 700 WHERE txn_id = 'T2026-11-24'")
+        self.refresh()
+        before = snapshots()
+        self.assertEqual(self.refresh(), [])
+        # Rewriting files without changing rows is not a change either.
+        spark.sql("CALL lakehouse.system.rewrite_data_files(table => 'silver.fact_payment_txn', "
+                  "options => map('rewrite-all', 'true'))").collect()
+        self.assertEqual(self.refresh(), [])
+        self.assertEqual(snapshots(), before)
+
+    def test_interrupted_refresh_is_finished_by_the_next_run(self):
+        day = date(2026, 11, 24)
+        self.cdc(f"UPDATE FACT SET amount = 700 WHERE txn_id = 'T{day}'")
+        original = self.module.build
+
+        def broken(config, *args):
+            if "store_period" in config:
+                raise RuntimeError("stopped")
+            return original(config, *args)
+
+        with patch.object(self.module, "build", broken), self.assertRaisesRegex(RuntimeError, "stopped"):
+            self.refresh()
+        self.assertEqual(self.state[-1][2], "R")
+        self.assertEqual(self.refresh(), [day])
+        self.assert_same_as_full_rebuild()
+
+    def test_lost_watermark_falls_back_to_comparing_every_day(self):
+        day = date(2026, 11, 26)
+        self.cdc(f"DELETE FROM FACT WHERE txn_id = 'T{day}'")
+        self.state[:] = [(1, [], "S")]  # a snapshot that maintenance has expired
+        self.assertEqual(self.refresh(), [day])
+        self.assert_same_as_full_rebuild()
+
+    def test_days_gold_never_published_are_left_to_the_batch(self):
+        """Tomorrow is not finished; the day before the history starts only holds its last hour."""
+        insert("silver.fact_payment_txn", [self.fact("NEW", self.last + timedelta(days=1), 100),
+                                           self.fact("EDGE", self.first - timedelta(days=1), 100)])  # fmt: skip
+        self.assertEqual(self.refresh(), [])
+        self.state.clear()  # without a watermark every day is compared
+        self.assertEqual(self.refresh(), [])
+        self.assertEqual(
+            rows("SELECT min(txn_date), max(txn_date) FROM lakehouse.gold.rpt_store_daily"), [(self.first, self.last)]
+        )
 
 
 class PosReconciliation(SparkCase):
