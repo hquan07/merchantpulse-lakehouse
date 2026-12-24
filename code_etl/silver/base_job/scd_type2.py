@@ -17,7 +17,11 @@ Luồng một ngày (`_merge_one_day`):
          - key mới             → INSERT version đầu, effective_from = LEAST(ngày mở, cob_dt);
                                    nguồn không có ngày mở → LEAST(HISTORY_START_DATE = 2026-01-01, cob_dt)
          - key đổi cột tracked → UPDATE đóng version cũ (effective_to = cob_dt) + INSERT version mới
+         - key chỉ đổi cột overwrite → UPDATE các cột đó trên version hiện hành, không sinh version
          - key không đổi       → không làm gì (nên chạy lại cùng ngày không sinh version)
+
+Thêm một cột vào `tracked_columns` làm công thức row_hash đổi với MỌI dòng đã lưu. Vì vậy hash lưu khác chưa đủ để
+coi là đổi: phải băm lại đúng các cột đang lưu và vẫn khác nguồn (xem `Scd2Columns.changed`).
 
 Vì sao phải là MỘT câu MERGE: một câu = một commit Iceberg. Nếu tách "UPDATE đóng" và "INSERT mới" thành hai
 lệnh, job chết giữa hai lệnh sẽ để lại key không có version hiện hành (hoặc có hai).
@@ -53,7 +57,8 @@ class Scd2Columns:
 
     keys:      business_key, vd [store_id]
     tracked:   cột đổi thì mở version mới, vd [address, branch_code, ...]
-    untracked: cột chỉ cập nhật theo version mới, đổi riêng nó thì không mở version, vd [store_name]
+    untracked: cột chỉ cập nhật theo version mới, đổi riêng nó thì không mở version, vd [open_date]
+    overwrite: tập con của untracked, đổi thì ghi đè ngay lên version hiện hành, vd [store_name]
     first_effective_from: cột ngày làm effective_from cho version ĐẦU TIÊN của key (D12), vd open_date;
                           None khi nguồn không có ngày mở (dim_branch, dim_mcc) → dùng HISTORY_START_DATE
     """
@@ -62,6 +67,7 @@ class Scd2Columns:
     tracked: list[str]
     untracked: list[str]
     first_effective_from: str | None
+    overwrite: tuple[str, ...] = ()
 
     @classmethod
     def from_config(cls, config: dict) -> Scd2Columns:
@@ -71,11 +77,21 @@ class Scd2Columns:
             tracked=scd["tracked_columns"],
             untracked=scd.get("untracked_columns") or [],
             first_effective_from=scd.get("first_effective_from_column"),
+            overwrite=tuple(scd.get("overwrite_columns") or ()),
         )
 
     def first_effective_from_expr(self) -> str:
         """Biểu thức SQL cho ngày bắt đầu của version đầu: cột ngày mở, hoặc ngày đầu của dữ liệu lịch sử."""
         return self.first_effective_from or f"DATE '{definitions.HISTORY_START_DATE}'"
+
+    def changed(self, stored: str, source: str) -> str:
+        """Điều kiện SQL "cột tracked đã đổi" giữa dòng đang lưu và dòng nguồn (hai alias)."""
+        actual = row_hash_expr([f"{stored}.{c}" for c in self.tracked])
+        return f"({stored}.row_hash <> {source}.row_hash AND {actual} <> {source}.row_hash)"
+
+    def relabeled(self, stored: str, source: str) -> str:
+        """Điều kiện SQL "cột overwrite đã đổi"; so sánh coi NULL là một giá trị."""
+        return "(" + (_each(f"NOT ({stored}.{{c}} <=> {source}.{{c}})", self.overwrite, " OR ") or "false") + ")"
 
     @property
     def stored(self) -> list[str]:
@@ -83,12 +99,12 @@ class Scd2Columns:
         return self.keys + self.tracked + self.untracked
 
 
-def _each(template: str, columns: list[str], sep: str = ", ") -> str:
+def _each(template: str, columns: list[str] | tuple[str, ...], sep: str = ", ") -> str:
     """Lặp một mẫu SQL qua danh sách cột: _each("s.{c}", ["a", "b"]) → "s.a, s.b"."""
     return sep.join(template.format(c=c) for c in columns)
 
 
-def build_merge_sql(target: str, columns: Scd2Columns, cob_dt: date) -> str:
+def build_merge_sql(target: str, columns: Scd2Columns, cob_dt: date, *, relabel: bool = True) -> str:
     """Câu MERGE SCD2 cho một ngày (pattern "staged union").
 
     MERGE chỉ cho mỗi dòng nguồn MỘT hành động, mà key đổi cần HAI hành động (đóng cũ + chèn mới).
@@ -96,6 +112,7 @@ def build_merge_sql(target: str, columns: Scd2Columns, cob_dt: date) -> str:
         nhánh 1: merge_<key> = key thật → khớp version hiện hành → WHEN MATCHED     → đóng version cũ
         nhánh 2: merge_<key> = NULL     → không bao giờ khớp     → WHEN NOT MATCHED → chèn version mới
     Key mới chỉ có ở nhánh 1, không khớp gì → WHEN NOT MATCHED → chèn version đầu tiên.
+    Key chỉ đổi cột overwrite cũng chỉ có ở nhánh 1 → WHEN MATCHED thứ hai → ghi đè tại chỗ. relabel=False tắt phần này.
     """
     cob = f"DATE '{cob_dt.isoformat()}'"
     open_end = f"DATE '{definitions.OPEN_END_DATE}'"
@@ -106,6 +123,13 @@ def build_merge_sql(target: str, columns: Scd2Columns, cob_dt: date) -> str:
     # CASE không có nhánh đúng cho ra NULL nhưng giữ đúng kiểu của cột khóa (UNION ALL cần cùng kiểu)
     null_merge_keys = _each("CASE WHEN false THEN s.{c} END AS merge_{c}", keys)
 
+    relabel = relabel and bool(columns.overwrite)
+    relabel_rows = f"\n       OR {columns.relabeled('c', 's')}      -- chỉ đổi cột overwrite" if relabel else ""
+    relabel_action = (
+        f"WHEN MATCHED AND {columns.relabeled('t', 'u')} THEN\n"
+        f"    UPDATE SET {_each('{c} = u.{c}', columns.overwrite)}, _updated_at = current_timestamp()\n"
+        if relabel else ""
+    )
     return f"""
 MERGE INTO {target} t
 USING (
@@ -118,7 +142,7 @@ USING (
     FROM {SOURCE_VIEW} s
     LEFT JOIN {target} c ON {join_current}
     WHERE c.row_hash IS NULL            -- key chưa có trong dim
-       OR c.row_hash <> s.row_hash      -- key đã có, cột tracked đổi
+       OR {columns.changed('c', 's')}      -- key đã có, cột tracked đổi{relabel_rows}
 
     UNION ALL
 
@@ -128,13 +152,13 @@ USING (
            {cob} AS new_effective_from
     FROM {SOURCE_VIEW} s
     JOIN {target} c ON {join_current}
-    WHERE c.row_hash <> s.row_hash
+    WHERE {columns.changed('c', 's')}
 ) u
 ON {_each("t.{c} = u.merge_{c}", keys, " AND ")} AND t.is_current = true
-WHEN MATCHED AND t.row_hash <> u.row_hash THEN
+WHEN MATCHED AND {columns.changed('t', 'u')} THEN
     -- đóng version cũ: hết hiệu lực từ cob_dt (nửa mở, nên ngày cob_dt thuộc version mới)
     UPDATE SET is_current = false, effective_to = {cob}, _updated_at = current_timestamp()
-WHEN NOT MATCHED THEN
+{relabel_action}WHEN NOT MATCHED THEN
     INSERT ({_each("{c}", stored)}, effective_from, effective_to, is_current, row_hash, _updated_at)
     VALUES ({_each("u.{c}", stored)}, u.new_effective_from, {open_end}, true, u.row_hash, current_timestamp())
 """
@@ -154,7 +178,7 @@ class ScdType2Job(BaseJob):
         return n_source
 
     # ------------------------------------------------------------------ một ngày
-    def _merge_one_day(self, cob_dt: date) -> int:
+    def _merge_one_day(self, cob_dt: date, *, replay: bool = False) -> int:
         columns = Scd2Columns.from_config(self.config)
 
         # Bước 1: nguồn đã chuẩn bị = cột nghiệp vụ + ngày bắt đầu version đầu + row_hash
@@ -167,14 +191,25 @@ class ScdType2Job(BaseJob):
 
         join = " AND ".join(f"s.{k} = t.{k}" for k in columns.keys)
         if self.spark.sql(f"SELECT 1 FROM {SOURCE_VIEW} s JOIN {self.target} t ON {join} "
-                          f"WHERE t.is_current AND s.row_hash <> t.row_hash "
+                          f"WHERE t.is_current AND {columns.changed('t', 's')} "
                           f"AND t.effective_from >= DATE '{cob_dt}' LIMIT 1").count():
             raise DataQualityError(f"{self.target}: changed snapshot on existing SCD2 effective day; "
                                    "use the original immutable Bronze snapshot")
         # Bước 2: một câu MERGE = một commit Iceberg
-        self.spark.sql(build_merge_sql(self.target, columns, cob_dt))
+        relabel = replay or self._is_latest_snapshot(columns, cob_dt)
+        self.spark.sql(build_merge_sql(self.target, columns, cob_dt, relabel=relabel))
         source.unpersist()
         return n_source
+
+    def _is_latest_snapshot(self, columns: Scd2Columns, cob_dt: date) -> bool:
+        """Chạy lại một ngày cũ không được trả nhãn mới về nhãn cũ: chỉ snapshot Bronze mới nhất được ghi đè."""
+        if not columns.overwrite:
+            return False
+        latest = self.spark.sql(f"SELECT max(cob_dt) FROM {fq(self.config['scd']['bronze_table'])}").first()[0]
+        if latest is not None and cob_dt < latest:
+            self.log.info("%s: Bronze đã có %s, bỏ qua ghi đè nhãn từ %s", self.target, latest, cob_dt)
+            return False
+        return True
 
     def _prepare_source(self, columns: Scd2Columns, cob_dt: date) -> DataFrame:
         """Chạy `sql` của YAML rồi chỉ giữ cột cần cho MERGE.
@@ -209,7 +244,7 @@ class ScdType2Job(BaseJob):
 
         self.log.warning("REBUILD %s: xóa dim và phát lại %d ngày Bronze", self.target, len(days))
         self.spark.sql(f"DELETE FROM {self.target}")
-        return sum(self._merge_one_day(day) for day in days)
+        return sum(self._merge_one_day(day, replay=True) for day in days)
 
 
 def main(argv: list[str] | None = None) -> int:

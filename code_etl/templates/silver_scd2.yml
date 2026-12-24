@@ -25,6 +25,7 @@ business_key: [<khóa>]           # khóa nghiệp vụ; nhiều cột được 
 scd:
   tracked_columns: [<cột>]        # đổi giá trị → đóng version cũ (effective_to = cob_dt), mở version mới từ cob_dt
   untracked_columns: [<cột>]      # lưu theo version nhưng đổi riêng chúng thì không sinh version; không có thì []
+  overwrite_columns: []           # TÙY CHỌN, tập con của untracked: đổi thì ghi đè lên version hiện hành
   # Cột ngày làm effective_from của version ĐẦU TIÊN (= LEAST(cột này, cob_dt), D12), để giao dịch trước ngày
   # nạp đầu vẫn join được. TÙY CHỌN: nguồn không có ngày mở thì bỏ dòng này, version đầu bắt đầu từ
   # HISTORY_START_DATE = 2026-01-01 (ngày đầu dữ liệu lịch sử, shared/business/definitions.py).

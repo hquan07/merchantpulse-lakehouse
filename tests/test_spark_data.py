@@ -132,5 +132,76 @@ class MerchantRank(SparkCase):
         self.assertEqual(actual, [("A", 2, 1, -1), ("B", 1, 2, 1), ("C", 2, 1, -1), ("MOVED", 1, None, None)])
 
 
+class StoreDimension(SparkCase):
+    tables = ("bronze.core_store", "silver.dim_store")
+    config = "silver/dim/dim_store.yml"
+    d1, d2, d3 = date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 2)
+
+    def snapshot(self, day, merchant="M1", name="Old", address="A1"):
+        insert(
+            "bronze.core_store",
+            [
+                {
+                    "store_id": "S1", "merchant_id": merchant, "store_name": name, "address": address,
+                    "mcc_code": "5411", "branch_code": "B1", "status": "ACTIVE", "open_date": date(2026, 1, 1),
+                    "cob_dt": day,
+                }
+            ],
+        )  # fmt: skip
+
+    def versions(self):
+        return rows(
+            "SELECT merchant_id, store_name, effective_from, is_current "
+            "FROM lakehouse.silver.dim_store ORDER BY effective_from"
+        )
+
+    def test_rename_updates_the_current_version_in_place(self):
+        self.snapshot(self.d1)
+        run(self.config, self.d1)
+        self.snapshot(self.d2, name="New")
+        run(self.config, self.d2)
+        run(self.config, self.d2)
+        self.assertEqual(self.versions(), [("M1", "New", date(2026, 1, 1), True)])
+
+    def test_owner_change_opens_a_version(self):
+        self.snapshot(self.d1)
+        run(self.config, self.d1)
+        self.snapshot(self.d2, merchant="M2", name="New")
+        run(self.config, self.d2)
+        run(self.config, self.d2)
+        self.assertEqual(
+            self.versions(), [("M1", "Old", date(2026, 1, 1), False), ("M2", "New", self.d2, True)]
+        )
+
+    def test_rerunning_an_older_day_keeps_the_newer_name(self):
+        self.snapshot(self.d1)
+        run(self.config, self.d1)
+        self.snapshot(self.d2, name="New")
+        run(self.config, self.d2)
+        run(self.config, self.d1)
+        self.assertEqual(self.versions(), [("M1", "New", date(2026, 1, 1), True)])
+
+    def test_rows_hashed_before_the_fix_do_not_get_false_versions(self):
+        from code_etl.shared.spark.iceberg_utils import row_hash_expr
+
+        self.snapshot(self.d1)
+        run(self.config, self.d1)
+        legacy = ["address", "district_code", "province_code", "mcc_code", "branch_code", "status"]
+        spark.sql(f"UPDATE lakehouse.silver.dim_store SET row_hash = {row_hash_expr(legacy)}")
+        run(self.config, self.d1)
+        self.snapshot(self.d2)
+        run(self.config, self.d2)
+        self.assertEqual(self.versions(), [("M1", "Old", date(2026, 1, 1), True)])
+
+    def test_rebuild_replays_names_and_owners(self):
+        self.snapshot(self.d1)
+        self.snapshot(self.d2, name="New")
+        self.snapshot(self.d3, merchant="M2", name="Newest")
+        run(self.config, self.d3, rebuild=True)
+        self.assertEqual(
+            self.versions(), [("M1", "New", date(2026, 1, 1), False), ("M2", "Newest", self.d3, True)]
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

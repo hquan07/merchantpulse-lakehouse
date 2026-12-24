@@ -43,8 +43,12 @@ def main():
 
     def run_jobs(day):
         for spec in specs:
+            raw = {**spec.raw, "sql": isolated(spec.raw["sql"])}
+            if "scd" in raw:
+                bronze = raw["scd"]["bronze_table"].split(".")[-1]
+                raw["scd"] = {**raw["scd"], "bronze_table": f"{namespace}.{bronze}"}
             job = job_class(spec.type)(
-                replace(spec, raw={**spec.raw, "sql": isolated(spec.raw["sql"])}),
+                replace(spec, raw=raw),
                 JobContext(spark, day, False, "p4-pit-fixture"),
             )
             job.target = f"{namespace}.{spec.table}"

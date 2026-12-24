@@ -22,7 +22,7 @@ _SECTION_KEYS = {
     "source": {"date_offsets", "tables", "system", "jdbc_partition", "path", "source_code", "sum_column", "columns"},
     "target": {"overwrite_scope", "catalog", "schema", "table", "grain", "merge_keys"},
     "load": {"strategy"},
-    "scd": {"tracked_columns", "untracked_columns", "first_effective_from_column", "bronze_table"},
+    "scd": {"tracked_columns", "untracked_columns", "overwrite_columns", "first_effective_from_column", "bronze_table"},
 }
 # Khóa bắt buộc theo loại job, viết dạng "mục.khóa" hoặc "mục"
 _REQUIRED = {
@@ -109,6 +109,9 @@ def _validate(raw: dict, where: str) -> None:
         raise ConfigError(f"{where}: load.strategy phải thuộc {_STRATEGIES[job_type]}")
     if job_type in ('gold_sql', 'fact_insert') and raw['target']['overwrite_scope'] not in ('daily','periods','snapshot','previous_day'):
         raise ConfigError(f'{where}: invalid overwrite_scope')
+    scd = raw.get("scd") or {}
+    if set(scd.get("overwrite_columns") or []) - set(scd.get("untracked_columns") or []):
+        raise ConfigError(f"{where}: scd.overwrite_columns phải nằm trong untracked_columns")
     for table, offsets in raw.get('source', {}).get('date_offsets', {}).items():
         if table not in raw['source']['tables'] or not offsets or any(type(x) is not int or x > 0 for x in offsets) or len(offsets) != len(set(offsets)):
             raise ConfigError(f'{where}: invalid source date offsets')
