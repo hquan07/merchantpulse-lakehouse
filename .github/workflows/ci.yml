@@ -45,10 +45,10 @@ jobs:
       matrix:
         include:
           - { name: late payments, tests: tests.test_spark_data.LateTransactions }
-          - { name: fact merge, tests: tests.test_spark_data.FactMerge }
+          - { name: fact merge and columnar read, tests: tests.test_spark_data.FactMerge tests.test_spark_data.ColumnarRead }
           - { name: store history, tests: tests.test_spark_data.StoreDimension }
           - { name: POS reconciliation, tests: tests.test_spark_data.PosReconciliation }
-          - { name: rank and overwrite, tests: tests.test_spark_data.MerchantRank tests.test_spark_data.OverwriteGuard tests.test_spark_data.ColumnarRead }
+          - { name: rank and overwrite, tests: tests.test_spark_data.MerchantRank tests.test_spark_data.OverwriteGuard }
     env:
       MP_REQUIRE_SPARK: "1" # a missing runtime fails instead of skipping
       MP_ICEBERG_JAR: ${{ github.workspace }}/.ci/iceberg.jar
