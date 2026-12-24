@@ -134,6 +134,7 @@ Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nà
 2. `docker compose build` rồi `docker compose up -d`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
 3. Cài lại thư viện dashboard và tạo tài khoản đăng nhập theo [runbook P5](runbooks/p5_dashboard.md#đăng-nhập).
 4. DBeaver đổi username Trino sang `analyst`.
+5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-webserver`: scheduler giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
 
 Đổi mật khẩu một tài khoản dịch vụ: sửa `docker/.env` rồi `docker compose up -d`.
 
