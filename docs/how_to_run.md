@@ -42,7 +42,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 | Idempotent | Chạy lại cùng một ngày cho kết quả y hệt, không nhân đôi dữ liệu |
 | History load | Nạp một dải dài ngày bằng một spark-submit cho mỗi tầng (`history_load_dag`) |
 | Backfill catchup | Nạp bù mỗi ngày một run của Airflow (`backfill_*`); dùng cho dải ngắn để học và chạy lại từng ngày |
-| Logical date | Ô ngày trong form Trigger của Airflow. Với dự án này, chọn D+1 lúc 12:00 để `cob_dt = D` |
+| Config `cob_dt` | Ngày dữ liệu cần chạy, truyền khi trigger: `{"cob_dt":"2026-11-30"}`. Luôn truyền rõ; ô Logical date của form Trigger không dùng để chọn ngày |
 
 ## Bản đồ
 
@@ -245,26 +245,15 @@ Hỏi trước khi sang phần thực hành: vì sao không backfill được `d
 
 Đây là lần chạy daily đầu tiên. Master chỉ nạp được ngày nguồn **đang đứng**, và nguồn vừa seed đang đứng đúng ở 2026-11-30.
 
-Với **từng DAG** trong danh sách dưới, theo đúng thứ tự: Airflow UI → bật công tắc (unpause) → ▶ **Trigger DAG w/ config** → ô **Logical date** chọn
+Với **từng DAG** trong danh sách dưới, theo đúng thứ tự: Airflow UI → bật công tắc (unpause) → ▶ **Trigger DAG w/ config** → giữ nguyên ô **Logical date**, điền ô config
 
+```json
+{"cob_dt":"2026-11-30"}
 ```
-2026-12-01 12:00
-```
 
-để trống phần config (`{}`) → **Trigger**, rồi đợi DAG xanh mới sang DAG kế tiếp (Spark chỉ có 1 slot nên chạy lần lượt).
+→ **Trigger**, rồi đợi DAG xanh mới sang DAG kế tiếp (Spark chỉ có 1 slot nên chạy lần lượt).
 
-**Việc phải làm ngay sau khi bật công tắc một DAG.** DAG có lịch hằng ngày nên Airflow tự tạo thêm một run `scheduled__...` cho ngày hôm qua *theo đồng hồ thật*. Run này không phục vụ dự án và có thể chặn run bạn vừa trigger:
-
-1. Sau khi bật công tắc và Trigger, vào UI → Browse → DAG Runs, lọc theo tên DAG.
-2. Nếu có run có Run ID bắt đầu bằng `scheduled__` mà chưa xanh, chọn và xóa nó. Chỉ xóa run `scheduled__`, giữ run `manual__`.
-
-| DAG | Nếu không xóa run `scheduled__` |
-|---|---|
-| `bronze_core_dag`, `bronze_mdm_dag` | Run đó tự fail ngay ở job ("Nguồn không đứng ở cob_dt=...") và không ghi gì. Không chặn |
-| `bronze_switch_dag` | Chờ file SFTP không tồn tại và chặn run 11-30 (`max_active_runs=2`) |
-| `silver_dim_*_dag` | Chờ một cờ Bronze không bao giờ có và chặn run 11-30 (`max_active_runs=2`, `depends_on_past`). Biểu hiện: dim đứng yên |
-
-Logical date là **ngày chạy**, không phải ngày dữ liệu: code tự lùi 1 ngày nên `cob_dt = 2026-11-30`. Airflow gán cho run trigger tay kỳ lịch trọn vẹn gần nhất trước logical date (01:00 ngày 11-30 → 01:00 ngày 12-01), và `cob_dt` là ngày bắt đầu kỳ đó theo giờ VN. Chọn 12:00 để cùng một giá trị đúng cho mọi DAG: nếu logical date sớm hơn giờ lịch của DAG (01:00 Bronze, 02:00 Silver dim) thì kỳ lùi thêm một ngày, thành `cob_dt = 2026-11-29`. Kiểm tra lại ở run đầu tiên: task `start_flag` → **Rendered Template** phải thấy `2026-11-30`.
+**Phải truyền `cob_dt`.** Các DAG này có `schedule=None`, nên Airflow không lùi về ngày hôm trước: để trống config thì `cob_dt` là chính ngày trong ô Logical date. Ví dụ Logical date `2026-12-01 12:00` với config trống chạy ngày **01/12**, không phải 30/11. `cob_dt` trong config luôn được ưu tiên. Kiểm tra lại ở run đầu tiên: task `start_flag` → **Rendered Template** phải thấy `2026-11-30`.
 
 | Thứ tự | DAG | Việc |
 |---|---|---|
@@ -394,7 +383,7 @@ Xong một DAG thì pause lại nó (công tắc) trước khi sang DAG sau.
 
 ## 7. Merchant 360 cho ngày cắt
 
-`backfill_gold_dag` và `history_load_dag` gồm 6 báo cáo, không gồm Merchant 360 vì bảng này là snapshot tổng hợp 30 ngày gần nhất. Airflow UI → `gold_mart_merchant_360_dag` → bật công tắc → ▶ **Trigger DAG w/ config** → ô **Logical date** chọn `2026-12-01 12:00`, để trống config → **Trigger**. Như ở bước 4, `cob_dt = 2026-11-30`; run `scheduled__*` chặn hàng thì xóa.
+`backfill_gold_dag` và `history_load_dag` gồm 6 báo cáo, không gồm Merchant 360 vì bảng này là snapshot tổng hợp 30 ngày gần nhất. Airflow UI → `gold_mart_merchant_360_dag` → bật công tắc → ▶ **Trigger DAG w/ config** → điền config `{"cob_dt":"2026-11-30"}` → **Trigger**.
 
 Khác với backfill, DAG hằng ngày chờ **đủ mọi cờ nguồn, kể cả dim** của cùng `cob_dt`. Mở task `check_source` để thấy từng sensor.
 
@@ -449,7 +438,7 @@ Mỗi ngày mới là một vòng: sinh nguồn → Bronze → Silver dim → Si
 
 Đợi DAG xanh. Mỗi lần sinh mất khoảng 90 giây, vì generator mô phỏng lại từ 2026-01-01 để trạng thái khớp lịch sử đã seed. Nguồn master bị ghi đè, giao dịch append thêm, thêm 2 file SFTP, ghi cờ `source.*`. Chỉ đi tiến, và DAG từ chối khi Bronze ngày trước chưa đủ cờ `S`.
 
-**9b. Chạy pipeline cho ngày D.** Với từng DAG trong bảng, theo đúng thứ tự: ▶ **Trigger DAG w/ config** → ô **Logical date** chọn **D+1 lúc 12:00** (vd D = 2026-12-01 thì chọn `2026-12-02 12:00`), để trống config → **Trigger** → đợi xanh rồi sang DAG kế tiếp. Lần đầu mỗi DAG cần bật công tắc (unpause) trước; các ngày sau công tắc đã bật.
+**9b. Chạy pipeline cho ngày D.** Với từng DAG trong bảng, theo đúng thứ tự: ▶ **Trigger DAG w/ config** → điền config `{"cob_dt":"D"}` với D dạng `YYYY-MM-DD` (vd `{"cob_dt":"2026-12-01"}`) → **Trigger** → đợi xanh rồi sang DAG kế tiếp. Lần đầu mỗi DAG cần bật công tắc (unpause) trước; các ngày sau công tắc đã bật.
 
 | Tầng | Thứ tự DAG |
 |---|---|
@@ -479,7 +468,7 @@ Mỗi dòng đếm số bảng theo **cờ mới nhất** (`S` xong, `R` đang c
 
 **9c. Ngày kế tiếp.** Đổi `D` thành `2026-12-02` rồi lặp lại 9a và 9b; cứ thế tới ngày muốn dừng. Hai thay đổi cố ý của generator xuất hiện ở 12-02 và 12-03.
 
-**Lưu ý về lịch.** Bronze, Silver, Gold vẫn có lịch hằng ngày (01:00, 02:00 … 03:30) còn nguồn không có lịch. Đồng hồ thật đi nhanh hơn ngày nguồn mô phỏng, nên run theo lịch của ngày thật sẽ fail ở Bronze (không ghi gì) hoặc đứng ở sensor Silver/Gold. Cứ xóa các run `scheduled__*` đó trên UI khi thấy (Browse → DAG Runs); run trigger tay với logical date đã chọn không bị ảnh hưởng.
+**Lưu ý về lịch.** Bronze, Silver, Gold hằng ngày đang tắt lịch (`schedule=None`), nên chỉ chạy khi được trigger và luôn cần `cob_dt`. Bốn DAG `backfill_*` ở bước 6 vẫn tự tạo run cho dải 11-21 → 11-30.
 
 ## 10. Kiểm tra cuối
 
@@ -497,9 +486,8 @@ Với D từ 2026-12-01 đến 12-03, các bảng kỳ có `latest = 2026-12-01`
 
 | Cách chạy | `cob_dt` |
 |---|---|
-| Trigger tay, ô Logical date = D lúc 12:00 (cách dùng trong tài liệu này) | D−1 |
-| Theo lịch, run lúc 01:00 ngày D | D−1 (ngày hôm trước, giờ VN) |
-| Trigger kèm config `{"cob_dt":"D"}` (hoặc khóa `logical_date`) | `D`, ưu tiên hơn ô Logical date |
+| Trigger kèm config `{"cob_dt":"D"}` (cách dùng trong tài liệu này; khóa `logical_date` cũng được nhận) | `D`, ưu tiên hơn ô Logical date |
+| Trigger tay, config trống (không nên dùng) | Ngày của ô Logical date theo giờ VN; không lùi ngày vì DAG không có lịch |
 | `backfill_*` catchup, mỗi run một ngày | ngày của run đó (giờ VN) |
 | `history_load_dag` | mỗi ngày trong 2026-01-01 → 2026-11-20 (khai báo trong file DAG), không phụ thuộc ô Logical date |
 
@@ -524,7 +512,7 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | Triệu chứng | Nguyên nhân và cách xử lý |
 |---|---|
 | DAG đã trigger nhưng không chạy | DAG đang paused: bật công tắc trên UI |
-| Silver dim đứng yên, không gì chạy | Có run `scheduled__*` chiếm `max_active_runs=2`: xóa nó trên UI (bước 4) |
+| Silver dim đứng yên, không gì chạy | Run cũ còn chờ cờ hoặc bị lỗi đang chiếm `max_active_runs=2` hay chặn `depends_on_past`: xem Browse → DAG Runs, kiểm tra `cob_dt` của run đó rồi xử lý trước khi chạy ngày mới |
 | Bronze master fail "Nguồn không đứng ở cob_dt" | Ngày chạy khác ngày nguồn đang đứng; xem cờ `source.*` trong `ops.flag_job_etl` hoặc chạy lại 9a |
 | `sim_day` fail ngay, không retry, lỗi "Nguồn từ chối sinh dữ liệu. …" | Thông báo ghi ngày yêu cầu, ngày nguồn đang đứng và cách xử lý. Bốn trường hợp: nguồn đang rỗng (`source-seed` chưa chạy xong hoặc lỗi, xem bước 3); ngày nhảy cóc hoặc lùi (chỉ sinh được ngày đang đứng hoặc ngày kế tiếp); lần sinh trước còn dở (sinh lại ngày đó); Bronze ngày D chưa xong (đủ 11 bảng Bronze của ngày D phải có cờ `S` mới sinh được D+1; với ngày cắt 2026-11-30 là sau bước 4) |
 | `source-seed` thoát với mã 137 hoặc không in "Đã seed 334 ngày" | Hết RAM (giới hạn 1g trong `docker-compose.yml`) hoặc seed lỗi: xem `docker compose logs source-seed`. Seed chạy trong một transaction nên chạy lại được; nếu hết RAM thì tăng `mem_limit` của `source-seed` |
