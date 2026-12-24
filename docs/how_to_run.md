@@ -434,6 +434,26 @@ Trong DBeaver mở `lakehouse` → `serving` rồi `SELECT`, ví dụ `SELECT * 
 
 Mỗi ngày mới là một vòng: sinh nguồn → Bronze → Silver dim → Silver fact → Gold. Nguồn master bị ghi đè mỗi ngày nên **phải đi tuần tự từng ngày**, không nhảy cóc. Dưới đây `D` là ngày đang làm, bắt đầu từ `2026-12-01`.
 
+### Cách chính: `daily_pipeline_dag`
+
+Bật công tắc `daily_pipeline_dag`. DAG chạy 01:00 mỗi ngày và làm trọn một ngày: chọn ngày → sinh nguồn → tải file switch → 11 bảng Bronze → 11 Silver → 7 Gold → đối soát với nguồn (`quality`) → kiểm tra độ mới.
+
+- **Ngày do nguồn quyết định, không do đồng hồ.** Ngày đang đứng chưa xong thì chạy lại ngày đó; xong rồi thì sang ngày kế tiếp; đã tới hôm qua thì dừng. Nguồn còn chậm hơn hôm qua thì run thành công tự gọi run kế tiếp, nên **bật công tắc khi nguồn đứng ở 11-30 sẽ chạy liên tiếp từng ngày cho tới hôm qua**. Tắt công tắc để dừng sau run đang chạy.
+- **Lỗi:** mỗi task thử lại 2 lần, cách nhau 1 phút. Hết lượt thì gửi cảnh báo và ghi cờ `F` cho bảng đó. Sửa xong thì Clear task lỗi, hoặc trigger lại DAG: ngày dở được làm lại.
+- **Cảnh báo:** đặt `MP_ALERT_WEBHOOK_URL` trong `docker/.env` (webhook nhận JSON `{"text": ...}`). Bỏ trống thì cảnh báo chỉ nằm trong log của task.
+- **Độ mới:** `data_freshness_dag` chạy 08:00, độc lập với pipeline, báo lỗi khi Gold cũ hơn hôm qua. Môi trường demo dừng ở ngày cũ thì để DAG này tắt hoặc tăng `MP_FRESHNESS_MAX_LAG_DAYS`.
+
+Database `ops` tạo trước bản này chưa cho phép cờ `F`. Chạy một lần, không đổi dữ liệu:
+
+```bash
+docker compose -f docker/docker-compose.yml exec postgres sh -c \
+  'psql -v ON_ERROR_STOP=1 -v ops_user="$OPS_PG_USER" -U "$POSTGRES_USER" -d "$OPS_PG_DB" -f /ddl/ops/10_ops.sql'
+```
+
+Không chạy song song cách chính với cách từng DAG dưới đây trên cùng một ngày.
+
+### Cách từng DAG: khi học hoặc chạy lại một bảng
+
 **9a. Sinh nguồn cho ngày D.** Airflow UI → `source_simulate_dag` → bật công tắc (lần đầu) → ▶ **Trigger DAG** → **Trigger**, không cần đổi ô Logical date hay config: DAG này không có lịch và tự sinh **ngày kế tiếp** của nguồn (nguồn đang đứng 11-30 thì sinh 12-01).
 
 Đợi DAG xanh. Mỗi lần sinh mất khoảng 90 giây, vì generator mô phỏng lại từ 2026-01-01 để trạng thái khớp lịch sử đã seed. Nguồn master bị ghi đè, giao dịch append thêm, thêm 2 file SFTP, ghi cờ `source.*`. Chỉ đi tiến, và DAG từ chối khi Bronze ngày trước chưa đủ cờ `S`.
@@ -464,11 +484,11 @@ GROUP BY 1, 2
 ORDER BY 1;
 ```
 
-Mỗi dòng đếm số bảng theo **cờ mới nhất** (`S` xong, `R` đang chạy hoặc lỗi giữa chừng). Xong cả ngày khi có `bronze S 11`, `silver S 11`, `gold S 7`.
+Mỗi dòng đếm số bảng theo **cờ mới nhất** (`S` xong, `R` đang chạy, `F` lỗi hẳn sau khi hết lượt thử lại). Xong cả ngày khi có `bronze S 11`, `silver S 11`, `gold S 7`.
 
 **9c. Ngày kế tiếp.** Đổi `D` thành `2026-12-02` rồi lặp lại 9a và 9b; cứ thế tới ngày muốn dừng. Hai thay đổi cố ý của generator xuất hiện ở 12-02 và 12-03.
 
-**Lưu ý về lịch.** Bronze, Silver, Gold hằng ngày đang tắt lịch (`schedule=None`), nên chỉ chạy khi được trigger và luôn cần `cob_dt`. Bốn DAG `backfill_*` ở bước 6 vẫn tự tạo run cho dải 11-21 → 11-30.
+**Lưu ý về lịch.** Từng DAG Bronze, Silver, Gold không có lịch (`schedule=None`), nên chỉ chạy khi được trigger và luôn cần `cob_dt`; lịch hằng ngày nằm ở `daily_pipeline_dag`. Bốn DAG `backfill_*` ở bước 6 vẫn tự tạo run cho dải 11-21 → 11-30.
 
 ## 10. Kiểm tra cuối
 

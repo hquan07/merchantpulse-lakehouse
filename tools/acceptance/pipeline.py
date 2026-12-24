@@ -127,6 +127,30 @@ def run_dag(dag, run_id, conf):
     raise TimeoutError(f"{run_id}: acceptance run exceeded 4 hours")
 
 
+def run_days(days):
+    """Unpause daily_pipeline_dag once and let its schedule and self-trigger complete `days` consecutive days."""
+    dag = "daily_pipeline_dag"
+    done = (
+        "SELECT count(DISTINCT cob_dt) FROM ops.flag_job_etl "
+        "WHERE schema_name='ops' AND table_name='daily_pipeline' AND status='S';"
+    )
+    target = int(sql("ops", done)) + days
+    compose("daily_unpause.log", "exec", "-T", "airflow-scheduler", "airflow", "dags", "unpause", dag)
+    try:
+        deadline = time.monotonic() + days * 6 * 3600
+        while (count := int(sql("ops", done))) < target:
+            failed = sql("airflow", f"SELECT count(*) FROM dag_run WHERE dag_id='{dag}' AND state='failed';")
+            save(phase=dag, days_done=count, days_target=target, failed_runs=int(failed))
+            if int(failed):
+                raise RuntimeError(f"{dag}: a run failed after {count} complete days")
+            if time.monotonic() > deadline:
+                raise TimeoutError(dag)
+            time.sleep(15)
+    finally:
+        compose("daily_pause.log", "exec", "-T", "airflow-scheduler", "airflow", "dags", "pause", dag)
+    print(f"PASS {days} consecutive days", flush=True)
+
+
 if __name__ == "__main__":
     try:
         stage = sys.argv[1]
@@ -183,6 +207,8 @@ if __name__ == "__main__":
                 "manual__p6_old_window",
                 {"start": "2026-11-29", "end": "2026-11-29", "snapshot": "2026-11-30", "bootstrap": False},
             )
+        elif stage == "daily":
+            run_days(int(sys.argv[2]))
         else:
             raise ValueError(stage)
         save(state="stage_success", stage=stage)

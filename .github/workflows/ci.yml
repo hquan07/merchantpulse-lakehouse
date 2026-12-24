@@ -74,6 +74,30 @@ jobs:
           echo "$sha  $MP_ICEBERG_JAR" | sha256sum --check
       - run: python -m unittest -v ${{ matrix.tests }}
 
+  airflow-dags:
+    name: Airflow DAGs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MP_REQUIRE_AIRFLOW: "1"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: docker/airflow/constraints.txt
+      # Same versions as docker/airflow/Dockerfile
+      - run: >-
+          pip install --constraint docker/airflow/constraints.txt apache-airflow==2.10.0
+          apache-airflow-providers-apache-spark==4.8.0 apache-airflow-providers-postgres==5.10.0
+          apache-airflow-providers-common-sql==1.14.1 apache-airflow-providers-sftp==4.10.3
+      - run: python -m unittest -v tests.test_pipeline
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-24.04

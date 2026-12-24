@@ -400,6 +400,9 @@ services:
       OPS_PG_PASSWORD: ${OPS_PG_PASSWORD}
       MINIO_ENDPOINT: http://minio:9000
       PII_HASH_SALT: ${PII_HASH_SALT}
+      # Cảnh báo khi task lỗi hẳn; bỏ trống thì cảnh báo chỉ nằm trong log của task
+      MP_ALERT_WEBHOOK_URL: ${MP_ALERT_WEBHOOK_URL:-}
+      MP_FRESHNESS_MAX_LAG_DAYS: ${MP_FRESHNESS_MAX_LAG_DAYS:-0}
     volumes:
       - ..:/opt/project
       - sftp-data:/opt/project/data_generator/out/sftp

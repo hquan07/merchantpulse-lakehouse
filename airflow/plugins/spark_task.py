@@ -10,7 +10,9 @@ from datetime import timedelta
 
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
 
+from code_etl.shared.utils.yaml_loader import load_job_spec
 from common import COB_DT, PROJECT
+from failure import table_failure
 
 # Cấu hình mặc định cho mọi job. Số nhỏ là cố ý: laptop 16GB, worker chỉ 1800m và pool chỉ 1 slot
 # (ngân sách RAM ở đầu docker-compose.yml), nên một job không được chiếm quá ~1,8GB.
@@ -25,7 +27,7 @@ SPARK_CONF = {
 
 def make_spark_submit(task_id: str, application: str, application_args: list[str], *,
                       depends_on_past: bool = False, conf: dict | None = None,
-                      sla: timedelta | None = None) -> SparkSubmitOperator:
+                      sla: timedelta | None = None, **kwargs) -> SparkSubmitOperator:
     """Bọc SparkSubmitOperator với các mặc định của dự án, để DAG không lặp lại cấu hình.
 
     - pool="spark_pool" (1 slot): chỉ một spark-submit chạy cùng lúc, tránh hết RAM; các task khác xếp hàng.
@@ -43,10 +45,13 @@ def make_spark_submit(task_id: str, application: str, application_args: list[str
         depends_on_past=depends_on_past,
         sla=sla,
         verbose=False,
+        **kwargs,
     )
 
 
-def make_spark_task(task_id: str, configs: str, **kwargs) -> SparkSubmitOperator:
-    """spark-submit run_job.py cho một YAML."""
-    args = ["--configs", configs, "--cob_dt", COB_DT]
-    return make_spark_submit(task_id, "code_etl/run_job.py", args, **kwargs)
+def make_spark_task(task_id: str, configs: str, cob_dt: str = COB_DT, **kwargs) -> SparkSubmitOperator:
+    """spark-submit run_job.py cho một YAML; lỗi hẳn thì ghi cờ F cho bảng của YAML đó."""
+    spec = load_job_spec(configs)
+    args = ["--configs", configs, "--cob_dt", cob_dt]
+    return make_spark_submit(task_id, "code_etl/run_job.py", args,
+                             on_failure_callback=table_failure(spec.schema, spec.table, cob_dt), **kwargs)

@@ -11,10 +11,13 @@ CREATE TABLE IF NOT EXISTS ops.flag_job_etl (
     schema_name  TEXT        NOT NULL,          -- bronze | silver | gold | source (cờ của hệ thống nguồn)
     table_name   TEXT        NOT NULL,
     cob_dt       DATE        NOT NULL,
-    status       CHAR(1)     NOT NULL CHECK (status IN ('R', 'S')),
+    status       CHAR(1)     NOT NULL CHECK (status IN ('R', 'S', 'F')),
     run_id       TEXT        NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Database tạo trước khi có cờ F: nới ràng buộc cũ (chạy lại được, không đổi dữ liệu)
+ALTER TABLE ops.flag_job_etl DROP CONSTRAINT IF EXISTS flag_job_etl_status_check;
+ALTER TABLE ops.flag_job_etl ADD CONSTRAINT flag_job_etl_status_check CHECK (status IN ('R', 'S', 'F'));
 CREATE INDEX IF NOT EXISTS ix_flag_lookup ON ops.flag_job_etl (schema_name, table_name, cob_dt, id DESC);
 
 GRANT USAGE ON SCHEMA ops TO :ops_user;

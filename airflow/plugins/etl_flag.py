@@ -26,7 +26,7 @@ def load_job_specs_in_dir(directory: str) -> list[JobSpec]:
     return load_job_specs(directory)
 
 
-def make_flag_task(task_id: str, spec: JobSpec, status: str, job_name: str) -> PythonOperator:
+def make_flag_task(task_id: str, spec: JobSpec, status: str, job_name: str, cob_dt: str = COB_DT) -> PythonOperator:
     """Task ghi một cờ cho bảng của spec: status 'R' trước spark-submit, 'S' sau khi xong.
 
     cob_dt và run_id là template Jinja, Airflow render lúc task chạy (không phải lúc parse DAG).
@@ -38,7 +38,7 @@ def make_flag_task(task_id: str, spec: JobSpec, status: str, job_name: str) -> P
             "job_name": job_name,
             "schema": spec.schema,
             "table": spec.table,
-            "cob_dt": COB_DT,
+            "cob_dt": cob_dt,
             "status": status,
             "run_id": "{{ run_id }}",
         },
@@ -46,13 +46,15 @@ def make_flag_task(task_id: str, spec: JobSpec, status: str, job_name: str) -> P
 
 
 def make_flag_sensor(table_id: str, offset: int = 0) -> FlagSensor:
-    """Chờ cờ MỚI NHẤT của <schema>.<table> đúng cob_dt là 'S'."""
+    """Chờ cờ MỚI NHẤT của <schema>.<table> đúng cob_dt là 'S'; gặp 'F' (bảng nguồn lỗi hẳn) thì dừng ngay."""
     schema, table = table_id.split(".")
     cob = COB_DT if offset == 0 else ("{{ macros.ds_add(" + _COB_DT_EXPR + f", {offset})" + " }}")
     return FlagSensor(
         task_id=f"wait_{schema}_{table}" + (f"_minus{abs(offset)}" if offset < 0 else ""),
         conn_id=OPS_CONN_ID,
         sql=flags.SENSOR_SQL,
+        success=lambda status: status == "S",
+        failure=lambda status: status == "F",
         parameters={"schema": schema, "table": table, "cob_dt": cob},
         **SENSOR_ARGS,
     )

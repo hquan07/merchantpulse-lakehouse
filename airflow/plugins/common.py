@@ -8,7 +8,11 @@ YYYY-MM-DD. Không truyền thì lấy theo lịch.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pendulum
+
+from failure import alert_task_failure
 
 TZ_NAME = "Asia/Ho_Chi_Minh"
 PROJECT = "/opt/project"
@@ -29,7 +33,11 @@ COB_DT_COMPACT = "{{ (" + _COB_DT_EXPR + ").replace('-', '') }}"
 
 DEFAULT_ARGS = {
     "owner": "data-engineering",
-    "retries": 0,
+    # Mọi job chạy lại được (ghi đè đúng phạm vi hoặc MERGE theo khóa). Lỗi không sửa được bằng cách chạy lại thì
+    # raise AirflowFailException để bỏ qua retry.
+    "retries": 2,
+    "retry_delay": timedelta(minutes=1),
+    "on_failure_callback": alert_task_failure,
 }
 
 # Sensor trả slot giữa các lần poke (reschedule) và bỏ cuộc sau 3 giờ (D4)
