@@ -150,4 +150,6 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      # The UI ships no font file. Layout tests are calibrated on Noto Sans, the font used for acceptance.
+      - run: sudo apt-get install -y --no-install-recommends fonts-noto-core && fc-match system-ui | grep "Noto Sans"
       - run: npm run test:e2e
