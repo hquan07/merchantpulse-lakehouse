@@ -1,20 +1,36 @@
 {
   "catalogs": [
-    {"user": "merchantpulse_dashboard", "catalog": "lakehouse", "allow": "read-only"},
-    {"user": "merchantpulse_dashboard", "allow": "none"},
-    {"allow": "all"}
+    {"user": "p4-quality|ml_publisher|p10_projection_owner", "catalog": "lakehouse", "allow": "all"},
+    {"user": "merchantpulse_dashboard|ml_readiness_observer|p10_baseline_observer|analyst", "catalog": "lakehouse", "allow": "read-only"},
+    {"user": "ml_readiness_observer", "catalog": "system", "allow": "read-only"},
+    {"allow": "none"}
   ],
   "schemas": [
-    {"user": "merchantpulse_dashboard", "owner": false},
-    {"owner": true}
+    {"user": "p4-quality|p10_projection_owner", "catalog": "lakehouse", "schema": "serving", "owner": true},
+    {"user": "ml_publisher", "catalog": "lakehouse", "schema": "ml|serving", "owner": true},
+    {"owner": false}
   ],
   "tables": [
     {"user": "merchantpulse_dashboard", "catalog": "lakehouse", "schema": "serving", "table": "v_(store_sales_daily|store_sales_period|merchant_sales_period|merchant_rank_mcc|region_sales_period|merchant_360_latest|merchant_recommendation|pos_recon_daily|batch_coverage|gold_freshness|insights_runs|insights_results)", "privileges": ["SELECT"]},
-    {"user": "merchantpulse_dashboard", "privileges": []},
-    {"privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]}
+    {"user": "p4-quality", "catalog": "lakehouse", "schema": "serving", "table": "v_(insights|realtime)_.*", "privileges": ["SELECT"]},
+    {"user": "p4-quality", "catalog": "lakehouse", "schema": "serving", "privileges": ["SELECT", "OWNERSHIP", "GRANT_SELECT"]},
+    {"user": "p4-quality", "catalog": "lakehouse", "schema": "bronze|silver|gold", "privileges": ["SELECT", "GRANT_SELECT"]},
+    {"user": "ml_publisher", "catalog": "lakehouse", "schema": "ml", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]},
+    {"user": "ml_publisher", "catalog": "lakehouse", "schema": "serving", "table": "v_insights_.*", "privileges": ["SELECT", "OWNERSHIP", "GRANT_SELECT"]},
+    {"user": "ml_publisher", "catalog": "lakehouse", "schema": "silver|gold", "privileges": ["SELECT", "GRANT_SELECT"]},
+    {"user": "p10_projection_owner", "catalog": "lakehouse", "schema": "serving", "table": "v_realtime_.*", "privileges": ["SELECT", "OWNERSHIP", "GRANT_SELECT"]},
+    {"user": "p10_projection_owner", "catalog": "lakehouse", "schema": "realtime|bronze", "privileges": ["SELECT", "GRANT_SELECT"]},
+    {"user": "analyst", "catalog": "lakehouse", "schema": "bronze", "table": "core_merchant", "privileges": ["SELECT"], "columns": [{"name": "owner_name", "allow": false}, {"name": "owner_phone", "allow": false}, {"name": "tax_code", "allow": false}]},
+    {"user": "analyst", "catalog": "lakehouse", "schema": "silver", "table": "dim_merchant", "privileges": ["SELECT"], "columns": [{"name": "owner_name", "allow": false}, {"name": "owner_phone", "allow": false}, {"name": "tax_code", "allow": false}]},
+    {"user": "ml_readiness_observer|p10_baseline_observer|analyst", "catalog": "lakehouse", "schema": "bronze|silver|gold|serving|ml|realtime", "privileges": ["SELECT"]},
+    {"user": "ml_readiness_observer", "catalog": "system", "schema": "runtime", "privileges": ["SELECT"]},
+    {"privileges": []}
+  ],
+  "queries": [
+    {"user": "ml_readiness_observer", "allow": ["execute", "view"]},
+    {"allow": ["execute"]}
   ],
   "impersonation": [
-    {"original_user": "merchantpulse_dashboard", "new_user": ".*", "allow": false},
-    {"original_user": ".*", "new_user": ".*", "allow": true}
+    {"original_user": ".*", "new_user": ".*", "allow": false}
   ]
 }
