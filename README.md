@@ -192,8 +192,12 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 | Nhu cầu | Tài liệu |
 |---|---|
 | Hiểu nghiệp vụ | [Business overview](docs/business_overview.md) |
-| Hiểu kiến trúc | [Architecture](release/v0.3.0/ARCHITECTURE.md) |
+| Hiểu kiến trúc | [Kiến trúc hiện tại](docs/architecture.md), [luồng dữ liệu v0.3.0](release/v0.3.0/ARCHITECTURE.md) |
 | Chạy và vận hành | [Quickstart](release/v0.3.0/QUICKSTART.md), [Runbook launcher](tools/START.md) |
 | Kiểm chứng kết quả | [Nghiệm thu F1–F8](release/v1.0.0/final/README.md), [V1 ban đầu](release/v1.0.0/README.md) |
 | Xem slide và kịch bản | [Bộ tài liệu trình chiếu](docs/slides/README.md), [Kịch bản demo](docs/slides/DEMO.md) |
 | Theo dõi thay đổi | [Changelog](CHANGELOG.md) |
+
+## Giấy phép
+
+[MIT](LICENSE) © 2026 hquan07.

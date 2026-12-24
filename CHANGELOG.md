@@ -25,6 +25,7 @@ Security. **Existing installations need new variables in `docker/.env`; see [upg
 
 Repository.
 
+- Released under the [MIT license](LICENSE).
 - Rewrote the README with a project overview and demo guide, then reorganised it into 15 parts with curated docs (#26, #27).
 - Merged 35 Python test modules into 11 and moved the CDC fixtures into `tests/` (#28, #29).
 - Added a read-only Kafka UI for CDC demos (#30).
