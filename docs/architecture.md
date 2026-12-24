@@ -150,6 +150,7 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 | Chạy lùi ngày làm hỏng lịch sử | SCD2 chỉ chạy tiến: `cob_dt < max(effective_from)` thì `ForwardOnlyError`; chặn thêm snapshot đổi cùng ngày; không dùng `--rebuild` trên dữ liệu đang vận hành | `scd_type2.py` |
 | Báo cáo quá khứ bị kéo theo thuộc tính mới | Fact join dim **tại ngày giao dịch** (`txn_date >= effective_from AND txn_date < effective_to`), không join `is_current`. Chỉ Merchant 360 dùng thuộc tính hiện tại | `silver/fact/fact_payment_txn.yml`, `gold/` |
 | Version đầu của một key không join được giao dịch cũ | `effective_from = LEAST(open_date, cob_dt)` | `scd_type2.py` |
+| Dashboard và Airflow chạy bằng hai người dùng nhưng cùng cần quy tắc KPI | Mỗi bên chỉ ghi file của mình: pipeline đọc quy tắc từ sổ của dashboard ở chế độ chỉ đọc và ghi mỗi sự cố một file; dashboard tự nhập. Mã sự cố chỉ phụ thuộc quy tắc và ngày nên không trùng | `ops/kpi_alerts.py`, `shared/business/kpi_rules.py`, `dashboard/workflow.py` |
 | Lộ PII | Che tên, SĐT và băm `owner_key` bằng macro `{{ mask_name }}`, `{{ mask_phone }}`, `{{ owner_key }}`; salt đọc từ biến môi trường vào UDF closure, không vào SQL literal/plan, YAML hoặc log | `shared/business/pii.py` |
 | SQL sót biến | `render_sql` báo lỗi nếu còn `{{ ... }}` chưa thay, thay vì chạy SQL sai | `shared/utils/sql_renderer.py` |
 | Định nghĩa KPI lệch nhau giữa các báo cáo | Bộ lọc doanh thu, hoàn tiền, kỳ báo cáo định nghĩa một lần, dùng qua macro | `shared/business/definitions.py` |

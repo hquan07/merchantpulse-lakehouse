@@ -38,7 +38,8 @@ export function Thresholds({
       <summary>Ngưỡng KPI theo merchant</summary>
       <p>
         Tạo hồ sơ khi chỉ số theo ngày thấp hơn ngưỡng. Chỉ đánh giá ngày đủ dữ
-        liệu trong khoảng đã chọn.
+        liệu trong khoảng đã chọn. Ngưỡng đã lưu được đánh giá tự động cho mỗi
+        ngày mới; lưu lại với ngưỡng 0 để tắt.
       </p>
       <form
         onChange={() => {

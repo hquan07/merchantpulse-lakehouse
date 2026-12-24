@@ -169,6 +169,11 @@ class DagStructure(unittest.TestCase):
         self.assertEqual(self.daily.max_active_runs, 1)
         self.assertLess(self.daily.dagrun_timeout, timedelta(days=1))
 
+    def test_kpi_alerts_follow_the_quality_gate_and_never_hold_the_day_back(self):
+        task = self.daily.get_task("kpi_alerts")
+        self.assertEqual(task.upstream_task_ids, {"quality"})
+        self.assertFalse(task.downstream_task_ids)
+
     def test_missing_switch_file_does_not_block_revenue(self):
         behind_fetch = {task.task_id for task in self.daily.get_task("fetch_switch_files").get_flat_relatives()}
         self.assertIn("spark_switch", behind_fetch)

@@ -105,6 +105,17 @@ Merchant 360 là snapshot mới nhất (as-is), độc lập với kỳ của b�
 - Drill-down ghi filter và trang vào URL; nút Back của trình duyệt quay lại phạm vi trước đó.
   Chọn KPI chỉ đổi cách xem, không ghi dữ liệu và không thay đổi định nghĩa SQL.
 
+### Cảnh báo KPI tự động
+
+Ngưỡng lưu ở **Ngưỡng KPI theo merchant** được đánh giá lại mỗi ngày, không cần mở dashboard. Trong `daily_pipeline_dag`, bước `kpi_alerts` chạy sau khi đối soát (`quality`) đạt.
+
+- **Ngày nào được xét:** ngày đã đủ dữ liệu trong 7 ngày gần nhất và sau ngày cuối của khoảng đã chọn khi lưu ngưỡng. Ngày đủ dữ liệu mà merchant không bán gì tính là 0.
+- **Kết quả:** mỗi ngưỡng tạo tối đa một hồ sơ cho một ngày, người tạo ghi là `pipeline`. Một tin gộp gửi tới `MP_ALERT_WEBHOOK_URL`; tin có mã merchant và ngưỡng, không có số thực tế.
+- **Tắt một ngưỡng:** lưu lại ngưỡng đó với giá trị 0.
+- **Gửi tin lỗi:** bước này thử lại và báo lỗi, nhưng ngày dữ liệu vẫn hoàn tất và hồ sơ vẫn có trong dashboard. Chạy lại không gửi lần hai.
+
+Pipeline chỉ đọc `artifacts/workflow/cases.sqlite3` và ghi sự cố vào `artifacts/kpi_alerts/`; dashboard tự nhập khi có người mở. Đặt `MP_CASE_DB` ở nơi khác thì pipeline không thấy ngưỡng.
+
 ### Kiểm tra thay đổi giao diện
 
 Chạy unit bằng `.venv/bin/python -m unittest discover -s tests -p test_dashboard.py`.
