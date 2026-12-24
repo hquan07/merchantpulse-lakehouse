@@ -17,8 +17,8 @@ from dashboard import metrics
 from dashboard.app import app
 from dashboard.auth import local_client
 from dashboard.cache import ResultCache
+from tools import backup, start
 from tools import local_ops as ops
-from tools import start
 from tools.cdc import p9_demo as p9
 from tools.cdc import recovery
 from tools.monitoring import probes
@@ -499,6 +499,126 @@ class RecoveryGuards(unittest.TestCase):
                 with patch.object(recovery, "run", side_effect=results):
                     with self.assertRaisesRegex(ValueError, "foreign|stopped"):
                         recovery.owned_volumes(demo)
+
+
+class OffMachineBackup(unittest.TestCase):
+    CATALOG = ["s3://lakehouse/silver/a/metadata/2.metadata.json", "s3://lakehouse/gold/b/metadata/1.metadata.json"]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for target in (patch.object(backup, "ROOT", self.root), patch.object(ops, "directory", return_value=self.root)):
+            target.start()
+            self.addCleanup(target.stop)
+
+    def settings(self, text, mode=0o600):
+        path = self.root / ".env.backup"
+        path.write_text(text)
+        path.chmod(mode)
+        return path
+
+    def test_unsafe_settings_are_refused(self):
+        good = "RESTIC_REPOSITORY=s3:https://backup.example/mp\nRESTIC_PASSWORD=" + "x" * 20
+        self.assertEqual(backup.config(self.settings(good))["RESTIC_REPOSITORY"], "s3:https://backup.example/mp")
+        for text, mode, reason in (
+            (good, 0o644, "người khác đọc được"),
+            ("RESTIC_PASSWORD=" + "x" * 20, 0o600, "RESTIC_REPOSITORY"),
+            ("RESTIC_REPOSITORY=/mnt/backup\nRESTIC_PASSWORD=" + "x" * 20, 0o600, "chính máy này"),
+            ("RESTIC_REPOSITORY=s3:https://a/b\nRESTIC_PASSWORD=short", 0o600, "16 ký tự"),
+        ):
+            with self.subTest(reason), self.assertRaisesRegex(backup.BackupError, reason):
+                backup.config(self.settings(text, mode))
+
+    def test_every_catalog_pointer_must_be_in_the_copy(self):
+        listing = "\n".join(json.dumps({"path": "/backup/minio/" + name[5:] + "/xl.meta"}) for name in self.CATALOG)
+        self.assertEqual(backup.missing_metadata(self.CATALOG, listing), [])
+        self.assertEqual(backup.missing_metadata(self.CATALOG, listing.splitlines()[0]), self.CATALOG[1:])
+
+    def parts(self, *, running=(), maintenance="0", listing=CATALOG):
+        answers = {"state = 'running'": list(running), "count(*)": [maintenance], "metadata_location": self.CATALOG}
+        stack = Mock(spec=backup.Stack, project="demo")
+        stack.volume.side_effect = lambda name: "demo_" + name
+        stack.sql.side_effect = lambda _, query: next(rows for text, rows in answers.items() if text in query)
+        restic = Mock(spec=backup.Restic)
+        summary = dict(snapshot_id="abcdef0123", total_bytes_processed=2, data_added_packed=1, total_duration=1.0)
+        paths = "\n".join(json.dumps({"path": "/backup/minio/" + name[5:] + "/xl.meta"}) for name in listing)
+        restic.side_effect = lambda *args, **_: {"backup": json.dumps(summary), "ls": paths}.get(args[0], "")
+        restic.latest.return_value = {"short_id": "abcdef01", "id": "abcdef0123"}
+        return stack, restic
+
+    def attempt(self, stack, restic):
+        with patch.object(backup, "dump_all", return_value={}) as dumps, patch.object(backup, "run", return_value="r"):
+            try:
+                return backup.backup(stack, restic), dumps
+            except backup.BackupError as error:
+                return str(error), dumps
+
+    def test_only_a_complete_copy_is_marked_usable(self):
+        tagged = ("tag", "--add", backup.VERIFIED, "abcdef0123")
+        for expected, parts in (
+            (None, self.parts()),
+            ("thiếu metadata", self.parts(listing=self.CATALOG[:1])),
+            ("có thể đã xóa file", self.parts(maintenance="1")),
+        ):
+            with self.subTest(expected):
+                result, _ = self.attempt(*parts)
+                calls = [call.args for call in parts[1].call_args_list]
+                self.assertEqual(tagged in calls, expected is None)
+                self.assertTrue(result["snapshot"] if expected is None else expected in result)
+
+    def test_running_dag_stops_the_backup_before_any_dump(self):
+        stack, restic = self.parts(running=["daily_pipeline_dag"])
+        result, dumps = self.attempt(stack, restic)
+        self.assertIn("daily_pipeline_dag", result)
+        dumps.assert_not_called()
+        restic.assert_not_called()
+
+    def test_plain_dumps_do_not_stay_on_disk(self):
+        self.attempt(*self.parts(listing=[]))
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_restore_never_touches_a_stack_with_data(self):
+        def docker(args, **_):
+            return {"ps": "", "volume": "demo_minio-data\ndemo_postgres-data", "run": "lakehouse"}[args[1]]
+
+        _, restic = self.parts()
+        with patch.object(backup, "run", side_effect=docker) as run:
+            with self.assertRaisesRegex(backup.BackupError, "đã có dữ liệu"):
+                backup.restore(backup.Stack("demo"), restic, ["docker", "compose"])
+        self.assertFalse([call for call in run.call_args_list if "compose" in call.args[0]])
+        restic.assert_not_called()
+
+    def test_store_is_created_only_when_it_is_really_missing(self):
+        # What restic 0.20.0 prints; it retries a missing bucket for 15 minutes unless it is stopped.
+        stopped = "signal terminated received, cleaning up\nFatal: unable to open config file: context canceled\ns3:x"
+        retry = "Stat(<config/>) returned error, retrying after 48.1s: "
+        for error, created in (
+            ("Fatal: repository does not exist\nIs there a repository at the following location?\nsftp:x", True),
+            (f"{retry}Stat: The specified bucket does not exist\n{stopped}", True),
+            (f"{retry}dial tcp: connection refused\n{stopped}", False),
+            ("Fatal: wrong password or no key found", False),
+        ):
+            calls = []
+
+            def docker(args, error=error, calls=calls, **_):
+                calls.append(args)
+                return Mock(returncode=int("config" in args), stderr=error.encode(), stdout=b"")
+
+            path = self.settings("RESTIC_REPOSITORY=s3:https://backup.example/mp\nRESTIC_PASSWORD=" + "x" * 20)
+            with self.subTest(error), patch("subprocess.run", side_effect=docker), patch("builtins.print"):
+                if created:
+                    backup.Restic(path).ensure()
+                else:
+                    with self.assertRaisesRegex(backup.BackupError, "connection refused|wrong password"):
+                        backup.Restic(path).ensure()
+                self.assertEqual("init" in calls[-1], created)
+                self.assertIn("timeout", calls[0])
+
+    def test_unverified_copy_is_never_restored(self):
+        restic = Mock(return_value=json.dumps([dict(time="1", short_id="ab", id="abc", tags=[])]))
+        with self.assertRaisesRegex(backup.BackupError, "chưa đạt kiểm tra"):
+            backup.Restic.latest(restic, "abc")
 
 
 if __name__ == "__main__":
