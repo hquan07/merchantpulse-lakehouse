@@ -123,10 +123,12 @@ def verify(day):
             SELECT txn_id,txn_date,merchant_id,store_id,amount FROM {fact} WHERE {date_filter}
                 AND channel='POS' AND txn_type='PAYMENT' AND status='SUCCESS'
         ), s AS (
-            SELECT txn_id,cob_dt,merchant_id,store_id,amount FROM lakehouse.bronze.switch_pos
-            WHERE cob_dt BETWEEN DATE '{start}' AND DATE '{day}'
+            SELECT txn_id,txn_date,merchant_id,store_id,max_by(amount,cob_dt) amount FROM (
+                SELECT *,cast(event_time AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) txn_date
+                FROM lakehouse.bronze.switch_pos WHERE cob_dt>=DATE '{start}' - INTERVAL '1' DAY
+            ) WHERE {date_filter} GROUP BY 1,2,3,4
         )
-        SELECT coalesce(c.txn_id,s.txn_id),coalesce(c.txn_date,s.cob_dt),
+        SELECT coalesce(c.txn_id,s.txn_id),coalesce(c.txn_date,s.txn_date),
                coalesce(c.merchant_id,s.merchant_id),coalesce(c.store_id,s.store_id),c.amount,s.amount,
                CASE WHEN c.txn_id IS NULL THEN 'MISSING_IN_CORE'
                     WHEN s.txn_id IS NULL THEN 'MISSING_IN_SWITCH'

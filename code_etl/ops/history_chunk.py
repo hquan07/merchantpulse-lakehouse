@@ -119,17 +119,13 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
         run("silver/fact/fact_payment_txn.yml", start, payment_end)
         run("silver/fact/fact_settlement.yml", start, end)
         if pos_start <= payment_end:
-            from pyspark.sql import functions as F
-
             first_event = pos_start - ONE_DAY
             days_processed = [pos_start + timedelta(days=i) for i in range((payment_end - pos_start).days + 1)]
             for config in ("silver/fact/fact_pos_recon.yml", "gold/report/rpt_pos_recon_daily.yml"):
                 job = build_job(config, pos_start, payment_end)
                 for day in days_processed:
                     flags.write_flag("history_chunk", job.spec.schema, job.spec.table, day, "R", run_id)
-                job.read_sql().writeTo(job.target).overwrite(F.col("txn_date").between(
-                    first_event, payment_end - ONE_DAY
-                ))
+                job.run()  # cob_dt_prev_start in params widens the replaced scope to the whole chunk
                 for day in days_processed:
                     flags.write_flag("history_chunk", job.spec.schema, job.spec.table, day, "S", run_id)
                 print("DONE", job.spec.table_id, first_event, payment_end - ONE_DAY, flush=True)

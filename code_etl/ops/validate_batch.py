@@ -148,7 +148,8 @@ def run_validation(start,end,snapshot,output=None,previous=None):
                 if kind=='pos_switch':
                     for row in rows:
                         dt=datetime.fromisoformat(row[4]);row[4]=dt.strftime('%Y-%m-%d %H:%M:%S')
-                        if d<end:switch[row[0]]=(row[1],row[2],Decimal(row[3]),d)
+                        # A file may hold an after-midnight payment: reconcile it on its own business day.
+                        if boundary<=dt.date()<end:switch[row[0]]=(row[1],row[2],Decimal(row[3]),dt.date())
                 selected=columns.replace('event_time', "date_format(event_time AT TIME ZONE 'Asia/Ho_Chi_Minh','%Y-%m-%d %H:%i:%s')")
                 equal('sftp_to_bronze_'+name,rows,tr.query(f"SELECT {selected} FROM lakehouse.bronze.{table} WHERE cob_dt=DATE '{d}'"))
     finally:sftp.close();transport.close()

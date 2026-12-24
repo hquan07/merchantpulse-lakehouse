@@ -31,8 +31,6 @@ def setUpModule():
         raise unittest.SkipTest("Iceberg runtime is only in the Spark image; set MP_ICEBERG_JAR to run elsewhere")
     from pyspark.sql import SparkSession
 
-    from code_etl.ops.create_tables import ddl_files, statements
-
     warehouse = tempfile.mkdtemp(prefix="mp-spark-test-")
     builder = SparkSession.builder.master("local[2]").appName("mp-data-tests")
     for key, value in {
@@ -44,14 +42,15 @@ def setUpModule():
         "spark.sql.session.timeZone": "Asia/Ho_Chi_Minh",
         "spark.sql.shuffle.partitions": "1",
         "spark.ui.enabled": "false",
+        # Tiny fixtures: skip optimizations that only pay off on large data.
+        "spark.sql.codegen.wholeStage": "false",
+        "spark.sql.adaptive.enabled": "false",
+        "spark.driver.extraJavaOptions": "-XX:TieredStopAtLevel=1 -Duser.timezone=Asia/Ho_Chi_Minh",
     }.items():
         if value:
             builder = builder.config(key, value)
     spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("ERROR")
-    for path in ddl_files(ROOT / "ddl/lakehouse"):
-        for statement in statements(path):
-            spark.sql(statement)
 
 
 def tearDownModule():
@@ -94,12 +93,16 @@ class SparkCase(unittest.TestCase):
     tables = ()
 
     def setUp(self):
+        from code_etl.ops.create_tables import statements
+
         for table in self.tables:
-            spark.sql(f"DELETE FROM lakehouse.{table}")
+            spark.sql(f"DROP TABLE IF EXISTS lakehouse.{table}")
+            for statement in statements(ROOT / "ddl/lakehouse" / f"{table.replace('.', '/')}.sql"):
+                spark.sql(statement)
 
 
 class MerchantRank(SparkCase):
-    tables = ("gold.rpt_merchant_period", "gold.rpt_merchant_rank_mcc")
+    tables = ("gold.rpt_merchant_period", "gold.rpt_merchant_rank_mcc", "silver.fact_payment_txn", "silver.dim_mcc")
 
     def test_previous_rank_is_blank_after_an_mcc_change(self):
         day = date(2026, 12, 2)
@@ -201,6 +204,99 @@ class StoreDimension(SparkCase):
         self.assertEqual(
             self.versions(), [("M1", "New", date(2026, 1, 1), False), ("M2", "Newest", self.d3, True)]
         )
+
+
+class PosReconciliation(SparkCase):
+    tables = (
+        "bronze.core_payment_txn", "bronze.switch_pos", "silver.fact_payment_txn", "silver.fact_pos_recon",
+        "gold.rpt_pos_recon_daily",
+    )  # fmt: skip
+    d1, d2, d3 = date(2026, 11, 29), date(2026, 11, 30), date(2026, 12, 1)
+
+    def switch(self, txn, event, cob, amount=100):
+        insert(
+            "bronze.switch_pos",
+            [{"txn_id": txn, "merchant_id": "M1", "store_id": "S1", "amount": Decimal(amount),
+              "event_time": ts(event), "cob_dt": cob}],
+        )  # fmt: skip
+
+    def core(self, txn, event, cob, amount=100):
+        row = {
+            "txn_id": txn, "merchant_id": "M1", "store_id": "S1", "channel": "POS", "txn_type": "PAYMENT",
+            "status": "SUCCESS", "amount": Decimal(amount), "event_time": ts(event), "created_at": ts(event),
+            "cob_dt": cob,
+        }  # fmt: skip
+        insert("bronze.core_payment_txn", [row])
+        insert("silver.fact_payment_txn", [{**row, "txn_date": date.fromisoformat(event[:10])}])
+
+    def reconcile(self, day, **params):
+        run("silver/fact/fact_pos_recon.yml", day, **params)
+        run("gold/report/rpt_pos_recon_daily.yml", day, **params)
+
+    def detail(self):
+        return rows("SELECT txn_id, txn_date, recon_status FROM lakehouse.silver.fact_pos_recon ORDER BY 1,2")
+
+    def summary(self):
+        return rows(
+            "SELECT txn_date, recon_status, txn_count FROM lakehouse.gold.rpt_pos_recon_daily ORDER BY 1,2"
+        )
+
+    def test_rerun_with_an_after_midnight_switch_row_does_not_duplicate(self):
+        self.core("DAY", "2026-11-29 10:00:00", self.d1)
+        self.switch("DAY", "2026-11-29 10:00:00", self.d1)
+        self.switch("MIDNIGHT", "2026-11-30 00:05:00", self.d1)
+        self.core("MIDNIGHT", "2026-11-30 00:05:00", self.d2)
+        self.reconcile(self.d2)
+        self.reconcile(self.d2)
+        self.assertEqual(self.detail(), [("DAY", self.d1, "MATCHED")])
+        # The after-midnight payment belongs to the next reconciliation day and is not lost.
+        self.reconcile(self.d3)
+        self.reconcile(self.d3)
+        self.assertEqual(self.detail(), [("DAY", self.d1, "MATCHED"), ("MIDNIGHT", self.d2, "MATCHED")])
+        self.assertEqual(self.summary(), [(self.d1, "MATCHED", 1), (self.d2, "MATCHED", 1)])
+
+    def test_row_repeated_in_the_next_switch_file_is_reconciled_once(self):
+        self.core("MIDNIGHT", "2026-11-30 00:05:00", self.d2)
+        self.switch("MIDNIGHT", "2026-11-30 00:05:00", self.d1)
+        self.switch("MIDNIGHT", "2026-11-30 00:05:00", self.d2)
+        self.reconcile(self.d3)
+        self.assertEqual(self.detail(), [("MIDNIGHT", self.d2, "MATCHED")])
+
+    def test_late_core_payment_repairs_its_own_day_only(self):
+        late = date(2026, 11, 26)
+        self.switch("LATE", "2026-11-26 10:00:00", late)
+        self.reconcile(late + timedelta(days=1))
+        self.assertEqual(self.detail(), [("LATE", late, "MISSING_IN_CORE")])
+        self.core("LATE", "2026-11-26 10:00:00", self.d3)
+        self.core("DAY", "2026-11-30 10:00:00", self.d2)
+        self.switch("DAY", "2026-11-30 10:00:00", self.d2)
+        self.reconcile(self.d3)
+        self.reconcile(self.d3)
+        self.assertEqual(self.detail(), [("DAY", self.d2, "MATCHED"), ("LATE", late, "MATCHED")])
+        self.assertEqual(self.summary(), [(late, "MATCHED", 1), (self.d2, "MATCHED", 1)])
+
+    def test_history_range_replaces_every_day_once(self):
+        for day in (self.d1, self.d2):
+            self.core(f"T{day}", f"{day} 10:00:00", day)
+            self.switch(f"T{day}", f"{day} 10:00:00", day)
+        for _ in range(2):
+            self.reconcile(self.d3, cob_dt_prev_start=str(self.d1))
+        self.assertEqual(self.summary(), [(self.d1, "MATCHED", 1), (self.d2, "MATCHED", 1)])
+
+
+class OverwriteGuard(SparkCase):
+    tables = ("silver.fact_pos_recon", "bronze.core_payment_txn")
+
+    def test_rows_outside_the_replaced_scope_are_refused(self):
+        from code_etl.shared.spark.quality import DataQualityError
+
+        job = build("silver/fact/fact_pos_recon.yml", date(2026, 12, 1))
+        stray = spark.table(job.target).schema
+        source = spark.createDataFrame([("X", date(2026, 12, 5), "M", "S", None, None, "MATCHED", None)], stray)
+        job.read_sql = lambda *_: source
+        with self.assertRaises(DataQualityError):
+            job.run()
+        self.assertEqual(spark.table(job.target).count(), 0)
 
 
 if __name__ == "__main__":

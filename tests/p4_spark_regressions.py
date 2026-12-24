@@ -46,7 +46,7 @@ try:
  t=f'{ns}.empty_{suffix}'
  spark.sql(f'CREATE TABLE {t} (txn_date DATE, value INT) USING iceberg PARTITIONED BY (days(txn_date))')
  spark.sql("SELECT DATE '2026-11-29' txn_date,1 value UNION ALL SELECT DATE '2026-11-30',2").writeTo(t).append()
- spark.table(t).filter('false').writeTo(t).overwrite(F.expr(scope_predicate('previous_day',d2)))
+ spark.table(t).filter('false').writeTo(t).overwrite(F.expr(scope_predicate('previous_day',d2,[d1])))
  assert spark.table(t).count()==1 and spark.table(t).first().txn_date==d2
  print('PASS empty overwrite and untouched adjacent partition')
  try:require_unique(spark.sql('SELECT 1 k UNION ALL SELECT 1'),'k'.split(),t);raise AssertionError('Duplicate accepted')

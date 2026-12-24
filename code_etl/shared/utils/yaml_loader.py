@@ -19,7 +19,7 @@ _TOP_KEYS = {"job", "source", "target", "load", "business_key", "scd", "params",
 # Khóa con được phép trong từng mục (mục `params` tự do: mỗi job tự đặt biến riêng)
 _SECTION_KEYS = {
     "job": {"name", "type", "description"},
-    "source": {"date_offsets", "tables", "system", "jdbc_partition", "path", "source_code", "sum_column", "columns"},
+    "source": {"late_arrivals", "date_offsets", "tables", "system", "jdbc_partition", "path", "source_code", "sum_column", "columns"},
     "target": {"overwrite_scope", "catalog", "schema", "table", "grain", "merge_keys"},
     "load": {"strategy"},
     "scd": {"tracked_columns", "untracked_columns", "overwrite_columns", "first_effective_from_column", "bronze_table"},
@@ -109,6 +109,14 @@ def _validate(raw: dict, where: str) -> None:
         raise ConfigError(f"{where}: load.strategy phải thuộc {_STRATEGIES[job_type]}")
     if job_type in ('gold_sql', 'fact_insert') and raw['target']['overwrite_scope'] not in ('daily','periods','snapshot','previous_day'):
         raise ConfigError(f'{where}: invalid overwrite_scope')
+    late = raw.get("source", {}).get("late_arrivals")
+    if late is not None:
+        if raw["target"].get("overwrite_scope") not in ("daily", "periods", "previous_day"):
+            raise ConfigError(f"{where}: source.late_arrivals cần overwrite_scope theo ngày giao dịch")
+        if not {"table", "date"} <= set(late) <= {"table", "date", "where"}:
+            raise ConfigError(f"{where}: source.late_arrivals cần table, date và tùy chọn where")
+        if late["table"] not in raw["source"]["tables"]:
+            raise ConfigError(f"{where}: source.late_arrivals.table phải có trong source.tables")
     scd = raw.get("scd") or {}
     if set(scd.get("overwrite_columns") or []) - set(scd.get("untracked_columns") or []):
         raise ConfigError(f"{where}: scd.overwrite_columns phải nằm trong untracked_columns")
