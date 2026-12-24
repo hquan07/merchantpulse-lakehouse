@@ -7,7 +7,7 @@
 Dashboard read-only tại <http://127.0.0.1:8090>, 5 tab Tổng quan / Doanh thu / Merchant / Khu vực / POS.
 Nếu đã có dữ liệu P4, **không chạy lại seed/history/backfill bên dưới để mở dashboard**.
 Làm theo [runbook P5](runbooks/p5_dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
-và chạy server local. Demo dùng tháng 11/2026; dữ liệu P4 giữ nguyên. Browser gọi dashboard/API,
+và chạy server local. Dashboard cần [đăng nhập](runbooks/p5_dashboard.md#đăng-nhập) và mặc định mở tháng mới nhất có trong Gold. Browser gọi dashboard/API,
 server đọc `lakehouse.serving` qua Trino. P6 clone sạch đã đạt cho 61 ngày; phạm vi và kiểm tra phát hành ở [baseline v0.1.0](../release/v0.1.0/README.md).
 Filter/từ khóa và trang đang xem được giữ trong URL; CSV chỉ xuất trang hiện tại tối đa 25 dòng.
 Liên kết `127.0.0.1` chỉ dùng trên máy local; xem quy trình và các giới hạn drill-down tại [runbook P5](runbooks/p5_dashboard.md#quy-trinh-nguoi-dung-nghiep-vu).
@@ -106,7 +106,7 @@ docker compose up -d
 docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây)
 ```
 
-`airflow-init`, `mc-init` và `source-seed` chạy một lần rồi thoát, trạng thái đúng là `Exited (0)`. `source-seed` sinh dữ liệu nguồn (bước 3) sau khi Oracle healthy và chạy lâu hơn các service còn lại: nó sinh 334 ngày giao dịch.
+`airflow-init`, `mc-init`, `postgres-accounts` và `source-seed` chạy một lần rồi thoát, trạng thái đúng là `Exited (0)`. `source-seed` sinh dữ liệu nguồn (bước 3) sau khi Oracle healthy và chạy lâu hơn các service còn lại: nó sinh 334 ngày giao dịch.
 
 | Giao diện | Địa chỉ |
 |---|---|
@@ -118,13 +118,26 @@ docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây
 | Postgres ops/airflow | `localhost:5543` |
 | Oracle | `localhost:1521`, service `XEPDB1` |
 
-**Kết nối DBeaver tới Trino** (dùng cho mọi bước kiểm tra dữ liệu): tạo kết nối loại *Trino*, Host `localhost`, Port `8085`, Database/Catalog `lakehouse`, Username tùy ý (vd `trino`), không mật khẩu. Mỗi cửa sổ SQL nên chạy trước một lần:
+**Kết nối DBeaver tới Trino** (dùng cho mọi bước kiểm tra dữ liệu): tạo kết nối loại *Trino*, Host `localhost`, Port `8085`, Database/Catalog `lakehouse`, Username **`analyst`**, không mật khẩu. Tên khác bị từ chối: Trino chỉ cho phép các vai trò trong [architecture.md](architecture.md#quyền-truy-cập). Mỗi cửa sổ SQL nên chạy trước một lần:
 
 ```sql
 SET TIME ZONE 'Asia/Ho_Chi_Minh';
 ```
 
 **Kết nối DBeaver tới Postgres ops** (để xem bảng cờ `ops.flag_job_etl` ở bước 5, 6 và 9): loại *PostgreSQL*, Host `localhost`, Port `5433`, Database theo `OPS_PG_DB` (hiện tại `ops`), Username và Password là `OPS_PG_USER` / `OPS_PG_PASSWORD` trong `docker/.env`.
+
+### Nâng cấp từ bản trước
+
+Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nào đang chạy:
+
+1. Chép các biến còn thiếu từ `docker/.env.example` sang `docker/.env` (nhóm `CORE_READER_*`, `AIRFLOW_DB_*`, `ICEBERG_DB_*`, `MINIO_ETL_*`, `MINIO_CATALOG_*`, `MINIO_TRINO_*`), mỗi tài khoản một mật khẩu riêng. Thiếu biến thì Compose dừng và nêu tên biến.
+2. `docker compose build` rồi `docker compose up -d`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
+3. Cài lại thư viện dashboard và tạo tài khoản đăng nhập theo [runbook P5](runbooks/p5_dashboard.md#đăng-nhập).
+4. DBeaver đổi username Trino sang `analyst`.
+
+Đổi mật khẩu một tài khoản dịch vụ: sửa `docker/.env` rồi `docker compose up -d`.
+
+**Khóa SFTP.** Lần chạy đầu tạo khóa máy chủ và lưu trong volume; ETL chỉ nối tới đúng khóa đó. Báo lỗi khóa không khớp nghĩa là máy chủ SFTP đã khác: tìm nguyên nhân trước, không tắt kiểm tra. Chủ động đổi khóa: dừng `sftp`, xóa hai volume `sftp-host-keys` và `sftp-known-hosts`, rồi `docker compose up -d`.
 
 ## 2. Tạo bảng Iceberg
 
