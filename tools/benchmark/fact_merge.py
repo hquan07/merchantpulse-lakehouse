@@ -1,7 +1,7 @@
 """Time the Silver fact MERGE of one day into a long history, with and without literal partition days.
 
 Every trial starts from the same Iceberg snapshot and must end with the same table checksum. Runs inside the Spark
-image with a throwaway local catalog; nothing else is contacted. See release/v0.9.0/PERF.md for the command.
+image with a throwaway local catalog; nothing else is contacted. See release/v1.0.0/PERFORMANCE.md for the command.
 """
 
 import argparse

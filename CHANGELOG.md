@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — performance
+
+- `daily_pipeline_dag` runs in four Spark sessions instead of twenty-nine, and the fact MERGE names its partition days. Same table contents; see the [measurements](release/v1.0.0/PERFORMANCE.md).
+
 ## Unreleased — v1.0 completion
 
 Report corrections. Gold computed before these fixes must be recomputed for the affected days.
