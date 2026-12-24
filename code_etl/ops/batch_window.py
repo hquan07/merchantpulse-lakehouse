@@ -9,6 +9,7 @@ from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
 
+from code_etl.shared.business.definitions import HISTORY_START_DATE
 from code_etl.shared.ops import flags
 from code_etl.shared.utils.dates import date_range
 from code_etl.shared.utils.yaml_loader import load_job_specs, topo_sort
@@ -48,7 +49,7 @@ def main(argv=None):
     )
     a = p.parse_args(argv)
     days = bounded_days(a.start, a.end)
-    boundary = max(a.start - timedelta(days=1), date(2026, 1, 1))
+    boundary = max(a.start - timedelta(days=1), date.fromisoformat(HISTORY_START_DATE))
     if a.end > a.snapshot:
         raise ValueError("End date cannot exceed dimension snapshot")
     # Preflight the ENTIRE range before writing anything.

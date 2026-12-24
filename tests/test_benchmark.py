@@ -46,7 +46,7 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_export_only_changes_pagination(self):
         for tab in queries.TABS:
-            params = queries.parse(tab, {"page": "2"})
+            params = queries.parse(tab, {"start": "2026-11-01", "end": "2026-11-30", "page": "2"})
             original = queries._build(tab, params)["rows"]
             larger = queries._build(tab, params, page_size=500)["rows"]
             self.assertIn("OFFSET 25 ROWS FETCH NEXT 25 ROWS ONLY", original)

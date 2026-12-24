@@ -15,6 +15,7 @@ from pathlib import Path
 
 import requests
 
+from code_etl.shared.business.definitions import HISTORY_START_DATE
 from code_etl.shared.utils.dates import date_range
 from code_etl.shared.utils.sftp import connect as connect_sftp
 from code_etl.shared.utils.yaml_loader import load_job_specs
@@ -96,7 +97,7 @@ def run_validation(start, end, snapshot, output=None, previous=None):
     from code_etl.shared.ops import flags
 
     flags.require_source("mdm", snapshot, current=True)
-    boundary = max(start - timedelta(days=1), date(2026, 1, 1))
+    boundary = max(start - timedelta(days=1), date.fromisoformat(HISTORY_START_DATE))
     tr = Trino()
     checks = []
 

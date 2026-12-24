@@ -100,18 +100,28 @@ def index():
     return render_template("index.html")
 
 
+def load_metadata():
+    return cached(
+        "metadata",
+        lambda token: dict(
+            execute(queries.METADATA, token, METADATA_CACHE_SECONDS),
+            sort_columns=queries.SORT_COLUMNS,
+        ),
+        METADATA_CACHE_SECONDS,
+    )
+
+
 @app.get("/api/metadata")
 def metadata():
-    return jsonify(
-        cached(
-            "metadata",
-            lambda token: dict(
-                execute(queries.METADATA, token, METADATA_CACHE_SECONDS),
-                sort_columns=queries.SORT_COLUMNS,
-            ),
-            METADATA_CACHE_SECONDS,
-        )
-    )
+    return jsonify(load_metadata())
+
+
+def latest_month():
+    """Tháng mới nhất có trong Gold, dùng khi request không truyền ngày."""
+    for row in load_metadata()["periods"]:
+        if row["period_type"] == "M":
+            return row["period_start"], row["period_end"]
+    raise QueryError("Gold chưa có kỳ báo cáo nào.")
 
 
 @app.get("/api/freshness/batch")
@@ -157,7 +167,7 @@ def export_dashboard(tab):
 
     from flask import Response
 
-    p = queries.parse(tab, request.args)
+    p = queries.parse(tab, request.args, latest_month)
     before = read_freshness()
     import time
 
@@ -205,7 +215,7 @@ def export_dashboard(tab):
 
 @app.get("/api/dashboard/<tab>")
 def dashboard(tab):
-    p = queries.parse(tab, request.args)
+    p = queries.parse(tab, request.args, latest_month)
     sqls = queries.build(tab, p)
 
     def load(token):

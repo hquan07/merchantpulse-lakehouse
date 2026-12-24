@@ -1,6 +1,7 @@
 """Read-only dashboard checks tied explicitly to the isolated P6 coordinator."""
 
 import json
+import os
 import subprocess
 import sys
 from urllib.error import HTTPError
@@ -58,7 +59,7 @@ if __name__ == "__main__":
                 200,
             ),
             ("error", "http://127.0.0.1:" + str(SESSION["dashboard_port"] + 1) + "/api/dashboard/overview", "GET", 503),
-            ("post", "http://127.0.0.1:" + str(SESSION["dashboard_port"]) + "/api/dashboard/overview", "POST", 405),
+            ("post", "http://127.0.0.1:" + str(SESSION["dashboard_port"]) + "/api/dashboard/overview", "POST", 403),
             (
                 "bad_filter",
                 "http://127.0.0.1:" + str(SESSION["dashboard_port"]) + "/api/dashboard/merchant?province_code=HCM",
@@ -67,7 +68,9 @@ if __name__ == "__main__":
             ),
         ]:
             try:
-                response = urlopen(Request(url, method=method), timeout=60)
+                # Start both Flask processes with the same read-only MP_DASHBOARD_SERVICE_TOKEN.
+                headers = {"Authorization": "Bearer " + os.environ["MP_DASHBOARD_SERVICE_TOKEN"]}
+                response = urlopen(Request(url, method=method, headers=headers), timeout=60)
             except HTTPError as exc:
                 response = exc
             report[name] = {

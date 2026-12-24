@@ -6,7 +6,7 @@ import {
   serialize,
   validateScope,
 } from "@/lib/saved-filters";
-import { readInsightScope } from "@/lib/insights-scope";
+import { defaultInsightScope, readInsightScope } from "@/lib/insights-scope";
 import { mergeFilters } from "@/lib/filters";
 import { zoomRange } from "@/lib/chart-range";
 import type { Metadata } from "@/lib/types";
@@ -105,12 +105,20 @@ describe("saved filters contract", () => {
 it("reads shared Insights URL and clamps invalid pagination", () => {
   const value = readInsightScope(
     new URLSearchParams("view=segments&merchant_id=M1&page=3&sort=revenue"),
+    defaultInsightScope("2026-12-05"),
   );
+  expect([value.scope.start, value.scope.end]).toEqual([
+    "2026-12-01",
+    "2026-12-05",
+  ]);
   expect(value.view).toBe("segments");
   expect(value.page).toBe(3);
   expect(value.scope.merchant).toBe("M1");
   expect(
-    readInsightScope(new URLSearchParams("view=unknown&page=1.5")).page,
+    readInsightScope(
+      new URLSearchParams("view=unknown&page=1.5"),
+      defaultInsightScope(),
+    ).page,
   ).toBe(1);
 });
 

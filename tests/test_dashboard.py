@@ -12,11 +12,41 @@ from urllib.error import HTTPError, URLError
 
 from code_etl.streaming.realtime import projection_rows
 from dashboard import queries
-from dashboard.app import _cache, app
+from dashboard.app import _cache, app, latest_month
 from dashboard.auth import local_client
 from dashboard.cache import ResultCache, SingleFlight
 from dashboard.realtime import validated_series
 from dashboard.trino import QueryError, Trino
+
+NOVEMBER = {"start": "2026-11-01", "end": "2026-11-30"}
+
+
+def setUpModule():
+    # Requests without dates use the newest month in Gold; LatestPeriod covers that lookup.
+    fixed = patch("dashboard.app.latest_month", return_value=tuple(NOVEMBER.values()))
+    fixed.start()
+    unittest.addModuleCleanup(fixed.stop)
+
+
+class LatestPeriod(unittest.TestCase):
+    def test_report_without_dates_uses_the_newest_month_in_gold(self):
+        periods = [
+            {"period_type": "D", "period_start": "2027-02-03", "period_end": "2027-02-03"},
+            {"period_type": "M", "period_start": "2027-02-01", "period_end": "2027-02-03"},
+            {"period_type": "M", "period_start": "2027-01-01", "period_end": "2027-01-31"},
+        ]
+        with patch("dashboard.app.load_metadata", return_value={"periods": periods}):
+            self.assertEqual(latest_month(), ("2027-02-01", "2027-02-03"))
+            parsed = queries.parse("overview", {}, latest_month)
+        self.assertEqual((parsed["start"], parsed["end"]), ("2027-02-01", "2027-02-03"))
+        with patch("dashboard.app.load_metadata", return_value={"periods": []}), self.assertRaises(QueryError):
+            latest_month()
+
+    def test_bad_filters_are_refused_before_reading_gold(self):
+        with self.assertRaises(ValueError):
+            queries.parse("merchant", {"province_code": "01"}, lambda: self.fail("Gold was read"))
+        with self.assertRaises(ValueError):
+            queries.parse("overview", {"start": "2026-11-01"}, lambda: self.fail("Gold was read"))
 
 
 class DashboardContract(unittest.TestCase):
@@ -50,7 +80,7 @@ class DashboardContract(unittest.TestCase):
             for column in columns:
                 for direction in ("asc", "desc"):
                     with self.subTest(tab=tab, column=column, direction=direction):
-                        p = queries.parse(tab, {"sort": f"{column}_{direction}", "page": "2"})
+                        p = queries.parse(tab, {**NOVEMBER, "sort": f"{column}_{direction}", "page": "2"})
                         parts = queries.build(tab, p)
                         order = parts["rows"].split("ORDER BY", 1)[-1]
                         self.assertIn(f'"{column}"', order)
@@ -58,18 +88,19 @@ class DashboardContract(unittest.TestCase):
                         self.assertIn("OFFSET 25 ROWS", order)
                         if column in ("prev_rank", "rank_change", "growth_pct", "growth_rank"):
                             self.assertIn("current_complete AND previous_complete", order)
-                        base = queries.build(tab, queries.parse(tab, {}))
+                        base = queries.build(tab, queries.parse(tab, NOVEMBER))
                         self.assertEqual(parts["summary"], base["summary"])
                         self.assertEqual(parts["count"], base["count"])
         for tab in queries.TABS:
             for sort in ("revenue_asc;DROP TABLE x", "owner_phone_asc", "random_desc", "revenue_desc NULLS FIRST"):
                 self.assertEqual(self.client.get(f"/api/dashboard/{tab}", query_string={"sort": sort}).status_code, 400)
         # Legacy links and the absolute-difference POS shortcut keep their meaning.
-        self.assertEqual(queries.ordering("pos", queries.parse("pos", {"sort": "difference"})), "abs(diff_amount) DESC")
+        difference = queries.parse("pos", {**NOVEMBER, "sort": "difference"})
+        self.assertEqual(queries.ordering("pos", difference), "abs(diff_amount) DESC")
 
     def test_name_search_is_bounded_literal_and_view_scoped(self):
         for tab in queries.TABS:
-            parsed = queries.parse(tab, {"search": "  Nhà hàng O'Reilly  "})
+            parsed = queries.parse(tab, {**NOVEMBER, "search": "  Nhà hàng O'Reilly  "})
             sql = queries.build(tab, parsed)["rows"]
             self.assertIn("strpos(lower(coalesce(", sql)
             self.assertIn("lower('Nhà hàng O''Reilly')", sql)
@@ -77,7 +108,7 @@ class DashboardContract(unittest.TestCase):
             self.assertNotIn("%", sql)
 
     def test_exception_drilldown_applies_to_every_pos_query(self):
-        parsed = queries.parse("pos", {"recon_status": "EXCEPTIONS", "merchant_id": "M001"})
+        parsed = queries.parse("pos", {**NOVEMBER, "recon_status": "EXCEPTIONS", "merchant_id": "M001"})
         for part, sql in queries.build("pos", parsed).items():
             self.assertIn("recon_status<>'MATCHED'", sql, part)
             self.assertNotIn("recon_status='EXCEPTIONS'", sql, part)
@@ -456,7 +487,7 @@ class EndpointCacheContracts(unittest.TestCase):
                 n = len(self.calls)
                 self.assertEqual(client.get(f"/api/dashboard/{tab}?sort={sort}").status_code, 200)
                 self.assertEqual(len(self.calls) - n, 2)  # fresh before/after, no data SQL
-                for part, sql in queries.build(tab, queries.parse(tab, {})).items():
+                for part, sql in queries.build(tab, queries.parse(tab, NOVEMBER)).items():
                     if part != "rows":
                         self.assertEqual(self.calls.count(sql), 1, part)
                 n = len(self.calls)
@@ -476,8 +507,8 @@ class EndpointCacheContracts(unittest.TestCase):
                 self.assertEqual(client.get(path).status_code, 200)
             for sql in queries.METADATA.values():
                 self.assertEqual(self.calls.count(sql), 1)
-            a = queries.build("overview", queries.parse("overview", {}))["summary"]
-            b = queries.build("overview", queries.parse("overview", {"province_code": "BD"}))["summary"]
+            a = queries.build("overview", queries.parse("overview", NOVEMBER))["summary"]
+            b = queries.build("overview", queries.parse("overview", {**NOVEMBER, "province_code": "BD"}))["summary"]
             self.assertEqual(self.calls.count(a), 1)
             self.assertEqual(self.calls.count(b), 1)
 
@@ -681,8 +712,8 @@ class ExportContract(unittest.TestCase):
         query.assert_not_called()
 
     def test_leader_query_is_not_tied_to_pagination(self):
-        first = queries.build("merchant", queries.parse("merchant", {"page": "1"}))
-        second = queries.build("merchant", queries.parse("merchant", {"page": "2"}))
+        first = queries.build("merchant", queries.parse("merchant", {**NOVEMBER, "page": "1"}))
+        second = queries.build("merchant", queries.parse("merchant", {**NOVEMBER, "page": "2"}))
         self.assertEqual(first["chart"], second["chart"])
         self.assertNotEqual(first["rows"], second["rows"])
 
