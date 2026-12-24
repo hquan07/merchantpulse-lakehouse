@@ -1,5 +1,6 @@
 // Real source names and IDs through isolated CDC serving, export and batch profile.
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launch } from "./live-browser.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
@@ -7,7 +8,7 @@ const origin = process.env.P10_ORIGIN || "http://127.0.0.1:28092";
 const out = process.env.P10_EVIDENCE;
 if (!out) throw new Error("P10_EVIDENCE required");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await launch({ headless: true });
 try {
   const page = await browser.newPage({
     viewport: { width: 1600, height: 1100 },

@@ -6,11 +6,11 @@ import os
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from urllib.request import urlopen
 
 from tools.cdc.p1b_live import require_sandbox
 from tools.cdc.p9_demo import save
 from tools.cdc.p10_demo import verified
+from tools.dashboard_api import open_api
 
 
 def check(d):
@@ -33,7 +33,7 @@ def check(d):
             AND event_time >= timestamptz '{cutoff.isoformat()}' - interval '{minutes} minutes'
             AND event_time < timestamptz '{cutoff.isoformat()}'""")
         )
-        with urlopen(f"http://127.0.0.1:{port}/api/dashboard/realtime?window_minutes={minutes}", timeout=12) as r:
+        with open_api(f"http://127.0.0.1:{port}/api/dashboard/realtime?window_minutes={minutes}", timeout=12) as r:
             response = json.load(r)
         if datetime.fromisoformat(response["source_watermark_at"]) != cutoff:
             raise ValueError("API watermark differs from source cutoff")
