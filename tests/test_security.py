@@ -75,6 +75,13 @@ class ServiceAccounts(unittest.TestCase):
             self.assertNotEqual(environment.get("AWS_ACCESS_KEY_ID"), "minioadmin", name)
             self.assertNotIn("//postgres:", environment.get("AIRFLOW__DATABASE__SQL_ALCHEMY_CONN", ""), name)
 
+    def test_fresh_checkout_lets_airflow_write_quality_reports(self):
+        # artifacts/ is not in Git; Airflow (uid 50000) cannot create it inside the bind-mounted checkout.
+        setup = self.services["sftp-data-init"]
+        mounts = {volume["target"]: volume["source"] for volume in setup["volumes"]}
+        self.assertEqual(Path(mounts.get("/artifacts", "")), ROOT / "artifacts")
+        self.assertIn("chmod 1777 /artifacts", " ".join(setup["command"]))
+
     def test_services_do_not_share_an_account(self):
         environment = {name: service.get("environment") or {} for name, service in self.services.items()}
         storage = {environment["spark-worker"]["AWS_ACCESS_KEY_ID"], environment["iceberg-rest"]["AWS_ACCESS_KEY_ID"],

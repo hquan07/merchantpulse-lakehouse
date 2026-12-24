@@ -296,9 +296,11 @@ services:
     profiles: [batch]
     user: "0:0"
     entrypoint: ["/bin/sh", "-c"]
-    command: ["chown 50000:0 /sftp && chmod 2770 /sftp"]
+    # artifacts/ không nằm trong Git: tạo sẵn để cả Airflow (uid 50000) lẫn người dùng máy host ghi được báo cáo
+    command: ["chown 50000:0 /sftp && chmod 2770 /sftp && chmod 1777 /artifacts"]
     volumes:
       - sftp-data:/sftp
+      - ../artifacts:/artifacts
     restart: "no"
 
   sftp:

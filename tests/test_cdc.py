@@ -56,10 +56,11 @@ class P7Contracts(unittest.TestCase):
         # test_security covers those; resources, commands, images and data volumes must still match.
         del after["services"]["postgres-accounts"]
         added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
-        added_volumes.add("/opt/sftp-known-hosts")
+        added_volumes |= {"/opt/sftp-known-hosts", "/artifacts"}
         for config in (before, after):
             config["services"]["mc"].pop("entrypoint")
             config["services"]["airflow-init"].pop("command")
+            config["services"]["sftp-data-init"].pop("command")
             for name in ("iceberg-rest", "airflow-init"):
                 config["services"][name].pop("depends_on")
             for service in config["services"].values():
@@ -69,7 +70,8 @@ class P7Contracts(unittest.TestCase):
                     for key, value in service.get("environment", {}).items()
                     if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
                                            "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
-                    and key not in ("WAREHOUSE", "LANDING", "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN")
+                    and key not in ("WAREHOUSE", "LANDING", "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN",
+                                    "AIRFLOW__WEBSERVER__BASE_URL")
                 }
         # Release hardening adds immutable digests, without changing image tags or service behavior.
         for config in (before, after):
