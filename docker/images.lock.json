@@ -11,6 +11,7 @@
     "postgres:15-alpine": "postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8",
     "gvenzl/oracle-xe:21-slim": "gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792",
     "alpine:3.20": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+    "quay.io/lakekeeper/catalog:v0.15.3": "quay.io/lakekeeper/catalog:v0.15.3@sha256:44c71546537d905e6b0a4c4e0b754998e0f8c65b6eab0b7b3c40849082dfb628",
     "tabulario/iceberg-rest:1.6.0": "tabulario/iceberg-rest:1.6.0@sha256:3b7d31bdfec626b68e97531c9778a1b9119659e456fe28545a49f6aa6a9ce472"
   },
   "custom_images": "Built locally from digest-pinned bases and checked version/checksum artifacts; record resulting image IDs per acceptance. OS package repositories are not a bit-for-bit snapshot."

@@ -23,7 +23,8 @@ expected = [
     "airflow-scheduler",
     "trino",
 ]
-oneshot = ["postgres-accounts", "mc", "sftp-data-init", "airflow-init", "source-seed"]
+oneshot = ["postgres-accounts", "mc", "catalog-migrate", "catalog-setup"]
+oneshot += ["sftp-data-init", "airflow-init", "source-seed"]
 deadline = time.monotonic() + 900
 while time.monotonic() < deadline:
     ids = subprocess.check_output(

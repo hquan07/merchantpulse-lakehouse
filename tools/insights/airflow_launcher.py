@@ -37,7 +37,7 @@ def session_target(session_dir):
             or info["NetworkSettings"]["Ports"][f"{port}/tcp"] != [{"HostIp": "127.0.0.1", "HostPort": str(host)}]
         ):
             raise ValueError(f"Unexpected {service} binding")
-        endpoints[name] = f"http://127.0.0.1:{host}"
+        endpoints[name] = f"http://127.0.0.1:{host}" + ("/catalog" if service == "iceberg-rest" else "")
     return project, endpoints
 
 
