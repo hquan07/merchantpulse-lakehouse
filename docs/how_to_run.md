@@ -461,7 +461,7 @@ Database `ops` tạo trước bản này chưa cho phép cờ `F`. Chạy một 
 
 ```bash
 docker compose -f docker/docker-compose.yml exec postgres sh -c \
-  'psql -v ON_ERROR_STOP=1 -v ops_user="$OPS_PG_USER" -U "$POSTGRES_USER" -d "$OPS_PG_DB" -f /ddl/ops/10_ops.sql'
+  'psql -v ON_ERROR_STOP=1 -v ops_user="$OPS_PG_USER" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /ddl/ops/10_ops.sql'
 ```
 
 Không chạy song song cách chính với cách từng DAG dưới đây trên cùng một ngày.
