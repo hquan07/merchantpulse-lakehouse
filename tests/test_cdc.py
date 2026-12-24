@@ -54,6 +54,9 @@ class P7Contracts(unittest.TestCase):
         # Release hardening adds immutable digests, without changing image tags or service behavior.
         for config in (before, after):
             for service in config["services"].values():
+                # Host ports moved to loopback after v0.1.0; numbers and targets stay the same.
+                for port in service.get("ports", []):
+                    port.pop("host_ip", None)
                 if "image" in service:
                     service["image"] = service["image"].split("@sha256:")[0].removesuffix("-v0.2.0")
                     if service["image"] == "merchant-sftp:0.2.0":
@@ -70,6 +73,16 @@ class P7Contracts(unittest.TestCase):
         self.assertEqual(old_source, new_source)
         self.assertEqual(before["services"], after["services"])
         self.assertFalse({"kafka-cdc", "connect-cdc", "kafka-cdc-init"} & after["services"].keys())
+
+    def test_every_published_port_binds_loopback(self):
+        config = self.render(ROOT / "docker/docker-compose.yml", profile="*")
+        published = {
+            f"{name}:{port['target']}": port.get("host_ip")
+            for name, service in config["services"].items()
+            for port in service.get("ports", [])
+        }
+        self.assertGreaterEqual(len(published), 15)
+        self.assertEqual({k: v for k, v in published.items() if v != "127.0.0.1"}, {})
 
     def test_streaming_is_small_pinned_and_durable(self):
         conf = self.render(ROOT / "docker/docker-compose.yml", profile="streaming")

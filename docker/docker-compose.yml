@@ -77,7 +77,7 @@ services:
       OPS_PG_USER: ${OPS_PG_USER}
       OPS_PG_PASSWORD: ${OPS_PG_PASSWORD}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ../ddl:/ddl:ro
@@ -110,7 +110,7 @@ services:
       POSTGRES_PASSWORD: ${CORE_PASSWORD}
       POSTGRES_DB: ${CORE_DB}
     ports:
-      - "${CORE_PORT:-5434}:5432"
+      - "127.0.0.1:${CORE_PORT:-5434}:5432"
     volumes:
       - postgres-core-data:/var/lib/postgresql/data
       - ../ddl/source/postgres_core:/docker-entrypoint-initdb.d:ro
@@ -139,8 +139,8 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     command: server /data --console-address ":9001"
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio-data:/data
     mem_limit: 384m
@@ -198,7 +198,7 @@ services:
       CATALOG_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
       CATALOG_JDBC_INITIALIZE__TABLES: "true"
     ports:
-      - "${ICEBERG_REST_PORT:-8181}:8181"
+      - "127.0.0.1:${ICEBERG_REST_PORT:-8181}:8181"
     mem_limit: 384m
     depends_on:
       postgres:
@@ -233,7 +233,7 @@ services:
       APP_USER: ${ORACLE_USER}
       APP_USER_PASSWORD: ${ORACLE_APP_PASSWORD}
     ports:
-      - "${ORACLE_PORT:-1521}:1521"
+      - "127.0.0.1:${ORACLE_PORT:-1521}:1521"
     volumes:
       - oracle-data:/opt/oracle/oradata
       - ../ddl/source/oracle:/container-entrypoint-initdb.d:ro
@@ -273,7 +273,7 @@ services:
     environment:
       <<: *tz
     ports:
-      - "${SFTP_PORT:-2222}:22"
+      - "127.0.0.1:${SFTP_PORT:-2222}:22"
     volumes:
       - sftp-data:/home/${SFTP_USER}/upload
     depends_on:
@@ -301,8 +301,8 @@ services:
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
               "--host", "spark-master", "--webui-port", "8080"]
     ports:
-      - "${SPARK_MASTER_UI_PORT:-8080}:8080"
-      - "${SPARK_MASTER_PORT:-7077}:7077"
+      - "127.0.0.1:${SPARK_MASTER_UI_PORT:-8080}:8080"
+      - "127.0.0.1:${SPARK_MASTER_PORT:-7077}:7077"
     volumes:
       - ..:/opt/project
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -329,7 +329,7 @@ services:
       - ..:/opt/project
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     ports:
-      - "${SPARK_WORKER_UI_PORT:-8081}:8081"
+      - "127.0.0.1:${SPARK_WORKER_UI_PORT:-8081}:8081"
     mem_limit: 3584m
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://spark-worker:8081/ >/dev/null || exit 1"]
@@ -418,7 +418,7 @@ services:
     entrypoint: []
     command: ["airflow", "webserver"]
     ports:
-      - "${AIRFLOW_PORT:-8084}:8080"
+      - "127.0.0.1:${AIRFLOW_PORT:-8084}:8080"
     depends_on:
       airflow-init:
         condition: service_completed_successfully
@@ -484,7 +484,7 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       <<: *tz
     ports:
-      - "${TRINO_PORT:-8085}:8080"
+      - "127.0.0.1:${TRINO_PORT:-8085}:8080"
     volumes:
       - ./trino/etc:/etc/trino
       - ./trino/catalog:/etc/trino/catalog
