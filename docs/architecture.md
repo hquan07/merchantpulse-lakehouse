@@ -171,7 +171,7 @@ có tổng trần 12624 MiB (12,33 GiB) sau điều chỉnh 12/12/2026; dashboar
 
 ## 9. Dashboard P5 (read-only)
 
-Đã thêm Flask 3.1.2 + HTML/CSS/JS trên Python 3.11; không cần Node hay API microservice riêng.
+Đã thêm Flask 3.1.3 + HTML/CSS/JS trên Python 3.11; không cần Node hay API microservice riêng.
 Luồng: browser → dashboard/API cùng origin → Trino (`merchantpulse_dashboard`) → allowlist serving views.
 Không có đường browser → Iceberg/MinIO/Trino. Backend chỉ SELECT, filter được validate, bảng 25 dòng/trang,
 query timeout 45 giây, cache 30 giây keyed theo commit Gold. CSP giới hạn network cùng origin.

@@ -8,7 +8,7 @@ Feature `feature/p5-01-readonly-dashboard` xếp trên `9bf516d` (P4-04). Remote
 `docs/Quan_Final_Project.md` có thay đổi dashboard do người dùng để lại trước P5; giữ nguyên,
 không đưa phần diff đó vào commit P5. P5-01 là feature có phạm vi hữu hạn, không phải nhánh phase dài hạn.
 
-MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.2 + HTML/CSS/JS**:
+MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.3 + HTML/CSS/JS**:
 Python 3.11 cùng baseline ETL, không cần Node/build frontend, server/API trong cùng process.
 Trino dùng HTTP JSON protocol qua thư viện chuẩn, không thêm driver Iceberg/MinIO.
 Dependencies được pin trong `dashboard/requirements.txt`. Chạy local bằng Flask dev server,
