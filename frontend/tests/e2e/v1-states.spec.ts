@@ -38,6 +38,8 @@ test("operators see incomplete coverage, rejected exports and stale insights", a
     page.getByText("Đầu vào đã thay đổi. Kết quả này cần được tính lại."),
   ).toBeVisible();
   expect(downloads).toEqual([]);
+  // Every assertion is done; a mocked request still in flight must not fail the test while the page closes.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   console.log(
     JSON.stringify({ partial, rejected, stale: performance.now() - start }),
   );
