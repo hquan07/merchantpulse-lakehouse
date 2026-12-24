@@ -66,11 +66,18 @@ jobs:
           cache: pip
           cache-dependency-path: tests/requirements.txt
       - run: pip install pyspark==3.5.0 PyYAML==6.0.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci
+          key: iceberg-${{ hashFiles('docker/spark/jars.lock') }}
       - name: Download the Iceberg runtime pinned in docker/spark/jars.lock
         run: |
           mkdir -p .ci
           read -r sha path < <(grep iceberg-spark-runtime docker/spark/jars.lock)
-          curl -fsSL --retry 3 -o "$MP_ICEBERG_JAR" "https://repo1.maven.org/maven2/$path"
+          # Maven Central answers 429 to busy runners; Google hosts a mirror. The checksum covers both.
+          [ -f "$MP_ICEBERG_JAR" ] ||
+            curl -fsSL --retry 3 -o "$MP_ICEBERG_JAR" "https://repo1.maven.org/maven2/$path" ||
+            curl -fsSL --retry 3 -o "$MP_ICEBERG_JAR" "https://maven-central.storage-download.googleapis.com/maven2/$path"
           echo "$sha  $MP_ICEBERG_JAR" | sha256sum --check
       - run: python -m unittest -v ${{ matrix.tests }}
 

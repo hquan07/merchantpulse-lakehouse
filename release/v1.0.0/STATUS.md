@@ -12,7 +12,7 @@ Chạy trên một máy Linux, stack Compose riêng dựng từ clone sạch, d�
 | Toàn bộ 334 ngày | **Chưa nghiệm thu** | 61 ngày (01/10 – 30/11) đã đối soát ở mốc trước | 273 ngày đầu năm chưa nạp vào Gold |
 | Phân quyền và tài khoản | **Đạt**, còn hở phần xác thực Trino | Nâng cấp tại chỗ một stack đang có dữ liệu: số dòng và số file của 12 bảng không đổi. 21/21 phép thử quyền Trino. ETL không xóa được landing; catalog và Trino không đọc được landing. Khóa SFTP giả bị từ chối. Ngày 07/12 chạy trọn bằng các tài khoản mới, 82/82 kiểm tra số liệu | Trino chưa xác thực tên người dùng; Oracle còn dùng chung một tài khoản |
 | Dashboard có đăng nhập | **Đạt** | Next.js + Flask + Trino thật: chưa đăng nhập nhận 401, `viewer` ghi nhận 403, năm màn hình không lỗi, mặc định mở tháng mới nhất | Các script `frontend/tests/*-live.mjs` đã sửa để đăng nhập nhưng chưa chạy lại |
-| CI | **Chưa chạy trên GitHub** | Từng bước đã chạy tay trên máy local | Kết quả trên pull request |
+| CI | **Có**, chạy trên mỗi pull request | Lần đầu trên [#32](https://github.com/hquan07/merchantpulse-lakehouse/pull/32), kết quả xem tại đó | CI không dựng Oracle, MinIO, Trino hay Spark standalone |
 
 Hai tiêu chí **giám sát 24 giờ** và **334 ngày** cần được chạy hoặc ghi nhận chính thức là ngoài phạm vi trước khi gắn tag v1.0.0.
 
