@@ -9,15 +9,16 @@ Luồng:
 
 Dòng bị xóa ở nguồn KHÔNG bị xóa ở đây: danh mục không xóa cứng, muốn ngừng dùng thì đổi status.
 """
+
 from __future__ import annotations
 
 import sys
-from code_etl.shared.spark.quality import require_unique
 
 from pyspark.sql import DataFrame
 
 from code_etl.shared.spark.base_job import BaseJob, EmptySourceError
 from code_etl.shared.spark.iceberg_utils import row_hash_expr
+from code_etl.shared.spark.quality import require_unique
 
 SOURCE_VIEW = "scd1_src"
 

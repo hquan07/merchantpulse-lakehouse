@@ -2,6 +2,7 @@
 
 SQL trong YAML dùng macro `{{ revenue_filter }}`, `{{ biz_tz }}`... thay vì viết lại literal.
 """
+
 from __future__ import annotations
 
 BIZ_TZ = "Asia/Ho_Chi_Minh"
@@ -29,7 +30,8 @@ UNKNOWN = "UNKNOWN"
 # Mỗi dòng: kỳ này [period_start, period_end], kỳ liền trước [prev_start, prev_end] và
 # "cùng kỳ" [same_start, same_end] = cùng số ngày tính từ đầu kỳ trước (MTD so MTD).
 # Các kỳ được tính lại là mọi kỳ chứa một ngày trong recalc_days: [cob_dt - lookback_days, cob_dt], cộng ngày cũ vừa
-# nhận giao dịch trễ và kỳ liền sau nó (dates.recalc_days). Cần biến: cob_dt, recalc_days. Được render lồng nhau bởi sql_renderer.
+# nhận giao dịch trễ và kỳ liền sau nó (dates.recalc_days). Cần biến: cob_dt, recalc_days.
+# Được render lồng nhau bởi sql_renderer.
 PERIODS_CTE = """
 anchors AS (
     SELECT explode(array({{ recalc_days }})) AS a

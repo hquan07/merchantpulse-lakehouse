@@ -1,12 +1,13 @@
 """Check the published month at a sealed seed cutoff before P5."""
+
 from __future__ import annotations
 
 import argparse
+import json
+import os
 from calendar import monthrange
 from contextlib import closing
 from datetime import date, timedelta
-import json
-import os
 from pathlib import Path
 
 from code_etl.ops.validate_batch import Trino, bag
@@ -31,14 +32,17 @@ def verify(day):
             raise RuntimeError(f"{name}: {exc}") from exc
 
     def same_rows(name, expected, actual):
-        fail_count(name, f"""
+        fail_count(
+            name,
+            f"""
             WITH expected AS ({expected}), actual AS ({actual})
             SELECT count(*) FROM (
                 (SELECT * FROM expected EXCEPT ALL SELECT * FROM actual)
                 UNION ALL
                 (SELECT * FROM actual EXCEPT ALL SELECT * FROM expected)
             )
-        """)
+        """,
+        )
 
     expected_dates = [start + timedelta(days=n) for n in range((day - start).days + 1)]
     required_flags = {
@@ -47,7 +51,9 @@ def verify(day):
     }
     checks["daily_ingestion_flags"] = sum(
         flags.latest_statuses(layer, d).get(table) != "S"
-        for d in expected_dates for layer, tables in required_flags.items() for table in tables
+        for d in expected_dates
+        for layer, tables in required_flags.items()
+        for table in tables
     )
     checks["sealed_cutoff_tail"] = int(
         flags.latest_statuses("ops", day).get("sealed_cutoff_tail") != "S"
@@ -55,20 +61,28 @@ def verify(day):
     )
     checks["pos_window_flags"] = sum(
         flags.latest_statuses(layer, d + ONE_DAY).get(table) != "S"
-        for d in expected_dates for layer, table in (
-            ("silver", "fact_pos_recon"), ("gold", "rpt_pos_recon_daily")
-        )
+        for d in expected_dates
+        for layer, table in (("silver", "fact_pos_recon"), ("gold", "rpt_pos_recon_daily"))
     )
     fact = "lakehouse.silver.fact_payment_txn"
     daily = "lakehouse.gold.rpt_store_daily"
     date_filter = f"txn_date BETWEEN DATE '{start}' AND DATE '{day}'"
     import psycopg2
-    with closing(psycopg2.connect(
-        host=os.environ["CORE_HOST"], dbname=os.environ["CORE_DB"], user=os.environ["CORE_USER"],
-        password=os.environ["CORE_PASSWORD"],
-    )) as conn, conn.cursor() as cursor:
+
+    with (
+        closing(
+            psycopg2.connect(
+                host=os.environ["CORE_HOST"],
+                dbname=os.environ["CORE_DB"],
+                user=os.environ["CORE_USER"],
+                password=os.environ["CORE_PASSWORD"],
+            )
+        ) as conn,
+        conn.cursor() as cursor,
+    ):
         conn.set_session(readonly=True)
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT (event_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
                    count(*), sum(amount),
                    sum(amount) FILTER (WHERE status='SUCCESS' AND txn_type='PAYMENT'),
@@ -77,7 +91,9 @@ def verify(day):
             WHERE event_time >= (%s::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
               AND event_time < (%s::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
             GROUP BY 1
-        """, (start, day + ONE_DAY))
+        """,
+            (start, day + ONE_DAY),
+        )
         source = cursor.fetchall()
     actual = trino.query(f"""
         SELECT cast(txn_date AS varchar), count(*), sum(amount),
@@ -88,14 +104,20 @@ def verify(day):
     checks["source_to_fact_by_event_day"] = int(len(source) != len(expected_dates) or bag(source) != bag(actual))
     metrics = trino.query(f"SELECT count(*), count(DISTINCT txn_id), sum(amount) FROM {fact} WHERE {date_filter}")[0]
     checks["fact_unique"] = int(metrics[0] != metrics[1])
-    same_rows("daily_gold_by_store", f"""
+    same_rows(
+        "daily_gold_by_store",
+        f"""
         SELECT txn_date, store_id, count_if(status='SUCCESS' AND txn_type='PAYMENT'),
                coalesce(sum(amount) FILTER(WHERE status='SUCCESS' AND txn_type='PAYMENT'),0),
                coalesce(sum(amount) FILTER(WHERE status='SUCCESS' AND txn_type='REFUND'),0)
         FROM {fact} WHERE {date_filter} GROUP BY 1,2
-    """, f"SELECT txn_date,store_id,txn_count,revenue,refund_amount FROM {daily} WHERE {date_filter}")
+    """,
+        f"SELECT txn_date,store_id,txn_count,revenue,refund_amount FROM {daily} WHERE {date_filter}",
+    )
 
-    same_rows("settlement_by_merchant_day", f"""
+    same_rows(
+        "settlement_by_merchant_day",
+        f"""
         WITH sums AS (
             SELECT txn_date, merchant_id,
                    coalesce(sum(amount) FILTER(WHERE txn_type='PAYMENT'),0) AS gross,
@@ -105,20 +127,28 @@ def verify(day):
             SELECT *, round(gross * DECIMAL '0.011') AS fee FROM sums
         )
         SELECT txn_date,merchant_id,gross,fee,gross-fee-refund FROM fees
-    """, f"""
+    """,
+        f"""
         SELECT settle_date,merchant_id,gross,fee,net FROM lakehouse.silver.fact_settlement
         WHERE settle_date BETWEEN DATE '{start}' AND DATE '{day}'
-    """)
-    same_rows("pos_gold_by_merchant_day_status", f"""
+    """,
+    )
+    same_rows(
+        "pos_gold_by_merchant_day_status",
+        f"""
         SELECT txn_date,merchant_id,recon_status,count(*),coalesce(sum(core_amount),0),
                coalesce(sum(switch_amount),0)
         FROM lakehouse.silver.fact_pos_recon WHERE {date_filter} GROUP BY 1,2,3
-    """, f"""
+    """,
+        f"""
         SELECT txn_date,merchant_id,recon_status,txn_count,core_amount,switch_amount
         FROM lakehouse.serving.v_pos_recon_daily WHERE {date_filter}
-    """)
+    """,
+    )
 
-    same_rows("pos_core_switch_by_transaction", f"""
+    same_rows(
+        "pos_core_switch_by_transaction",
+        f"""
         WITH c AS (
             SELECT txn_id,txn_date,merchant_id,store_id,amount FROM {fact} WHERE {date_filter}
                 AND channel='POS' AND txn_type='PAYMENT' AND status='SUCCESS'
@@ -134,14 +164,19 @@ def verify(day):
                     WHEN s.txn_id IS NULL THEN 'MISSING_IN_SWITCH'
                     WHEN c.amount<>s.amount THEN 'AMOUNT_MISMATCH' ELSE 'MATCHED' END
         FROM c FULL JOIN s ON c.txn_id=s.txn_id
-    """, f"""
+    """,
+        f"""
         SELECT txn_id,txn_date,merchant_id,store_id,core_amount,switch_amount,recon_status
         FROM lakehouse.silver.fact_pos_recon WHERE {date_filter}
-    """)
-    fail_count("daily_net_and_channels", f"""
+    """,
+    )
+    fail_count(
+        "daily_net_and_channels",
+        f"""
         SELECT count(*) FROM {daily} WHERE {date_filter}
         AND (net_revenue<>revenue-refund_amount OR txn_count<>pos_txn_count+qr_txn_count)
-    """)
+    """,
+    )
     # Check actual period boundaries before computing independent comparable-day denominators.
     periods = "lakehouse.serving.v_merchant_sales_period"
     period_keys = trino.query(f"""
@@ -149,9 +184,10 @@ def verify(day):
         FROM {periods} WHERE period_end=DATE '{day}'
     """)
     week = day - timedelta(days=day.weekday())
-    checks["published_daily_weekly_monthly_keys"] = len({
-        ("D", str(day), str(day)), ("W", str(week), str(day)), ("M", str(month), str(day))
-    } - {tuple(row) for row in period_keys})
+    checks["published_daily_weekly_monthly_keys"] = len(
+        {("D", str(day), str(day)), ("W", str(week), str(day)), ("M", str(month), str(day))}
+        - {tuple(row) for row in period_keys}
+    )
     coverage = trino.query(f"""
         SELECT period_type,is_complete FROM lakehouse.serving.v_batch_coverage
         WHERE period_end=DATE '{day}'
@@ -171,7 +207,9 @@ def verify(day):
             """
         else:
             detail = f"SELECT * FROM {daily}"
-        same_rows(f"{view}_entity_growth", f"""
+        same_rows(
+            f"{view}_entity_growth",
+            f"""
             WITH periods(t,s,e,prev_s) AS (
                 VALUES ('D',DATE '{day}',DATE '{day}',DATE '{day - ONE_DAY}'),
                        ('W',DATE '{week}',DATE '{day}',DATE '{week - timedelta(days=7)}'),
@@ -189,27 +227,36 @@ def verify(day):
             SELECT t,s,{entity},current_revenue,transactions,prev_revenue,same_revenue,
                    round(cast(current_revenue-same_revenue AS double)/nullif(same_revenue,0),8)
             FROM totals WHERE current_rows>0
-        """, f"""
+        """,
+            f"""
             SELECT period_type,period_start,{entity},revenue,txn_count,prev_period_revenue,
                    same_period_prev_revenue,round(growth_pct,8)
             FROM lakehouse.serving.{view} WHERE period_end=DATE '{day}'
-        """)
+        """,
+        )
 
     region = "lakehouse.serving.v_region_sales_period"
-    same_rows("region_growth_rank_and_threshold", f"""
+    same_rows(
+        "region_growth_rank_and_threshold",
+        f"""
         WITH ordered AS (
-            SELECT *,rank() OVER(PARTITION BY period_type,period_start,geo_level ORDER BY growth_pct DESC NULLS LAST) AS rnk
+            SELECT *,rank() OVER(PARTITION BY period_type,period_start,geo_level
+                                 ORDER BY growth_pct DESC NULLS LAST) AS rnk
             FROM {region} WHERE period_end=DATE '{day}'
         )
         SELECT period_type,geo_level,geo_code,CASE WHEN growth_pct IS NOT NULL THEN rnk END,
                coalesce(growth_pct>=0.15 AND same_period_prev_revenue>=50000000 AND rnk<=10,false)
         FROM ordered
-    """, f"""
+    """,
+        f"""
         SELECT period_type,geo_level,geo_code,growth_rank,is_fast_growing
         FROM {region} WHERE period_end=DATE '{day}'
-    """)
+    """,
+    )
     rank = "lakehouse.serving.v_merchant_rank_mcc"
-    same_rows("mcc_rank_previous_and_change", f"""
+    same_rows(
+        "mcc_rank_previous_and_change",
+        f"""
         WITH keys(period_type,period_start,period_end) AS (
             VALUES ('D',DATE '{day}',DATE '{day}'),
                    ('D',DATE '{day - ONE_DAY}',DATE '{day - ONE_DAY}'),
@@ -233,16 +280,20 @@ def verify(day):
            AND p.period_start=CASE c.period_type WHEN 'D' THEN date_add('day',-1,c.period_start)
                WHEN 'W' THEN date_add('day',-7,c.period_start) ELSE date_add('month',-1,c.period_start) END
         WHERE c.period_end=DATE '{day}'
-    """, f"""
+    """,
+        f"""
         SELECT period_type,period_start,merchant_id,r.rank,r.prev_rank,r.rank_change
         FROM {rank} r JOIN {periods} p USING (period_type,period_start,merchant_id)
         WHERE p.period_end=DATE '{day}' AND p.revenue>0
-    """)
+    """,
+    )
 
     mart = "lakehouse.serving.v_merchant_360_latest"
     first30 = day - timedelta(days=29)
     split = day - timedelta(days=14)
-    same_rows("merchant_360_daily_series", f"""
+    same_rows(
+        "merchant_360_daily_series",
+        f"""
         WITH detail AS (
             SELECT merchant_id,txn_date,sum(revenue) AS revenue,sum(txn_count) AS n
             FROM {daily} WHERE txn_date BETWEEN DATE '{first30}' AND DATE '{day}' GROUP BY 1,2
@@ -257,11 +308,15 @@ def verify(day):
                round(stddev_pop(cast(revenue AS double))/nullif(avg(cast(revenue AS double)),0),8),
                sum(revenue) FILTER(WHERE d>=DATE '{split}'),sum(revenue) FILTER(WHERE d<DATE '{split}')
         FROM series GROUP BY 1
-    """, f"""
+    """,
+        f"""
         SELECT merchant_id,revenue_30d,txn_count_30d,active_days_30d,zero_days_30d,round(cv_30d,8),
                revenue_15d,revenue_15d_prev FROM {mart} WHERE cob_dt=DATE '{day}'
-    """)
-    same_rows("merchant_360_settlement_and_mtd", f"""
+    """,
+    )
+    same_rows(
+        "merchant_360_settlement_and_mtd",
+        f"""
         WITH payment AS (
             SELECT merchant_id,sum(revenue) FILTER(WHERE txn_date>=DATE '{month}') AS current_mtd,
                    sum(revenue) FILTER(WHERE txn_date BETWEEN DATE '{prior}' AND
@@ -276,19 +331,26 @@ def verify(day):
                round(cast(coalesce(current_mtd,0)-prior_mtd AS double)/nullif(prior_mtd,0),8)
         FROM lakehouse.silver.dim_merchant m LEFT JOIN payment USING(merchant_id)
         LEFT JOIN settlement USING(merchant_id) WHERE is_current
-    """, f"""
+    """,
+        f"""
         SELECT merchant_id,net_settlement_30d,fee_30d,revenue_mtd,round(growth_mtd,8)
         FROM {mart} WHERE cob_dt=DATE '{day}'
-    """)
-    fail_count("merchant_360_fifteen_day_growth", f"""
+    """,
+    )
+    fail_count(
+        "merchant_360_fifteen_day_growth",
+        f"""
         SELECT count(*) FROM {mart} WHERE cob_dt=DATE '{day}' AND (
             (revenue_15d_prev=0 AND growth_15d IS NOT NULL)
             OR (revenue_15d_prev>0 AND (growth_15d IS NULL OR
                 abs(growth_15d-cast(revenue_15d-revenue_15d_prev AS double)/revenue_15d_prev)>1e-8))
         )
-    """)
+    """,
+    )
     # Recompute the three recommendation booleans from the measured mart inputs and store detail.
-    same_rows("merchant_360_recommendation_rules", f"""
+    same_rows(
+        "merchant_360_recommendation_rules",
+        f"""
         WITH activity AS (
             SELECT merchant_id,store_id,sum(revenue) AS revenue,sum(pos_txn_count) AS pos_txns,
                    sum(peak_hour_txn_count) AS peak
@@ -312,48 +374,64 @@ def verify(day):
                    AND cv_30d<=0.3,false),
                coalesce(status='ACTIVE' AND rec_pos,false)
         FROM scored LEFT JOIN eligible USING(merchant_id)
-    """, f"""
+    """,
+        f"""
         SELECT merchant_id,rec_working_capital_loan,rec_savings,rec_additional_pos
         FROM {mart} WHERE cob_dt=DATE '{day}'
-    """)
-    fail_count("recommendations_have_reasons", """
+    """,
+    )
+    fail_count(
+        "recommendations_have_reasons",
+        """
         SELECT count(*) FROM lakehouse.serving.v_merchant_recommendation WHERE reason IS NULL OR reason=''
-    """)
+    """,
+    )
     counts = trino.query(f"""
         SELECT count(*),count_if(rec_working_capital_loan),count_if(rec_savings),count_if(rec_additional_pos)
         FROM {mart} WHERE cob_dt=DATE '{day}'
     """)[0]
-    fail_count("pii_contract", """
+    fail_count(
+        "pii_contract",
+        """
         SELECT count(*) FROM lakehouse.information_schema.columns
         WHERE table_schema IN ('gold','serving')
           AND column_name IN ('owner_name','owner_phone','account_no','tax_code')
-    """)
-    fail_count("closing_date_dim_attributes", f"""
+    """,
+    )
+    fail_count(
+        "closing_date_dim_attributes",
+        f"""
         SELECT count(*) FROM {fact} WHERE {date_filter}
         AND (store_mcc_code IS NULL OR merchant_mcc_code IS NULL OR store_branch_code IS NULL)
-    """)
+    """,
+    )
     fingerprints = {}
     for schema, name, fields in (
-        ('silver','fact_payment_txn','txn_id,txn_date,amount,merchant_mcc_code,store_branch_code'),
-        ('silver','fact_pos_recon','txn_id,txn_date,core_amount,switch_amount,recon_status'),
-        ('silver','fact_settlement','merchant_id,settle_date,gross,fee,net'),
-        ('gold','rpt_store_daily','store_id,txn_date,revenue,refund_amount,txn_count'),
-        ('gold','rpt_store_period','store_id,period_type,period_start,revenue,prev_period_revenue'),
-        ('gold','rpt_merchant_period','merchant_id,period_type,period_start,revenue,prev_period_revenue'),
-        ('gold','rpt_region_period','geo_level,geo_code,period_type,period_start,revenue,prev_period_revenue'),
-        ('gold','rpt_merchant_rank_mcc','merchant_id,period_type,period_start,rank,prev_rank,rank_change'),
-        ('gold','rpt_pos_recon_daily','merchant_id,txn_date,recon_status,txn_count,core_amount,switch_amount'),
-        ('gold','mart_merchant_360','merchant_id,cob_dt,revenue_30d,net_settlement_30d,cv_30d'),
+        ("silver", "fact_payment_txn", "txn_id,txn_date,amount,merchant_mcc_code,store_branch_code"),
+        ("silver", "fact_pos_recon", "txn_id,txn_date,core_amount,switch_amount,recon_status"),
+        ("silver", "fact_settlement", "merchant_id,settle_date,gross,fee,net"),
+        ("gold", "rpt_store_daily", "store_id,txn_date,revenue,refund_amount,txn_count"),
+        ("gold", "rpt_store_period", "store_id,period_type,period_start,revenue,prev_period_revenue"),
+        ("gold", "rpt_merchant_period", "merchant_id,period_type,period_start,revenue,prev_period_revenue"),
+        ("gold", "rpt_region_period", "geo_level,geo_code,period_type,period_start,revenue,prev_period_revenue"),
+        ("gold", "rpt_merchant_rank_mcc", "merchant_id,period_type,period_start,rank,prev_rank,rank_change"),
+        ("gold", "rpt_pos_recon_daily", "merchant_id,txn_date,recon_status,txn_count,core_amount,switch_amount"),
+        ("gold", "mart_merchant_360", "merchant_id,cob_dt,revenue_30d,net_settlement_30d,cv_30d"),
     ):
         fingerprints[f"{schema}.{name}"] = trino.query(
             f"SELECT count(*),to_hex(checksum(ROW({fields}))) FROM lakehouse.{schema}.{name}"
         )[0]
     return {
-        "as_of": str(day), "history_start": str(start), "event_days": len(expected_dates),
-        "transactions": metrics[0], "amount": metrics[2],
-        "merchant_360": dict(zip(("merchants","loan","savings","pos"),counts)),
+        "as_of": str(day),
+        "history_start": str(start),
+        "event_days": len(expected_dates),
+        "transactions": metrics[0],
+        "amount": metrics[2],
+        "merchant_360": dict(zip(("merchants", "loan", "savings", "pos"), counts, strict=True)),
         "fingerprints": fingerprints,
-        "coverage": dict(coverage), "violations": checks, "passed": all(n == 0 for n in checks.values()),
+        "coverage": dict(coverage),
+        "violations": checks,
+        "passed": all(n == 0 for n in checks.values()),
     }
 
 
@@ -367,7 +445,8 @@ def main():
     if args.previous:
         previous = json.loads(args.previous.read_text())
         match = (
-            previous["passed"] and previous["as_of"] == result["as_of"]
+            previous["passed"]
+            and previous["as_of"] == result["as_of"]
             and previous["fingerprints"] == result["fingerprints"]
         )
         result["violations"]["retry_fingerprints"] = int(not match)

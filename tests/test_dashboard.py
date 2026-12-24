@@ -5,7 +5,7 @@ import json
 import threading
 import unittest
 from concurrent.futures import Future, ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -142,7 +142,7 @@ class DashboardContract(unittest.TestCase):
         self.assertEqual(result.headers["Cache-Control"], "no-store")
 
     def test_realtime_endpoint_is_bounded_read_only_and_preserves_decimal(self):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         projection = [
             {
                 "transaction_count": 7,
@@ -245,7 +245,7 @@ class DashboardContract(unittest.TestCase):
         self.assertNotIn("private message", logs.output[0])
 
     def test_realtime_endpoint_distinguishes_stale_and_unavailable_from_empty(self):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         stale_row = [
             {
                 "transaction_count": 0,
@@ -310,7 +310,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIsNone(body["data"])
 
     def test_realtime_fresh_commit_does_not_hide_stale_source_watermark(self):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         row = dict(
             transaction_count=0,
             amount_total="0.00",
@@ -393,7 +393,7 @@ class CacheContracts(unittest.TestCase):
                 release = threading.Event()
                 calls = []
 
-                def load():
+                def load(calls=calls, release=release, fail=fail):
                     calls.append(1)
                     if not release.wait(5):
                         raise RuntimeError("test timed out")
@@ -401,7 +401,7 @@ class CacheContracts(unittest.TestCase):
                         raise QueryError("temporary failure")
                     return {"rows": [1]}
 
-                jobs = concurrent_calls(lambda: flight.run("scope", load), release)
+                jobs = concurrent_calls(lambda flight=flight, load=load: flight.run("scope", load), release)
                 for job in jobs:
                     if fail:
                         with self.assertRaises(QueryError):

@@ -5,8 +5,8 @@ Run theo lịch lúc 01:00 ngày D có data_interval_start = 01:00 ngày D-1, n�
 Trigger tay một ngày: --conf '{"logical_date": "2026-12-04"}' (hoặc khóa "cob_dt"); giá trị là NGÀY DỮ LIỆU
 YYYY-MM-DD. Không truyền thì lấy theo lịch.
 """
-from __future__ import annotations
 
+from __future__ import annotations
 
 import pendulum
 

@@ -2,6 +2,7 @@
 
 Chỉ đọc file YAML lúc parse DAG, không chạm DB ở top-level.
 """
+
 from __future__ import annotations
 
 from airflow.operators.python import PythonOperator
@@ -9,7 +10,7 @@ from airflow.providers.common.sql.sensors.sql import SqlSensor
 
 from code_etl.shared.ops import flags
 from code_etl.shared.utils.yaml_loader import JobSpec, load_job_specs
-from common import COB_DT, SENSOR_ARGS, _COB_DT_EXPR
+from common import _COB_DT_EXPR, COB_DT, SENSOR_ARGS
 
 OPS_CONN_ID = "ops_pg"
 
@@ -58,6 +59,9 @@ def make_flag_sensor(table_id: str, offset: int = 0) -> FlagSensor:
 
 
 def make_source_sensors(spec, skip_dims=False):
-    return [make_flag_sensor(table, offset)
-            for table in spec.source_tables if not (skip_dims and table.startswith('silver.dim_'))
-            for offset in spec.raw.get('source', {}).get('date_offsets', {}).get(table, [0])]
+    return [
+        make_flag_sensor(table, offset)
+        for table in spec.source_tables
+        if not (skip_dims and table.startswith("silver.dim_"))
+        for offset in spec.raw.get("source", {}).get("date_offsets", {}).get(table, [0])
+    ]

@@ -13,12 +13,13 @@ phần đã nạp từ cob_dt khác. `merge_keys` gồm cả cột partition (tx
 Join dim SCD2 point-in-time (viết trong SQL của YAML):
     txn_date >= d.effective_from AND txn_date < d.effective_to
 """
+
 from __future__ import annotations
 
 import sys
-from code_etl.shared.spark.quality import require_unique
 
 from code_etl.shared.spark.base_job import BaseJob
+from code_etl.shared.spark.quality import require_unique
 
 SOURCE_VIEW = "fact_src"
 

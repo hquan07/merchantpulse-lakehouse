@@ -29,10 +29,10 @@ lệnh, job chết giữa hai lệnh sẽ để lại key không có version hi�
 Forward-only: từ chối cob_dt < max(effective_from), vì chạy lùi ngày sẽ chèn version vào giữa lịch sử.
 Muốn dựng lại lịch sử: `--rebuild` xóa dim rồi phát lại mọi ngày Bronze theo thứ tự tăng dần.
 """
+
 from __future__ import annotations
 
 import sys
-from code_etl.shared.spark.quality import require_unique, DataQualityError
 from dataclasses import dataclass
 from datetime import date
 
@@ -41,6 +41,7 @@ from pyspark.sql import DataFrame
 from code_etl.shared.business import definitions
 from code_etl.shared.spark.base_job import BaseJob, EmptySourceError
 from code_etl.shared.spark.iceberg_utils import fq, row_hash_expr
+from code_etl.shared.spark.quality import DataQualityError, require_unique
 
 # Tên view tạm chứa nguồn đã chuẩn bị, và tên cột tạm mang "ngày bắt đầu của version đầu tiên"
 SOURCE_VIEW = "scd2_src"
@@ -128,7 +129,8 @@ def build_merge_sql(target: str, columns: Scd2Columns, cob_dt: date, *, relabel:
     relabel_action = (
         f"WHEN MATCHED AND {columns.relabeled('t', 'u')} THEN\n"
         f"    UPDATE SET {_each('{c} = u.{c}', columns.overwrite)}, _updated_at = current_timestamp()\n"
-        if relabel else ""
+        if relabel
+        else ""
     )
     return f"""
 MERGE INTO {target} t
@@ -142,7 +144,7 @@ USING (
     FROM {SOURCE_VIEW} s
     LEFT JOIN {target} c ON {join_current}
     WHERE c.row_hash IS NULL            -- key chưa có trong dim
-       OR {columns.changed('c', 's')}      -- key đã có, cột tracked đổi{relabel_rows}
+       OR {columns.changed("c", "s")}      -- key đã có, cột tracked đổi{relabel_rows}
 
     UNION ALL
 
@@ -152,10 +154,10 @@ USING (
            {cob} AS new_effective_from
     FROM {SOURCE_VIEW} s
     JOIN {target} c ON {join_current}
-    WHERE {columns.changed('c', 's')}
+    WHERE {columns.changed("c", "s")}
 ) u
 ON {_each("t.{c} = u.merge_{c}", keys, " AND ")} AND t.is_current = true
-WHEN MATCHED AND {columns.changed('t', 'u')} THEN
+WHEN MATCHED AND {columns.changed("t", "u")} THEN
     -- đóng version cũ: hết hiệu lực từ cob_dt (nửa mở, nên ngày cob_dt thuộc version mới)
     UPDATE SET is_current = false, effective_to = {cob}, _updated_at = current_timestamp()
 {relabel_action}WHEN NOT MATCHED THEN
@@ -173,8 +175,7 @@ class ScdType2Job(BaseJob):
             n_source = self._merge_one_day(self.ctx.cob_dt)
 
         total, current = self.spark.sql(f"SELECT count(*), count_if(is_current) FROM {self.target}").first()
-        self.log.info("SCD2 %s: %d dòng nguồn, bảng có %d version, %d hiện hành",
-                      self.target, n_source, total, current)
+        self.log.info("SCD2 %s: %d dòng nguồn, bảng có %d version, %d hiện hành", self.target, n_source, total, current)
         return n_source
 
     # ------------------------------------------------------------------ một ngày
@@ -190,11 +191,15 @@ class ScdType2Job(BaseJob):
         source.createOrReplaceTempView(SOURCE_VIEW)
 
         join = " AND ".join(f"s.{k} = t.{k}" for k in columns.keys)
-        if self.spark.sql(f"SELECT 1 FROM {SOURCE_VIEW} s JOIN {self.target} t ON {join} "
-                          f"WHERE t.is_current AND {columns.changed('t', 's')} "
-                          f"AND t.effective_from >= DATE '{cob_dt}' LIMIT 1").count():
-            raise DataQualityError(f"{self.target}: changed snapshot on existing SCD2 effective day; "
-                                   "use the original immutable Bronze snapshot")
+        if self.spark.sql(
+            f"SELECT 1 FROM {SOURCE_VIEW} s JOIN {self.target} t ON {join} "
+            f"WHERE t.is_current AND {columns.changed('t', 's')} "
+            f"AND t.effective_from >= DATE '{cob_dt}' LIMIT 1"
+        ).count():
+            raise DataQualityError(
+                f"{self.target}: changed snapshot on existing SCD2 effective day; "
+                "use the original immutable Bronze snapshot"
+            )
         # Bước 2: một câu MERGE = một commit Iceberg
         relabel = replay or self._is_latest_snapshot(columns, cob_dt)
         self.spark.sql(build_merge_sql(self.target, columns, cob_dt, relabel=relabel))
@@ -236,9 +241,12 @@ class ScdType2Job(BaseJob):
     def _rebuild(self) -> int:
         """Xóa dim rồi phát lại mọi ngày có trong Bronze (≤ cob_dt) theo thứ tự tăng dần."""
         bronze = fq(self.config["scd"]["bronze_table"])
-        days = [row[0] for row in self.spark.sql(
-            f"SELECT DISTINCT cob_dt FROM {bronze} WHERE cob_dt <= DATE '{self.ctx.cob_dt}' ORDER BY 1"
-        ).collect()]
+        days = [
+            row[0]
+            for row in self.spark.sql(
+                f"SELECT DISTINCT cob_dt FROM {bronze} WHERE cob_dt <= DATE '{self.ctx.cob_dt}' ORDER BY 1"
+            ).collect()
+        ]
         if not days:
             raise EmptySourceError(f"{bronze}: không có ngày nào <= {self.ctx.cob_dt} để dựng lại")
 

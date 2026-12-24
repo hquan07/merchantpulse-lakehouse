@@ -1,12 +1,13 @@
 """Exercise the real JDBC/Bronze/SCD2/PIT/Gold jobs against a disposable source."""
+
 import os
+import uuid
 from contextlib import closing
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
-import uuid
 
 import psycopg2
 
@@ -17,8 +18,12 @@ from code_etl.shared.spark.spark_session import get_spark
 from code_etl.shared.utils.yaml_loader import load_job_spec
 
 JOB_CONFIGS = (
-    "bronze/core/merchant.yml", "bronze/core/store.yml", "bronze/core/payment_txn.yml",
-    "silver/dim/dim_merchant.yml", "silver/dim/dim_store.yml", "silver/fact/fact_payment_txn.yml",
+    "bronze/core/merchant.yml",
+    "bronze/core/store.yml",
+    "bronze/core/payment_txn.yml",
+    "silver/dim/dim_merchant.yml",
+    "silver/dim/dim_store.yml",
+    "silver/fact/fact_payment_txn.yml",
     "gold/report/rpt_store_daily.yml",
 )
 
@@ -64,9 +69,11 @@ def main():
 
         # Only source readiness flags are supplied by the fixture. All ETL and writes use real jobs.
         env = {"CORE_HOST": source, "CORE_USER": "postgres", "CORE_DB": "postgres", "CORE_PASSWORD": ""}
-        with closing(psycopg2.connect(host=source, user="postgres", dbname="postgres")) as conn, patch.dict(
-            os.environ, env
-        ), patch("code_etl.shared.ops.flags.require_source"):
+        with (
+            closing(psycopg2.connect(host=source, user="postgres", dbname="postgres")) as conn,
+            patch.dict(os.environ, env),
+            patch("code_etl.shared.ops.flags.require_source"),
+        ):
             with conn, conn.cursor() as cursor:
                 cursor.execute((root / "ddl/source/postgres_core/01_core.sql").read_text())
                 cursor.execute("""
@@ -100,7 +107,8 @@ def main():
                     FROM {namespace}.fact_payment_txn ORDER BY txn_id
                 """).collect()
                 assert [tuple(r) for r in facts] == [
-                    ("early", "5812", "5812", "OLD"), ("late", "5812", "5812", "OLD"),
+                    ("early", "5812", "5812", "OLD"),
+                    ("late", "5812", "5812", "OLD"),
                     ("new", "5411", "5411", "NEW"),
                 ]
                 gold = spark.sql(f"""
@@ -108,7 +116,8 @@ def main():
                     FROM {namespace}.rpt_store_daily ORDER BY txn_date
                 """).collect()
                 assert [tuple(r) for r in gold] == [
-                    (d1, "OLD", "5812", Decimal("150")), (d2, "NEW", "5411", Decimal("200")),
+                    (d1, "OLD", "5812", Decimal("150")),
+                    (d2, "NEW", "5411", Decimal("200")),
                 ]
                 for dim in ("dim_merchant", "dim_store"):
                     versions = spark.sql(f"""
@@ -120,7 +129,10 @@ def main():
                         ("5411", "NEW", d2, date(9999, 12, 31), True),
                     ]
         print("PASS JDBC source snapshot change -> Bronze -> merchant/store SCD2 -> PIT fact -> Gold")
-        print("PASS Late previous-day payment retained old MCC/branch; second-day replay left two versions and three facts")
+        print(
+            "PASS Late previous-day payment retained old MCC/branch; second-day replay left two versions and "
+            "three facts"
+        )
         print(f"FIXTURE_NAMESPACE {namespace}")
     finally:
         spark.stop()
