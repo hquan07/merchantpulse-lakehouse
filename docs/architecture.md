@@ -84,7 +84,7 @@ dẫn xuất từ nó. Trong Airflow, `cob_dt` lấy từ `data_interval_start` 
 
 | Nhóm | DAG | Cách dựng |
 |---|---|---|
-| **Hằng ngày (1)** | `daily_pipeline_dag`, 01:00 | Một DAG cho cả ngày. Task của từng bảng sinh từ YAML bằng cùng hàm với DAG lẻ (`add_table_tasks`), phụ thuộc lấy từ `source.tables` |
+| **Hằng ngày (1)** | `daily_pipeline_dag`, 01:00 | Một DAG cho cả ngày, 4 phiên Spark: `spark_bronze`, `spark_silver`, `spark_gold`, và `spark_switch` cho file đối soát cùng các bảng phụ thuộc nó. Danh sách bảng và thứ tự lấy từ YAML; `run_job` ghi cờ từng bảng ([số đo](../release/v1.0.0/PERFORMANCE.md)) |
 | Bronze (3) | `bronze_core_dag`, `bronze_mdm_dag`, `bronze_switch_dag` | **1 DAG mỗi nguồn**, mỗi bảng một TaskGroup độc lập `start_flag → ingest → end_flag` |
 | Silver (11) | 8 `silver_dim_*_dag`, 3 `silver_fact_*_dag` | **1 DAG mỗi bảng**: `check_source → start_flag → spark_<bảng> → end_flag` |
 | Gold (7) | 6 `gold_rpt_*_dag`, `gold_mart_merchant_360_dag` | như Silver |
@@ -186,7 +186,8 @@ dùng chung tài khoản sở hữu schema cho giả lập nguồn và ETL. Sche
 
 ## 8. Giới hạn và đánh đổi
 
-- **Chi phí khởi động JVM**: mỗi bảng một `spark-submit` (khoảng 29 lần mỗi ngày) đúng khuôn khóa học nhưng chậm khi nạp lịch sử.
+- **Chi phí khởi động JVM**: DAG lẻ chạy mỗi bảng một `spark-submit`, dễ học và dễ chạy lại nhưng chậm. `daily_pipeline_dag` gộp 29 bảng vào 4 phiên;
+  đổi lại, thử lại một nhóm là chạy lại mọi bảng trong nhóm đó.
   Vì thế có đường nạp nhanh `run_job.py --end_dt --write_flags`: một SparkSession lặp nhiều ngày.
 - **Master ở nguồn bị ghi đè mỗi ngày**, nên Bronze master chỉ nạp được ngày nguồn đang đứng; lịch sử thay đổi nằm ở Bronze và dim SCD2.
 - **Data quality trong repo**: guard khóa/null trước MERGE, kiểm shape/kiểu/header/trailer SFTP,

@@ -135,6 +135,53 @@ class MerchantRank(SparkCase):
         self.assertEqual(actual, [("A", 2, 1, -1), ("B", 1, 2, 1), ("C", 2, 1, -1), ("MOVED", 1, None, None)])
 
 
+class FactMerge(SparkCase):
+    tables = ("bronze.core_payment_txn", "silver.dim_store", "silver.dim_merchant", "silver.fact_payment_txn")
+    config = "silver/fact/fact_payment_txn.yml"
+
+    def payment(self, txn, event, cob, amount=100):
+        return {
+            "txn_id": txn, "event_time": ts(event), "created_at": ts(event), "merchant_id": "M1", "store_id": "S1",
+            "txn_type": "PAYMENT", "status": "SUCCESS", "amount": Decimal(amount), "cob_dt": cob,
+        }  # fmt: skip
+
+    def test_merge_keeps_late_and_repeated_rows_and_leaves_other_days_alone(self):
+        for number in range(1, 6):
+            day = date(2026, 12, number)
+            insert("bronze.core_payment_txn", [self.payment(f"T{number}", f"{day} 10:00:00", day)])
+            run(self.config, day)
+        late = date(2026, 12, 6)
+        insert(
+            "bronze.core_payment_txn",
+            [
+                self.payment("NEW", "2026-12-06 09:00:00", late),
+                self.payment("LATE", "2026-12-02 09:00:00", late),
+                self.payment("T3", "2026-12-03 10:00:00", late, amount=250),  # corrected amount
+            ],
+        )
+        files = {row[0] for row in rows("SELECT file_path FROM lakehouse.silver.fact_payment_txn.files")}
+        run(self.config, late)
+        expected = [
+            (txn, date(2026, 12, day), Decimal(amount))
+            for txn, day, amount in (("LATE", 2, 100), ("NEW", 6, 100), ("T1", 1, 100), ("T2", 2, 100), ("T3", 3, 250),
+                                     ("T4", 4, 100), ("T5", 5, 100))
+        ]
+        query = "SELECT txn_id, txn_date, amount FROM lakehouse.silver.fact_payment_txn ORDER BY txn_id"
+        self.assertEqual(rows(query), expected)
+        after = {row[0] for row in rows("SELECT file_path FROM lakehouse.silver.fact_payment_txn.files")}
+        untouched = {path for path in files if any(f"txn_date_day=2026-12-0{n}" in path for n in (1, 4, 5))}
+        self.assertEqual(len(untouched), 3)
+        self.assertLessEqual(untouched, after)  # days without arrivals keep their files
+        run(self.config, late)
+        self.assertEqual(rows(query), expected)
+
+    def test_merge_reads_only_the_days_in_the_source(self):
+        from code_etl.silver.base_job.fact_merge import build_merge_sql
+
+        sql = build_merge_sql("t", ["txn_id", "txn_date"], {"txn_date": [date(2026, 12, 2), date(2026, 12, 6)]})
+        self.assertIn("t.txn_date IN (DATE '2026-12-02', DATE '2026-12-06')", sql)
+
+
 class StoreDimension(SparkCase):
     tables = ("bronze.core_store", "silver.dim_store")
     config = "silver/dim/dim_store.yml"

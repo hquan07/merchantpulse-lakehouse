@@ -17,6 +17,7 @@ Join dim SCD2 point-in-time (viết trong SQL của YAML):
 from __future__ import annotations
 
 import sys
+from datetime import date
 
 from code_etl.shared.spark.base_job import BaseJob
 from code_etl.shared.spark.quality import require_unique
@@ -24,9 +25,15 @@ from code_etl.shared.spark.quality import require_unique
 SOURCE_VIEW = "fact_src"
 
 
-def build_merge_sql(target: str, merge_keys: list[str]) -> str:
-    """MERGE fact. `UPDATE SET *` / `INSERT *` ghép cột theo TÊN: SQL của YAML phải trả đủ cột của bảng."""
+def build_merge_sql(target: str, merge_keys: list[str], days: dict[str, list[date]] | None = None) -> str:
+    """MERGE fact. `UPDATE SET *` / `INSERT *` ghép cột theo TÊN: SQL của YAML phải trả đủ cột của bảng.
+
+    `days` là {khóa kiểu ngày: mọi giá trị có trong nguồn}. Viết thành hằng số để Iceberg bỏ qua partition khác ngay lúc
+    lập kế hoạch. Không đổi kết quả: dòng khớp luôn có ngày nằm trong nguồn.
+    """
     on_keys = " AND ".join(f"t.{k} = s.{k}" for k in merge_keys)
+    for key, values in (days or {}).items():
+        on_keys += f" AND t.{key} IN (" + ", ".join(f"DATE '{day}'" for day in values) + ")"
     return f"""
 MERGE INTO {target} t
 USING {SOURCE_VIEW} s
@@ -47,7 +54,10 @@ class FactMergeJob(BaseJob):
         source.createOrReplaceTempView(SOURCE_VIEW)
 
         # Bước 2: MERGE
-        self.spark.sql(build_merge_sql(self.target, merge_keys))
+        types = dict(source.dtypes)
+        days = {key: sorted(row[0] for row in source.select(key).distinct().collect())
+                for key in merge_keys if types[key] == "date"} if n_source else {}
+        self.spark.sql(build_merge_sql(self.target, merge_keys, days))
         source.unpersist()
 
         self.log.info("Fact %s: merge %d dòng nguồn (cob_dt=%s)", self.target, n_source, self.ctx.cob_dt)

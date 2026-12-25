@@ -23,6 +23,11 @@ def alert_run_timeout(context) -> None:
 
 def table_failure(schema: str, table: str, cob_dt: str):
     """Callback cho task ghi một bảng: cảnh báo như thường, thêm cờ F của bảng. `cob_dt` là template Jinja."""
+    return tables_failure([(schema, table)], cob_dt)
+
+
+def tables_failure(tables: list[tuple[str, str]], cob_dt: str):
+    """Callback cho task ghi nhiều bảng: một cảnh báo, và cờ F cho từng bảng chưa xong của ngày đó."""
 
     def callback(context) -> None:
         from code_etl.shared.ops import flags
@@ -31,8 +36,11 @@ def table_failure(schema: str, table: str, cob_dt: str):
         ti = context["ti"]
         try:
             day = context["task"].render_template(cob_dt, context)
-            flags.write_flag(ti.dag_id, schema, table, day, "F", ti.run_id)
+            done = {} if len(tables) == 1 else {s: flags.latest_statuses(s, day) for s in {s for s, _ in tables}}
+            for schema, table in tables:
+                if done.get(schema, {}).get(table) != "S":
+                    flags.write_flag(ti.dag_id, schema, table, day, "F", ti.run_id)
         except Exception as exc:  # database cũ chưa cho phép cờ F: cảnh báo ở trên vẫn đã gửi
-            print(f"Không ghi được cờ F cho {schema}.{table}: {type(exc).__name__}")
+            print(f"Không ghi được cờ F cho {', '.join('.'.join(t) for t in tables)}: {type(exc).__name__}")
 
     return callback

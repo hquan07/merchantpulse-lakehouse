@@ -134,6 +134,7 @@ Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nà
 2. `docker compose build` rồi `docker compose up -d`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
 3. Cài lại thư viện dashboard và tạo tài khoản đăng nhập theo [runbook P5](runbooks/p5_dashboard.md#đăng-nhập).
 4. DBeaver đổi username Trino sang `analyst`.
+5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-webserver`: scheduler giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
 
 Đổi mật khẩu một tài khoản dịch vụ: sửa `docker/.env` rồi `docker compose up -d`.
 
@@ -452,7 +453,8 @@ Mỗi ngày mới là một vòng: sinh nguồn → Bronze → Silver dim → Si
 Bật công tắc `daily_pipeline_dag`. DAG chạy 01:00 mỗi ngày và làm trọn một ngày: chọn ngày → sinh nguồn → tải file switch → 11 bảng Bronze → 11 Silver → 7 Gold → đối soát với nguồn (`quality`) → kiểm tra độ mới.
 
 - **Ngày do nguồn quyết định, không do đồng hồ.** Ngày đang đứng chưa xong thì chạy lại ngày đó; xong rồi thì sang ngày kế tiếp; đã tới hôm qua thì dừng. Nguồn còn chậm hơn hôm qua thì run thành công tự gọi run kế tiếp, nên **bật công tắc khi nguồn đứng ở 11-30 sẽ chạy liên tiếp từng ngày cho tới hôm qua**. Tắt công tắc để dừng sau run đang chạy.
-- **Lỗi:** mỗi task thử lại 2 lần, cách nhau 1 phút. Hết lượt thì gửi cảnh báo và ghi cờ `F` cho bảng đó. Sửa xong thì Clear task lỗi, hoặc trigger lại DAG: ngày dở được làm lại.
+- **Bốn task Spark** (`spark_bronze`, `spark_silver`, `spark_gold`, `spark_switch`), mỗi task tính nhiều bảng. Xem từng bảng trong log của task hoặc bảng cờ `ops.flag_job_etl`. File switch lỗi chỉ chặn `spark_switch`, không chặn doanh thu.
+- **Lỗi:** mỗi task thử lại 2 lần, cách nhau 1 phút; thử lại thì tính lại cả nhóm. Hết lượt thì gửi cảnh báo và ghi cờ `F` cho các bảng chưa xong. Sửa xong thì Clear task lỗi, hoặc trigger lại DAG: ngày dở được làm lại.
 - **Cảnh báo:** đặt `MP_ALERT_WEBHOOK_URL` trong `docker/.env` (webhook nhận JSON `{"text": ...}`). Bỏ trống thì cảnh báo chỉ nằm trong log của task.
 - **Độ mới:** `data_freshness_dag` chạy 08:00, độc lập với pipeline, báo lỗi khi Gold cũ hơn hôm qua. Môi trường demo dừng ở ngày cũ thì để DAG này tắt hoặc tăng `MP_FRESHNESS_MAX_LAG_DAYS`.
 

@@ -1,6 +1,6 @@
 """Bảng cờ ops.flag_job_etl: INSERT-only, sensor đọc cờ MỚI NHẤT của (schema, table, cob_dt).
 
-Dùng chung cho Airflow (airflow/plugins/etl_flag.py) và history load (run_job --write_flags).
+Dùng chung cho Airflow (airflow/plugins/etl_flag.py) và các lần chạy gộp nhiều bảng (run_job --write_flags).
 """
 from __future__ import annotations
 

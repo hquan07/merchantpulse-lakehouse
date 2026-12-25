@@ -45,6 +45,7 @@ jobs:
       matrix:
         include:
           - { name: late payments, tests: tests.test_spark_data.LateTransactions }
+          - { name: fact merge, tests: tests.test_spark_data.FactMerge }
           - { name: store history, tests: tests.test_spark_data.StoreDimension }
           - { name: POS reconciliation, tests: tests.test_spark_data.PosReconciliation }
           - { name: rank and overwrite, tests: tests.test_spark_data.MerchantRank tests.test_spark_data.OverwriteGuard }
