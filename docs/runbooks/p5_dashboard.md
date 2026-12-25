@@ -229,7 +229,7 @@ Không có profile Compose dashboard riêng; Flask là process server-side như 
 
 Theo điều chỉnh tài nguyên 12/12/2026, dự trù 256 MiB cho process Flask dashboard
 chạy trên host. Đây là ngân sách để đo, chưa phải hard limit được áp bằng Compose/systemd.
-Trino giữ trần 1800m/heap 768m. Cấu hình Spark worker mới và ngân sách streaming
+Trino khi đó giữ trần 1800m/heap 768m; từ 25/12/2026 là 2560m/heap 1024m. Cấu hình Spark worker mới và ngân sách streaming
 tương lai ở [runbook tài nguyên](../../release/v0.1.0/README.md); không thêm service dashboard/CDC ở lần này.
 
 

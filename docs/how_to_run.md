@@ -63,7 +63,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 | Cần có | Ghi chú |
 |---|---|
-| RAM cho Docker | Batch có tổng trần 12,91 GiB, chưa gồm tải khởi tạo; bố trí khoảng 14 GiB khi dựng batch. Ngân sách batch + dashboard + streaming 17,66 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
+| RAM cho Docker | Batch có tổng trần 13,66 GiB, chưa gồm tải khởi tạo; bố trí khoảng 15 GiB khi dựng batch. Ngân sách batch + dashboard + streaming 18,41 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
 | Cấu hình local | Trước lần chạy đầu, tạo `docker/.env` từ `docker/.env.example`, thay placeholder và không commit tệp `.env` local |
 | Git Bash | Các lệnh `bash`, `<` trong tài liệu này chạy trong Git Bash, không chạy trong PowerShell |
 | DBeaver | Kiểm tra dữ liệu bằng SQL |
@@ -73,7 +73,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 ### Khi nào cần nâng RAM Docker
 
-Từ khi dùng Airflow 3, profile `lakehouse + batch` có tổng trần 13224 MiB (12,91 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 14 GiB cho batch cùng tải khởi tạo; cả batch, dashboard và streaming là 17,66 GiB, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
+Từ khi dùng Airflow 3, profile `lakehouse + batch` có tổng trần 13984 MiB (13,66 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 15 GiB cho batch cùng tải khởi tạo; cả batch, dashboard và streaming là 18,41 GiB, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
 
 - Container bị tắt đột ngột (`docker ps -a` báo `Exited (137)`).
 - Tiến trình đứng từng đợt vài phút, hoặc Airflow đánh fail task đang chạy là zombie.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — full year of data
+
+Loading all 334 days exposed limits that 61 days did not. Recreate Trino to apply them: `docker compose up -d trino`.
+
+- Trino gets a 1024 MiB heap in a 2560 MiB container, forgets finished queries after a minute and restarts after a crash. The old 1800 MiB limit stopped it during reconciliation and dashboard use. See the [measurements](release/v1.0.0/STATUS.md).
+- The nightly key check counts large tables in parts. Same totals, about 25 seconds longer, and its memory no longer grows with the data.
+- The dashboard period filter lists the whole year. It used to stop at the newest 200 periods.
+
 ## Unreleased — upgrades
 
 **Existing installations need two new variables and one-time steps; see [upgrade steps](docs/how_to_run.md#nâng-cấp-từ-bản-trước).** Table contents do not change.

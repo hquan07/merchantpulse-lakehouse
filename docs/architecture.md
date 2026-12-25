@@ -162,7 +162,7 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 
 Một file `docker/docker-compose.yml`, mạng `merchant_net`, ba profile: `lakehouse` (postgres, postgres-core, postgres-accounts, minio, mc, iceberg-rest, catalog-migrate, catalog-setup), `batch`
 (oracle, sftp, spark, airflow, trino), `tools` (data-generator). Ngân sách RAM nằm ở đầu file compose; profile `lakehouse + batch`
-có tổng trần 13224 MiB (12,91 GiB) từ khi Airflow 3 thêm `airflow-dag-processor`; dashboard dự trù thêm 256 MiB. Worker có trần 3584m, quảng bá 2560m/2 cores, đủ sức chứa cấu hình cho hai executor 1g/1 core. Batch vẫn tuần tự qua `spark_pool` 1 slot; streaming chỉ triển khai sau baseline, có ngân sách driver riêng. P4 giữ scheduler 2000m và Trino 1800m/heap 768m sau các lỗi tài nguyên đã quan sát. Ngân sách đầy đủ sau streaming là 18088 MiB (17,66 GiB), chưa phải benchmark workload thực. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
+có tổng trần 13984 MiB (13,66 GiB) từ khi Airflow 3 thêm `airflow-dag-processor`; dashboard dự trù thêm 256 MiB. Worker có trần 3584m, quảng bá 2560m/2 cores, đủ sức chứa cấu hình cho hai executor 1g/1 core. Batch vẫn tuần tự qua `spark_pool` 1 slot; streaming chỉ triển khai sau baseline, có ngân sách driver riêng. Scheduler giữ 2000m. Trino 2560m/heap 1024m và tự bật lại khi chết vì lỗi, vì trần 1800m/heap 768m không đủ khi có cả năm dữ liệu ([số đo](../release/v1.0.0/STATUS.md)). Ngân sách đầy đủ sau streaming là 18848 MiB (18,41 GiB), chưa phải benchmark workload thực. Xem [runbook tài nguyên](../release/v0.1.0/README.md).
 
 | Giao diện | Địa chỉ |
 |---|---|
