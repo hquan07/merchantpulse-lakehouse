@@ -54,14 +54,17 @@ class P7Contracts(unittest.TestCase):
             after = self.render(ROOT / "docker/docker-compose.yml")
         # After v0.1.0 every service got its own account, SFTP a pinned host key and Airflow alert settings.
         # test_security covers those; resources, commands, images and data volumes must still match.
-        del after["services"]["postgres-accounts"]
+        # The catalog server itself was replaced; test_catalog covers it.
+        for name in ("postgres-accounts", "catalog-migrate", "catalog-setup", "iceberg-rest"):
+            del after["services"][name]
+        del before["services"]["iceberg-rest"]
         added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
         added_volumes |= {"/opt/sftp-known-hosts", "/artifacts"}
         for config in (before, after):
             config["services"]["mc"].pop("entrypoint")
             config["services"]["airflow-init"].pop("command")
             config["services"]["sftp-data-init"].pop("command")
-            for name in ("iceberg-rest", "airflow-init"):
+            for name in ("trino", "airflow-init"):
                 config["services"][name].pop("depends_on")
             for service in config["services"].values():
                 service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]

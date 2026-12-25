@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parents[1]
 IMAGE = "restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a"
 CONFIG = ROOT / "docker/.env.backup"
 VERIFIED = "verified"  # chỉ gắn sau khi mọi bước đạt; restore không dùng bản thiếu nhãn này
+CATALOG_SQL = ("SELECT metadata_location FROM tabular WHERE deleted_at IS NULL AND metadata_location IS NOT NULL "
+               "ORDER BY 1")
 MAINTENANCE = "ops_iceberg_maintenance_dag"
 # Cờ ETL chép trước, dữ liệu chép sau: khôi phục xong, cờ không bao giờ báo "đã xong" cho dữ liệu chưa có
 DATABASES = (("ops", "postgres", "POSTGRES_DB"), ("catalog", "postgres", "ICEBERG_DB"),
@@ -191,7 +193,7 @@ def backup(stack, restic):
     with tempfile.TemporaryDirectory(prefix="mp-backup-", dir=local_ops.directory()) as temporary:
         folder = Path(temporary)  # TemporaryDirectory tạo với quyền 700
         files = dump_all(stack, folder)
-        locations = stack.sql("ICEBERG_DB", "SELECT metadata_location FROM iceberg_tables ORDER BY 1")
+        locations = stack.sql("ICEBERG_DB", CATALOG_SQL)
         manifest = {"started": started, "project": stack.project, "files": files, "tables": locations,
                     "revision": run(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip()}
         (folder / "manifest.json").write_text(json.dumps(manifest, indent=2))

@@ -135,7 +135,7 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
                 value = str(ports[key])
             elif key == "AIRFLOW__CORE__FERNET_KEY":
                 value = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
-            elif any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY"]):
+            elif any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "ENCRYPTION_KEY"]):
                 value = "P6a" + secrets.token_hex(10) + "9"
             line = key + "=" + value
         lines.append(line)
@@ -151,6 +151,7 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
         for name, key in [
             ("spark-master", "spark"),
             ("spark-worker", "spark"),
+            ("catalog-setup", "spark"),
             ("minio", "minio"),
             ("mc", "mc"),
             ("sftp", "sftp"),

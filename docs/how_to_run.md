@@ -136,6 +136,21 @@ Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nà
 4. DBeaver đổi username Trino sang `analyst`.
 5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-webserver`: scheduler giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
 
+**Đổi sang catalog Lakekeeper.** Bản này thay `tabulario/iceberg-rest`. Dữ liệu trên MinIO không bị chép hay ghi lại, chỉ danh mục được đăng ký sang catalog mới; view được tạo lại từ định nghĩa hiện hành nên mất lịch sử phiên bản của view.
+
+1. Đợi không còn DAG nào chạy, rồi [sao lưu](#phụ-lục-c-sao-lưu-ngoài-máy).
+2. Thêm `CATALOG_ENCRYPTION_KEY` vào `docker/.env` (chuỗi ngẫu nhiên dài, ví dụ từ `openssl rand -hex 32`).
+3. `docker compose build`, rồi `docker compose up -d`. Kiểm tra bằng `docker compose logs catalog-setup`: phải có dòng `Đã tiếp quản N bảng và view từ catalog cũ`. Lỗi thì sửa nguyên nhân và chạy lại `up`: phần đã đăng ký được giữ.
+4. `docker compose restart trino airflow-scheduler`, vì hai service này chỉ đọc địa chỉ catalog lúc khởi động.
+
+*Quay lại catalog cũ:* chỉ an toàn khi **chưa có gì ghi qua catalog mới**, vì danh mục cũ dừng ở thời điểm chuyển. Dừng stack, đổi tên bảng về như cũ rồi chạy code bản trước:
+
+```bash
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$ICEBERG_DB" -c "ALTER TABLE iceberg_tables_migrated RENAME TO iceberg_tables"'
+```
+
+Đã ghi qua catalog mới thì khôi phục từ bản sao lưu ở bước 1.
+
 Đổi mật khẩu một tài khoản dịch vụ: sửa `docker/.env` rồi `docker compose up -d`.
 
 **Khóa SFTP.** Lần chạy đầu tạo khóa máy chủ và lưu trong volume; ETL chỉ nối tới đúng khóa đó. Báo lỗi khóa không khớp nghĩa là máy chủ SFTP đã khác: tìm nguyên nhân trước, không tắt kiểm tra. Chủ động đổi khóa: dừng `sftp`, xóa hai volume `sftp-host-keys` và `sftp-known-hosts`, rồi `docker compose up -d`.

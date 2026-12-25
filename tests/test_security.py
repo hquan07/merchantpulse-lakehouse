@@ -84,10 +84,10 @@ class ServiceAccounts(unittest.TestCase):
 
     def test_services_do_not_share_an_account(self):
         environment = {name: service.get("environment") or {} for name, service in self.services.items()}
-        storage = {environment["spark-worker"]["AWS_ACCESS_KEY_ID"], environment["iceberg-rest"]["AWS_ACCESS_KEY_ID"],
+        storage = {environment["spark-worker"]["AWS_ACCESS_KEY_ID"], environment["catalog-setup"]["MINIO_CATALOG_USER"],
                    environment["trino"]["TRINO_S3_ACCESS_KEY"]}
         self.assertEqual(len(storage), 3)
-        self.assertNotEqual(environment["iceberg-rest"]["CATALOG_JDBC_USER"], "postgres")
+        self.assertNotEqual(environment["iceberg-rest"]["LAKEKEEPER__PG_USER"], "postgres")
         self.assertIn("//airflow_app:", environment["airflow-scheduler"]["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"])
 
 

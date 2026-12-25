@@ -12,7 +12,7 @@
 #   postgres              512m     lakehouse 5433
 #   postgres-core         384m     lakehouse 5434
 #   minio                 384m     lakehouse 9000, 9001
-#   iceberg-rest          384m     lakehouse 8181
+#   iceberg-rest          384m     lakehouse 8181 (catalog-migrate, catalog-setup: 128m, chạy rồi thoát)
 #   oracle               2200m     batch     1521
 #   sftp                   64m     batch     2222
 #   spark-master          512m     batch     8080, 7077
@@ -217,41 +217,70 @@ services:
     networks: [merchant_net]
 
   # ---------------------------------------------------------------------------
-  # iceberg-rest — catalog `lakehouse`; metadata lưu ở postgres.iceberg_catalog (JDBC)
+  # iceberg-rest — catalog `lakehouse` (Lakekeeper); danh mục bảng nằm ở Postgres, database ICEBERG_DB
+  #   catalog-migrate  tạo, nâng cấp schema của Lakekeeper; chạy mỗi lần `up` rồi thoát
+  #   catalog-setup    tạo warehouse, cập nhật khóa MinIO, tiếp quản catalog cũ; chạy mỗi lần `up` rồi thoát
   # ---------------------------------------------------------------------------
-  iceberg-rest:
-    image: tabulario/iceberg-rest:1.6.0@sha256:3b7d31bdfec626b68e97531c9778a1b9119659e456fe28545a49f6aa6a9ce472
+  catalog-migrate: &catalog
+    image: quay.io/lakekeeper/catalog:v0.15.3@sha256:44c71546537d905e6b0a4c4e0b754998e0f8c65b6eab0b7b3c40849082dfb628
     profiles: [lakehouse]
-    hostname: iceberg-rest
-    environment:
+    command: ["migrate"]
+    environment: &catalog-env
       <<: *tz
-      AWS_ACCESS_KEY_ID: ${MINIO_CATALOG_USER}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_CATALOG_PASSWORD}
-      AWS_REGION: us-east-1
-      CATALOG_WAREHOUSE: s3://${MINIO_WAREHOUSE_BUCKET}
-      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
-      CATALOG_S3_ENDPOINT: http://minio:9000
-      CATALOG_S3_PATH__STYLE__ACCESS: "true"
-      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
-      CATALOG_URI: jdbc:postgresql://postgres:5432/${ICEBERG_DB}
-      CATALOG_JDBC_USER: ${ICEBERG_DB_USER}
-      CATALOG_JDBC_PASSWORD: ${ICEBERG_DB_PASSWORD}
-      CATALOG_JDBC_INITIALIZE__TABLES: "true"
-    ports:
-      - "127.0.0.1:${ICEBERG_REST_PORT:-8181}:8181"
-    mem_limit: 384m
+      LAKEKEEPER__PG_HOST_W: postgres
+      LAKEKEEPER__PG_PORT: 5432
+      LAKEKEEPER__PG_DATABASE: ${ICEBERG_DB}
+      LAKEKEEPER__PG_USER: ${ICEBERG_DB_USER}
+      LAKEKEEPER__PG_PASSWORD: ${ICEBERG_DB_PASSWORD}
+      # Mã hóa khóa MinIO lưu trong Postgres
+      LAKEKEEPER__PG_ENCRYPTION_KEY: ${CATALOG_ENCRYPTION_KEY:?Thiếu CATALOG_ENCRYPTION_KEY trong docker/.env}
+      RUST_LOG: info
+    restart: "no"
+    mem_limit: 128m
     depends_on:
       postgres-accounts:
         condition: service_completed_successfully
       mc:
         condition: service_completed_successfully
+    networks: [merchant_net]
+
+  iceberg-rest:
+    <<: *catalog
+    hostname: iceberg-rest
+    command: ["serve"]
+    ports:
+      - "127.0.0.1:${ICEBERG_REST_PORT:-8181}:8181"
+    mem_limit: 384m
+    depends_on:
+      catalog-migrate:
+        condition: service_completed_successfully
     healthcheck:
-      # image không có curl/wget — dùng /dev/tcp của bash
-      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/localhost/8181 && echo -e 'GET /v1/config HTTP/1.0\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
-      interval: 15s
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 10s
       timeout: 10s
       retries: 8
-      start_period: 20s
+      start_period: 10s
+
+  catalog-setup:
+    image: merchant-spark:3.5.10-py311-v0.2.0
+    profiles: [lakehouse]
+    entrypoint: ["python3.11", "-m", "code_etl.ops.catalog_setup"]
+    working_dir: /opt/project
+    environment:
+      <<: *tz
+      ICEBERG_DB: ${ICEBERG_DB}
+      ICEBERG_DB_USER: ${ICEBERG_DB_USER}
+      ICEBERG_DB_PASSWORD: ${ICEBERG_DB_PASSWORD}
+      MINIO_WAREHOUSE_BUCKET: ${MINIO_WAREHOUSE_BUCKET}
+      MINIO_CATALOG_USER: ${MINIO_CATALOG_USER}
+      MINIO_CATALOG_PASSWORD: ${MINIO_CATALOG_PASSWORD}
+    volumes:
+      - ..:/opt/project:ro
+    restart: "no"
+    mem_limit: 128m
+    depends_on:
+      iceberg-rest:
+        condition: service_healthy
     networks: [merchant_net]
 
   # ===========================================================================
@@ -554,8 +583,8 @@ services:
       retries: 12
       start_period: 30s
     depends_on:
-      iceberg-rest:
-        condition: service_healthy
+      catalog-setup:
+        condition: service_completed_successfully
     networks: [merchant_net]
 
   # ---------------------------------------------------------------------------
