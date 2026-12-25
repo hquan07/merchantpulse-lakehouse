@@ -1,5 +1,6 @@
 groups:
   - name: merchantpulse
+    # A probe that misses a scrape drops its series. keep_firing_for stops that from ending the alert and sending it again.
     rules:
       - alert: CollectorUnavailable
         expr: up{job="merchantpulse"} == 0 or absent(up{job="merchantpulse"})
@@ -39,6 +40,7 @@ groups:
         # With a running schedule the newest day stays open until the next run brings its late payments.
         expr: mp_batch_missing_days > mp_batch_schedule_enabled
         for: 30s
+        keep_firing_for: 2m
         labels:
           severity: warning
         annotations:
@@ -48,6 +50,7 @@ groups:
       - alert: BatchScheduleLate
         expr: mp_batch_schedule_days_behind > 0 and on() mp_batch_schedule_enabled == 1
         for: 5m
+        keep_firing_for: 2m
         labels:
           severity: warning
         annotations:
@@ -56,6 +59,7 @@ groups:
       - alert: CDCPipelineStale
         expr: mp_data_status{source="cdc",state="stale"} == 1
         for: 30s
+        keep_firing_for: 2m
         labels:
           severity: warning
         annotations:
@@ -65,6 +69,7 @@ groups:
       - alert: PublishedDataUnavailable
         expr: mp_data_status{state="unavailable"} == 1
         for: 1m
+        keep_firing_for: 2m
         labels:
           severity: warning
         annotations:
@@ -73,6 +78,7 @@ groups:
       - alert: InsightsSnapshotStale
         expr: mp_data_status{source="insights",state="stale"} == 1
         for: 5m
+        keep_firing_for: 2m
         labels:
           severity: warning
         annotations:
@@ -81,6 +87,7 @@ groups:
       - alert: PaymentQualityViolation
         expr: mp_quality_payment_duplicate_keys > 0 or mp_quality_payment_null_keys > 0
         for: 1m
+        keep_firing_for: 2m
         labels:
           severity: critical
         annotations:
@@ -89,6 +96,7 @@ groups:
       - alert: ConnectorFailure
         expr: mp_connect_connector_state{state="FAILED"} > 0 or mp_connect_task_state{state="FAILED"} > 0
         for: 30s
+        keep_firing_for: 2m
         labels:
           severity: critical
         annotations:
@@ -97,6 +105,7 @@ groups:
       - alert: AirflowDagFailure
         expr: mp_airflow_dag_runs{state="failed_24h"} > 0
         for: 1m
+        keep_firing_for: 2m
         labels:
           severity: warning
         annotations:
@@ -105,6 +114,7 @@ groups:
       - alert: AirflowComponentUnhealthy
         expr: mp_airflow_component_healthy == 0
         for: 1m
+        keep_firing_for: 2m
         labels:
           severity: critical
         annotations:

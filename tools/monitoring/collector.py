@@ -59,11 +59,12 @@ class Probe:
             ]
         except Exception as error:
             log("probe_failed", target=self.name, error_class=type(error).__name__)
-            self.samples = [probes.emit("mp_target_up", 0, target=self.name)]
-        self.samples.append(
-            probes.emit("mp_target_probe_duration_seconds", time.monotonic() - started, target=self.name)
-        )
+            self.samples = None  # a slow probe tries again at the next scrape, not after its whole interval
         self.observed = time.monotonic()
+        duration = probes.emit("mp_target_probe_duration_seconds", self.observed - started, target=self.name)
+        if self.samples is None:
+            return [*result, probes.emit("mp_target_up", 0, target=self.name), duration]
+        self.samples.append(duration)
         return result + self.samples
 
 

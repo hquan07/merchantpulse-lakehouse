@@ -56,7 +56,8 @@ def read_http(url, *, timeout=3, limit=2_000_000):
 
 
 def read_json(url):
-    data = json.loads(read_http(url))
+    # An idle dashboard answers in 1.5 s, one in use in over 3 s. Prometheus gives the whole scrape 12 s.
+    data = json.loads(read_http(url, timeout=8))
     if not isinstance(data, dict):
         raise ValueError("expected JSON object")
     return data

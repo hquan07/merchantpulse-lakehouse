@@ -135,6 +135,22 @@ class ProbeTests(unittest.TestCase):
         self.assertIn(b'mp_target_configured{target="src"} 0', disabled)
         self.assertNotIn(b"mp_target_up", disabled)
 
+    def test_failed_slow_probe_is_retried_at_the_next_scrape(self):
+        # It used to stay failed for the whole interval, so one timeout raised SourceProbeFailed for five minutes.
+        collect = Mock(side_effect=[RuntimeError("busy"), [probes.emit("mp_sample", 2)], AssertionError("not cached")])
+        probe = Probe("src", True, collect, interval=300)
+        self.assertIn(b'mp_target_up{target="src"} 0', format_metrics(probe.run()))
+        self.assertIn(b"mp_sample 2", format_metrics(probe.run()))
+        self.assertIn(b"mp_sample 2", format_metrics(probe.run()))
+
+    def test_api_probes_wait_for_a_busy_dashboard_but_not_past_the_scrape(self):
+        with patch.object(probes, "read_http", return_value=b"{}") as read:
+            probes.read_json("http://api")
+        scrape = Path(__file__).resolve().parents[1].joinpath("docker/monitoring/prometheus.yml").read_text()
+        limit = int(re.search(r"scrape_timeout: (\d+)s", scrape)[1])
+        self.assertGreaterEqual(read.call_args.kwargs.get("timeout", 3), 8)
+        self.assertLess(read.call_args.kwargs.get("timeout", 3), limit)
+
     def test_every_dag_with_a_clock_is_monitored(self):
         # daily_pipeline_dag replaced the separate DAGs but was missing here, so its failures raised no alert.
         timed = {
