@@ -575,6 +575,48 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | Mất kết nối metadata DB khi bật nhiều DAG | Bật ít DAG một lúc, từng tầng một, không bật đồng thời nhiều DAG backfill |
 | `^M: bad interpreter` | File bị CRLF; dự án dùng LF (`.gitattributes`) |
 
+## Phụ lục C. Sao lưu ngoài máy
+
+`tools/backup.py` chép dữ liệu sang máy khác bằng [restic](https://restic.net): mã hóa trên máy này trước khi gửi, lần sau chỉ gửi phần thay đổi. Cần Docker và Python 3.11 trên máy host, stack đang chạy và **không có DAG nào đang chạy**.
+
+**Có trong bản sao:** cờ ETL, catalog Iceberg và lịch sử Airflow; database nguồn; danh mục Oracle; bucket `lakehouse` và `landing`; file SFTP; hồ sơ xử lý và tài khoản dashboard.
+
+**Không có:** `docker/.env` và khóa ký phiên dashboard (là bí mật, phải cất riêng); trạng thái Kafka và checkpoint CDC (xem [hướng dẫn CDC](../release/v0.2.0/OPERATIONS.md)); log Airflow và Trino.
+
+1. Tạo kho ở nơi khác máy này: bucket S3, hoặc máy khác có SFTP. Tool từ chối kho nằm trên chính máy này.
+2. Khai báo kho, rồi cất `RESTIC_PASSWORD` và `docker/.env` ở nơi khác. **Mất một trong hai thì không khôi phục được.**
+
+   ```bash
+   cp docker/backup.env.example docker/.env.backup && chmod 600 docker/.env.backup
+   ```
+
+3. Sao lưu và kiểm tra:
+
+   ```bash
+   python3.11 -m tools.backup run      # in mã bản sao, số bảng, số byte đã gửi
+   python3.11 -m tools.backup check    # đọc lại toàn bộ kho, so mã băm
+   ```
+
+   `prune` giữ 7 bản ngày, 4 bản tuần, 6 bản tháng; bản chưa đạt kiểm tra thì để nguyên, muốn xóa phải xóa tay.
+
+   Đặt lịch bằng `crontab -e`, sau giờ pipeline chạy xong. Lỗi thì gửi `MP_ALERT_WEBHOOK_URL` trong `docker/.env.backup`:
+
+   ```cron
+   0 6 * * *  cd /đường/dẫn/repo && python3.11 -m tools.backup run   >> .mp-runtime/backup.log 2>&1
+   0 7 * * 0  cd /đường/dẫn/repo && python3.11 -m tools.backup check >> .mp-runtime/backup.log 2>&1
+   0 8 * * 0  cd /đường/dẫn/repo && python3.11 -m tools.backup prune >> .mp-runtime/backup.log 2>&1
+   ```
+
+4. Khôi phục trên máy mới: clone đúng commit ghi trong bản sao, đặt lại `docker/.env` và `docker/.env.backup`, build image (mục 1), rồi chạy lệnh dưới. Tool chỉ ghi vào stack **trống**, không bao giờ ghi đè.
+
+   ```bash
+   python3.11 -m tools.backup restore
+   docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
+   ```
+
+   Mở dashboard và chạy lại `daily_pipeline_dag`: ngày đang đứng đã xong thì DAG sang ngày kế tiếp. Chép ra ngoài máy không thay cho diễn tập: thử khôi phục định kỳ trên một máy khác.
+
+   Diễn tập ngày 25/12/2026, kho đặt trong container riêng trên cùng máy: bản sao 316 MB mất 40 giây, phần lớn là xuất Oracle. Khôi phục vào project trống mất 130 giây; 82/82 phép kiểm tra đạt và mã băm của 29 bảng Gold, Silver, Bronze trùng bản gốc. Đổi một byte trong kho thì `check` báo lỗi. Chưa thử trên một máy khác thật.
 
 ## Kết quả P6 từ clone sạch — 12/12/2026
 
