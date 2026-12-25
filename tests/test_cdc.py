@@ -53,6 +53,7 @@ class P7Contracts(unittest.TestCase):
         # Threads, buffers and metadata took up to 940 MiB beside the heap, with the arena setting.
         self.assertGreaterEqual(int(trino["mem_limit"]) // 1024**2 - heap, 1300)
         self.assertEqual(trino["environment"]["MALLOC_ARENA_MAX"], "2")
+        self.assertIn("query.min-expire-age=1m", (ROOT / "docker/trino/etc/config.properties").read_text().split())
         # Restart after a crash, but not alone at boot while the catalog and storage are still down.
         self.assertEqual(trino["restart"], "on-failure")
 
