@@ -256,10 +256,19 @@ def _build(tab, p, *, page_size=25):
     }
 
 
+# Newest periods offered per type: one year of days, 80 weeks, three years of months. One shared limit let days push
+# older months out of the list. The total must stay under the 500 rows Trino.query accepts, or every screen fails.
+PERIODS_KEPT = {"D": 366, "W": 80, "M": 36}
+
 METADATA = {
     "periods": f"""
-        SELECT DISTINCT period_type,period_start,period_end FROM {V}v_merchant_sales_period ORDER
-        BY period_end DESC,period_type,period_start DESC LIMIT 200
+        SELECT period_type,period_start,period_end FROM (
+            SELECT period_type,period_start,period_end,
+                row_number() OVER (PARTITION BY period_type ORDER BY period_start DESC) AS newest
+            FROM (SELECT DISTINCT period_type,period_start,period_end FROM {V}v_merchant_sales_period) published
+        ) ranked
+        WHERE {" OR ".join(f"(period_type='{kind}' AND newest<={kept})" for kind, kept in PERIODS_KEPT.items())}
+        ORDER BY period_end DESC,period_type,period_start DESC
         """,
     "mcc": f"SELECT DISTINCT mcc_code,mcc_name FROM {V}v_store_sales_daily ORDER BY 1 LIMIT 100",
     "provinces": f"SELECT DISTINCT province_code,province_name FROM {V}v_store_sales_daily ORDER BY 1 LIMIT 100",

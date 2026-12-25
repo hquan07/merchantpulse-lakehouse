@@ -20,16 +20,16 @@
 #   airflow-webserver     800m     batch     8084
 #   airflow-scheduler    2000m     batch     (driver Spark chạy trong task, client mode)
 #   airflow-dag-processor 600m     batch     (Airflow 3 tách phần đọc file DAG khỏi scheduler)
-#   trino                1800m     batch     8085
+#   trino                2560m     batch     8085
 #   ----------------------------------------------------
-#   lakehouse + batch: 13224 MiB = 12.914 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
-#   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 13.164 GiB.
+#   lakehouse + batch: 13984 MiB = 13.656 GiB (trần, không phải RAM đã cấp hoặc mức dùng thực).
+#   Dashboard process riêng: dự trù 256 MiB; batch + dashboard: 13.906 GiB.
 #   P7 streaming: Kafka 1536 MiB + Connect 1024 MiB; topic-init one-shot 384 MiB.
-#   P7 + batch + dashboard: 16040 MiB = 15.664 GiB (trần; không phải peak).
+#   P7 + batch + dashboard: 16800 MiB = 16.406 GiB (trần; không phải peak).
 #   P8 Spark local[1] consumer: 2048 MiB (driver + Python + native); heap 768 MiB.
-#   Toàn bộ batch + dashboard + streaming: 18088 MiB = 17.664 GiB, chưa phải benchmark.
+#   Toàn bộ batch + dashboard + streaming: 18848 MiB = 18.406 GiB, chưa phải benchmark.
 #   Spark worker 3584 MiB chỉ phục vụ batch; P8 local[1] nằm trong cap consumer riêng.
-#   Máy ~22.7 GiB: trần stack ~17.7 GiB còn ~5.0 GiB cho OS/apps; phải đo headroom thực tế.
+#   Máy ~22.7 GiB: trần stack ~18.4 GiB còn ~4.3 GiB cho OS/apps; phải đo headroom thực tế.
 #   Trino cần healthy cho batch_window/gate; không dừng giữa window. Chi tiết: release/v0.1.0/README.md.
 #   data-generator/source-seed 1024m, airflow-init 800m: tải one-shot, tính riêng khi khởi tạo.
 #   Tên project/volume được cô lập; đổi port host trong .env nếu bị trùng.
@@ -593,6 +593,8 @@ services:
     environment:
       TRINO_S3_ACCESS_KEY: ${MINIO_TRINO_USER}
       TRINO_S3_SECRET_KEY: ${MINIO_TRINO_PASSWORD}
+      # Default glibc keeps up to 128 malloc pools for Trino's 1,400 threads: about 430 MiB more for the same work.
+      MALLOC_ARENA_MAX: "2"
       <<: *tz
     ports:
       - "127.0.0.1:${TRINO_PORT:-8085}:8080"
@@ -601,7 +603,8 @@ services:
       - ./trino/catalog:/etc/trino/catalog
       - ../sql:/opt/project/sql:ro
       - trino-data:/data/trino
-    mem_limit: 1800m
+    mem_limit: 2560m
+    restart: on-failure
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
       interval: 15s

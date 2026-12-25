@@ -2,10 +2,11 @@
 
 import io
 import json
+import sqlite3
 import threading
 import unittest
 from concurrent.futures import Future, ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -26,6 +27,45 @@ def setUpModule():
     fixed = patch("dashboard.app.latest_month", return_value=tuple(NOVEMBER.values()))
     fixed.start()
     unittest.addModuleCleanup(fixed.stop)
+
+
+class PeriodList(unittest.TestCase):
+    """Runs the real METADATA query, because filters, saved filters and links only accept periods it returns."""
+
+    def published(self, first, last):
+        rows, day = set(), first
+        while day <= last:
+            week, month = day - timedelta(days=day.weekday()), day.replace(day=1)
+            next_month = (month + timedelta(days=31)).replace(day=1)
+            rows |= {
+                ("D", day, day),
+                ("W", week, min(last, week + timedelta(days=6))),
+                ("M", month, min(last, next_month - timedelta(days=1))),
+            }
+            day += timedelta(days=1)
+        with sqlite3.connect(":memory:") as db:
+            db.execute("CREATE TABLE v_merchant_sales_period(period_type,period_start,period_end,merchant_id)")
+            db.executemany(
+                "INSERT INTO v_merchant_sales_period VALUES (?,?,?,?)",
+                [(kind, str(start), str(end), m) for kind, start, end in rows for m in ("M1", "M2")],
+            )
+            return db.execute(queries.METADATA["periods"].replace(queries.V, "")).fetchall()
+
+    def test_a_full_year_is_listed_completely(self):
+        listed = self.published(date(2026, 1, 1), date(2026, 12, 24))
+        kinds = [row[0] for row in listed]
+        self.assertEqual({k: kinds.count(k) for k in "DWM"}, {"D": 358, "W": 52, "M": 12})
+        self.assertIn(("M", "2026-01-01", "2026-01-31"), listed)
+        self.assertEqual(len(listed), len(set(listed)))
+        self.assertEqual([row[2] for row in listed], sorted((row[2] for row in listed), reverse=True))
+
+    def test_years_of_history_stay_under_the_row_limit_and_keep_the_newest(self):
+        listed = self.published(date(2026, 1, 1), date(2030, 3, 9))
+        # Trino.query raises above 500 rows, which would take down every screen.
+        self.assertLessEqual(len(listed), 500)
+        self.assertEqual(listed[0][2], "2030-03-09")
+        self.assertIn(("D", "2029-03-10", "2029-03-10"), listed)
+        self.assertIn(("M", "2028-01-01", "2028-01-31"), listed)
 
 
 class LatestPeriod(unittest.TestCase):
