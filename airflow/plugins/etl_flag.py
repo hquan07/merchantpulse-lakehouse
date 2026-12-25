@@ -5,8 +5,8 @@ Chỉ đọc file YAML lúc parse DAG, không chạm DB ở top-level.
 
 from __future__ import annotations
 
-from airflow.operators.python import PythonOperator
 from airflow.providers.common.sql.sensors.sql import SqlSensor
+from airflow.providers.standard.operators.python import PythonOperator
 
 from code_etl.shared.ops import flags
 from code_etl.shared.utils.yaml_loader import JobSpec, load_job_specs

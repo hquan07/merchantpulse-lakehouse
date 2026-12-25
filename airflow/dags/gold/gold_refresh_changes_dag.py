@@ -4,7 +4,7 @@ Chỉ bật khi đang chạy CDC. Ngày mới vẫn do daily_pipeline_dag tạo;
 """
 from __future__ import annotations
 
-from airflow import DAG
+from airflow.sdk import DAG
 
 from common import DEFAULT_ARGS, START_DATE
 from spark_task import make_spark_submit

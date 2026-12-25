@@ -6,8 +6,7 @@ Không chờ cờ dim: dim chỉ có một cob_dt là ngày cắt.
 from __future__ import annotations
 
 import pendulum
-from airflow import DAG
-from airflow.utils.task_group import TaskGroup
+from airflow.sdk import DAG, TaskGroup
 
 from common import DEFAULT_ARGS
 from etl_flag import load_job_specs_in_dir, make_flag_task, make_source_sensors

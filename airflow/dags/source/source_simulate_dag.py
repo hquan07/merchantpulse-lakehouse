@@ -13,9 +13,8 @@ và dòng lỗi của task trên Airflow là lý do kèm cách xử lý.
 """
 from __future__ import annotations
 
-from airflow import DAG
-from airflow.models.param import Param
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG, Param
 
 from common import DEFAULT_ARGS, START_DATE
 from source_day import simulate_day

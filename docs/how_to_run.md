@@ -63,7 +63,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 | Cần có | Ghi chú |
 |---|---|
-| RAM cho Docker | Batch có tổng trần 12,33 GiB, chưa gồm tải khởi tạo; bố trí khoảng 14 GiB khi dựng batch. Ngân sách batch + dashboard + streaming tương lai 16,08 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
+| RAM cho Docker | Batch có tổng trần 12,91 GiB, chưa gồm tải khởi tạo; bố trí khoảng 14 GiB khi dựng batch. Ngân sách batch + dashboard + streaming 17,66 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
 | Cấu hình local | Trước lần chạy đầu, tạo `docker/.env` từ `docker/.env.example`, thay placeholder và không commit tệp `.env` local |
 | Git Bash | Các lệnh `bash`, `<` trong tài liệu này chạy trong Git Bash, không chạy trong PowerShell |
 | DBeaver | Kiểm tra dữ liệu bằng SQL |
@@ -73,7 +73,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 ### Khi nào cần nâng RAM Docker
 
-Sau điều chỉnh 12/12/2026, profile `lakehouse + batch` có tổng trần 12624 MiB (12,33 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 14 GiB cho batch cùng tải khởi tạo; kế hoạch sau baseline dùng khoảng 16,08 GiB cho cả batch/dashboard/streaming, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
+Từ khi dùng Airflow 3, profile `lakehouse + batch` có tổng trần 13224 MiB (12,91 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 14 GiB cho batch cùng tải khởi tạo; cả batch, dashboard và streaming là 17,66 GiB, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
 
 - Container bị tắt đột ngột (`docker ps -a` báo `Exited (137)`).
 - Tiến trình đứng từng đợt vài phút, hoặc Airflow đánh fail task đang chạy là zombie.
@@ -134,7 +134,7 @@ Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nà
 2. `docker compose build` rồi `docker compose up -d`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
 3. Cài lại thư viện dashboard và tạo tài khoản đăng nhập theo [runbook P5](runbooks/p5_dashboard.md#đăng-nhập).
 4. DBeaver đổi username Trino sang `analyst`.
-5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-webserver`: scheduler giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
+5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`: các tiến trình này giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
 
 **Đổi sang catalog Lakekeeper.** Bản này thay `tabulario/iceberg-rest`. Dữ liệu trên MinIO không bị chép hay ghi lại, chỉ danh mục được đăng ký sang catalog mới; view được tạo lại từ định nghĩa hiện hành nên mất lịch sử phiên bản của view.
 
@@ -150,6 +150,27 @@ docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$ICEBERG_DB" -c
 ```
 
 Đã ghi qua catalog mới thì khôi phục từ bản sao lưu ở bước 1.
+
+**Đổi sang Airflow 3.4.** Database của Airflow được nâng cấp tại chỗ, giữ lịch sử run và tài khoản.
+
+1. Đợi không còn DAG nào chạy, rồi [sao lưu](#phụ-lục-c-sao-lưu-ngoài-máy). Chép riêng database Airflow để quay lại nhanh:
+
+   ```bash
+   docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$AIRFLOW_DB"' > airflow2.dump
+   ```
+
+2. Thêm `AIRFLOW__API_AUTH__JWT_SECRET` vào `docker/.env` (ít nhất 64 ký tự: `openssl rand -hex 32`).
+3. `docker compose stop airflow-scheduler airflow-webserver`, `docker compose build`, rồi `docker compose up -d`. `airflow-init` nâng cấp database; có thêm service `airflow-dag-processor`.
+
+Khác với bản cũ: Dataset nay gọi là Asset; task không đọc được database Airflow; chạy bù dùng `airflow backfill create` thay cho `airflow dags backfill`. Ý nghĩa của ngày dữ liệu không đổi.
+
+*Quay lại Airflow 2.10:* dừng ba service Airflow, khôi phục database từ bản chép, rồi chạy code bản trước:
+
+```bash
+docker compose exec -T postgres sh -c 'dropdb -f -U "$POSTGRES_USER" "$AIRFLOW_DB" && createdb -U "$POSTGRES_USER" "$AIRFLOW_DB" && pg_restore --no-owner --no-acl -U "$POSTGRES_USER" -d "$AIRFLOW_DB"' < airflow2.dump
+```
+
+Lần `docker compose up -d` sau đó đặt lại chủ sở hữu cho database này.
 
 Đổi mật khẩu một tài khoản dịch vụ: sửa `docker/.env` rồi `docker compose up -d`.
 
@@ -584,7 +605,7 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Kiểm ngân sách RAM hiện hành ở phần "Chuẩn bị máy" và runbook tài nguyên, giữ một Spark app và JVM ngắn; Trino phải healthy cho window/gate. Sửa tài nguyên rồi Clear task fail |
 | `history_load_dag` fail giữa chừng ở một tầng | Clear task đó (kèm downstream) để chạy lại cả dải của tầng; idempotent nên kết quả không đổi |
 | `bronze_switch_dag` kẹt ở `wait_files` | Chưa có file SFTP của ngày đó: chạy `source_simulate_dag` (hoặc bước 3) trước |
-| Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |
+| Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |
 | Sửa `code_etl/shared/ops/` mà task Python (`sim_day`) vẫn chạy code cũ | Plugin nạp module này khi scheduler khởi động và LocalExecutor fork task từ scheduler: `docker compose restart airflow-scheduler`. Task spark-submit không bị, vì chạy tiến trình mới |
 | Task đứng yên sau khi dừng backfill | Task mồ côi còn giữ slot `spark_pool`: trên UI chọn task đó → **Clear** |
 | Mất kết nối metadata DB khi bật nhiều DAG | Bật ít DAG một lúc, từng tầng một, không bật đồng thời nhiều DAG backfill |

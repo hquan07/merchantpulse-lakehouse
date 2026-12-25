@@ -9,10 +9,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from airflow import DAG
-from airflow.models.param import Param
-from airflow.operators.python import PythonOperator, ShortCircuitOperator
-from airflow.operators.trigger_dagrun import TriggerDagRunOperator
+from airflow.providers.standard.operators.python import PythonOperator, ShortCircuitOperator
+from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
+from airflow.sdk import DAG, Param
 
 from code_etl.shared.utils.yaml_loader import JobSpec, load_job_specs, topo_sort
 from common import DEFAULT_ARGS, START_DATE
@@ -20,7 +19,7 @@ from failure import alert_run_timeout, table_failure
 from sftp_fetch import fetch_to_landing
 from source_day import simulate_day
 from spark_task import make_spark_group
-from table_dag import insight_datasets
+from table_dag import insight_assets
 
 DAG_ID = "daily_pipeline_dag"
 DAY = "{{ ti.xcom_pull(task_ids='plan_day') }}"
@@ -121,7 +120,7 @@ with DAG(
     planned >> source >> fetch
 
     # Mỗi nhóm là một spark-submit; khởi động Spark tốn nhiều thời gian hơn tính một bảng nhỏ
-    sparks = {name: make_spark_group(f"spark_{name}", specs, DAG_ID, DAY, outlets=insight_datasets(specs))
+    sparks = {name: make_spark_group(f"spark_{name}", specs, DAG_ID, DAY, outlets=insight_assets(specs))
               for name, specs in GROUPS.items()}
     owner = {spec.table_id: name for name, specs in GROUPS.items() for spec in specs}
     for name, specs in GROUPS.items():

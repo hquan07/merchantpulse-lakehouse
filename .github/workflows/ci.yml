@@ -91,6 +91,7 @@ jobs:
     env:
       MP_REQUIRE_AIRFLOW: "1"
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS: "true" # as in docker-compose.yml
       PYTHONPATH: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,9 +104,10 @@ jobs:
           cache-dependency-path: docker/airflow/constraints.txt
       # Same versions as docker/airflow/Dockerfile
       - run: >-
-          pip install --constraint docker/airflow/constraints.txt apache-airflow==2.10.0
-          apache-airflow-providers-apache-spark==4.8.0 apache-airflow-providers-postgres==5.10.0
-          apache-airflow-providers-common-sql==1.14.1 apache-airflow-providers-sftp==4.10.3
+          pip install --constraint docker/airflow/constraints.txt apache-airflow==3.4.1
+          apache-airflow-providers-apache-spark==5.6.0 apache-airflow-providers-postgres==7.1.2
+          apache-airflow-providers-common-sql==3.2.0 apache-airflow-providers-sftp==7.0.0
+          apache-airflow-providers-standard==1.22.1 psycopg2-binary
       - run: python -m unittest -v tests.test_pipeline
 
   audit:
@@ -120,21 +122,13 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pip-audit==2.10.1
-      - name: Dashboard, Spark, generator and Insights
+      - name: Dashboard, Spark, Airflow, generator and Insights
         run: |
-          for file in dashboard/requirements.txt docker/spark/constraints.txt \
+          for file in dashboard/requirements.txt docker/spark/constraints.txt docker/airflow/constraints.txt \
                       docker/generator/constraints.txt tools/insights/requirements.lock; do
             echo "== $file"
             pip-audit -r "$file" --disable-pip --no-deps
           done
-      # Airflow 2.10.0 pins many vulnerable packages. Only the planned Airflow 3 upgrade removes them,
-      # so the count is published on every run instead of blocking unrelated pull requests.
-      - name: Airflow image (report only)
-        run: |
-          pip-audit -r docker/airflow/constraints.txt --disable-pip --no-deps > airflow.txt 2> summary.txt || true
-          { echo "### Airflow 2.10.0 image"; grep '^Found' summary.txt || echo "No result; see the log"; } \
-            | tee -a "$GITHUB_STEP_SUMMARY"
-          cat airflow.txt
 
   frontend:
     name: Frontend checks

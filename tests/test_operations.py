@@ -134,6 +134,13 @@ class ProbeTests(unittest.TestCase):
         self.assertIn(b'mp_target_configured{target="src"} 0', disabled)
         self.assertNotIn(b"mp_target_up", disabled)
 
+    def test_earlier_attempts_are_not_counted_as_tasks(self):
+        # Airflow 3 keeps every attempt as a row; counting them reported 21 failed tasks where there were 6.
+        with patch.object(probes, "db_query", side_effect=[[], [(None,)], [(0, 0, 6, 17, None)]]) as query:
+            probes.airflow("test")
+        read = [call.args[1] for call in query.call_args_list if "FROM task_instance" in call.args[1]]
+        self.assertEqual([("working_set" in sql) for sql in read], [True])
+
     def test_batch_schedule_and_coverage(self):
         payload = dict(
             status="partial",

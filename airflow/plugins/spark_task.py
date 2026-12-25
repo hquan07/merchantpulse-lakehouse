@@ -6,8 +6,6 @@ của container; env_vars chỉ thêm run_id.
 """
 from __future__ import annotations
 
-from datetime import timedelta
-
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
 
 from code_etl.shared.utils.yaml_loader import JobSpec, load_job_spec
@@ -26,8 +24,7 @@ SPARK_CONF = {
 }
 
 def make_spark_submit(task_id: str, application: str, application_args: list[str], *,
-                      depends_on_past: bool = False, conf: dict | None = None,
-                      sla: timedelta | None = None, **kwargs) -> SparkSubmitOperator:
+                      depends_on_past: bool = False, conf: dict | None = None, **kwargs) -> SparkSubmitOperator:
     """Bọc SparkSubmitOperator với các mặc định của dự án, để DAG không lặp lại cấu hình.
 
     - pool="spark_pool" (1 slot): chỉ một spark-submit chạy cùng lúc, tránh hết RAM; các task khác xếp hàng.
@@ -43,7 +40,6 @@ def make_spark_submit(task_id: str, application: str, application_args: list[str
         env_vars={"ETL_RUN_ID": "{{ run_id }}"},
         pool="spark_pool",
         depends_on_past=depends_on_past,
-        sla=sla,
         verbose=False,
         **kwargs,
     )

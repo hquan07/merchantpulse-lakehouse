@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — upgrades
+
+**Existing installations need two new variables and one-time steps; see [upgrade steps](docs/how_to_run.md#nâng-cấp-từ-bản-trước).** Table contents do not change.
+
+- Airflow 3.4.1 replaces 2.10.0. The Airflow image no longer contains packages with known vulnerabilities, and CI now blocks new ones.
+- Spark 3.5.10 with Iceberg 1.7.2. The two move together: newer Spark crashes on older Iceberg.
+- Lakekeeper replaces the sample Iceberg REST server. Tables are registered in place; views are recreated from their current definition.
+- `tools/backup.py` makes encrypted off-machine backups and restores them into an empty stack.
+- `gold_refresh_changes_dag` carries CDC corrections of past days into Gold. Paused by default.
+- The daily pipeline checks the published KPI thresholds, sends one message and opens dashboard cases.
+
 ## Unreleased — performance
 
 - `daily_pipeline_dag` runs in four Spark sessions instead of twenty-nine, and the fact MERGE names its partition days. Same table contents; see the [measurements](release/v1.0.0/PERFORMANCE.md).

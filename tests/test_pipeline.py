@@ -129,7 +129,7 @@ class DagStructure(unittest.TestCase):
         import sys
 
         sys.path.insert(0, str(ROOT / "airflow/plugins"))
-        cls.bag = DagBag(str(ROOT / "airflow/dags"), include_examples=False)
+        cls.bag = DagBag(str(ROOT / "airflow/dags"))
         cls.daily = cls.bag.dags["daily_pipeline_dag"]
 
     def test_all_dags_import(self):
@@ -180,14 +180,14 @@ class DagStructure(unittest.TestCase):
         self.assertFalse({"spark_bronze", "spark_silver", "spark_gold"} & behind_fetch)
 
     def test_insights_still_hears_about_every_input_table(self):
-        published = {dataset.uri for task in self.daily.tasks for dataset in task.outlets}
+        published = {asset.uri for task in self.daily.tasks for asset in task.outlets}
         self.assertEqual(published, {f"merchantpulse://gold/{table}" for table in
                                      ("rpt_store_daily", "rpt_pos_recon_daily", "mart_merchant_360")})
 
     def test_group_failure_flags_only_unfinished_tables(self):
         from unittest.mock import MagicMock, patch
 
-        callback = self.daily.get_task("spark_gold").on_failure_callback
+        (callback,) = self.daily.get_task("spark_gold").on_failure_callback
         context = {"ti": MagicMock(dag_id="daily_pipeline_dag", run_id="r"), "task": MagicMock()}
         context["task"].render_template.return_value = "2026-12-01"
         with (
@@ -201,6 +201,38 @@ class DagStructure(unittest.TestCase):
         self.assertNotIn("rpt_store_daily", flagged)
         self.assertIn("rpt_store_period", flagged)
         self.assertEqual({call.args[4] for call in flag.call_args_list}, {"F"})
+
+    def test_scheduled_run_covers_the_day_before(self):
+        """Airflow 3 schedules cron DAGs without a data interval by default, which would shift the data day by one."""
+        for dag in self.bag.dags.values():
+            if dag.dag_id == "merchant_insights_dag" or not dag.schedule:
+                continue
+            with self.subTest(dag=dag.dag_id):
+                self.assertEqual(type(dag.timetable).__name__, "CronDataIntervalTimetable")
+                self.assertEqual(dag.timetable.timezone.name, "Asia/Ho_Chi_Minh")
+
+    def test_data_day_of_scheduled_manual_and_requested_runs(self):
+        from types import SimpleNamespace
+
+        import jinja2
+        import pendulum
+        from airflow.sdk.execution_time import macros
+
+        from common import COB_DT, COB_DT_COMPACT
+
+        def day(conf=None, template=COB_DT, **context):
+            # 18:30 UTC is already the next day in Vietnam
+            run = SimpleNamespace(conf=conf, run_after=datetime(2026, 12, 5, 18, 30, tzinfo=UTC))
+            env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+            return env.from_string(template).render(dag_run=run, macros=macros, **context)
+
+        scheduled = {"data_interval_start": pendulum.datetime(2026, 12, 4, 1, tz="Asia/Ho_Chi_Minh").in_timezone("UTC")}
+        self.assertEqual(day(**scheduled), "2026-12-04")
+        self.assertEqual(day(template=COB_DT_COMPACT, **scheduled), "20261204")
+        self.assertEqual(day({"cob_dt": "2026-11-30", "logical_date": "2026-11-29"}, **scheduled), "2026-11-30")
+        self.assertEqual(day({"logical_date": "2026-11-29"}, **scheduled), "2026-11-29")
+        # A manual run has no data interval in Airflow 3; as before, it takes the day it was started.
+        self.assertEqual(day(), "2026-12-06")
 
     def test_one_day_is_used_by_every_task(self):
         for task in self.daily.tasks:
