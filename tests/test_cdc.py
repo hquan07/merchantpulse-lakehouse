@@ -86,6 +86,10 @@ class P7Contracts(unittest.TestCase):
                 args = service.get("build", {}).get("args", {})
                 if "BASE_IMAGE" in args:
                     args["BASE_IMAGE"] = args["BASE_IMAGE"].split("@sha256:")[0]
+                # Spark moved from 3.5.0 to 3.5.10; the Airflow tag names it so driver and cluster never mix versions.
+                for place, key in ((service, "image"), (args, "SPARK_IMAGE")):
+                    if key in place:
+                        place[key] = place[key].replace("-spark3.5.10", "").replace("3.5.10", "3.5.0")
         # Only the source's explicitly required logical replication settings change.
         old_source = before["services"].pop("postgres-core")
         new_source = after["services"].pop("postgres-core")

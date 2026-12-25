@@ -17,7 +17,7 @@ from unittest.mock import patch
 from code_etl.shared.utils.yaml_loader import load_job_spec
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE_JAR = Path("/opt/spark/jars/iceberg-spark-runtime-3.5_2.12-1.4.3.jar")
+IMAGE_JAR = Path("/opt/spark/jars/iceberg-spark-runtime-3.5_2.12-1.7.2.jar")
 JAR = Path(os.environ.get("MP_ICEBERG_JAR") or IMAGE_JAR)
 PERIOD_REPORTS = ("rpt_store_period", "rpt_merchant_period", "rpt_region_period", "rpt_merchant_rank_mcc")
 spark = None
@@ -541,6 +541,23 @@ class PosReconciliation(SparkCase):
         for _ in range(2):
             self.reconcile(self.d3, cob_dt_prev_start=str(self.d1))
         self.assertEqual(self.summary(), [(self.d1, "MATCHED", 1), (self.d2, "MATCHED", 1)])
+
+
+class ColumnarRead(SparkCase):
+    def test_reading_many_batches_with_generated_code(self):
+        """Spark 3.5.4+ frees each batch after use; Iceberg below 1.7.2 reads it again and crashes the JVM."""
+        spark.sql("DROP TABLE IF EXISTS lakehouse.bronze.many_batches")
+        spark.sql(
+            "CREATE TABLE lakehouse.bronze.many_batches USING iceberg AS SELECT id, CAST(id AS STRING) AS name, "
+            "IF(id % 3 = 0, NULL, CAST(id AS DECIMAL(18, 2))) AS amount FROM range(0, 60000, 1, 1)"
+        )
+        spark.conf.set("spark.sql.codegen.wholeStage", "true")
+        try:
+            table = spark.table("lakehouse.bronze.many_batches").cache()
+            row = table.selectExpr("count(name)", "sum(CAST(name AS BIGINT) - id)", "sum(amount)").first()
+        finally:
+            spark.conf.set("spark.sql.codegen.wholeStage", "false")
+        self.assertEqual(tuple(row), (60000, 0, sum(i for i in range(60000) if i % 3)))
 
 
 class OverwriteGuard(SparkCase):

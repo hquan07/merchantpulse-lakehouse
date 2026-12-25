@@ -2,13 +2,17 @@ FROM python:3.11-slim-bullseye@sha256:9e25f400253a5fa3191813d6a67eb801ca1e6f012b
 
 # =============================================================================
 # Image Spark dùng chung: master, worker; là stage nguồn cho image Airflow.
-# Spark 3.5.0 + Iceberg 1.4.3 + S3A + JDBC (Oracle, Postgres). Jar nướng sẵn, không dùng --packages.
+# Spark 3.5.10 + Iceberg 1.7.2 + S3A + JDBC (Oracle, Postgres). Jar nướng sẵn, không dùng --packages.
 # =============================================================================
-FROM apache/spark:3.5.0-python3@sha256:0ed5154e6b32ac3af1272d4d65e9f65b13afcfe80b41ad10bd059bcd6317863c
+FROM apache/spark:3.5.10-python3@sha256:d79ec39f0552167c9f706ba372458a41b608ffe2f7227dd9e692f653361b377a
 
 USER root
 
 COPY --from=python311 /usr/local /usr/local
+# Python ở trên build trên Debian 11, còn image Spark 3.5.10 là Ubuntu 22.04 không có gói libssl1.1 và libffi7:
+# mang theo đúng ba thư viện của chính image Python đó, không ghi đè bản của Ubuntu.
+COPY --from=python311 /usr/lib/*-linux-gnu/libssl.so.1.1 /usr/lib/*-linux-gnu/libcrypto.so.1.1 \
+     /usr/lib/*-linux-gnu/libffi.so.7.1.0 /usr/local/lib/
 
 ENV SPARK_JARS_DIR=/opt/spark/jars
 COPY jars.lock /tmp/merchantpulse-jars.lock
@@ -20,8 +24,8 @@ COPY constraints.txt /tmp/merchantpulse-constraints.txt
 
 # Python phụ trợ cho job (đọc YAML, ghi ops/Postgres, test)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libbz2-1.0 libffi7 libgdbm6 liblzma5 libncursesw6 libreadline8 libsqlite3-0 libssl1.1 libtinfo6 libuuid1 tzdata zlib1g \
-    && rm -rf /var/lib/apt/lists/* \
+        libbz2-1.0 libgdbm6 liblzma5 libncursesw6 libreadline8 libsqlite3-0 libtinfo6 libuuid1 tzdata zlib1g \
+    && rm -rf /var/lib/apt/lists/* && ldconfig \
     && python3.11 -c "import bz2, ctypes, lzma, readline, sqlite3, ssl" \
     && python3.11 -m pip install --constraint /tmp/merchantpulse-constraints.txt --no-cache-dir PyYAML==6.0.1 psycopg2-binary==2.9.9
 

@@ -289,7 +289,7 @@ def run_scenarios():
             "stale replay one offset per batch",
             "retry after Bronze/state/Silver commit",
         ],
-        "catalog": "isolated Hadoop Iceberg 1.4.3; production uses REST/S3",
+        "catalog": "isolated Hadoop Iceberg 1.7.2; production uses REST/S3",
         "volumes_retained": True,
     }
     assert sum(Decimal(r["amount"]) for r in source) == Decimal("234.00")

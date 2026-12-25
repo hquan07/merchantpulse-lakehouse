@@ -51,9 +51,9 @@ Python 3.11 là baseline cho venv PyCharm, generator, Airflow và Spark driver/e
 | Oracle XE (`oracle`) | 21 slim | Nguồn danh mục `mdm` | Có nguồn thứ hai khác loại để đọc bằng JDBC Oracle; `TIMESTAMP` không mang múi giờ nên bắt buộc đặt `-Duser.timezone` (mục 6) |
 | SFTP | `atmoz/sftp` | Nguồn file `switch` | Mô phỏng file đối soát của đối tác, có header/trailer |
 | MinIO | `pgsty/minio` | Object storage tương thích S3 | Chạy trên laptop; một bucket `lakehouse` cho bảng, một bucket `landing` cho file nhận về |
-| Apache Iceberg | 1.4.3 (format v2) | Table format | `MERGE`/`DELETE` có ACID (một câu lệnh = một commit), partition ẩn kiểu `days(txn_date)`, snapshot để dọn bằng maintenance |
+| Apache Iceberg | 1.7.2 (format v2) | Table format | `MERGE`/`DELETE` có ACID (một câu lệnh = một commit), partition ẩn kiểu `days(txn_date)`, snapshot để dọn bằng maintenance |
 | Iceberg REST catalog | `tabulario/iceberg-rest` 1.6.0, backend JDBC | Danh mục bảng | Spark và Trino dùng chung một catalog; backend JDBC (Postgres) để bảng không mất khi restart container |
-| Apache Spark | 3.5.0, Python 3.11, Java 11 (standalone: 1 master, 1 worker 2 core) | Công cụ ETL | `spark.sql` chạy `MERGE INTO` trên Iceberg; JDBC đọc nguồn; mọi logic bằng SQL/DataFrame, không dùng Python UDF |
+| Apache Spark | 3.5.10, Python 3.11, Java 11 (standalone: 1 master, 1 worker 2 core) | Công cụ ETL | `spark.sql` chạy `MERGE INTO` trên Iceberg; JDBC đọc nguồn; mọi logic bằng SQL/DataFrame, không dùng Python UDF |
 | Apache Airflow | 2.10.0, Python 3.11 | Điều phối | `SparkSubmitOperator`, `SqlSensor`, `SFTPSensor`; dựng DAG từ YAML |
 | Trino | 481 | Truy vấn, phục vụ BI | Đọc Iceberg qua cùng catalog; truy vấn tương tác bằng SQL mà không phải dựng job Spark cho mỗi câu hỏi |
 | Postgres (`postgres`) | 15 | Metadata Airflow, catalog Iceberg, bảng cờ `ops` | Gom ba việc vào một instance để tiết kiệm RAM |

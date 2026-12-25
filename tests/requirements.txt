@@ -5,7 +5,7 @@ boto3==1.45.8
 paramiko==5.1.0
 pip-audit==2.10.1
 psycopg2-binary==2.9.13
-pyspark==3.5.0
+pyspark==3.5.10
 PyYAML==6.0.5
 requests==2.34.2
 ruff==0.14.9

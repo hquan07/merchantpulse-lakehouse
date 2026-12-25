@@ -45,7 +45,7 @@ jobs:
       matrix:
         include:
           - { name: late payments, tests: tests.test_spark_data.LateTransactions }
-          - { name: fact merge, tests: tests.test_spark_data.FactMerge }
+          - { name: fact merge and columnar read, tests: tests.test_spark_data.FactMerge tests.test_spark_data.ColumnarRead }
           - { name: store history, tests: tests.test_spark_data.StoreDimension }
           - { name: POS reconciliation, tests: tests.test_spark_data.PosReconciliation }
           - { name: CDC changes to Gold (1), tests: tests.test_spark_data.ChangedGold.test_update_delete_and_moved_day_reach_gold tests.test_spark_data.ChangedGold.test_interrupted_refresh_is_finished_by_the_next_run }
@@ -68,7 +68,7 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: tests/requirements.txt
-      - run: pip install pyspark==3.5.0 PyYAML==6.0.5
+      - run: pip install pyspark==3.5.10 PyYAML==6.0.5
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci

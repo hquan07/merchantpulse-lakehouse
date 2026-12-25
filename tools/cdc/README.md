@@ -108,8 +108,8 @@ git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/
 cd /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
 git status --short
 # Chỉ build khi chưa có image local; không khởi động service baseline.
-docker build -t merchant-spark:3.5.0-py311-v0.2.0 docker/spark
-docker build -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0 docker/streaming
+docker build -t merchant-spark:3.5.10-py311-v0.2.0 docker/spark
+docker build -t merchant-stream:3.5.10-kafka3.4.1-iceberg1.7.2-v0.2.0 docker/streaming
 docker compose --env-file docker/.env.example -f docker/docker-compose.yml build minio mc
 ```
 
