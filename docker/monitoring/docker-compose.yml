@@ -35,6 +35,8 @@ services:
       MONITOR_EVALUATION_ENABLED: ${MONITOR_EVALUATION_ENABLED:-0}
       MONITOR_SLOW_INTERVAL_SECONDS: ${MONITOR_SLOW_INTERVAL_SECONDS:-300}
       MONITOR_PROGRESS_FILE: ${MONITOR_PROGRESS_FILE:-}
+      # 0 on a stack without CDC; otherwise PublishedDataUnavailable fires for as long as it runs
+      MONITOR_CDC_ENABLED: ${MONITOR_CDC_ENABLED:-1}
     volumes:
       - ../../:/opt/project:ro
       - ${MONITOR_PROGRESS_HOST_DIR:-.}:/monitor/progress:ro
