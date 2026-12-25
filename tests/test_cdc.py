@@ -44,6 +44,18 @@ class P7Contracts(unittest.TestCase):
         args += ["--profile", "lakehouse", "--profile", profile, "config", "--format", "json"]
         return json.loads(subprocess.check_output(args, text=True, cwd=ROOT))
 
+    def test_trino_survives_a_full_year(self):
+        """With 334 days loaded, Trino was killed at its 1800 MiB limit or ran out of heap, then stayed down."""
+        trino = self.render(ROOT / "docker/docker-compose.yml")["services"]["trino"]
+        jvm = (ROOT / "docker/trino/etc/jvm.config").read_text().split()
+        heap = next(int(line[4:-1]) for line in jvm if line.startswith("-Xmx") and line.endswith("m"))
+        self.assertGreaterEqual(heap, 1024)
+        # Threads, buffers and metadata took up to 940 MiB beside the heap, with the arena setting.
+        self.assertGreaterEqual(int(trino["mem_limit"]) // 1024**2 - heap, 1300)
+        self.assertEqual(trino["environment"]["MALLOC_ARENA_MAX"], "2")
+        # Restart after a crash, but not alone at boot while the catalog and storage are still down.
+        self.assertEqual(trino["restart"], "on-failure")
+
     def test_batch_services_match_release(self):
         baseline = subprocess.check_output(["git", "show", "v0.1.0:docker/docker-compose.yml"], cwd=ROOT, text=True)
         # Same parent so all bind/build paths resolve identically.
@@ -98,6 +110,11 @@ class P7Contracts(unittest.TestCase):
                     if key in place:
                         place[key] = place[key].replace("-spark3.5.10", "").replace("3.5.10", "3.5.0")
                         place[key] = place[key].replace("merchant-airflow:3.4.1", "merchant-airflow:2.10.0")
+        # A full year of data outgrew Trino's v0.1.0 limit; test_trino_survives_a_full_year covers the new values.
+        for config in (before, after):
+            for field in ("mem_limit", "restart"):
+                config["services"]["trino"].pop(field, None)
+            config["services"]["trino"]["environment"].pop("MALLOC_ARENA_MAX", None)
         # Only the source's explicitly required logical replication settings change.
         old_source = before["services"].pop("postgres-core")
         new_source = after["services"].pop("postgres-core")
