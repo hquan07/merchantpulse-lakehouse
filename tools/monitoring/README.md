@@ -68,6 +68,7 @@ uses one Flask process. Multiworker aggregation is outside this profile.
 | `MONITOR_PROGRESS_HOST_DIR`, `MONITOR_PROGRESS_FILE` | Directory holding the P10 verified proof and container path, e.g. `/monitor/progress/progress-proof.json`; mount the directory to read atomic file replacements |
 | `MONITOR_QUALITY_DATE` | Optional explicit `YYYY-MM-DD` sample; choose a completed batch day |
 | `MONITOR_ICEBERG_ENABLED` | `1` enables current-file and snapshot aggregate queries on three Gold tables |
+| `MONITOR_CDC_ENABLED` | `1` (default); set `0` on a stack without CDC, otherwise its missing publication keeps an alert firing |
 | `MONITOR_EVALUATION_ENABLED` | `1` enables offline Insights evaluation probe |
 | `MONITOR_SLOW_INTERVAL_SECONDS` | 300s (minimum 60s), for quality/metadata/evaluation probes |
 | `MONITOR_BATCH_ALERT_MODE` | `historical` (default) or `scheduled` |
@@ -139,7 +140,7 @@ notifications locally.
 | CollectorUnavailable (30s) | Critical / all probe observations unknown | `up{job="merchantpulse"}`; inspect collector and scrape errors / platform |
 | SourceProbeFailed (30s) | Warning / configured target unknown | `mp_target_up == 0`; check specific endpoint and service / platform or source owner |
 | ApiMetricsUnavailable (1m), KafkaMetricsUnavailable (1m) | Warning / corresponding metrics unknown | `up` for the affected job, configuration flag; check process/exporter and broker / API or CDC owner |
-| BatchCoverageIncomplete (30s) | Warning / partial batch totals | `mp_batch_missing_days`; compare coverage API with source ingestion and batch flags / batch owner |
+| BatchCoverageIncomplete (30s) | Warning / partial batch totals | `mp_batch_missing_days`, above 1 in scheduled mode because the newest day waits for late payments; compare coverage API with source ingestion and batch flags / batch owner |
 | BatchScheduleLate (5m) | Warning / daily SLA missed | `mp_batch_schedule_days_behind`; review last success and upstream flags / batch owner |
 | CDCPipelineStale (30s) | Warning / old published CDC snapshot | watermark and projection ages, producer state, Connect and proof age; check producer, checkpoint and projection / CDC owner |
 | PublishedDataUnavailable (1m) | Warning / no serving snapshot | `mp_data_status{state="unavailable"}`; check source-specific API/serving views / data owner |

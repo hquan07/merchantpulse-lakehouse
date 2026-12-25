@@ -36,7 +36,8 @@ groups:
           summary: Kafka metrics unavailable
           action: Check Kafka exporter and configured broker
       - alert: BatchCoverageIncomplete
-        expr: mp_batch_missing_days > 0
+        # With a running schedule the newest day stays open until the next run brings its late payments.
+        expr: mp_batch_missing_days > mp_batch_schedule_enabled
         for: 30s
         labels:
           severity: warning

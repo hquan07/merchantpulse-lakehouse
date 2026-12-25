@@ -18,6 +18,8 @@ tests:
         values: '1 1 1 1 1 0 0 0 0'
       - series: 'mp_batch_missing_days'
         values: '2 2 2 2 2 0 0 0 0'
+      - series: 'mp_batch_schedule_enabled'
+        values: '0 0 0 0 0 0 0 0 0'
     alert_rule_test:
       - eval_time: 1m
         alertname: SourceProbeFailed
@@ -82,3 +84,38 @@ tests:
       - eval_time: 2m
         alertname: PaymentQualityViolation
         exp_alerts: []
+  # The newest day of a running schedule waits for payments recorded after midnight, so one open day is normal.
+  - interval: 15s
+    input_series:
+      - series: 'mp_batch_missing_days'
+        values: '1 1 1 1 1 2 2 2 2 2'
+      - series: 'mp_batch_schedule_enabled'
+        values: '1 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: BatchCoverageIncomplete
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: BatchCoverageIncomplete
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Incomplete published batch coverage
+              impact: Comparisons and totals may be partial
+              action: Review source ingestion and batch coverage
+  # A finished historical load has no open day.
+  - interval: 15s
+    input_series:
+      - series: 'mp_batch_missing_days'
+        values: '1 1 1 1 1'
+      - series: 'mp_batch_schedule_enabled'
+        values: '0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: BatchCoverageIncomplete
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Incomplete published batch coverage
+              impact: Comparisons and totals may be partial
+              action: Review source ingestion and batch coverage

@@ -24,6 +24,11 @@ GOLD = (
 )
 # Per-DAG rather than per-task/run labels. The list is fixed by the repository.
 DAGS = (
+    "daily_pipeline_dag",
+    "data_freshness_dag",
+    "gold_refresh_changes_dag",
+    "ops_iceberg_maintenance_dag",
+    *(f"backfill_{layer}_dag" for layer in ("core", "switch", "silver", "gold")),
     "source_simulate_dag",
     "bronze_core_dag",
     "bronze_mdm_dag",

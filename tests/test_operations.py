@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import tempfile
 import unittest
 from datetime import datetime, timedelta
@@ -22,7 +23,7 @@ from tools import local_ops as ops
 from tools.cdc import p9_demo as p9
 from tools.cdc import recovery
 from tools.monitoring import probes
-from tools.monitoring.collector import Collector, Probe, format_metrics
+from tools.monitoring.collector import Collector, Probe, configured_probes, format_metrics
 
 
 class LocalOperations(unittest.TestCase):
@@ -133,6 +134,26 @@ class ProbeTests(unittest.TestCase):
         disabled = format_metrics(Probe("src", False, probe.collect).run())
         self.assertIn(b'mp_target_configured{target="src"} 0', disabled)
         self.assertNotIn(b"mp_target_up", disabled)
+
+    def test_every_dag_with_a_clock_is_monitored(self):
+        # daily_pipeline_dag replaced the separate DAGs but was missing here, so its failures raised no alert.
+        timed = {
+            path.stem
+            for path in (Path(__file__).resolve().parents[1] / "airflow/dags").rglob("*_dag.py")
+            if re.search(r'^    schedule="', path.read_text(), re.MULTILINE)
+        }
+        self.assertIn("daily_pipeline_dag", timed)
+        self.assertEqual(timed - set(probes.DAGS), set())
+
+    def test_cdc_probe_can_be_turned_off(self):
+        def configured(**extra):
+            with patch.dict(os.environ, {"MONITOR_API_URL": "http://api", **extra}):
+                return {probe.name: probe.configured for probe in configured_probes()}
+
+        self.assertTrue(configured()["cdc"])
+        batch_only = configured(MONITOR_CDC_ENABLED="0")
+        self.assertFalse(batch_only["cdc"])
+        self.assertTrue(batch_only["batch"])
 
     def test_earlier_attempts_are_not_counted_as_tasks(self):
         # Airflow 3 keeps every attempt as a row; counting them reported 21 failed tasks where there were 6.
