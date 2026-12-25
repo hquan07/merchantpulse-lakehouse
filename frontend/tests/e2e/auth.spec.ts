@@ -45,3 +45,17 @@ test("an expired session returns to the login form", async ({ page }) => {
   await page.getByRole("link", { name: "Doanh thu" }).first().click();
   await expect(page.getByLabel("Mật khẩu")).toBeVisible();
 });
+
+test("the demo opens without a login form or an account menu", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      json: { user: { name: "demo", role: "operator", demo: true } },
+    }),
+  );
+  await page.goto("/overview");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Mật khẩu")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Đăng xuất" })).toHaveCount(0);
+});

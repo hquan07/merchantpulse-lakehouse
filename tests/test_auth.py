@@ -21,7 +21,7 @@ class Login(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         files = {"MP_DASHBOARD_USERS": str(self.root / "users.json"), "MP_CASE_DB": str(self.root / "cases.db")}
-        env = patch.dict(os.environ, files)
+        env = patch.dict(os.environ, files, MP_DASHBOARD_LOGIN="1")
         env.start()
         self.addCleanup(env.stop)
         self.addCleanup(auth._failures.clear)
@@ -116,6 +116,61 @@ class Login(unittest.TestCase):
         self.assertEqual(client.post("/login", data={"name": "minh", "password": "no"}).status_code, 401)
         self.assertEqual(client.post("/login", data={"name": "minh", "password": PASSWORD}).headers["Location"], "/")
         self.assertEqual(client.get("/").status_code, 200)
+
+
+class Demo(unittest.TestCase):
+    """The default: no login, but only for a browser on the machine that runs the dashboard."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        files = {"MP_DASHBOARD_USERS": folder.name + "/users.json", "MP_CASE_DB": folder.name + "/cases.db"}
+        env = patch.dict(os.environ, files)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("MP_DASHBOARD_LOGIN", None)
+        query = patch("dashboard.app.trino.query", return_value=ALERT)
+        query.start()
+        self.addCleanup(query.stop)
+        self.client = app.test_client()
+
+    def test_opens_and_saves_without_an_account(self):
+        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/login").headers["Location"], "/")
+        user = self.client.get("/api/auth/session").json["user"]
+        self.assertEqual(user, {"name": "demo", "role": "operator", "demo": True})
+        self.assertEqual(self.client.post("/api/workflow/cases", json={**CASE, "actor": "an"}).status_code, 200)
+        entry = self.client.get("/api/workflow/cases?id=abc").json["history"][0]
+        self.assertEqual((entry["actor"], entry["owner"]), ("demo", "Lan"))
+
+    def test_other_machines_are_refused(self):
+        cases = (
+            {"headers": {"Host": "192.168.1.5:8090"}},
+            {"headers": {"X-Forwarded-Host": "192.168.1.5:8092"}},
+            {"headers": {"X-Forwarded-Host": "rebound.example"}},
+            {"environ_base": {"REMOTE_ADDR": "192.168.1.9"}},
+        )
+        for case in cases:
+            for path in ("/api/workflow/cases", "/api/auth/session", "/"):
+                with self.subTest(case=case, path=path):
+                    response = self.client.get(path, **case)
+                    self.assertEqual(response.status_code, 403)
+                    self.assertIn("MP_DASHBOARD_LOGIN=1", response.json["error"])
+        for host in ("localhost:8092", "127.0.0.1:8092"):
+            response = self.client.get("/api/workflow/cases", headers={"X-Forwarded-Host": host})
+            self.assertEqual(response.status_code, 200)
+
+    def test_another_site_cannot_write_through_the_browser(self):
+        # Without a preflight a page elsewhere can only send these types; the dashboard accepts JSON alone.
+        for kind in ("text/plain", "application/x-www-form-urlencoded"):
+            response = self.client.post("/api/workflow/cases", data=json.dumps(CASE), content_type=kind)
+            self.assertEqual(response.status_code, 400)
+
+    def test_service_token_stays_read_only(self):
+        headers = {"Authorization": "Bearer " + "t" * 40}
+        with patch.dict(os.environ, MP_DASHBOARD_SERVICE_TOKEN="t" * 40):
+            self.assertEqual(self.client.get("/api/workflow/cases", headers=headers).status_code, 200)
+            self.assertEqual(self.client.post("/api/workflow/cases", headers=headers, json=CASE).status_code, 403)
 
 
 if __name__ == "__main__":

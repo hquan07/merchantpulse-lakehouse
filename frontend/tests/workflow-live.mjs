@@ -1,4 +1,4 @@
-// Requires an isolated, empty MP_CASE_DB, a retained published demo run and an operator account.
+// Requires MP_DASHBOARD_LOGIN=1, an isolated, empty MP_CASE_DB, a retained published demo run and an operator account.
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 const origin = process.env.MP_WORKFLOW_TEST_URL;

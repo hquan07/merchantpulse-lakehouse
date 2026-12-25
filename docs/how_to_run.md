@@ -7,7 +7,7 @@
 Dashboard read-only tại <http://127.0.0.1:8090>, 5 tab Tổng quan / Doanh thu / Merchant / Khu vực / POS.
 Nếu đã có dữ liệu P4, **không chạy lại seed/history/backfill bên dưới để mở dashboard**.
 Làm theo [runbook P5](runbooks/p5_dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
-và chạy server local. Dashboard cần [đăng nhập](runbooks/p5_dashboard.md#đăng-nhập) và mặc định mở tháng mới nhất có trong Gold. Browser gọi dashboard/API,
+và chạy server local. Dashboard mở thẳng, [đăng nhập](runbooks/p5_dashboard.md#đăng-nhập) là tùy chọn, và mặc định mở tháng mới nhất có trong Gold. Browser gọi dashboard/API,
 server đọc `lakehouse.serving` qua Trino. P6 clone sạch đã đạt cho 61 ngày; phạm vi và kiểm tra phát hành ở [baseline v0.1.0](../release/v0.1.0/README.md).
 Filter/từ khóa và trang đang xem được giữ trong URL; CSV chỉ xuất trang hiện tại tối đa 25 dòng.
 Liên kết `127.0.0.1` chỉ dùng trên máy local; xem quy trình và các giới hạn drill-down tại [runbook P5](runbooks/p5_dashboard.md#quy-trinh-nguoi-dung-nghiep-vu).
@@ -133,7 +133,7 @@ Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nà
 
 1. Chép các biến còn thiếu từ `docker/.env.example` sang `docker/.env` (nhóm `CORE_READER_*`, `AIRFLOW_DB_*`, `ICEBERG_DB_*`, `MINIO_ETL_*`, `MINIO_CATALOG_*`, `MINIO_TRINO_*`), mỗi tài khoản một mật khẩu riêng. Thiếu biến thì Compose dừng và nêu tên biến.
 2. `docker compose build spark-master`, `docker compose build`, rồi `docker compose up -d`. Dựng Spark riêng trước vì image Airflow lấy Spark từ đó; dựng chung một lệnh thì báo `pull access denied` cho `merchant-spark`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
-3. Cài lại thư viện dashboard và tạo tài khoản đăng nhập theo [runbook P5](runbooks/p5_dashboard.md#đăng-nhập).
+3. Cài lại thư viện dashboard. Chỉ cần tạo tài khoản nếu [bật đăng nhập](runbooks/p5_dashboard.md#đăng-nhập).
 4. DBeaver đổi username Trino sang `analyst`.
    Chạy lại [lệnh `10_ops.sql`](#cách-chính-daily_pipeline_dag) một lần: bảng cờ cũ chưa cho phép cờ `F`.
 5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`: các tiến trình này giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.

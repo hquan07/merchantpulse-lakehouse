@@ -42,11 +42,16 @@ trong UI hoặc API response. `Ctrl+C` dừng riêng dashboard, giữ nguyên st
 
 ### Đăng nhập
 
-Không có tài khoản mặc định. Tạo tài khoản trên máy chạy Flask; lệnh hỏi mật khẩu:
+Bản demo **không cần đăng nhập**: mở dashboard là vào thẳng, có đủ quyền, nhật ký hồ sơ ghi tên `demo`. Chế độ này chỉ nhận trình duyệt trên chính máy đang chạy; máy khác nhận 403.
+
+Muốn mở qua mạng hoặc phân biệt người dùng thì bật đăng nhập. Không có tài khoản mặc định; tạo tài khoản trên máy chạy Flask, lệnh hỏi mật khẩu:
 
 ```bash
 .venv/bin/python -m dashboard.auth add TEN --role operator
+MP_DASHBOARD_LOGIN=1 ./start.sh dashboard
 ```
+
+Khi bật đăng nhập:
 
 - `viewer` xem báo cáo; `operator` thêm quyền xử lý hồ sơ và đặt ngưỡng KPI. Nhật ký hồ sơ ghi tên người đang đăng nhập.
 - Phiên kéo dài 12 giờ. Sai 5 lần thì tài khoản bị khóa 60 giây.
