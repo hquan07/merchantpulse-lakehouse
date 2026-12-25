@@ -64,6 +64,12 @@ def quality(day: str, run_id: str) -> None:
     run_validation(day, day, day, output=f"/opt/project/artifacts/daily/{day}/{run_id.replace(':', '_')}.json")
 
 
+def kpi_alerts(day: str) -> None:
+    from code_etl.ops.kpi_alerts import run
+
+    run(day)
+
+
 def freshness(day: str) -> None:
     from code_etl.ops.freshness import require_fresh
 
@@ -127,6 +133,8 @@ with DAG(
         task_id="quality", python_callable=quality, on_failure_callback=on_failure,
         op_kwargs={"day": DAY, "run_id": "{{ run_id }}"},
     )
+    # Nhánh riêng: gửi tin KPI lỗi thì có cảnh báo vận hành, nhưng ngày dữ liệu vẫn hoàn tất
+    checked >> PythonOperator(task_id="kpi_alerts", python_callable=kpi_alerts, op_kwargs={"day": DAY})
     fresh = PythonOperator(
         task_id="freshness", python_callable=freshness, on_failure_callback=on_failure, op_kwargs={"day": DAY},
     )

@@ -456,6 +456,7 @@ Bật công tắc `daily_pipeline_dag`. DAG chạy 01:00 mỗi ngày và làm tr
 - **Bốn task Spark** (`spark_bronze`, `spark_silver`, `spark_gold`, `spark_switch`), mỗi task tính nhiều bảng. Xem từng bảng trong log của task hoặc bảng cờ `ops.flag_job_etl`. File switch lỗi chỉ chặn `spark_switch`, không chặn doanh thu.
 - **Lỗi:** mỗi task thử lại 2 lần, cách nhau 1 phút; thử lại thì tính lại cả nhóm. Hết lượt thì gửi cảnh báo và ghi cờ `F` cho các bảng chưa xong. Sửa xong thì Clear task lỗi, hoặc trigger lại DAG: ngày dở được làm lại.
 - **Cảnh báo:** đặt `MP_ALERT_WEBHOOK_URL` trong `docker/.env` (webhook nhận JSON `{"text": ...}`). Bỏ trống thì cảnh báo chỉ nằm trong log của task.
+- **Ngưỡng KPI:** ngưỡng merchant đã lưu trong dashboard được đánh giá sau bước `quality` và báo qua cùng webhook. Xem [runbook P5](runbooks/p5_dashboard.md#cảnh-báo-kpi-tự-động).
 - **Độ mới:** `data_freshness_dag` chạy 08:00, độc lập với pipeline, báo lỗi khi Gold cũ hơn hôm qua. Môi trường demo dừng ở ngày cũ thì để DAG này tắt hoặc tăng `MP_FRESHNESS_MAX_LAG_DAYS`.
 
 Database `ops` tạo trước bản này chưa cho phép cờ `F`. Chạy một lần, không đổi dữ liệu:
