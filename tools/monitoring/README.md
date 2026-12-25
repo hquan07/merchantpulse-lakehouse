@@ -51,7 +51,7 @@ uses one Flask process. Multiworker aggregation is outside this profile.
 | Variable | Meaning/default |
 |---|---|
 | `MONITOR_API_URL` | Flask `http://127.0.0.1:8090`; freshness, CDC and Insights |
-| `MONITOR_API_TOKEN` | Same value as `MP_DASHBOARD_SERVICE_TOKEN` of the Flask process; without it the API targets report 401 |
+| `MONITOR_API_TOKEN` | Same value as `MP_DASHBOARD_SERVICE_TOKEN` of the Flask process; needed when `MP_DASHBOARD_LOGIN=1`, otherwise the API targets report 401 |
 | `MONITOR_TRINO_URL` | `http://127.0.0.1:8085`; cluster aggregates |
 | `MONITOR_TRINO_OBSERVER` | `ml_readiness_observer` |
 | `MONITOR_CORE_TCP` | `127.0.0.1:5434`; TCP reachability |

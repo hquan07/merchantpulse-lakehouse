@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { AUTH_REQUIRED } from "@/lib/api";
 
-type User = { name: string; role: "viewer" | "operator" };
+type User = { name: string; role: "viewer" | "operator"; demo?: boolean };
 const UserContext = createContext<User | null>(null);
 export const useUser = () => useContext(UserContext);
 
@@ -103,7 +103,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
 export function UserMenu() {
   const user = useUser();
-  if (!user) return null;
+  if (!user || user.demo) return null;
   return (
     <span className="user-menu">
       <span>

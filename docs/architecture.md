@@ -178,7 +178,7 @@ Mọi cổng chỉ mở trên `127.0.0.1`. Hệ thống chưa có TLS nên khôn
 | Lớp | Cách làm | Nơi khai báo |
 |---|---|---|
 | Trino | Mặc định từ chối. Vai trò: `merchantpulse_dashboard` (view serving), `analyst` (chỉ đọc, không thấy tên chủ, SĐT, mã số thuế), `ml_readiness_observer`, `ml_publisher`, `p4-quality` (tạo view serving), `p10_projection_owner`. Không ai ghi được Bronze, Silver, Gold qua Trino | `docker/trino/etc/dashboard-access.json` |
-| Dashboard | Đăng nhập bằng phiên cookie; quyền `viewer` hoặc `operator`. Nhật ký hồ sơ ghi `actor` từ phiên, không từ nội dung gửi lên | `dashboard/auth.py` |
+| Dashboard | Demo: không đăng nhập, chỉ nhận trình duyệt trên chính máy đó. `MP_DASHBOARD_LOGIN=1` bật phiên cookie với quyền `viewer` hoặc `operator`. Nhật ký hồ sơ ghi `actor` từ phiên (demo: `demo`), không từ nội dung gửi lên | `dashboard/auth.py` |
 | MinIO | `mp-etl`, `mp-catalog`, `mp-trino`; tài khoản root chỉ còn ở MinIO và job tạo tài khoản. ETL không xóa được file landing | `docker/minio/setup.sh` |
 | Postgres | `airflow_app`, `iceberg_app` sở hữu database riêng, không phải superuser; `core_reader` chỉ đọc nguồn | `ddl/ops/20_service_accounts.sh` |
 | SFTP | Khóa máy chủ cố định trong volume; client so khóa trước khi gửi mật khẩu | `docker/sftp/10-host-keys.sh`, `shared/utils/sftp.py` |

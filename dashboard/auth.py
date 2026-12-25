@@ -1,5 +1,6 @@
-"""Đăng nhập dashboard: phiên cookie ký, mật khẩu băm scrypt, quyền xem hoặc vận hành.
+"""Đăng nhập dashboard, tắt mặc định: bản demo mở thẳng, nhưng chỉ cho trình duyệt trên chính máy này.
 
+MP_DASHBOARD_LOGIN=1 bật đăng nhập: phiên cookie ký, mật khẩu băm scrypt, quyền xem hoặc vận hành.
 Người dùng nằm trong một file JSON do lệnh sau tạo, không có tài khoản hay mật khẩu mặc định:
     python -m dashboard.auth add TEN --role operator
 """
@@ -25,10 +26,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 ROLES = ("viewer", "operator")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{1,39}")
 MIN_PASSWORD = 12
-PUBLIC = {"login_page", "login_api", "session_info", "static", "service_status", "prometheus_metrics"}
+OPEN = {"static", "service_status", "prometheus_metrics"}
+PUBLIC = OPEN | {"login_page", "login_api", "session_info"}
 # Khóa WSGI cho client chạy trong cùng tiến trình (test, nghiệm thu). Header HTTP luôn có tiền tố HTTP_ nên
 # không thể đặt được khóa này từ bên ngoài.
 LOCAL_USER = "merchantpulse.local_user"
+DEMO = {"name": "demo", "role": "operator", "demo": True}
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 MAX_FAILURES, LOCK_SECONDS = 5, 60
 _failures: dict[str, list[float]] = {}
 _lock = threading.Lock()
@@ -82,17 +86,28 @@ def _stamp(record: dict) -> str:
     return record["password"][-16:]
 
 
+def required() -> bool:
+    return os.getenv("MP_DASHBOARD_LOGIN") == "1"
+
+
+def from_this_machine() -> bool:
+    """Next.js chuyển tiếp từ 127.0.0.1 nên phải xem cả tên máy mà trình duyệt đã gõ."""
+    hosts = [request.host, *request.headers.get("X-Forwarded-Host", "").split(",")]
+    names = {host.strip().rsplit(":", 1)[0].strip("[]") for host in hosts if host.strip()}
+    return request.remote_addr in LOOPBACK and names <= LOOPBACK
+
+
 def current_user() -> dict | None:
     if local := request.environ.get(LOCAL_USER):
         return local
-    name = session.get("user")
+    name = session.get("user") if required() else None
     record = users().get(name) if name else None
     if record and hmac.compare_digest(session.get("stamp", ""), _stamp(record)):
         return {"name": name, "role": record["role"]}
     token, given = os.getenv("MP_DASHBOARD_SERVICE_TOKEN", ""), request.headers.get("Authorization", "")
     if len(token) >= 32 and hmac.compare_digest(given.encode(), f"Bearer {token}".encode()):
         return {"name": "service", "role": "viewer"}
-    return None
+    return DEMO if not required() and from_this_machine() else None
 
 
 def actor() -> str | None:
@@ -136,6 +151,8 @@ def register(app) -> None:
     @app.before_request
     def require_login():
         g.user = current_user()
+        if g.user is None and not required() and request.endpoint not in OPEN:
+            return jsonify(error="Bản demo chỉ mở trên máy đang chạy. Đặt MP_DASHBOARD_LOGIN=1 để dùng qua mạng."), 403
         if request.endpoint in PUBLIC:
             return None
         if g.user is None:
@@ -149,6 +166,8 @@ def register(app) -> None:
 
     @app.route("/login", methods=["GET", "POST"])
     def login_page():
+        if not required():
+            return redirect("/")
         error = None
         if request.method == "POST":
             error = sign_in(request.form.get("name", "")[:40], request.form.get("password", "")[:200])
