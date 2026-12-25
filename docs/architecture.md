@@ -80,7 +80,7 @@ Gold chỉ đọc Silver/Gold, không đọc Bronze. PII chỉ ra khỏi Silver 
 dẫn xuất từ nó. Trong Airflow, `cob_dt` lấy từ `data_interval_start` đổi sang giờ VN: run theo lịch 01:00 ngày D xử lý
 `cob_dt = D − 1`. Không dùng `{{ ds }}` vì là ngày UTC. Trigger tay: `--conf '{"cob_dt":"YYYY-MM-DD"}'`.
 
-### DAG (34 DAG)
+### DAG (35 DAG)
 
 | Nhóm | DAG | Cách dựng |
 |---|---|---|
@@ -90,7 +90,7 @@ dẫn xuất từ nó. Trong Airflow, `cob_dt` lấy từ `data_interval_start` 
 | Gold (7) | 6 `gold_rpt_*_dag`, `gold_mart_merchant_360_dag` | như Silver |
 | Backfill (6) | `backfill_{core,switch,silver,gold}_dag`, `history_load_dag`, `batch_window_dag` | P4 dùng window thủ công ≤7 ngày, có boundary, lock, JVM ngắn và gate nguồn; các đường dài cũ chưa nghiệm chứng toàn dải |
 | Vận hành (4) | `ops_create_tables_dag`, `ops_iceberg_maintenance_dag`, `source_simulate_dag`, `data_freshness_dag` (08:00) | tạo bảng, dọn file Iceberg, giả lập nguồn, báo động khi Gold cũ hơn hôm qua |
-| Phân tích và CDC (2) | `merchant_insights_dag`, `realtime_source_dag` | Insights chạy theo Dataset của ba bảng Gold; nguồn phát thử cho CDC |
+| Phân tích và CDC (3) | `merchant_insights_dag`, `realtime_source_dag`, `gold_refresh_changes_dag` | Insights chạy theo Dataset của ba bảng Gold; nguồn phát thử cho CDC; đưa giao dịch cũ bị CDC sửa vào Gold, 30 phút một lần, chỉ bật khi chạy CDC |
 
 Chỉ `daily_pipeline_dag` và `data_freshness_dag` có lịch hằng ngày. DAG lẻ của từng bảng có `schedule=None`, dùng khi học hoặc
 chạy lại một bảng.
@@ -145,6 +145,7 @@ DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ,
 |---|---|---|
 | Chạy lại không đổi kết quả (idempotency) | Mỗi tầng ghi bằng cách thay đúng phần của mình (overwrite theo `cob_dt`, `MERGE`, `overwritePartitions`) | `shared/spark/iceberg_utils.py`, `*/base_job/` |
 | Giao dịch đến trễ | Bronze lọc theo `created_at` (lúc vào hệ thống) chứ không theo `event_time`; fact `MERGE` theo `txn_id`, partition theo `txn_date`. YAML khai báo `source.late_arrivals`: job tìm mọi ngày giao dịch mà lần chạy này vừa nhận thêm dòng và tính lại đúng các ngày đó; SQL và phạm vi ghi đè dùng chung một danh sách ngày, dòng nằm ngoài phạm vi thì job dừng | `bronze/core/payment_txn.yml`, `fact_merge.py`, `overwrite.py` |
+| CDC sửa, xóa hoặc dời ngày một giao dịch cũ | Đọc changelog Iceberg của fact từ snapshot đã xử lý lần trước, tính lại đúng các ngày bị đổi và các kỳ chứa chúng. Mốc ở `ops.gold_sync` chỉ tiến sau khi Gold ghi xong; mất mốc thì so toàn bộ `rpt_store_daily` với Silver | `ops/refresh_changed_gold.py` |
 | Lịch sử thuộc tính (SCD2) | Một câu `MERGE` với "staged union": dòng đổi vào nguồn hai lần, lần 1 đóng version cũ, lần 2 chèn version mới. Một commit nên fail giữa chừng không để lại 2 bản `is_current` | `silver/base_job/scd_type2.py` |
 | Đổi tên khác đổi thuộc tính | `overwrite_columns` là cột nhãn (tên cửa hàng): sửa tại chỗ trên version hiện hành, không tạo version. Cột tracked (kể cả `merchant_id` của cửa hàng) tạo version mới | `silver/dim/dim_store.yml`, `scd_type2.py` |
 | Chạy lùi ngày làm hỏng lịch sử | SCD2 chỉ chạy tiến: `cob_dt < max(effective_from)` thì `ForwardOnlyError`; chặn thêm snapshot đổi cùng ngày; không dùng `--rebuild` trên dữ liệu đang vận hành | `scd_type2.py` |
@@ -195,7 +196,8 @@ dùng chung tài khoản sở hữu schema cho giả lập nguồn và ETL. Sche
 - **Phạm vi dữ liệu**: kỳ P4 được chốt tại 30/11 với hai tháng lịch sử; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
   cutoff không thể tái dựng từ nguồn hiện tại. Không có transaction chung cho các bảng khi refresh.
 - **Một node**: Spark và Trino tranh nhau RAM; giữ Trino healthy cho batch_window/gate, dùng JVM ngắn và không tăng song song.
-- **CDC tách khỏi Gold**: luồng Kafka/Debezium là tùy chọn, chỉ phục vụ cửa sổ 5/15/60 phút; báo cáo Gold vẫn theo batch.
+- **CDC chỉ sửa Gold, không tạo ngày mới**: luồng Kafka/Debezium là tùy chọn. `gold_refresh_changes_dag` đưa thay đổi của ngày cũ vào Gold sau tối đa
+  30 phút cộng thời gian tính; ngày mới vẫn do pipeline ngày tạo. Đối soát POS đọc Bronze của batch nên không đổi theo CDC.
 
 ## 9. Dashboard
 

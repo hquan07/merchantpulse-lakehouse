@@ -89,7 +89,8 @@ flowchart LR
 
 Silver enrichment được consumer thực hiện từ dimension PIT hiện có; Bronze/state/
 Silver/checkpoint commit riêng và retry khi lỗi. Raw Bronze không được overwrite.
-CDC **chưa có contract refresh Gold/dashboard**. Không suy ra KPI realtime từ trace.
+Thay đổi của ngày cũ vào Gold qua `gold_refresh_changes_dag`, 30 phút một lần, không phải realtime;
+xem [cách bật](../../docs/how_to_run.md#đưa-thay-đổi-cdc-vào-gold). Không suy ra KPI realtime từ trace.
 Batch không tham gia lock consumer: operator phải dừng lịch/manual fact writer
 trước khi bật CDC trên lakehouse hiện hữu. Demo P9 không có batch writer nên cô lập
 quyền ghi bằng project. Không chạy hai consumer/replay cùng lúc trên một sink.
