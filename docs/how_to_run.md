@@ -101,7 +101,8 @@ Chạy trong thư mục `docker/` (nơi có `docker-compose.yml` và `.env`):
 ```bash
 cd docker
 cp .env.example .env   # chỉ chạy lần đầu; thay placeholder trước khi khởi động
-docker compose build spark-master airflow-webserver
+docker compose build spark-master        # image Airflow lấy Spark từ image này nên phải dựng trước
+docker compose build airflow-webserver
 docker compose up -d
 docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây)
 ```
@@ -131,16 +132,17 @@ SET TIME ZONE 'Asia/Ho_Chi_Minh';
 Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nào đang chạy:
 
 1. Chép các biến còn thiếu từ `docker/.env.example` sang `docker/.env` (nhóm `CORE_READER_*`, `AIRFLOW_DB_*`, `ICEBERG_DB_*`, `MINIO_ETL_*`, `MINIO_CATALOG_*`, `MINIO_TRINO_*`), mỗi tài khoản một mật khẩu riêng. Thiếu biến thì Compose dừng và nêu tên biến.
-2. `docker compose build` rồi `docker compose up -d`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
+2. `docker compose build spark-master`, `docker compose build`, rồi `docker compose up -d`. Dựng Spark riêng trước vì image Airflow lấy Spark từ đó; dựng chung một lệnh thì báo `pull access denied` cho `merchant-spark`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
 3. Cài lại thư viện dashboard và tạo tài khoản đăng nhập theo [runbook P5](runbooks/p5_dashboard.md#đăng-nhập).
 4. DBeaver đổi username Trino sang `analyst`.
+   Chạy lại [lệnh `10_ops.sql`](#cách-chính-daily_pipeline_dag) một lần: bảng cờ cũ chưa cho phép cờ `F`.
 5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`: các tiến trình này giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
 
 **Đổi sang catalog Lakekeeper.** Bản này thay `tabulario/iceberg-rest`. Dữ liệu trên MinIO không bị chép hay ghi lại, chỉ danh mục được đăng ký sang catalog mới; view được tạo lại từ định nghĩa hiện hành nên mất lịch sử phiên bản của view.
 
 1. Đợi không còn DAG nào chạy, rồi [sao lưu](#phụ-lục-c-sao-lưu-ngoài-máy).
 2. Thêm `CATALOG_ENCRYPTION_KEY` vào `docker/.env` (chuỗi ngẫu nhiên dài, ví dụ từ `openssl rand -hex 32`).
-3. `docker compose build`, rồi `docker compose up -d`. Kiểm tra bằng `docker compose logs catalog-setup`: phải có dòng `Đã tiếp quản N bảng và view từ catalog cũ`. Lỗi thì sửa nguyên nhân và chạy lại `up`: phần đã đăng ký được giữ.
+3. Dựng image như bước 2 ở trên, rồi `docker compose up -d`. Kiểm tra bằng `docker compose logs catalog-setup`: phải có dòng `Đã tiếp quản N bảng và view từ catalog cũ`. Lỗi thì sửa nguyên nhân và chạy lại `up`: phần đã đăng ký được giữ.
 4. `docker compose restart trino airflow-scheduler`, vì hai service này chỉ đọc địa chỉ catalog lúc khởi động.
 
 *Quay lại catalog cũ:* chỉ an toàn khi **chưa có gì ghi qua catalog mới**, vì danh mục cũ dừng ở thời điểm chuyển. Dừng stack, đổi tên bảng về như cũ rồi chạy code bản trước:
@@ -160,7 +162,7 @@ docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$ICEBERG_DB" -c
    ```
 
 2. Thêm `AIRFLOW__API_AUTH__JWT_SECRET` vào `docker/.env` (ít nhất 64 ký tự: `openssl rand -hex 32`).
-3. `docker compose stop airflow-scheduler airflow-webserver`, `docker compose build`, rồi `docker compose up -d`. `airflow-init` nâng cấp database; có thêm service `airflow-dag-processor`.
+3. `docker compose stop airflow-scheduler airflow-webserver`, dựng image như trên, rồi `docker compose up -d`. `airflow-init` nâng cấp database; có thêm service `airflow-dag-processor`.
 
 Khác với bản cũ: Dataset nay gọi là Asset; task không đọc được database Airflow; chạy bù dùng `airflow backfill create` thay cho `airflow dags backfill`. Ý nghĩa của ngày dữ liệu không đổi.
 
