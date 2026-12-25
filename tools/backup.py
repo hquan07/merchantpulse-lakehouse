@@ -33,6 +33,8 @@ CONFIG = ROOT / "docker/.env.backup"
 VERIFIED = "verified"  # chỉ gắn sau khi mọi bước đạt; restore không dùng bản thiếu nhãn này
 CATALOG_SQL = ("SELECT metadata_location FROM tabular WHERE deleted_at IS NULL AND metadata_location IS NOT NULL "
                "ORDER BY 1")
+# Danh sách của catalog trước Lakekeeper; đổi tên khi chuyển xong, nên còn tên này nghĩa là chưa chuyển
+OLD_CATALOG_SQL = "SELECT metadata_location FROM iceberg_tables ORDER BY 1"
 MAINTENANCE = "ops_iceberg_maintenance_dag"
 # Cờ ETL chép trước, dữ liệu chép sau: khôi phục xong, cờ không bao giờ báo "đã xong" cho dữ liệu chưa có
 DATABASES = (("ops", "postgres", "POSTGRES_DB"), ("catalog", "postgres", "ICEBERG_DB"),
@@ -157,6 +159,11 @@ def maintenance_since(stack, moment):
                                    f"AND start_date IS NOT NULL AND coalesce(end_date, now()) >= '{moment}'") != ["0"]
 
 
+def catalog_pointers(stack):
+    waiting = stack.sql("ICEBERG_DB", "SELECT coalesce(to_regclass('iceberg_tables')::text, '')") != [""]
+    return stack.sql("ICEBERG_DB", OLD_CATALOG_SQL if waiting else CATALOG_SQL)
+
+
 def dump_all(stack, folder):
     """Ghi mọi thứ không phải file bất biến vào `folder` và trả danh sách file kèm mã băm."""
     for name, service, variable in DATABASES:
@@ -193,7 +200,7 @@ def backup(stack, restic):
     with tempfile.TemporaryDirectory(prefix="mp-backup-", dir=local_ops.directory()) as temporary:
         folder = Path(temporary)  # TemporaryDirectory tạo với quyền 700
         files = dump_all(stack, folder)
-        locations = stack.sql("ICEBERG_DB", CATALOG_SQL)
+        locations = catalog_pointers(stack)
         manifest = {"started": started, "project": stack.project, "files": files, "tables": locations,
                     "revision": run(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip()}
         (folder / "manifest.json").write_text(json.dumps(manifest, indent=2))

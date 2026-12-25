@@ -543,7 +543,8 @@ class OffMachineBackup(unittest.TestCase):
         self.assertEqual(backup.missing_metadata(self.CATALOG, listing.splitlines()[0]), self.CATALOG[1:])
 
     def parts(self, *, running=(), maintenance="0", listing=CATALOG):
-        answers = {"state = 'running'": list(running), "count(*)": [maintenance], "metadata_location": self.CATALOG}
+        answers = {"state = 'running'": list(running), "count(*)": [maintenance], "to_regclass": [""],
+                   "metadata_location": self.CATALOG}
         stack = Mock(spec=backup.Stack, project="demo")
         stack.volume.side_effect = lambda name: "demo_" + name
         stack.sql.side_effect = lambda _, query: next(rows for text, rows in answers.items() if text in query)
@@ -632,6 +633,14 @@ class OffMachineBackup(unittest.TestCase):
         self.assertEqual((self.root / "artifacts/workflow").stat().st_mode & 0o555, 0o555)
         self.assertEqual((self.root / ".dashboard").stat().st_mode & 0o777, 0o700)
         self.assertEqual((self.root / ".dashboard/users.json").read_text(), "/backup/dumps/users.json")
+
+    def test_reads_whichever_catalog_is_in_use(self):
+        # The upgrade steps ask for a backup before the catalog changes, with the new code already checked out.
+        for old_list, table in (("iceberg_tables", "FROM iceberg_tables"), ("", "FROM tabular")):
+            stack = Mock(spec=backup.Stack)
+            stack.sql.side_effect = lambda _, query, old=old_list: [old] if "to_regclass" in query else [query]
+            with self.subTest(table):
+                self.assertIn(table, backup.catalog_pointers(stack)[0])
 
     def test_unverified_copy_is_never_restored(self):
         restic = Mock(return_value=json.dumps([dict(time="1", short_id="ab", id="abc", tags=[])]))
