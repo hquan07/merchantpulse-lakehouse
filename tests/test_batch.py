@@ -85,5 +85,52 @@ class Contracts(unittest.TestCase):
                 render_sql("{{ owner_key(owner_phone) }}")
 
 
+class GrainCounts(unittest.TestCase):
+    """The key check covers whole tables, so what it holds in memory must not grow with every loaded day."""
+
+    def setUp(self):
+        import sqlite3
+        import zlib
+
+        from code_etl.ops import validate_batch
+
+        self.module = validate_batch
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.create_function("to_utf8", 1, lambda text: None if text is None else text.encode())
+        self.db.create_function("crc32", 1, lambda raw: None if raw is None else zlib.crc32(raw))
+        self.db.create_function("mod", 2, lambda value, by: None if value is None else value % by)
+        self.db.execute("CREATE TABLE t(txn_id, cob_dt)")
+        self.queries = []
+
+    def query(self, sql):
+        self.queries.append(sql)
+        return self.db.execute(sql).fetchall()
+
+    def grain(self, rows, limit):
+        self.db.executemany("INSERT INTO t VALUES (?,?)", rows)
+        with patch.object(self.module, "KEYS_PER_QUERY", limit):
+            return self.module.grain_counts(self, "t", ["txn_id", "cob_dt"])
+
+    def test_split_counts_equal_one_whole_count(self):
+        rows = [(f"T{i}", f"2026-01-{i % 28 + 1:02d}") for i in range(1000)]
+        rows += [rows[5], rows[5], rows[900], (None, "2026-01-01"), (None, "2026-01-01"), ("T1", None)]
+        self.assertEqual(self.grain(rows, 100), (1006, 1002, 3))
+
+    def test_no_query_holds_more_keys_than_the_limit_allows(self):
+        rows = [(f"T{i}", "2026-01-01") for i in range(5000)]
+        self.assertEqual(self.grain(rows, 500), (5000, 5000, 0))
+        # Keys are unique here, so each distinct count is the number of keys that query held.
+        largest = max(self.db.execute(sql).fetchone()[0] for sql in self.queries if "DISTINCT" in sql)
+        # Hash buckets are not perfectly even.
+        self.assertLess(largest, 500 * 1.3)
+
+    def test_small_and_empty_tables_need_one_distinct_query(self):
+        self.assertEqual(self.grain([], 500), (0, 0, 0))
+        self.queries.clear()
+        self.assertEqual(self.grain([("T1", "2026-01-01"), ("T1", "2026-01-01")], 500), (2, 1, 0))
+        self.assertEqual(sum("DISTINCT" in sql for sql in self.queries), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

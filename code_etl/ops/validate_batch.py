@@ -69,6 +69,27 @@ def bag(rows):
     return sorted([tuple(norm(v) for v in row) for row in rows], key=repr)
 
 
+# Trino keeps every distinct key of a query on its heap. 4.4 million keys at once ended a 768 MiB heap.
+KEYS_PER_QUERY = 500_000
+
+
+def grain_counts(tr, table, key):
+    """(rows, distinct keys, rows with a null key) of a whole table, holding about KEYS_PER_QUERY keys at a time.
+
+    Equal keys always hash into the same bucket, so the per-bucket distinct counts add up to the exact total.
+    """
+    nulls = " OR ".join(f"{k} IS NULL" for k in key)
+    rows, null_rows = tr.query(f"SELECT count(*),coalesce(sum(CASE WHEN {nulls} THEN 1 ELSE 0 END),0) FROM {table}")[0]
+    buckets = max(1, -(-rows // KEYS_PER_QUERY))
+    text = "||'|'||".join(f"coalesce(cast({k} AS varchar),'')" for k in key)
+    distinct = 0
+    for bucket in range(buckets):
+        part = f" WHERE mod(crc32(to_utf8({text})),{buckets})={bucket}" if buckets > 1 else ""
+        unique_keys = f"SELECT DISTINCT {','.join(key)} FROM {table}{part}"
+        distinct += tr.query(f"SELECT count(*) FROM ({unique_keys}) unique_keys")[0][0]
+    return rows, distinct, null_rows
+
+
 def install_serving_views():
     import re
 
@@ -333,10 +354,7 @@ def run_validation(start, end, snapshot, output=None, previous=None):
             key = [*key, "cob_dt"]
         if spec.type == "scd_type2":
             key = [*key, "effective_from"]
-        n, unique, nulls = tr.query(
-            f"SELECT count(*),count(DISTINCT ROW({','.join(key)})),"
-            f"count_if({' OR '.join(k + ' IS NULL' for k in key)}) FROM {table}"
-        )[0]
+        n, unique, nulls = grain_counts(tr, table, key)
         check(
             "grain_" + spec.table_id,
             (n > 0 or (spec.table == "mart_merchant_360" and end < snapshot)) and n == unique and nulls == 0,
