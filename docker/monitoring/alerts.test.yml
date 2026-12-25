@@ -15,9 +15,9 @@ tests:
       - series: 'mp_target_up{target="optional"}'
         values: '0 0 0 0 0 0 0 0 0'
       - series: 'mp_data_status{source="cdc",state="stale"}'
-        values: '1 1 1 1 1 0 0 0 0'
+        values: '1 1 1 1 1 0x12'
       - series: 'mp_batch_missing_days'
-        values: '2 2 2 2 2 0 0 0 0'
+        values: '2 2 2 2 2 0x12'
       - series: 'mp_batch_schedule_enabled'
         values: '0 0 0 0 0 0 0 0 0'
     alert_rule_test:
@@ -48,10 +48,10 @@ tests:
       - eval_time: 2m
         alertname: SourceProbeFailed
         exp_alerts: []
-      - eval_time: 2m
+      - eval_time: 4m
         alertname: CDCPipelineStale
         exp_alerts: []
-      - eval_time: 2m
+      - eval_time: 4m
         alertname: BatchCoverageIncomplete
         exp_alerts: []
   - interval: 15s
@@ -59,7 +59,7 @@ tests:
       - series: 'up{job="merchantpulse"}'
         values: '0 0 0 0 0 1 1 1 1'
       - series: 'mp_quality_payment_duplicate_keys'
-        values: '1 1 1 1 1 0 0 0 0'
+        values: '1 1 1 1 1 0x12'
       - series: 'mp_quality_payment_null_keys'
         values: '0 0 0 0 0 0 0 0 0'
     alert_rule_test:
@@ -81,7 +81,7 @@ tests:
       - eval_time: 2m
         alertname: CollectorUnavailable
         exp_alerts: []
-      - eval_time: 2m
+      - eval_time: 4m
         alertname: PaymentQualityViolation
         exp_alerts: []
   # The newest day of a running schedule waits for payments recorded after midnight, so one open day is normal.
@@ -119,3 +119,22 @@ tests:
               summary: Incomplete published batch coverage
               impact: Comparisons and totals may be partial
               action: Review source ingestion and batch coverage
+  # A probe that misses a scrape says nothing about the problem, so the alert must not end and start again.
+  - interval: 15s
+    input_series:
+      - series: 'mp_data_status{source="insights",state="stale"}'
+        values: '1x24 stale stale 1x8 0x12'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: InsightsSnapshotStale
+        exp_alerts: &stale
+          - exp_labels: {source: insights, state: stale, severity: warning}
+            exp_annotations:
+              summary: Insights input snapshot changed
+              action: Check readiness and Dataset-triggered run
+      - eval_time: 7m
+        alertname: InsightsSnapshotStale
+        exp_alerts: *stale
+      - eval_time: 11m30s
+        alertname: InsightsSnapshotStale
+        exp_alerts: []
