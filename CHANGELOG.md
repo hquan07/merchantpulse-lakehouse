@@ -7,6 +7,7 @@ Loading all 334 days exposed limits that 61 days did not. Recreate Trino to appl
 - Trino gets a 1024 MiB heap in a 2560 MiB container, forgets finished queries after a minute and restarts after a crash. The old 1800 MiB limit stopped it during reconciliation and dashboard use. See the [measurements](release/v1.0.0/STATUS.md).
 - The nightly key check counts large tables in parts. Same totals, about 25 seconds longer, and its memory no longer grows with the data.
 - Monitoring now follows `daily_pipeline_dag` and every other scheduled DAG. A normal open day no longer raises `BatchCoverageIncomplete`, and `MONITOR_CDC_ENABLED=0` turns off the CDC checks on a stack without CDC.
+- Monitoring passed a 24-hour run on the full-year stack. See the [results and limits](release/v1.0.0/STATUS.md#giám-sát-24-giờ).
 - A busy dashboard no longer makes monitoring alerts end and start again. API probes wait 8 seconds instead of 3, alerts outlast a missed probe by two minutes, and a failed slow probe retries at the next scrape.
 - **The dashboard opens without a login**, for browsers on the same machine only. Set `MP_DASHBOARD_LOGIN=1` to require accounts again.
 - The dashboard period filter lists the whole year. It used to stop at the newest 200 periods.
