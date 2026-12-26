@@ -7,13 +7,13 @@ tests:
       - series: 'up{job="merchantpulse"}'
         values: '1 1 1 1 1 1 1 1 1'
       - series: 'mp_target_configured{target="core_tcp"}'
-        values: '1 1 1 1 1 1 1 1 1'
+        values: '1x16'
       - series: 'mp_target_up{target="core_tcp"}'
-        values: '0 0 0 0 0 1 1 1 1'
+        values: '0x10 1x5'
       - series: 'mp_target_configured{target="optional"}'
-        values: '0 0 0 0 0 0 0 0 0'
+        values: '0x16'
       - series: 'mp_target_up{target="optional"}'
-        values: '0 0 0 0 0 0 0 0 0'
+        values: '0x16'
       - series: 'mp_data_status{source="cdc",state="stale"}'
         values: '1 1 1 1 1 0x12'
       - series: 'mp_batch_missing_days'
@@ -21,7 +21,11 @@ tests:
       - series: 'mp_batch_schedule_enabled'
         values: '0 0 0 0 0 0 0 0 0'
     alert_rule_test:
-      - eval_time: 1m
+      # The nightly checks keep Trino busy enough for a probe to miss two scrapes in a row; that is not an outage.
+      - eval_time: 1m45s
+        alertname: SourceProbeFailed
+        exp_alerts: []
+      - eval_time: 2m15s
         alertname: SourceProbeFailed
         exp_alerts:
           - exp_labels: {target: core_tcp, severity: warning}
@@ -45,7 +49,7 @@ tests:
               summary: Incomplete published batch coverage
               impact: Comparisons and totals may be partial
               action: Review source ingestion and batch coverage
-      - eval_time: 2m
+      - eval_time: 4m
         alertname: SourceProbeFailed
         exp_alerts: []
       - eval_time: 4m
