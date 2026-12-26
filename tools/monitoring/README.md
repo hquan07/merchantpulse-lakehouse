@@ -138,7 +138,7 @@ notifications locally.
 | Alert (hold) | Severity / impact | Diagnosis and action / owner |
 |---|---|---|
 | CollectorUnavailable (30s) | Critical / all probe observations unknown | `up{job="merchantpulse"}`; inspect collector and scrape errors / platform |
-| SourceProbeFailed (30s) | Warning / configured target unknown | `mp_target_up == 0`; check specific endpoint and service / platform or source owner |
+| SourceProbeFailed (2m) | Warning / configured target unknown | `mp_target_up == 0`; check specific endpoint and service / platform or source owner |
 | ApiMetricsUnavailable (1m), KafkaMetricsUnavailable (1m) | Warning / corresponding metrics unknown | `up` for the affected job, configuration flag; check process/exporter and broker / API or CDC owner |
 | BatchCoverageIncomplete (30s) | Warning / partial batch totals | `mp_batch_missing_days`, above 1 in scheduled mode because the newest day waits for late payments; compare coverage API with source ingestion and batch flags / batch owner |
 | BatchScheduleLate (5m) | Warning / daily SLA missed | `mp_batch_schedule_days_behind`; review last success and upstream flags / batch owner |

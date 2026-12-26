@@ -59,6 +59,6 @@ Từ 21:27:26 ngày 25/12 đến 21:27:26 ngày 26/12/2026, trên stack của m�
 | Không cảnh báo sai, không bỏ sót sự cố | **Đạt.** Hai cảnh báo đã kêu, đều đúng |
 
 - **Cảnh báo:** `AirflowDagFailure` của lượt hỏng ngày 25/12 kêu tới 12:39:56 rồi tự hết, đúng 24 giờ cộng 2 phút giữ. `InsightsSnapshotStale` kêu suốt, vì Insights mới tính tới 30/11. Không cảnh báo nào bị ngắt quãng. Tổng cộng 39 tin nhắc, mỗi giờ một lần cho mỗi cảnh báo, và một tin báo hết.
-- **Sát ngưỡng:** lúc 01:06 – 01:07, khi pipeline kiểm tra số liệu, phép đo `batch` và `insights` quá hạn 8 giây hai lần mỗi loại. `SourceProbeFailed` vào trạng thái chờ nhưng không kêu. Ngưỡng 30 giây của nó nên được nới.
+- **Sát ngưỡng:** lúc 01:06 – 01:07, khi pipeline kiểm tra số liệu, phép đo `batch` và `insights` quá hạn 8 giây hai lần mỗi loại. `SourceProbeFailed` vào trạng thái chờ nhưng không kêu. Sau lần đo, ngưỡng của nó được nới từ 30 giây lên 2 phút.
 - **Hai lần đo trước bị bỏ** vì lộ lỗi của chính bộ giám sát: không theo dõi `daily_pipeline_dag` và hai cảnh báo sai ([#43](https://github.com/hquan07/merchantpulse-lakehouse/pull/43)); cảnh báo báo hết rồi kêu lại khi có người mở dashboard ([#45](https://github.com/hquan07/merchantpulse-lakehouse/pull/45)).
 - **Giới hạn:** trong 24 giờ không có sự cố mới, nên lần chạy này chưa chứng minh bộ giám sát phát hiện được mọi loại lỗi. Tin cảnh báo chỉ gửi tới bộ nhận trên cùng máy. Kết quả này không phải cam kết SLA.

@@ -13,7 +13,7 @@ groups:
           action: Check collector health and scrape status
       - alert: SourceProbeFailed
         expr: mp_target_up == 0 and on(target) mp_target_configured == 1
-        for: 30s
+        for: 2m
         labels:
           severity: warning
         annotations:
