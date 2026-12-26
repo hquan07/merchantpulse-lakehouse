@@ -181,10 +181,10 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 
 ## 14. Giới hạn và hướng phát triển
 
-- Dữ liệu giả lập, chạy trên một máy. Chưa kiểm chứng SLA 24 giờ hoặc CDC nhiều partition.
-- Lịch tự động đã chạy nhiều ngày dữ liệu liên tiếp trong một buổi, chưa qua nhiều đêm thật. [Tiêu chí v1.0 còn thiếu](release/v1.0.0/STATUS.md).
+- Dữ liệu giả lập, chạy trên một máy. Đã giám sát liên tục 24 giờ một lần, chưa đủ để cam kết SLA. Chưa kiểm chứng CDC nhiều partition.
+- Lịch tự động đã chạy nhiều ngày dữ liệu liên tiếp trong một buổi và một đêm thật, chưa qua nhiều đêm. [Tiêu chí v1.0 còn thiếu](release/v1.0.0/STATUS.md).
 - CDC được đo trên 45 giao dịch trong phiên riêng. Trung vị từ trước lúc tạo giao dịch đến trình duyệt là 43,09 giây, với mẫu nhỏ và có mốc đếm được quan sát gộp.
-- Backfill toàn bộ 334 ngày và lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
+- Đã nạp đủ 334 ngày trên một stack, chưa chạy lại từ clone sạch. Lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
 - Hướng tiếp theo là để lịch chạy nhiều đêm, chạy tải dài hơn, kiểm tra CDC nhiều partition và tối ưu MERGE với tập thay đổi nhỏ.
 
 ## 15. Tài liệu

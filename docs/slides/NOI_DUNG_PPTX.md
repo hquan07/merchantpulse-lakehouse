@@ -422,7 +422,7 @@ Mỗi mục dưới đây đủ nội dung cho một slide độc lập. Chọn 
 | CDC tới trình duyệt | 6 đợt phát trên một phân vùng | Tăng số phân vùng, đo tải kéo dài và độ trễ theo từng chặng |
 | So sánh quy tắc, ML và DL | Kịch bản tổng hợp, ít lịch sử | Thu thập nhãn đã thẩm định và kiểm tra theo nhiều mùa |
 | Hồ sơ có phiên bản và nhật ký | SQLite dùng trên một máy | Đo cạnh tranh cập nhật khi nhiều người cùng xử lý |
-| Giám sát ba tình huống | Một lần thử ngắn | Theo dõi liên tục 24 giờ, đo số cảnh báo lặp và cảnh báo sai |
+| Giám sát ba tình huống và một lần chạy 24 giờ, không cảnh báo sai | Một máy, không có sự cố mới trong 24 giờ | Theo dõi nhiều ngày và gây lỗi có chủ đích trong lúc chạy |
 
 Nếu hội đồng yêu cầu nêu đóng góp cá nhân, chọn hai hoặc ba phần mình trực tiếp làm. Với mỗi phần, nêu vấn đề đã gặp, quyết định kỹ thuật, bằng chứng kiểm thử và điều còn hạn chế. Khi làm nhóm, ghi đúng người phụ trách từng phần.
 
