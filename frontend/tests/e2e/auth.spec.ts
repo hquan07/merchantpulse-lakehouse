@@ -24,11 +24,11 @@ test("login form guards the workspace, reports a refusal and opens the page", as
   });
   await page.goto("/overview");
   await page.getByLabel("Tên đăng nhập").fill("minh");
-  await page.getByLabel("Mật khẩu").fill("wrong");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("wrong");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("alert").first()).toContainText("Sai tên");
   expect(business).toBe(0);
-  await page.getByLabel("Mật khẩu").fill("right password");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("right password");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByText("minh · Vận hành")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -43,7 +43,7 @@ test("an expired session returns to the login form", async ({ page }) => {
     route.fulfill({ status: 401, json: { error: "Cần đăng nhập." } }),
   );
   await page.getByRole("link", { name: "Doanh thu" }).first().click();
-  await expect(page.getByLabel("Mật khẩu")).toBeVisible();
+  await expect(page.getByLabel("Mật khẩu", { exact: true })).toBeVisible();
 });
 
 test("the demo opens without a login form or an account menu", async ({
@@ -56,6 +56,6 @@ test("the demo opens without a login form or an account menu", async ({
   );
   await page.goto("/overview");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByLabel("Mật khẩu")).toHaveCount(0);
+  await expect(page.getByLabel("Mật khẩu", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Đăng xuất" })).toHaveCount(0);
 });

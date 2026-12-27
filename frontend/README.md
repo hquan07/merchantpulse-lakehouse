@@ -206,3 +206,39 @@ Trang Merchant gom ba chế độ doanh thu/tăng trưởng/suy giảm vào kh�
 Phân tích merchant ưu tiên bảng cảnh báo trước biểu đồ và heatmap thu gọn. **Cảnh báo đang xử lý** đọc các sự kiện Đã xác nhận/Đang xử lý của run hiện tại từ localStorage. Ghi chú cũ vẫn đọc được. Dữ liệu này chỉ tồn tại trên trình duyệt đã lưu. Bộ lọc, chế độ, sort và trang insight đồng bộ URL và hỗ trợ Back/Forward. Merchant 360 đặt cảnh báo và xu hướng trước phần chỉ số bổ sung.
 
 Công cụ trục Y và phạm vi nằm trong **Tùy chỉnh biểu đồ**. Zoom, khôi phục, tải PNG/SVG/CSV và phóng to tiếp tục sử dụng chung cho các biểu đồ.
+
+## Đăng nhập và đăng ký bằng mã mời
+
+Mặc định demo local mở trực tiếp. Đặt `MP_DASHBOARD_LOGIN=1` để yêu cầu đăng nhập.
+Nếu chỉ bật đăng nhập, Flask tiếp tục dùng JSON. Để bật đăng ký, cấu hình thêm SQLite.
+
+Chạy từ thư mục gốc, trong môi trường Python của dự án. Tạm dừng Flask và các lệnh
+quản lý tài khoản trước khi chuyển đổi. Dùng cùng cấu hình cho CLI và Flask.
+
+```bash
+export MP_DASHBOARD_LOGIN=1
+export MP_DASHBOARD_AUTH_DB="$PWD/.dashboard/auth.sqlite3"
+export MP_DASHBOARD_ORIGIN=http://127.0.0.1:8092
+python -m dashboard.auth migrate
+python -m dashboard.auth list
+python -m dashboard.auth invite --hours 24
+```
+
+- `migrate` tạo DB mới, từ chối ghi đè và sao lưu JSON cạnh file gốc. Nguồn mặc định là
+  `.dashboard/users.json`, tùy chỉnh bằng `MP_DASHBOARD_USERS`. Kiểm tra số lượng và
+  vai trò trước khi mở Flask. Với hệ thống mới, lệnh tạo DB rỗng.
+- Khởi động lại Flask với các biến trên. Mở dashboard Next.js, chọn **Đăng ký**.
+  Mã mời chỉ hiển thị khi tạo, dùng một lần, hiệu lực 1–168 giờ. Gửi riêng cho người nhận.
+  Đăng ký thành công tạo tài khoản `viewer`. Sau đó đăng nhập bằng tên và mật khẩu.
+- Quản trị viên dùng `python -m dashboard.auth add TEN --role operator` để tạo hoặc
+  thay mật khẩu và cấp quyền. Lệnh `remove TEN` xóa tài khoản. Thay mật khẩu hoặc
+  xóa tài khoản làm phiên cũ hết hiệu lực.
+- Khi dùng HTTPS, đặt `MP_DASHBOARD_HTTPS=1` và đổi `MP_DASHBOARD_ORIGIN` thành
+  origin HTTPS của dashboard. Proxy cần giữ nguyên Origin và giới hạn truy cập trực
+  tiếp Flask. Giới hạn tần suất hiện áp dụng trong từng tiến trình Flask.
+- Sao lưu SQLite khi Flask đã dừng, cùng `session.key` cạnh JSON hoặc khóa cấu hình
+  `MP_DASHBOARD_SECRET_KEY`. Khôi phục vào thư mục riêng, kiểm tra bằng `list` rồi
+  trỏ cấu hình về bản đã kiểm tra. Bản JSON cũ chỉ chứa tài khoản trước chuyển đổi.
+- Kiểm thử trình duyệt trên DB riêng bằng `node tests/auth-live.mjs` từ `frontend`,
+  với `MP_AUTH_TEST_ORIGIN` và `MP_AUTH_TEST_INVITE` (mã mời mới cho từng lần chạy).
+  Bài kiểm thử tạo tài khoản và sử dụng mã mời.
