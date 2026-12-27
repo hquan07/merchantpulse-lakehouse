@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
@@ -41,12 +41,21 @@ try {
   await field("Mật khẩu").fill(password);
   await page.locator(".auth-submit").click();
   await button("Đăng xuất").waitFor({ timeout: 7000 });
+  await expect(
+    page.getByRole("status", { name: "Chế độ truy cập" }),
+  ).toHaveText("Chỉ xem");
   assert.equal(page.url(), target);
+  for (const path of ["cases", "preview", "rules"]) {
+    assert.equal(
+      (
+        await page.request.post(origin + "/api/workflow/" + path, { data: {} })
+      ).status(),
+      403,
+    );
+  }
   assert.equal(
-    (
-      await page.request.post(origin + "/api/workflow/cases", { data: {} })
-    ).status(),
-    403,
+    (await page.request.get(origin + "/api/workflow/rules")).status(),
+    200,
   );
   await button("Đăng xuất").click();
   await field("Mật khẩu").waitFor();

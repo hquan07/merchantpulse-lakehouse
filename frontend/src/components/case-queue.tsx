@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Insight } from "./insight-types";
 import { workflow, labels, failure, type Entry } from "./workflow";
 import { Thresholds } from "./thresholds";
+import { useCanOperate } from "./auth-gate";
 
 export function CaseQueue({
   runId,
@@ -13,6 +14,7 @@ export function CaseQueue({
   range: { start: string; end: string };
   onOpen: (alert: Insight) => void;
 }) {
+  const canOperate = useCanOperate();
   const [rows, setRows] = useState<Entry[]>([]),
     [filter, setFilter] = useState(""),
     [error, setError] = useState("");
@@ -69,7 +71,9 @@ export function CaseQueue({
             {r.alert.data_date} · {r.alert.reason} · {r.alert.severity} ·{" "}
             {labels[r.status]} · {r.owner || "Chưa nhận"}
             {r.alert.run_id && r.alert.run_id !== runId ? " · Run cũ" : ""}
-            <button onClick={() => onOpen(r.alert)}>Tiếp tục điều tra</button>
+            <button onClick={() => onOpen(r.alert)}>
+              {canOperate ? "Tiếp tục điều tra" : "Xem hồ sơ"}
+            </button>
           </li>
         ))}
       </ul>

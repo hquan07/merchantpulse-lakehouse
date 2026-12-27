@@ -7,6 +7,31 @@ import { AUTH_REQUIRED } from "@/lib/api";
 type User = { name: string; role: "viewer" | "operator"; demo?: boolean };
 const UserContext = createContext<User | null>(null);
 export const useUser = () => useContext(UserContext);
+export const useCanOperate = () => useUser()?.role === "operator";
+
+export function AccessMode() {
+  const user = useUser();
+  if (!user) return null;
+  const label = user.demo
+    ? "Demo local"
+    : user.role === "operator"
+      ? "Vận hành"
+      : "Chỉ xem";
+  return (
+    <span
+      className="readonly"
+      role="status"
+      aria-label="Chế độ truy cập"
+      title={
+        user.role === "operator"
+          ? "Có thể xử lý cảnh báo và quản lý ngưỡng KPI"
+          : "Xem báo cáo, hồ sơ và ngưỡng KPI đã lưu"
+      }
+    >
+      <span aria-hidden="true" /> {label}
+    </span>
+  );
+}
 
 async function auth(
   path: string,

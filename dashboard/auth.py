@@ -89,8 +89,27 @@ def save_user(name: str, password: str, role: str) -> None:
 
 
 def _stamp(record: dict) -> str:
-    """Đổi mật khẩu hoặc xóa người dùng làm mọi phiên cũ hết hiệu lực."""
+    """Đổi mật khẩu, vai trò hoặc xóa người dùng làm phiên cũ hết hiệu lực."""
     return record["password"][-16:] + record["role"]
+
+
+def set_role(name: str, role: str) -> None:
+    """Đổi quyền, giữ nguyên mật khẩu và yêu cầu các phiên cũ đăng nhập lại."""
+    if role not in ROLES:
+        raise ValueError("Quyền phải là viewer hoặc operator")
+    if accounts.enabled():
+        with accounts.connection() as db:
+            if not db.execute(
+                "UPDATE users SET role=?, updated_at=? WHERE username=? AND is_active=1",
+                (role, int(time.time()), name),
+            ).rowcount:
+                raise ValueError("Không có người dùng này")
+    else:
+        records = users()
+        if name not in records:
+            raise ValueError("Không có người dùng này")
+        records[name]["role"] = role
+        write_private(users_path(), json.dumps(records, indent=2) + "\n")
 
 
 def required() -> bool:
@@ -270,6 +289,9 @@ def main() -> None:
     add = commands.add_parser("add", help="thêm người dùng hoặc đổi mật khẩu")
     add.add_argument("name")
     add.add_argument("--role", choices=ROLES, default="viewer")
+    role = commands.add_parser("role", help="đổi quyền, giữ nguyên mật khẩu")
+    role.add_argument("name")
+    role.add_argument("role", choices=ROLES)
     commands.add_parser("remove", help="xóa người dùng").add_argument("name")
     commands.add_parser("list", help="liệt kê người dùng")
     commands.add_parser("migrate", help="Sao lưu JSON và tạo SQLite mới")
@@ -292,6 +314,12 @@ def main() -> None:
     if args.command == "list":
         for name, record in users().items():
             print(name, record["role"])
+    elif args.command == "role":
+        try:
+            set_role(args.name, args.role)
+        except ValueError as exc:
+            sys.exit(str(exc))
+        print(f"Đã đặt quyền {args.role} cho {args.name}")
     elif args.command == "remove":
         if accounts.enabled():
             with accounts.connection() as db:

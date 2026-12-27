@@ -69,10 +69,35 @@ class Login(unittest.TestCase):
 
     def test_viewer_reads_but_cannot_write(self):
         client = self.client("an")
-        self.assertEqual(client.get("/api/workflow/cases").status_code, 200)
-        self.assertEqual(client.post("/api/workflow/cases", json=CASE).status_code, 403)
+        for path in ("cases", "cases?id=abc", "rules"):
+            self.assertEqual(client.get("/api/workflow/" + path).status_code, 200)
+        for path in ("cases", "preview", "rules"):
+            self.assertEqual(client.post("/api/workflow/" + path, json=CASE).status_code, 403)
         self.assertEqual(client.post("/api/auth/logout", json={}).status_code, 200)
         self.assertEqual(client.get("/api/workflow/cases").status_code, 401)
+
+    def check_role_changes(self):
+        operator = self.client("minh")
+        before = auth.users()["minh"]["password"]
+        auth.set_role("minh", "viewer")
+        self.assertEqual(auth.users()["minh"]["password"], before)
+        self.assertEqual(operator.get("/api/workflow/cases").status_code, 401)
+        viewer = self.client("minh")
+        self.assertEqual(viewer.get("/api/auth/session").json["user"]["role"], "viewer")
+        self.assertEqual(viewer.post("/api/workflow/cases", json=CASE).status_code, 403)
+        auth.set_role("minh", "operator")
+        self.assertEqual(viewer.get("/api/workflow/cases").status_code, 401)
+        self.assertEqual(self.client("minh").post("/api/workflow/cases", json=CASE).status_code, 200)
+        for name, role in (("missing", "viewer"), ("minh", "admin")):
+            with self.assertRaises(ValueError):
+                auth.set_role(name, role)
+
+    def test_role_changes_preserve_password_and_expire_old_sessions(self):
+        self.check_role_changes()
+
+    def test_sqlite_role_changes_preserve_password_and_expire_old_sessions(self):
+        self.migrate()
+        self.check_role_changes()
 
     def test_password_change_and_removal_end_existing_sessions(self):
         client = self.client("minh")

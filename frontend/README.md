@@ -230,9 +230,12 @@ python -m dashboard.auth invite --hours 24
 - Khởi động lại Flask với các biến trên. Mở dashboard Next.js, chọn **Đăng ký**.
   Mã mời chỉ hiển thị khi tạo, dùng một lần, hiệu lực 1–168 giờ. Gửi riêng cho người nhận.
   Đăng ký thành công tạo tài khoản `viewer`. Sau đó đăng nhập bằng tên và mật khẩu.
-- Quản trị viên dùng `python -m dashboard.auth add TEN --role operator` để tạo hoặc
-  thay mật khẩu và cấp quyền. Lệnh `remove TEN` xóa tài khoản. Thay mật khẩu hoặc
-  xóa tài khoản làm phiên cũ hết hiệu lực.
+- Quản trị viên dùng `.venv/bin/python -m dashboard.auth add TEN --role operator`
+  từ thư mục gốc để tạo hoặc thay mật khẩu. Đổi riêng quyền bằng
+  `.venv/bin/python -m dashboard.auth role TEN operator` hoặc `role TEN viewer`,
+  giữ nguyên mật khẩu. Dùng cùng `MP_DASHBOARD_AUTH_DB` với Flask để cập nhật đúng
+  kho tài khoản. Lệnh `remove TEN` xóa tài khoản. Thay mật khẩu, đổi vai trò hoặc
+  xóa tài khoản làm phiên cũ hết hiệu lực, cần đăng nhập lại.
 - Khi dùng HTTPS, đặt `MP_DASHBOARD_HTTPS=1` và đổi `MP_DASHBOARD_ORIGIN` thành
   origin HTTPS của dashboard. Proxy cần giữ nguyên Origin và giới hạn truy cập trực
   tiếp Flask. Giới hạn tần suất hiện áp dụng trong từng tiến trình Flask.
@@ -242,3 +245,34 @@ python -m dashboard.auth invite --hours 24
 - Kiểm thử trình duyệt trên DB riêng bằng `node tests/auth-live.mjs` từ `frontend`,
   với `MP_AUTH_TEST_ORIGIN` và `MP_AUTH_TEST_INVITE` (mã mời mới cho từng lần chạy).
   Bài kiểm thử tạo tài khoản và sử dụng mã mời.
+
+### Quyền trên giao diện
+
+Nhãn trên đầu mỗi trang lấy từ phiên API, hiển thị **Chỉ xem**, **Vận hành** hoặc
+**Demo local**. Vai trò được quản lý bằng CLI trên máy chạy Flask. Người dùng không
+chuyển quyền bằng cách bấm nhãn hoặc gửi vai trò trong yêu cầu đăng ký.
+
+| Thao tác                                             | Chỉ xem (`viewer`) | Vận hành (`operator`) |
+| ---------------------------------------------------- | ------------------ | --------------------- |
+| Xem báo cáo, lọc, sắp xếp, tải dữ liệu đang xem      | Có                 | Có                    |
+| Xem cảnh báo, hồ sơ, ghi chú và lịch sử              | Có                 | Có                    |
+| Nhận xử lý, đổi trạng thái, phụ trách và lưu ghi chú | Không              | Có                    |
+| Đọc ngưỡng KPI đã lưu                                | Có                 | Có                    |
+| Xem trước tác động, tạo hoặc cập nhật ngưỡng KPI     | Không              | Có                    |
+
+Với `viewer`, nội dung hồ sơ chỉ cho đọc và không hiển thị nút ghi, phần ngưỡng
+chỉ hiện các bản đã lưu. API vẫn kiểm tra quyền cho mọi yêu cầu ghi và trả 403
+khi tài khoản không đủ quyền. Phiên hết hiệu lực trả 401 và giao diện quay về đăng nhập.
+Demo local có quyền vận hành và ghi nhật ký dưới tên `demo`, chỉ dùng khi tắt yêu
+cầu đăng nhập trên máy local. Các bộ lọc đã lưu, watchlist và lựa chọn biểu đồ vẫn
+là tùy chọn cá nhân trên trình duyệt, không ghi vào hồ sơ nghiệp vụ trên máy chủ.
+
+Giữ cấu hình khi khởi động lại phiên bản có đăng nhập và SQLite đã chuyển đổi.
+Không chạy lại `migrate` trên DB đang dùng.
+
+```bash
+export MP_DASHBOARD_LOGIN=1
+export MP_DASHBOARD_AUTH_DB="$PWD/.dashboard/auth.sqlite3"
+export MP_DASHBOARD_ORIGIN=http://127.0.0.1:8092
+./start.sh dashboard
+```
