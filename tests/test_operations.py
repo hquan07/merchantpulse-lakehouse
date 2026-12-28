@@ -20,7 +20,7 @@ from dashboard import metrics
 from dashboard.app import app
 from dashboard.auth import local_client
 from dashboard.cache import ResultCache
-from tools import backup, start
+from tools import backup, dashboard_runtime, start
 from tools import local_ops as ops
 from tools.cdc import p9_demo as p9
 from tools.cdc import recovery
@@ -100,12 +100,144 @@ class StartTests(unittest.TestCase):
 
     def test_port_conflict_does_not_launch(self):
         with (
+            patch.object(start.runtime, "configure"),
             patch.object(start, "listening", return_value=True),
             patch.object(start, "http", return_value=False),
             patch.object(start.subprocess, "Popen") as spawn,
             self.assertRaises(RuntimeError),
         ):
             start.dashboard(8090, 8092)
+        spawn.assert_not_called()
+
+
+class DashboardStartupTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        previous = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        env = patch.dict(os.environ, {}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        local = self.root / ".dashboard"
+        local.mkdir()
+        (local / "users.json").write_text(json.dumps({"lan": {"role": "operator", "password": "kept"}}))
+        (local / "session.key").write_text("k" * 64)
+        (self.root / "frontend/src").mkdir(parents=True)
+        self.source = self.root / "frontend/src/page.tsx"
+        self.source.write_text("current dashboard")
+
+    def test_default_requires_login_and_reuses_sqlite_after_reboot(self):
+        from dashboard import accounts
+
+        database = self.root / ".dashboard/auth.sqlite3"
+        with patch.dict(os.environ, MP_DASHBOARD_AUTH_DB=str(database)):
+            accounts.migrate(self.root / ".dashboard/users.json")
+        before = database.read_bytes()
+        dashboard_runtime.configure(8092)
+        self.assertEqual(os.environ["MP_DASHBOARD_LOGIN"], "1")
+        self.assertEqual(os.environ["DASHBOARD_PRODUCTION"], "1")
+        self.assertEqual(os.environ["MP_DASHBOARD_AUTH_DB"], str(database))
+        self.assertEqual(os.environ["MP_DASHBOARD_ORIGIN"], "http://127.0.0.1:8092")
+        self.assertEqual(database.read_bytes(), before)
+
+    def test_explicit_demo_and_dev_are_preserved(self):
+        with patch.dict(os.environ, MP_DASHBOARD_LOGIN="0", DASHBOARD_PRODUCTION="0"):
+            dashboard_runtime.configure(29092)
+            self.assertEqual(os.environ["MP_DASHBOARD_LOGIN"], "0")
+            self.assertEqual(os.environ["DASHBOARD_PRODUCTION"], "0")
+
+    def test_explicit_storage_is_not_replaced_by_default(self):
+        custom = self.root / ".dashboard/other.json"
+        custom.write_text((self.root / ".dashboard/users.json").read_text())
+        with patch.dict(os.environ, MP_DASHBOARD_USERS=str(custom), MP_DASHBOARD_AUTH_DB=""):
+            dashboard_runtime.configure(8092)
+            self.assertEqual(os.environ["MP_DASHBOARD_USERS"], str(custom))
+            self.assertEqual(os.environ["MP_DASHBOARD_AUTH_DB"], "")
+
+    def test_missing_account_store_does_not_fall_back_to_demo(self):
+        (self.root / ".dashboard/users.json").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Chưa có tài khoản"):
+            dashboard_runtime.configure(8092)
+        self.assertEqual(os.environ["MP_DASHBOARD_LOGIN"], "1")
+
+    def test_invalid_configured_database_is_not_created_or_replaced(self):
+        database = self.root / "missing.sqlite3"
+        with patch.dict(os.environ, MP_DASHBOARD_AUTH_DB=str(database)):
+            with self.assertRaisesRegex(RuntimeError, "kho tài khoản"):
+                dashboard_runtime.configure(8092)
+        self.assertFalse(database.exists())
+
+    def test_build_identity_changes_with_source_and_api_but_not_generated_types(self):
+        initial = dashboard_runtime.fingerprint("http://127.0.0.1:8090")
+        (self.root / "frontend/next-env.d.ts").write_text("generated types")
+        self.assertEqual(dashboard_runtime.fingerprint("http://127.0.0.1:8090"), initial)
+        self.assertNotEqual(dashboard_runtime.fingerprint("http://127.0.0.1:28090"), initial)
+        self.source.write_text("updated dashboard")
+        self.assertNotEqual(dashboard_runtime.fingerprint("http://127.0.0.1:8090"), initial)
+
+    def test_build_runs_once_until_source_or_proxy_changes(self):
+        def build(*args, **kwargs):
+            root = self.root / "frontend/.next-production"
+            root.mkdir()
+            (root / "BUILD_ID").write_text("ready")
+            (root / "routes-manifest.json").write_text("{}")
+
+        with patch.object(dashboard_runtime.subprocess, "run", side_effect=build) as run:
+            for api in ("http://127.0.0.1:8090", "http://127.0.0.1:8090", "http://127.0.0.1:28090"):
+                dashboard_runtime.prepare_build(api, dashboard_runtime.fingerprint(api))
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_args.kwargs["env"]["API_INTERNAL_URL"], "http://127.0.0.1:28090")
+            self.assertEqual(run.call_args.kwargs["env"]["DASHBOARD_PRODUCTION"], "1")
+
+    def test_failed_build_restores_previous_artifact(self):
+        root = self.root / "frontend/.next-production"
+        root.mkdir()
+        (root / "BUILD_ID").write_text("previous")
+        with patch.object(dashboard_runtime.subprocess, "run", side_effect=RuntimeError("build failed")):
+            with self.assertRaisesRegex(RuntimeError, "build failed"):
+                dashboard_runtime.prepare_build("http://127.0.0.1:8090", "new")
+        self.assertEqual((root / "BUILD_ID").read_text(), "previous")
+
+    def test_running_demo_or_wrong_store_is_not_accepted_as_authenticated(self):
+        os.environ.update(MP_DASHBOARD_LOGIN="1", MP_DASHBOARD_AUTH_DB="existing.sqlite3")
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        with patch.object(dashboard_runtime, "urlopen", return_value=response):
+            for data, expected in (
+                ({"user": {"name": "demo", "demo": True}, "registration": False}, False),
+                ({"user": None, "registration": False}, False),
+                ({"user": None, "registration": True}, True),
+            ):
+                response.read.return_value = json.dumps(data)
+                self.assertEqual(dashboard_runtime.session_matches("http://127.0.0.1:8090"), expected)
+
+    def test_mismatched_running_api_is_rejected_before_build_or_launch(self):
+        with (
+            patch.object(start, "listening", return_value=True),
+            patch.object(start.runtime, "session_matches", return_value=False),
+            patch.object(start.runtime, "prepare_build") as build,
+            patch.object(start.subprocess, "Popen") as spawn,
+            self.assertRaisesRegex(RuntimeError, "chế độ đăng nhập"),
+        ):
+            start.dashboard(8090, 8092)
+        build.assert_not_called()
+        spawn.assert_not_called()
+
+    def test_mismatched_running_frontend_is_not_rebuilt_under_an_active_server(self):
+        with (
+            patch.object(start, "listening", return_value=True),
+            patch.object(start.runtime, "session_matches", return_value=True),
+            patch.object(start.runtime, "web_matches", return_value=False),
+            patch.object(start.runtime, "prepare_build") as build,
+            patch.object(start.subprocess, "Popen") as spawn,
+            self.assertRaisesRegex(RuntimeError, "khác mã nguồn/cấu hình"),
+        ):
+            start.dashboard(8090, 8092)
+        build.assert_not_called()
         spawn.assert_not_called()
 
 

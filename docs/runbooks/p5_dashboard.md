@@ -42,7 +42,9 @@ trong UI hoặc API response. `Ctrl+C` dừng riêng dashboard, giữ nguyên st
 
 ### Đăng nhập
 
-Bản demo **không cần đăng nhập**: mở dashboard là vào thẳng, có đủ quyền, nhật ký hồ sơ ghi tên `demo`. Chế độ này chỉ nhận trình duyệt trên chính máy đang chạy; máy khác nhận 403.
+Chạy `./start.sh dashboard` mặc định yêu cầu đăng nhập và tự dùng `.dashboard/auth.sqlite3` khi kho này đã có. Launcher giữ nguyên tài khoản và vai trò; không chạy lại migrate. Mở giao diện Next.js tại cổng 8092.
+
+Nếu chạy Flask trực tiếp, mặc định vẫn là demo không cần đăng nhập. Có thể chọn rõ demo qua launcher bằng `MP_DASHBOARD_LOGIN=0 ./start.sh dashboard`. Nhật ký ghi tên `demo`; chế độ này chỉ nhận trình duyệt trên chính máy đang chạy, máy khác nhận 403.
 
 Muốn mở qua mạng hoặc phân biệt người dùng thì bật đăng nhập. Không có tài khoản mặc định; tạo tài khoản trên máy chạy Flask, lệnh hỏi mật khẩu:
 
@@ -55,7 +57,7 @@ Khi bật đăng nhập:
 
 - `viewer` xem báo cáo; `operator` thêm quyền xử lý hồ sơ và đặt ngưỡng KPI. Nhật ký hồ sơ ghi tên người đang đăng nhập.
 - Phiên kéo dài 12 giờ. Sai 5 lần thì tài khoản bị khóa 60 giây.
-- Tài khoản nằm trong `.dashboard/users.json` (mật khẩu đã băm), Git bỏ qua thư mục này.
+- Tài khoản nằm trong SQLite đã cấu hình hoặc `.dashboard/users.json` (mật khẩu đã băm). Git bỏ qua thư mục `.dashboard/`.
 - Máy gọi máy (giám sát, script): đặt `MP_DASHBOARD_SERVICE_TOKEN` khi chạy Flask và gửi `Authorization: Bearer ...`. Token chỉ có quyền đọc.
 
 Không cần service Compose mới: thêm **một process Python**, không JVM/Node; cache tối đa

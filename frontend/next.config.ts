@@ -74,6 +74,10 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          {
+            key: "X-MerchantPulse-Build",
+            value: process.env.MP_DASHBOARD_BUILD_ID || "development",
+          },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "same-origin" },

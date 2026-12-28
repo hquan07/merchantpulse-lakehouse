@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
+from tools import dashboard_runtime as runtime
 from tools import local_ops as ops
 
 BASE = ("postgres", "minio", "iceberg-rest", "trino")
@@ -122,10 +123,25 @@ def dashboard(api, web):
     next_bin = Path("frontend/node_modules/.bin/next")
     if api == web or not all(1024 <= port <= 65535 for port in (api, web)):
         raise RuntimeError("Cần hai cổng khác nhau từ 1024 đến 65535")
+    runtime.configure(web)
     if listening(web) and not listening(api):
         raise RuntimeError(f"Cổng {web} đang bận")
     if not listening(web) and (not next_bin.is_file() or not shutil.which("node")):
         raise RuntimeError("Cần Node 24 và npm ci trong frontend")
+    if listening(api) and not runtime.session_matches(base):
+        raise RuntimeError(
+            f"API cổng {api} khác chế độ đăng nhập. Dùng ./restart.sh dashboard cho phiên do launcher quản lý."
+        )
+    production = os.environ["DASHBOARD_PRODUCTION"] == "1"
+    revision = runtime.fingerprint(base) if production else "development"
+    if listening(web):
+        if not runtime.web_matches(ui, revision) or not runtime.session_matches(ui):
+            raise RuntimeError(f"Dashboard cổng {web} khác mã nguồn/cấu hình. Dùng ./restart.sh dashboard.")
+    elif production:
+        runtime.prepare_build(base, revision)
+    child_env = dict(os.environ, API_INTERNAL_URL=base, MP_DASHBOARD_BUILD_ID=revision)
+    if production:
+        child_env["NODE_ENV"] = "production"
     children = []
 
     def ensure(port, url, command, cwd):
@@ -133,7 +149,7 @@ def dashboard(api, web):
             if not http(url, "API"):
                 raise RuntimeError(f"Cổng {port} đang bận hoặc API không tương thích")
             return
-        proc = subprocess.Popen(command, cwd=cwd, env=dict(os.environ, API_INTERNAL_URL=base), start_new_session=True)
+        proc = subprocess.Popen(command, cwd=cwd, env=child_env, start_new_session=True)
         children.append(proc)
 
         def ready():
@@ -174,8 +190,10 @@ def dashboard(api, web):
             ],
             "frontend",
         )
-        wait(lambda: http(ui + "/overview"), "Next.js")
-        print(f"Dashboard {ui}/overview · API {base}/api/service-status", flush=True)
+        wait(lambda: runtime.web_matches(ui, revision) and runtime.session_matches(ui), "Next.js và cấu hình đăng nhập")
+        mode = "Đăng nhập · phân quyền theo tài khoản" if os.environ["MP_DASHBOARD_LOGIN"] == "1" else "Demo local"
+        print(f"Dashboard {ui}/overview · {mode}", flush=True)
+        print(f"API {base}/api/service-status (cổng API, không phải giao diện Next.js)", flush=True)
         while children:
             if any(p.poll() is not None for p in children):
                 raise RuntimeError("Một tiến trình dashboard đã thoát")
@@ -207,6 +225,8 @@ def main():
         return
     if api == web or not all(1024 <= port <= 65535 for port in (api, web)):
         raise RuntimeError("Cặp cổng không hợp lệ")
+    if args.mode in ("default", "all", "dashboard") and args.action != "stop":
+        runtime.configure(web)
     found = containers(services)
     if args.mode == "status":
         print("Checkout", subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip())
