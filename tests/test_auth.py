@@ -153,7 +153,10 @@ class Login(unittest.TestCase):
         token = accounts.invite(1)
         body = {"name": "lan", "password": PASSWORD, "invitation": token}
         client = self.client()
-        post = lambda data: client.post("/api/auth/register", json=data)
+
+        def post(data):
+            return client.post("/api/auth/register", json=data)
+
         self.assertEqual(post({**body, "role": "operator"}).status_code, 400)
         self.assertEqual(post({**body, "name": "minh"}).status_code, 409)
         self.assertEqual(post({**body, "password": "short"}).status_code, 400)

@@ -20,9 +20,10 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from dashboard import accounts
 from flask import g, jsonify, redirect, render_template, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from dashboard import accounts
 
 ROLES = ("viewer", "operator")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{1,39}")
