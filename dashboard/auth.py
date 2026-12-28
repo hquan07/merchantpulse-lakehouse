@@ -23,11 +23,13 @@ from pathlib import Path
 from flask import g, jsonify, redirect, render_template, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from dashboard import accounts
+
 ROLES = ("viewer", "operator")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{1,39}")
 MIN_PASSWORD = 12
 OPEN = {"static", "service_status", "prometheus_metrics"}
-PUBLIC = OPEN | {"login_page", "login_api", "session_info"}
+PUBLIC = OPEN | {"login_page", "login_api", "register_api", "session_info"}
 # Khóa WSGI cho client chạy trong cùng tiến trình (test, nghiệm thu). Header HTTP luôn có tiền tố HTTP_ nên
 # không thể đặt được khóa này từ bên ngoài.
 LOCAL_USER = "merchantpulse.local_user"
@@ -44,6 +46,9 @@ def users_path() -> Path:
 
 
 def users() -> dict[str, dict]:
+    if accounts.enabled():
+        with accounts.connection() as db:
+            return accounts.read_users(db)
     path = users_path()
     return json.loads(path.read_text()) if path.exists() else {}
 
@@ -78,12 +83,34 @@ def save_user(name: str, password: str, role: str) -> None:
     if not key.exists():
         write_private(key, secrets.token_hex(32))
     record = {"password": generate_password_hash(password), "role": role}
+    if accounts.enabled():
+        accounts.save(name, record["password"], role)
+        return
     write_private(users_path(), json.dumps({**users(), name: record}, indent=2) + "\n")
 
 
 def _stamp(record: dict) -> str:
-    """Đổi mật khẩu hoặc xóa người dùng làm mọi phiên cũ hết hiệu lực."""
-    return record["password"][-16:]
+    """Đổi mật khẩu, vai trò hoặc xóa người dùng làm phiên cũ hết hiệu lực."""
+    return record["password"][-16:] + record["role"]
+
+
+def set_role(name: str, role: str) -> None:
+    """Đổi quyền, giữ nguyên mật khẩu và yêu cầu các phiên cũ đăng nhập lại."""
+    if role not in ROLES:
+        raise ValueError("Quyền phải là viewer hoặc operator")
+    if accounts.enabled():
+        with accounts.connection() as db:
+            if not db.execute(
+                "UPDATE users SET role=?, updated_at=? WHERE username=? AND is_active=1",
+                (role, int(time.time()), name),
+            ).rowcount:
+                raise ValueError("Không có người dùng này")
+    else:
+        records = users()
+        if name not in records:
+            raise ValueError("Không có người dùng này")
+        records[name]["role"] = role
+        write_private(users_path(), json.dumps(records, indent=2) + "\n")
 
 
 def required() -> bool:
@@ -97,11 +124,15 @@ def from_this_machine() -> bool:
     return request.remote_addr in LOOPBACK and names <= LOOPBACK
 
 
+def lookup(name):
+    return accounts.lookup(name) if accounts.enabled() else users().get(name)
+
+
 def current_user() -> dict | None:
     if local := request.environ.get(LOCAL_USER):
         return local
     name = session.get("user") if required() else None
-    record = users().get(name) if name else None
+    record = lookup(name) if name else None
     if record and hmac.compare_digest(session.get("stamp", ""), _stamp(record)):
         return {"name": name, "role": record["role"]}
     token, given = os.getenv("MP_DASHBOARD_SERVICE_TOKEN", ""), request.headers.get("Authorization", "")
@@ -125,13 +156,21 @@ def sign_in(name: str, password: str) -> str | None:
             return "Sai quá nhiều lần. Thử lại sau một phút."
         # Ghi trước khi băm để các yêu cầu song song không vượt được giới hạn
         if len(_failures) > 1000:
-            _failures.clear()
+            for key, attempts in list(_failures.items()):
+                if now - attempts[-1] >= LOCK_SECONDS:
+                    del _failures[key]
+            if len(_failures) > 1000:
+                return "Quá nhiều yêu cầu. Thử lại sau một phút."
         _failures[name] = [*recent, now]
-    record = users().get(name)
+    record = lookup(name)
     if not check_password_hash(record["password"] if record else _dummy, password) or not record:
         return "Sai tên đăng nhập hoặc mật khẩu."
     with _lock:
         _failures.pop(name, None)
+    if accounts.enabled():
+        with accounts.connection() as db:
+            db.execute("UPDATE users SET last_login_at=? WHERE username=? AND password_hash=?",
+                       (int(time.time()), name, record["password"]))
     session.clear()
     session.permanent = True
     session.update(user=name, stamp=_stamp(record))
@@ -139,6 +178,11 @@ def sign_in(name: str, password: str) -> str | None:
 
 
 def register(app) -> None:
+    if accounts.enabled():
+        with accounts.connection() as db:
+            db.execute("SELECT id FROM invitations LIMIT 1")
+        if not os.getenv("MP_DASHBOARD_SECRET_KEY") and not users_path().with_name("session.key").exists():
+            raise RuntimeError("Thiếu khóa phiên. Chạy migrate trước khi mở dashboard.")
     app.secret_key = secret_key()
     app.config.update(
         SESSION_COOKIE_NAME="mp_session",
@@ -150,6 +194,15 @@ def register(app) -> None:
 
     @app.before_request
     def require_login():
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("Origin")
+            host = request.headers.get("X-Forwarded-Host", request.host)
+            scheme = "https" if app.config["SESSION_COOKIE_SECURE"] else "http"
+            allowed = os.getenv("MP_DASHBOARD_ORIGIN", f"{scheme}://{host}")
+            if request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") or (
+                origin and origin != allowed
+            ):
+                return jsonify(error="Nguồn yêu cầu không hợp lệ."), 403
         g.user = current_user()
         if g.user is None and not required() and request.endpoint not in OPEN:
             return jsonify(error="Bản demo chỉ mở trên máy đang chạy. Đặt MP_DASHBOARD_LOGIN=1 để dùng qua mạng."), 403
@@ -185,9 +238,38 @@ def register(app) -> None:
             return jsonify(error=error), 401
         return jsonify(user=current_user())
 
+    @app.post("/api/auth/register")
+    def register_api():
+        if not required() or not accounts.enabled() or g.user:
+            return jsonify(error="Đăng ký hiện không khả dụng."), 403
+        if request.content_length and request.content_length > 4096:
+            return jsonify(error="Dữ liệu quá lớn."), 413
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or set(body) != {"name", "password", "invitation"}:
+            return jsonify(error="Thông tin đăng ký không hợp lệ."), 400
+        name, password, token = body["name"], body["password"], body["invitation"]
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            return jsonify(error="Tên đăng nhập không hợp lệ."), 400
+        if not isinstance(password, str) or not MIN_PASSWORD <= len(password) <= 200:
+            return jsonify(error="Mật khẩu cần từ 12 đến 200 ký tự."), 400
+        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+            return jsonify(error="Mã mời không hợp lệ."), 400
+        with _lock:
+            now = time.monotonic()
+            recent = [t for t in _failures.get(":register", []) if now - t < LOCK_SECONDS]
+            if len(recent) >= 10:
+                return jsonify(error="Quá nhiều yêu cầu. Thử lại sau một phút."), 429
+            _failures[":register"] = [*recent, now]
+        error, status = accounts.redeem(name, password, token)
+        if error:
+            return jsonify(error=error), status
+        return jsonify(name=name), status
+
     @app.get("/api/auth/session")
     def session_info():
-        return jsonify(user=g.user)
+        response = jsonify(user=g.user, registration=required() and accounts.enabled())
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.post("/api/auth/logout")
     def logout():
@@ -208,13 +290,43 @@ def main() -> None:
     add = commands.add_parser("add", help="thêm người dùng hoặc đổi mật khẩu")
     add.add_argument("name")
     add.add_argument("--role", choices=ROLES, default="viewer")
+    role = commands.add_parser("role", help="đổi quyền, giữ nguyên mật khẩu")
+    role.add_argument("name")
+    role.add_argument("role", choices=ROLES)
     commands.add_parser("remove", help="xóa người dùng").add_argument("name")
     commands.add_parser("list", help="liệt kê người dùng")
+    commands.add_parser("migrate", help="Sao lưu JSON và tạo SQLite mới")
+    commands.add_parser("invite").add_argument("--hours", type=int, default=24)
     args = parser.parse_args()
+    if args.command in ("migrate", "invite") and not accounts.enabled():
+        parser.error("Cần đặt MP_DASHBOARD_AUTH_DB")
+    if args.command == "migrate":
+        count = accounts.migrate(users_path())
+        key = users_path().with_name("session.key")
+        if not key.exists():
+            write_private(key, secrets.token_hex(32))
+        print(f"Đã nhập {count} tài khoản.")
+        return
+    if args.command == "invite":
+        if not 1 <= args.hours <= 168:
+            parser.error("Thời hạn từ 1 đến 168 giờ")
+        print(accounts.invite(args.hours))
+        return
     if args.command == "list":
         for name, record in users().items():
             print(name, record["role"])
+    elif args.command == "role":
+        try:
+            set_role(args.name, args.role)
+        except ValueError as exc:
+            sys.exit(str(exc))
+        print(f"Đã đặt quyền {args.role} cho {args.name}")
     elif args.command == "remove":
+        if accounts.enabled():
+            with accounts.connection() as db:
+                if not db.execute("DELETE FROM users WHERE username=?", (args.name,)).rowcount:
+                    sys.exit("Không có người dùng này")
+            return
         remaining = users()
         if remaining.pop(args.name, None) is None:
             sys.exit("Không có người dùng này")

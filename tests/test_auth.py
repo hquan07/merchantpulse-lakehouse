@@ -4,10 +4,11 @@ import json
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from dashboard import auth
+from dashboard import accounts, auth
 from dashboard.app import app
 
 PASSWORD = "correct horse battery"
@@ -50,7 +51,7 @@ class Login(unittest.TestCase):
             response = client.open(path, method=method, json={} if method == "POST" else None)
             with self.subTest(path=path):
                 self.assertEqual(response.status_code, 401 if path.startswith("/api/") else 302)
-        self.assertEqual(client.get("/api/auth/session").json, {"user": None})
+        self.assertEqual(client.get("/api/auth/session").json, {"user": None, "registration": False})
 
     def test_client_cannot_claim_an_identity(self):
         client = self.client()
@@ -68,10 +69,35 @@ class Login(unittest.TestCase):
 
     def test_viewer_reads_but_cannot_write(self):
         client = self.client("an")
-        self.assertEqual(client.get("/api/workflow/cases").status_code, 200)
-        self.assertEqual(client.post("/api/workflow/cases", json=CASE).status_code, 403)
+        for path in ("cases", "cases?id=abc", "rules"):
+            self.assertEqual(client.get("/api/workflow/" + path).status_code, 200)
+        for path in ("cases", "preview", "rules"):
+            self.assertEqual(client.post("/api/workflow/" + path, json=CASE).status_code, 403)
         self.assertEqual(client.post("/api/auth/logout", json={}).status_code, 200)
         self.assertEqual(client.get("/api/workflow/cases").status_code, 401)
+
+    def check_role_changes(self):
+        operator = self.client("minh")
+        before = auth.users()["minh"]["password"]
+        auth.set_role("minh", "viewer")
+        self.assertEqual(auth.users()["minh"]["password"], before)
+        self.assertEqual(operator.get("/api/workflow/cases").status_code, 401)
+        viewer = self.client("minh")
+        self.assertEqual(viewer.get("/api/auth/session").json["user"]["role"], "viewer")
+        self.assertEqual(viewer.post("/api/workflow/cases", json=CASE).status_code, 403)
+        auth.set_role("minh", "operator")
+        self.assertEqual(viewer.get("/api/workflow/cases").status_code, 401)
+        self.assertEqual(self.client("minh").post("/api/workflow/cases", json=CASE).status_code, 200)
+        for name, role in (("missing", "viewer"), ("minh", "admin")):
+            with self.assertRaises(ValueError):
+                auth.set_role(name, role)
+
+    def test_role_changes_preserve_password_and_expire_old_sessions(self):
+        self.check_role_changes()
+
+    def test_sqlite_role_changes_preserve_password_and_expire_old_sessions(self):
+        self.migrate()
+        self.check_role_changes()
 
     def test_password_change_and_removal_end_existing_sessions(self):
         client = self.client("minh")
@@ -109,6 +135,61 @@ class Login(unittest.TestCase):
         with patch.dict(os.environ, MP_DASHBOARD_SERVICE_TOKEN="short"):
             headers = {"Authorization": "Bearer short"}
             self.assertEqual(client.get("/api/workflow/cases", headers=headers).status_code, 401)
+
+    def migrate(self):
+        original = auth.users()
+        env = patch.dict(os.environ, MP_DASHBOARD_AUTH_DB=str(self.root / "auth.db"))
+        env.start()
+        self.addCleanup(env.stop)
+        self.assertEqual(accounts.migrate(auth.users_path()), 2)
+        self.assertEqual(auth.users(), original)
+        self.assertEqual(next(self.root.glob("users.json.backup-*")).read_bytes(), auth.users_path().read_bytes())
+        with self.assertRaises(FileExistsError):
+            accounts.migrate(auth.users_path())
+        self.assertEqual(self.client("minh").get("/api/auth/session").json["user"]["role"], "operator")
+
+    def test_registration_and_access(self):
+        self.migrate()
+        token = accounts.invite(1)
+        body = {"name": "lan", "password": PASSWORD, "invitation": token}
+        client = self.client()
+
+        def post(data):
+            return client.post("/api/auth/register", json=data)
+
+        self.assertEqual(post({**body, "role": "operator"}).status_code, 400)
+        self.assertEqual(post({**body, "name": "minh"}).status_code, 409)
+        self.assertEqual(post({**body, "password": "short"}).status_code, 400)
+        self.assertEqual(post({**body, "invitation": accounts.invite(0)}).status_code, 400)
+        self.assertEqual(post(body).status_code, 201)
+        self.assertEqual(post({**body, "name": "bao"}).status_code, 400)
+        self.assertIsNone(client.get("/api/auth/session").json["user"])
+        self.assertEqual(self.login(client, "lan").json["user"]["role"], "viewer")
+        self.assertEqual(client.post("/api/workflow/cases", json=CASE).status_code, 403)
+        with accounts.connection() as db:
+            self.assertIsNotNone(db.execute("SELECT last_login_at FROM users WHERE username='lan'").fetchone()[0])
+            db.execute("UPDATE users SET is_active=0 WHERE username='lan'")
+        self.assertIsNone(client.get("/api/auth/session").json["user"])
+        self.assertNotIn(token.encode(), accounts.path().read_bytes())
+        self.assertNotIn(PASSWORD.encode(), accounts.path().read_bytes())
+
+    def test_concurrent_redemption(self):
+        self.migrate()
+        token = accounts.invite(1)
+
+        def register(name):
+            return self.client().post("/api/auth/register", json={
+                "name": name, "password": PASSWORD, "invitation": token
+            }).status_code
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(register, ["lan", "bao"])), [201, 400])
+        self.assertEqual(len(auth.users()), 3)
+
+    def test_cross_origin_writes_are_rejected(self):
+        client = self.client("minh")
+        for path in ("/login", "/api/auth/register", "/api/auth/logout", "/api/workflow/cases"):
+            self.assertEqual(client.post(path, headers={"Origin": "https://other.example"}).status_code, 403)
 
     def test_server_rendered_login_page(self):
         client = self.client()
