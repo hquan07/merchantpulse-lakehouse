@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from dashboard.app import app
+from dashboard.auth import local_client
 from dashboard.trino import QueryError, Trino
 
 V = "lakehouse.serving."
@@ -20,7 +21,7 @@ def main():
     cli.add_argument("--output", type=Path, required=True)
     args = cli.parse_args()
     tr = Trino()
-    client = app.test_client()
+    client = local_client(app)
     checks, samples = {}, {}
 
     def equal(name, actual, expected):

@@ -5,7 +5,6 @@ import datetime as dt
 import json
 import time
 from pathlib import Path
-from urllib.request import urlopen
 
 from dashboard.trino import QueryError, Trino
 from tools.cdc.p9_demo import save
@@ -13,6 +12,7 @@ from tools.cdc.p10_catalog import literal, source_snapshot
 from tools.cdc.p10_demo import generate, verified
 from tools.cdc.p10_merchant_acceptance import check, response
 from tools.cdc.p10_service import control, lock, read
+from tools.dashboard_api import open_api
 
 
 def main():
@@ -69,7 +69,7 @@ def main():
     allowlisted(body)
     profiles = []
     for mid, merchant in selected.items():
-        with urlopen("http://127.0.0.1:8090/api/merchant/" + mid, timeout=60) as reply:
+        with open_api("http://127.0.0.1:8090/api/merchant/" + mid, timeout=60) as reply:
             profile = json.load(reply)["profile"][0]
         assert profile["merchant_id"] == mid and profile["merchant_name"] == merchant["merchant_name"]
         profiles.append(dict(merchant_id=mid, merchant_name=profile["merchant_name"]))

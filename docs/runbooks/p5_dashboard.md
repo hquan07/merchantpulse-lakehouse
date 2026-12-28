@@ -8,7 +8,7 @@ Feature `feature/p5-01-readonly-dashboard` xếp trên `9bf516d` (P4-04). Remote
 `docs/Quan_Final_Project.md` có thay đổi dashboard do người dùng để lại trước P5; giữ nguyên,
 không đưa phần diff đó vào commit P5. P5-01 là feature có phạm vi hữu hạn, không phải nhánh phase dài hạn.
 
-MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.2 + HTML/CSS/JS**:
+MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.3 + HTML/CSS/JS**:
 Python 3.11 cùng baseline ETL, không cần Node/build frontend, server/API trong cùng process.
 Trino dùng HTTP JSON protocol qua thư viện chuẩn, không thêm driver Iceberg/MinIO.
 Dependencies được pin trong `dashboard/requirements.txt`. Chạy local bằng Flask dev server,
@@ -39,6 +39,24 @@ Mở <http://127.0.0.1:8090>. `DASHBOARD_TRINO_URL` là cấu hình phía server
 `TRINO_PORT` trong `.env` khác mặc định. Browser chỉ tải `/`, `/static/*`, `/api/*` cùng origin;
 CSP `connect-src 'self'` chặn truy cập Trino/storage trực tiếp. Không có credential storage
 trong UI hoặc API response. `Ctrl+C` dừng riêng dashboard, giữ nguyên stack/dữ liệu P4.
+
+### Đăng nhập
+
+Bản demo **không cần đăng nhập**: mở dashboard là vào thẳng, có đủ quyền, nhật ký hồ sơ ghi tên `demo`. Chế độ này chỉ nhận trình duyệt trên chính máy đang chạy; máy khác nhận 403.
+
+Muốn mở qua mạng hoặc phân biệt người dùng thì bật đăng nhập. Không có tài khoản mặc định; tạo tài khoản trên máy chạy Flask, lệnh hỏi mật khẩu:
+
+```bash
+.venv/bin/python -m dashboard.auth add TEN --role operator
+MP_DASHBOARD_LOGIN=1 ./start.sh dashboard
+```
+
+Khi bật đăng nhập:
+
+- `viewer` xem báo cáo; `operator` thêm quyền xử lý hồ sơ và đặt ngưỡng KPI. Nhật ký hồ sơ ghi tên người đang đăng nhập.
+- Phiên kéo dài 12 giờ. Sai 5 lần thì tài khoản bị khóa 60 giây.
+- Tài khoản nằm trong `.dashboard/users.json` (mật khẩu đã băm), Git bỏ qua thư mục này.
+- Máy gọi máy (giám sát, script): đặt `MP_DASHBOARD_SERVICE_TOKEN` khi chạy Flask và gửi `Authorization: Bearer ...`. Token chỉ có quyền đọc.
 
 Không cần service Compose mới: thêm **một process Python**, không JVM/Node; cache tối đa
 64 bộ kết quả, mỗi bộ bảng 25 dòng, metadata/chart tối đa 500 dòng; cache 30 giây.
@@ -91,6 +109,17 @@ Merchant 360 là snapshot mới nhất (as-is), độc lập với kỳ của b�
   Chọn Core/Switch/chênh lệch/tổng lệch nhóm để xem chuỗi ngày tương ứng và đánh dấu cột bảng nếu có.
 - Drill-down ghi filter và trang vào URL; nút Back của trình duyệt quay lại phạm vi trước đó.
   Chọn KPI chỉ đổi cách xem, không ghi dữ liệu và không thay đổi định nghĩa SQL.
+
+### Cảnh báo KPI tự động
+
+Ngưỡng lưu ở **Ngưỡng KPI theo merchant** được đánh giá lại mỗi ngày, không cần mở dashboard. Trong `daily_pipeline_dag`, bước `kpi_alerts` chạy sau khi đối soát (`quality`) đạt.
+
+- **Ngày nào được xét:** ngày đã đủ dữ liệu trong 7 ngày gần nhất và sau ngày cuối của khoảng đã chọn khi lưu ngưỡng. Ngày đủ dữ liệu mà merchant không bán gì tính là 0.
+- **Kết quả:** mỗi ngưỡng tạo tối đa một hồ sơ cho một ngày, người tạo ghi là `pipeline`. Một tin gộp gửi tới `MP_ALERT_WEBHOOK_URL`; tin có mã merchant và ngưỡng, không có số thực tế.
+- **Tắt một ngưỡng:** lưu lại ngưỡng đó với giá trị 0.
+- **Gửi tin lỗi:** bước này thử lại và báo lỗi, nhưng ngày dữ liệu vẫn hoàn tất và hồ sơ vẫn có trong dashboard. Chạy lại không gửi lần hai.
+
+Pipeline chỉ đọc `artifacts/workflow/cases.sqlite3` và ghi sự cố vào `artifacts/kpi_alerts/`; dashboard tự nhập khi có người mở. Đặt `MP_CASE_DB` ở nơi khác thì pipeline không thấy ngưỡng.
 
 ### Kiểm tra thay đổi giao diện
 
@@ -205,7 +234,7 @@ Không có profile Compose dashboard riêng; Flask là process server-side như 
 
 Theo điều chỉnh tài nguyên 12/12/2026, dự trù 256 MiB cho process Flask dashboard
 chạy trên host. Đây là ngân sách để đo, chưa phải hard limit được áp bằng Compose/systemd.
-Trino giữ trần 1800m/heap 768m. Cấu hình Spark worker mới và ngân sách streaming
+Trino khi đó giữ trần 1800m/heap 768m; từ 25/12/2026 là 2560m/heap 1024m. Cấu hình Spark worker mới và ngân sách streaming
 tương lai ở [runbook tài nguyên](../../release/v0.1.0/README.md); không thêm service dashboard/CDC ở lần này.
 
 

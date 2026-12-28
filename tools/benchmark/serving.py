@@ -16,6 +16,7 @@ from unittest.mock import patch
 import dashboard.app as api
 from code_etl.streaming.realtime import projection_rows
 from dashboard import trino
+from dashboard.auth import local_client
 from tools.insights.readiness import snapshots
 
 
@@ -62,7 +63,7 @@ def measure(fn, n, workers=1):
 
 
 def get(path):
-    with api.app.test_client() as client:
+    with local_client(api.app) as client:
         response = client.get(path)
         if response.status_code != 200:
             raise RuntimeError(f"HTTP {response.status_code}")

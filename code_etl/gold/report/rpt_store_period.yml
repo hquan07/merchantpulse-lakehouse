@@ -11,7 +11,9 @@ job:
 
 source:
   # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
-  tables: [gold.rpt_store_daily]
+  tables: [gold.rpt_store_daily, silver.fact_payment_txn]
+  # Giao dịch trễ từ 2 ngày: ngày cũ vừa nhận giao dịch cũng được tính lại (overwrite.find_late_days)
+  late_arrivals: {table: silver.fact_payment_txn, date: txn_date}
 
 target:
   overwrite_scope: periods
@@ -21,7 +23,7 @@ target:
   grain: "1 dòng / (cửa hàng, loại kỳ, ngày đầu kỳ)"
 
 params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
-  lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại
+  lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại, cộng kỳ có giao dịch trễ
 
 # SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
 # Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.
@@ -33,7 +35,7 @@ sql: |
       SELECT store_id, txn_date, merchant_id, mcc_code, branch_code, district_code, province_code,
              revenue, txn_count, failed_txn_count, refund_amount, refund_count
       FROM lakehouse.gold.rpt_store_daily
-      WHERE txn_date >= date_sub(DATE '{{ cob_dt }}', 70) AND txn_date <= DATE '{{ cob_dt }}'
+      WHERE txn_date >= date_sub(DATE '{{ recalc_first }}', 70) AND txn_date <= DATE '{{ cob_dt }}'
   ),
   -- cur: số liệu kỳ này; thuộc tính as-was lấy tại ngày cuối có giao dịch trong kỳ (max_by)
   cur AS (

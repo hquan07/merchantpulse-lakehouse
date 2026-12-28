@@ -7,7 +7,7 @@
 Dashboard read-only tại <http://127.0.0.1:8090>, 5 tab Tổng quan / Doanh thu / Merchant / Khu vực / POS.
 Nếu đã có dữ liệu P4, **không chạy lại seed/history/backfill bên dưới để mở dashboard**.
 Làm theo [runbook P5](runbooks/p5_dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
-và chạy server local. Demo dùng tháng 11/2026; dữ liệu P4 giữ nguyên. Browser gọi dashboard/API,
+và chạy server local. Dashboard mở thẳng, [đăng nhập](runbooks/p5_dashboard.md#đăng-nhập) là tùy chọn, và mặc định mở tháng mới nhất có trong Gold. Browser gọi dashboard/API,
 server đọc `lakehouse.serving` qua Trino. P6 clone sạch đã đạt cho 61 ngày; phạm vi và kiểm tra phát hành ở [baseline v0.1.0](../release/v0.1.0/README.md).
 Filter/từ khóa và trang đang xem được giữ trong URL; CSV chỉ xuất trang hiện tại tối đa 25 dòng.
 Liên kết `127.0.0.1` chỉ dùng trên máy local; xem quy trình và các giới hạn drill-down tại [runbook P5](runbooks/p5_dashboard.md#quy-trinh-nguoi-dung-nghiep-vu).
@@ -42,7 +42,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 | Idempotent | Chạy lại cùng một ngày cho kết quả y hệt, không nhân đôi dữ liệu |
 | History load | Nạp một dải dài ngày bằng một spark-submit cho mỗi tầng (`history_load_dag`) |
 | Backfill catchup | Nạp bù mỗi ngày một run của Airflow (`backfill_*`); dùng cho dải ngắn để học và chạy lại từng ngày |
-| Logical date | Ô ngày trong form Trigger của Airflow. Với dự án này, chọn D+1 lúc 12:00 để `cob_dt = D` |
+| Config `cob_dt` | Ngày dữ liệu cần chạy, truyền khi trigger: `{"cob_dt":"2026-11-30"}`. Luôn truyền rõ; ô Logical date của form Trigger không dùng để chọn ngày |
 
 ## Bản đồ
 
@@ -63,7 +63,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 | Cần có | Ghi chú |
 |---|---|
-| RAM cho Docker | Batch có tổng trần 12,33 GiB, chưa gồm tải khởi tạo; bố trí khoảng 14 GiB khi dựng batch. Ngân sách batch + dashboard + streaming tương lai 16,08 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
+| RAM cho Docker | Batch có tổng trần 13,66 GiB, chưa gồm tải khởi tạo; bố trí khoảng 15 GiB khi dựng batch. Ngân sách batch + dashboard + streaming 18,41 GiB; giữ RAM cho OS và headroom. Xem [runbook tài nguyên](../release/v0.1.0/README.md) |
 | Cấu hình local | Trước lần chạy đầu, tạo `docker/.env` từ `docker/.env.example`, thay placeholder và không commit tệp `.env` local |
 | Git Bash | Các lệnh `bash`, `<` trong tài liệu này chạy trong Git Bash, không chạy trong PowerShell |
 | DBeaver | Kiểm tra dữ liệu bằng SQL |
@@ -73,7 +73,7 @@ Port trong các bảng là mặc định; cấu hình local hiện tại có th�
 
 ### Khi nào cần nâng RAM Docker
 
-Sau điều chỉnh 12/12/2026, profile `lakehouse + batch` có tổng trần 12624 MiB (12,33 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 14 GiB cho batch cùng tải khởi tạo; kế hoạch sau baseline dùng khoảng 16,08 GiB cho cả batch/dashboard/streaming, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
+Từ khi dùng Airflow 3, profile `lakehouse + batch` có tổng trần 13984 MiB (13,66 GiB), dashboard dự trù thêm 256 MiB. Đây là tổng giới hạn container, không phải mức RAM đã được cấp hoặc luôn sử dụng. Bố trí khoảng 15 GiB cho batch cùng tải khởi tạo; cả batch, dashboard và streaming là 18,41 GiB, cộng RAM cho OS và dự phòng. Trên máy ~22,7 GiB, ưu tiên MerchantPulse và dừng có chủ đích các workload dự án khác khi cần. Đo RAM khả dụng, peak và swap trước khi nạp; không chờ tới OOM mới rà tài nguyên. Các dấu hiệu quá tải gồm:
 
 - Container bị tắt đột ngột (`docker ps -a` báo `Exited (137)`).
 - Tiến trình đứng từng đợt vài phút, hoặc Airflow đánh fail task đang chạy là zombie.
@@ -101,12 +101,13 @@ Chạy trong thư mục `docker/` (nơi có `docker-compose.yml` và `.env`):
 ```bash
 cd docker
 cp .env.example .env   # chỉ chạy lần đầu; thay placeholder trước khi khởi động
-docker compose build spark-master airflow-webserver
+docker compose build spark-master        # image Airflow lấy Spark từ image này nên phải dựng trước
+docker compose build airflow-webserver
 docker compose up -d
 docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây)
 ```
 
-`airflow-init`, `mc-init` và `source-seed` chạy một lần rồi thoát, trạng thái đúng là `Exited (0)`. `source-seed` sinh dữ liệu nguồn (bước 3) sau khi Oracle healthy và chạy lâu hơn các service còn lại: nó sinh 334 ngày giao dịch.
+`airflow-init`, `mc-init`, `postgres-accounts` và `source-seed` chạy một lần rồi thoát, trạng thái đúng là `Exited (0)`. `source-seed` sinh dữ liệu nguồn (bước 3) sau khi Oracle healthy và chạy lâu hơn các service còn lại: nó sinh 334 ngày giao dịch.
 
 | Giao diện | Địa chỉ |
 |---|---|
@@ -118,13 +119,64 @@ docker compose ps -a   # đợi các service "healthy" (Oracle mất 60-90 giây
 | Postgres ops/airflow | `localhost:5543` |
 | Oracle | `localhost:1521`, service `XEPDB1` |
 
-**Kết nối DBeaver tới Trino** (dùng cho mọi bước kiểm tra dữ liệu): tạo kết nối loại *Trino*, Host `localhost`, Port `8085`, Database/Catalog `lakehouse`, Username tùy ý (vd `trino`), không mật khẩu. Mỗi cửa sổ SQL nên chạy trước một lần:
+**Kết nối DBeaver tới Trino** (dùng cho mọi bước kiểm tra dữ liệu): tạo kết nối loại *Trino*, Host `localhost`, Port `8085`, Database/Catalog `lakehouse`, Username **`analyst`**, không mật khẩu. Tên khác bị từ chối: Trino chỉ cho phép các vai trò trong [architecture.md](architecture.md#quyền-truy-cập). Mỗi cửa sổ SQL nên chạy trước một lần:
 
 ```sql
 SET TIME ZONE 'Asia/Ho_Chi_Minh';
 ```
 
 **Kết nối DBeaver tới Postgres ops** (để xem bảng cờ `ops.flag_job_etl` ở bước 5, 6 và 9): loại *PostgreSQL*, Host `localhost`, Port `5433`, Database theo `OPS_PG_DB` (hiện tại `ops`), Username và Password là `OPS_PG_USER` / `OPS_PG_PASSWORD` trong `docker/.env`.
+
+### Nâng cấp từ bản trước
+
+Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nào đang chạy:
+
+1. Chép các biến còn thiếu từ `docker/.env.example` sang `docker/.env` (nhóm `CORE_READER_*`, `AIRFLOW_DB_*`, `ICEBERG_DB_*`, `MINIO_ETL_*`, `MINIO_CATALOG_*`, `MINIO_TRINO_*`), mỗi tài khoản một mật khẩu riêng. Thiếu biến thì Compose dừng và nêu tên biến.
+2. `docker compose build spark-master`, `docker compose build`, rồi `docker compose up -d`. Dựng Spark riêng trước vì image Airflow lấy Spark từ đó; dựng chung một lệnh thì báo `pull access denied` cho `merchant-spark`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
+3. Cài lại thư viện dashboard. Chỉ cần tạo tài khoản nếu [bật đăng nhập](runbooks/p5_dashboard.md#đăng-nhập).
+4. DBeaver đổi username Trino sang `analyst`.
+   Chạy lại [lệnh `10_ops.sql`](#cách-chính-daily_pipeline_dag) một lần: bảng cờ cũ chưa cho phép cờ `F`.
+5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`: các tiến trình này giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
+
+**Đổi sang catalog Lakekeeper.** Bản này thay `tabulario/iceberg-rest`. Dữ liệu trên MinIO không bị chép hay ghi lại, chỉ danh mục được đăng ký sang catalog mới; view được tạo lại từ định nghĩa hiện hành nên mất lịch sử phiên bản của view.
+
+1. Đợi không còn DAG nào chạy, rồi [sao lưu](#phụ-lục-c-sao-lưu-ngoài-máy).
+2. Thêm `CATALOG_ENCRYPTION_KEY` vào `docker/.env` (chuỗi ngẫu nhiên dài, ví dụ từ `openssl rand -hex 32`).
+3. Dựng image như bước 2 ở trên, rồi `docker compose up -d`. Kiểm tra bằng `docker compose logs catalog-setup`: phải có dòng `Đã tiếp quản N bảng và view từ catalog cũ`. Lỗi thì sửa nguyên nhân và chạy lại `up`: phần đã đăng ký được giữ.
+4. `docker compose restart trino airflow-scheduler`, vì hai service này chỉ đọc địa chỉ catalog lúc khởi động.
+
+*Quay lại catalog cũ:* chỉ an toàn khi **chưa có gì ghi qua catalog mới**, vì danh mục cũ dừng ở thời điểm chuyển. Dừng stack, đổi tên bảng về như cũ rồi chạy code bản trước:
+
+```bash
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$ICEBERG_DB" -c "ALTER TABLE iceberg_tables_migrated RENAME TO iceberg_tables"'
+```
+
+Đã ghi qua catalog mới thì khôi phục từ bản sao lưu ở bước 1.
+
+**Đổi sang Airflow 3.4.** Database của Airflow được nâng cấp tại chỗ, giữ lịch sử run và tài khoản.
+
+1. Đợi không còn DAG nào chạy, rồi [sao lưu](#phụ-lục-c-sao-lưu-ngoài-máy). Chép riêng database Airflow để quay lại nhanh:
+
+   ```bash
+   docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$AIRFLOW_DB"' > airflow2.dump
+   ```
+
+2. Thêm `AIRFLOW__API_AUTH__JWT_SECRET` vào `docker/.env` (ít nhất 64 ký tự: `openssl rand -hex 32`).
+3. `docker compose stop airflow-scheduler airflow-webserver`, dựng image như trên, rồi `docker compose up -d`. `airflow-init` nâng cấp database; có thêm service `airflow-dag-processor`.
+
+Khác với bản cũ: Dataset nay gọi là Asset; task không đọc được database Airflow; chạy bù dùng `airflow backfill create` thay cho `airflow dags backfill`. Ý nghĩa của ngày dữ liệu không đổi.
+
+*Quay lại Airflow 2.10:* dừng ba service Airflow, khôi phục database từ bản chép, rồi chạy code bản trước:
+
+```bash
+docker compose exec -T postgres sh -c 'dropdb -f -U "$POSTGRES_USER" "$AIRFLOW_DB" && createdb -U "$POSTGRES_USER" "$AIRFLOW_DB" && pg_restore --no-owner --no-acl -U "$POSTGRES_USER" -d "$AIRFLOW_DB"' < airflow2.dump
+```
+
+Lần `docker compose up -d` sau đó đặt lại chủ sở hữu cho database này.
+
+Đổi mật khẩu một tài khoản dịch vụ: sửa `docker/.env` rồi `docker compose up -d`.
+
+**Khóa SFTP.** Lần chạy đầu tạo khóa máy chủ và lưu trong volume; ETL chỉ nối tới đúng khóa đó. Báo lỗi khóa không khớp nghĩa là máy chủ SFTP đã khác: tìm nguyên nhân trước, không tắt kiểm tra. Chủ động đổi khóa: dừng `sftp`, xóa hai volume `sftp-host-keys` và `sftp-known-hosts`, rồi `docker compose up -d`.
 
 ## 2. Tạo bảng Iceberg
 
@@ -245,26 +297,15 @@ Hỏi trước khi sang phần thực hành: vì sao không backfill được `d
 
 Đây là lần chạy daily đầu tiên. Master chỉ nạp được ngày nguồn **đang đứng**, và nguồn vừa seed đang đứng đúng ở 2026-11-30.
 
-Với **từng DAG** trong danh sách dưới, theo đúng thứ tự: Airflow UI → bật công tắc (unpause) → ▶ **Trigger DAG w/ config** → ô **Logical date** chọn
+Với **từng DAG** trong danh sách dưới, theo đúng thứ tự: Airflow UI → bật công tắc (unpause) → ▶ **Trigger DAG w/ config** → giữ nguyên ô **Logical date**, điền ô config
 
+```json
+{"cob_dt":"2026-11-30"}
 ```
-2026-12-01 12:00
-```
 
-để trống phần config (`{}`) → **Trigger**, rồi đợi DAG xanh mới sang DAG kế tiếp (Spark chỉ có 1 slot nên chạy lần lượt).
+→ **Trigger**, rồi đợi DAG xanh mới sang DAG kế tiếp (Spark chỉ có 1 slot nên chạy lần lượt).
 
-**Việc phải làm ngay sau khi bật công tắc một DAG.** DAG có lịch hằng ngày nên Airflow tự tạo thêm một run `scheduled__...` cho ngày hôm qua *theo đồng hồ thật*. Run này không phục vụ dự án và có thể chặn run bạn vừa trigger:
-
-1. Sau khi bật công tắc và Trigger, vào UI → Browse → DAG Runs, lọc theo tên DAG.
-2. Nếu có run có Run ID bắt đầu bằng `scheduled__` mà chưa xanh, chọn và xóa nó. Chỉ xóa run `scheduled__`, giữ run `manual__`.
-
-| DAG | Nếu không xóa run `scheduled__` |
-|---|---|
-| `bronze_core_dag`, `bronze_mdm_dag` | Run đó tự fail ngay ở job ("Nguồn không đứng ở cob_dt=...") và không ghi gì. Không chặn |
-| `bronze_switch_dag` | Chờ file SFTP không tồn tại và chặn run 11-30 (`max_active_runs=2`) |
-| `silver_dim_*_dag` | Chờ một cờ Bronze không bao giờ có và chặn run 11-30 (`max_active_runs=2`, `depends_on_past`). Biểu hiện: dim đứng yên |
-
-Logical date là **ngày chạy**, không phải ngày dữ liệu: code tự lùi 1 ngày nên `cob_dt = 2026-11-30`. Airflow gán cho run trigger tay kỳ lịch trọn vẹn gần nhất trước logical date (01:00 ngày 11-30 → 01:00 ngày 12-01), và `cob_dt` là ngày bắt đầu kỳ đó theo giờ VN. Chọn 12:00 để cùng một giá trị đúng cho mọi DAG: nếu logical date sớm hơn giờ lịch của DAG (01:00 Bronze, 02:00 Silver dim) thì kỳ lùi thêm một ngày, thành `cob_dt = 2026-11-29`. Kiểm tra lại ở run đầu tiên: task `start_flag` → **Rendered Template** phải thấy `2026-11-30`.
+**Phải truyền `cob_dt`.** Các DAG này có `schedule=None`, nên Airflow không lùi về ngày hôm trước: để trống config thì `cob_dt` là chính ngày trong ô Logical date. Ví dụ Logical date `2026-12-01 12:00` với config trống chạy ngày **01/12**, không phải 30/11. `cob_dt` trong config luôn được ưu tiên. Kiểm tra lại ở run đầu tiên: task `start_flag` → **Rendered Template** phải thấy `2026-11-30`.
 
 | Thứ tự | DAG | Việc |
 |---|---|---|
@@ -394,7 +435,7 @@ Xong một DAG thì pause lại nó (công tắc) trước khi sang DAG sau.
 
 ## 7. Merchant 360 cho ngày cắt
 
-`backfill_gold_dag` và `history_load_dag` gồm 6 báo cáo, không gồm Merchant 360 vì bảng này là snapshot tổng hợp 30 ngày gần nhất. Airflow UI → `gold_mart_merchant_360_dag` → bật công tắc → ▶ **Trigger DAG w/ config** → ô **Logical date** chọn `2026-12-01 12:00`, để trống config → **Trigger**. Như ở bước 4, `cob_dt = 2026-11-30`; run `scheduled__*` chặn hàng thì xóa.
+`backfill_gold_dag` và `history_load_dag` gồm 6 báo cáo, không gồm Merchant 360 vì bảng này là snapshot tổng hợp 30 ngày gần nhất. Airflow UI → `gold_mart_merchant_360_dag` → bật công tắc → ▶ **Trigger DAG w/ config** → điền config `{"cob_dt":"2026-11-30"}` → **Trigger**.
 
 Khác với backfill, DAG hằng ngày chờ **đủ mọi cờ nguồn, kể cả dim** của cùng `cob_dt`. Mở task `check_source` để thấy từng sensor.
 
@@ -445,11 +486,44 @@ Trong DBeaver mở `lakehouse` → `serving` rồi `SELECT`, ví dụ `SELECT * 
 
 Mỗi ngày mới là một vòng: sinh nguồn → Bronze → Silver dim → Silver fact → Gold. Nguồn master bị ghi đè mỗi ngày nên **phải đi tuần tự từng ngày**, không nhảy cóc. Dưới đây `D` là ngày đang làm, bắt đầu từ `2026-12-01`.
 
+### Cách chính: `daily_pipeline_dag`
+
+Bật công tắc `daily_pipeline_dag`. DAG chạy 01:00 mỗi ngày và làm trọn một ngày: chọn ngày → sinh nguồn → tải file switch → 11 bảng Bronze → 11 Silver → 7 Gold → đối soát với nguồn (`quality`) → kiểm tra độ mới.
+
+- **Ngày do nguồn quyết định, không do đồng hồ.** Ngày đang đứng chưa xong thì chạy lại ngày đó; xong rồi thì sang ngày kế tiếp; đã tới hôm qua thì dừng. Nguồn còn chậm hơn hôm qua thì run thành công tự gọi run kế tiếp, nên **bật công tắc khi nguồn đứng ở 11-30 sẽ chạy liên tiếp từng ngày cho tới hôm qua**. Tắt công tắc để dừng sau run đang chạy.
+- **Bốn task Spark** (`spark_bronze`, `spark_silver`, `spark_gold`, `spark_switch`), mỗi task tính nhiều bảng. Xem từng bảng trong log của task hoặc bảng cờ `ops.flag_job_etl`. File switch lỗi chỉ chặn `spark_switch`, không chặn doanh thu.
+- **Lỗi:** mỗi task thử lại 2 lần, cách nhau 1 phút; thử lại thì tính lại cả nhóm. Hết lượt thì gửi cảnh báo và ghi cờ `F` cho các bảng chưa xong. Sửa xong thì Clear task lỗi, hoặc trigger lại DAG: ngày dở được làm lại.
+- **Cảnh báo:** đặt `MP_ALERT_WEBHOOK_URL` trong `docker/.env` (webhook nhận JSON `{"text": ...}`). Bỏ trống thì cảnh báo chỉ nằm trong log của task.
+- **Ngưỡng KPI:** ngưỡng merchant đã lưu trong dashboard được đánh giá sau bước `quality` và báo qua cùng webhook. Xem [runbook P5](runbooks/p5_dashboard.md#cảnh-báo-kpi-tự-động).
+- **Độ mới:** `data_freshness_dag` chạy 08:00, độc lập với pipeline, báo lỗi khi Gold cũ hơn hôm qua. Môi trường demo dừng ở ngày cũ thì để DAG này tắt hoặc tăng `MP_FRESHNESS_MAX_LAG_DAYS`.
+
+Database `ops` tạo trước bản này chưa cho phép cờ `F`. Chạy một lần, không đổi dữ liệu:
+
+```bash
+docker compose -f docker/docker-compose.yml exec postgres sh -c \
+  'psql -v ON_ERROR_STOP=1 -v ops_user="$OPS_PG_USER" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /ddl/ops/10_ops.sql'
+```
+
+Không chạy song song cách chính với cách từng DAG dưới đây trên cùng một ngày.
+
+### Đưa thay đổi CDC vào Gold
+
+Chỉ cần khi đang chạy CDC. Pipeline ngày không biết CDC vừa sửa hoặc xóa một giao dịch cũ, nên Gold của ngày đó giữ số cũ cho tới khi được tính lại.
+
+1. Tạo bảng mốc `ops.gold_sync`: chạy lại lệnh `10_ops.sql` ở trên.
+2. Bật công tắc `gold_refresh_changes_dag`. DAG chạy 30 phút một lần, tìm các ngày có giao dịch bị sửa, xóa hoặc dời ngày rồi tính lại đúng những ngày đó cùng tuần và tháng chứa chúng. Không có gì đổi thì không ghi gì.
+
+- **Lần đầu, hoặc khi mốc quá cũ:** job so toàn bộ `rpt_store_daily` với Silver nên lâu hơn các lần sau.
+- **Pipeline ngày đang chạy dở:** job bỏ lượt, lượt sau làm tiếp. DAG xanh mà Gold chưa đổi thì xem dòng "để lượt sau" trong log.
+- **Đối soát POS không đổi theo CDC**, vì đọc giao dịch từ Bronze của batch.
+
+### Cách từng DAG: khi học hoặc chạy lại một bảng
+
 **9a. Sinh nguồn cho ngày D.** Airflow UI → `source_simulate_dag` → bật công tắc (lần đầu) → ▶ **Trigger DAG** → **Trigger**, không cần đổi ô Logical date hay config: DAG này không có lịch và tự sinh **ngày kế tiếp** của nguồn (nguồn đang đứng 11-30 thì sinh 12-01).
 
 Đợi DAG xanh. Mỗi lần sinh mất khoảng 90 giây, vì generator mô phỏng lại từ 2026-01-01 để trạng thái khớp lịch sử đã seed. Nguồn master bị ghi đè, giao dịch append thêm, thêm 2 file SFTP, ghi cờ `source.*`. Chỉ đi tiến, và DAG từ chối khi Bronze ngày trước chưa đủ cờ `S`.
 
-**9b. Chạy pipeline cho ngày D.** Với từng DAG trong bảng, theo đúng thứ tự: ▶ **Trigger DAG w/ config** → ô **Logical date** chọn **D+1 lúc 12:00** (vd D = 2026-12-01 thì chọn `2026-12-02 12:00`), để trống config → **Trigger** → đợi xanh rồi sang DAG kế tiếp. Lần đầu mỗi DAG cần bật công tắc (unpause) trước; các ngày sau công tắc đã bật.
+**9b. Chạy pipeline cho ngày D.** Với từng DAG trong bảng, theo đúng thứ tự: ▶ **Trigger DAG w/ config** → điền config `{"cob_dt":"D"}` với D dạng `YYYY-MM-DD` (vd `{"cob_dt":"2026-12-01"}`) → **Trigger** → đợi xanh rồi sang DAG kế tiếp. Lần đầu mỗi DAG cần bật công tắc (unpause) trước; các ngày sau công tắc đã bật.
 
 | Tầng | Thứ tự DAG |
 |---|---|
@@ -475,11 +549,11 @@ GROUP BY 1, 2
 ORDER BY 1;
 ```
 
-Mỗi dòng đếm số bảng theo **cờ mới nhất** (`S` xong, `R` đang chạy hoặc lỗi giữa chừng). Xong cả ngày khi có `bronze S 11`, `silver S 11`, `gold S 7`.
+Mỗi dòng đếm số bảng theo **cờ mới nhất** (`S` xong, `R` đang chạy, `F` lỗi hẳn sau khi hết lượt thử lại). Xong cả ngày khi có `bronze S 11`, `silver S 11`, `gold S 7`.
 
 **9c. Ngày kế tiếp.** Đổi `D` thành `2026-12-02` rồi lặp lại 9a và 9b; cứ thế tới ngày muốn dừng. Hai thay đổi cố ý của generator xuất hiện ở 12-02 và 12-03.
 
-**Lưu ý về lịch.** Bronze, Silver, Gold vẫn có lịch hằng ngày (01:00, 02:00 … 03:30) còn nguồn không có lịch. Đồng hồ thật đi nhanh hơn ngày nguồn mô phỏng, nên run theo lịch của ngày thật sẽ fail ở Bronze (không ghi gì) hoặc đứng ở sensor Silver/Gold. Cứ xóa các run `scheduled__*` đó trên UI khi thấy (Browse → DAG Runs); run trigger tay với logical date đã chọn không bị ảnh hưởng.
+**Lưu ý về lịch.** Từng DAG Bronze, Silver, Gold không có lịch (`schedule=None`), nên chỉ chạy khi được trigger và luôn cần `cob_dt`; lịch hằng ngày nằm ở `daily_pipeline_dag`. Bốn DAG `backfill_*` ở bước 6 vẫn tự tạo run cho dải 11-21 → 11-30.
 
 ## 10. Kiểm tra cuối
 
@@ -497,9 +571,8 @@ Với D từ 2026-12-01 đến 12-03, các bảng kỳ có `latest = 2026-12-01`
 
 | Cách chạy | `cob_dt` |
 |---|---|
-| Trigger tay, ô Logical date = D lúc 12:00 (cách dùng trong tài liệu này) | D−1 |
-| Theo lịch, run lúc 01:00 ngày D | D−1 (ngày hôm trước, giờ VN) |
-| Trigger kèm config `{"cob_dt":"D"}` (hoặc khóa `logical_date`) | `D`, ưu tiên hơn ô Logical date |
+| Trigger kèm config `{"cob_dt":"D"}` (cách dùng trong tài liệu này; khóa `logical_date` cũng được nhận) | `D`, ưu tiên hơn ô Logical date |
+| Trigger tay, config trống (không nên dùng) | Ngày của ô Logical date theo giờ VN; không lùi ngày vì DAG không có lịch |
 | `backfill_*` catchup, mỗi run một ngày | ngày của run đó (giờ VN) |
 | `history_load_dag` | mỗi ngày trong 2026-01-01 → 2026-11-20 (khai báo trong file DAG), không phụ thuộc ô Logical date |
 
@@ -524,7 +597,7 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | Triệu chứng | Nguyên nhân và cách xử lý |
 |---|---|
 | DAG đã trigger nhưng không chạy | DAG đang paused: bật công tắc trên UI |
-| Silver dim đứng yên, không gì chạy | Có run `scheduled__*` chiếm `max_active_runs=2`: xóa nó trên UI (bước 4) |
+| Silver dim đứng yên, không gì chạy | Run cũ còn chờ cờ hoặc bị lỗi đang chiếm `max_active_runs=2` hay chặn `depends_on_past`: xem Browse → DAG Runs, kiểm tra `cob_dt` của run đó rồi xử lý trước khi chạy ngày mới |
 | Bronze master fail "Nguồn không đứng ở cob_dt" | Ngày chạy khác ngày nguồn đang đứng; xem cờ `source.*` trong `ops.flag_job_etl` hoặc chạy lại 9a |
 | `sim_day` fail ngay, không retry, lỗi "Nguồn từ chối sinh dữ liệu. …" | Thông báo ghi ngày yêu cầu, ngày nguồn đang đứng và cách xử lý. Bốn trường hợp: nguồn đang rỗng (`source-seed` chưa chạy xong hoặc lỗi, xem bước 3); ngày nhảy cóc hoặc lùi (chỉ sinh được ngày đang đứng hoặc ngày kế tiếp); lần sinh trước còn dở (sinh lại ngày đó); Bronze ngày D chưa xong (đủ 11 bảng Bronze của ngày D phải có cờ `S` mới sinh được D+1; với ngày cắt 2026-11-30 là sau bước 4) |
 | `source-seed` thoát với mã 137 hoặc không in "Đã seed 334 ngày" | Hết RAM (giới hạn 1g trong `docker-compose.yml`) hoặc seed lỗi: xem `docker compose logs source-seed`. Seed chạy trong một transaction nên chạy lại được; nếu hết RAM thì tăng `mem_limit` của `source-seed` |
@@ -534,12 +607,54 @@ Dựng từ môi trường sạch để nghiệm thu/release thuộc Giai đoạ
 | Task fail với log `Heartbeat recovered after ... seconds`, scheduler báo `Detected zombie job`, không có lỗi Spark | Máy đứng vài phút vì thiếu RAM (VM dùng swap). Kiểm ngân sách RAM hiện hành ở phần "Chuẩn bị máy" và runbook tài nguyên, giữ một Spark app và JVM ngắn; Trino phải healthy cho window/gate. Sửa tài nguyên rồi Clear task fail |
 | `history_load_dag` fail giữa chừng ở một tầng | Clear task đó (kèm downstream) để chạy lại cả dải của tầng; idempotent nên kết quả không đổi |
 | `bronze_switch_dag` kẹt ở `wait_files` | Chưa có file SFTP của ngày đó: chạy `source_simulate_dag` (hoặc bước 3) trước |
-| Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |
+| Sửa plugin nhưng UI vẫn DAG cũ | `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`, rồi `docker compose exec -T airflow-scheduler airflow dags reserialize` |
 | Sửa `code_etl/shared/ops/` mà task Python (`sim_day`) vẫn chạy code cũ | Plugin nạp module này khi scheduler khởi động và LocalExecutor fork task từ scheduler: `docker compose restart airflow-scheduler`. Task spark-submit không bị, vì chạy tiến trình mới |
 | Task đứng yên sau khi dừng backfill | Task mồ côi còn giữ slot `spark_pool`: trên UI chọn task đó → **Clear** |
 | Mất kết nối metadata DB khi bật nhiều DAG | Bật ít DAG một lúc, từng tầng một, không bật đồng thời nhiều DAG backfill |
 | `^M: bad interpreter` | File bị CRLF; dự án dùng LF (`.gitattributes`) |
 
+## Phụ lục C. Sao lưu ngoài máy
+
+`tools/backup.py` chép dữ liệu sang máy khác bằng [restic](https://restic.net): mã hóa trên máy này trước khi gửi, lần sau chỉ gửi phần thay đổi. Cần Docker và Python 3.11 trên máy host, stack đang chạy và **không có DAG nào đang chạy**.
+
+**Có trong bản sao:** cờ ETL, catalog Iceberg và lịch sử Airflow; database nguồn; danh mục Oracle; bucket `lakehouse` và `landing`; file SFTP; hồ sơ xử lý và tài khoản dashboard.
+
+**Không có:** `docker/.env` và khóa ký phiên dashboard (là bí mật, phải cất riêng); trạng thái Kafka và checkpoint CDC (xem [hướng dẫn CDC](../release/v0.2.0/OPERATIONS.md)); log Airflow và Trino.
+
+1. Tạo kho ở nơi khác máy này: bucket S3, hoặc máy khác có SFTP. Tool từ chối kho nằm trên chính máy này.
+2. Khai báo kho, rồi cất `RESTIC_PASSWORD` và `docker/.env` ở nơi khác. **Mất một trong hai thì không khôi phục được.**
+
+   ```bash
+   cp docker/backup.env.example docker/.env.backup && chmod 600 docker/.env.backup
+   ```
+
+3. Sao lưu và kiểm tra:
+
+   ```bash
+   python3.11 -m tools.backup run      # in mã bản sao, số bảng, số byte đã gửi
+   python3.11 -m tools.backup check    # đọc lại toàn bộ kho, so mã băm
+   ```
+
+   `prune` giữ 7 bản ngày, 4 bản tuần, 6 bản tháng; bản chưa đạt kiểm tra thì để nguyên, muốn xóa phải xóa tay.
+
+   Đặt lịch bằng `crontab -e`, sau giờ pipeline chạy xong. Lỗi thì gửi `MP_ALERT_WEBHOOK_URL` trong `docker/.env.backup`:
+
+   ```cron
+   0 6 * * *  cd /đường/dẫn/repo && python3.11 -m tools.backup run   >> .mp-runtime/backup.log 2>&1
+   0 7 * * 0  cd /đường/dẫn/repo && python3.11 -m tools.backup check >> .mp-runtime/backup.log 2>&1
+   0 8 * * 0  cd /đường/dẫn/repo && python3.11 -m tools.backup prune >> .mp-runtime/backup.log 2>&1
+   ```
+
+4. Khôi phục trên máy mới: clone đúng commit ghi trong bản sao, đặt lại `docker/.env` và `docker/.env.backup`, build image (mục 1), rồi chạy lệnh dưới. Tool chỉ ghi vào stack **trống**, không bao giờ ghi đè.
+
+   ```bash
+   python3.11 -m tools.backup restore
+   docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
+   ```
+
+   Mở dashboard và chạy lại `daily_pipeline_dag`: ngày đang đứng đã xong thì DAG sang ngày kế tiếp. Chép ra ngoài máy không thay cho diễn tập: thử khôi phục định kỳ trên một máy khác.
+
+   Diễn tập ngày 25/12/2026, kho đặt trong container riêng trên cùng máy: bản sao 316 MB mất 40 giây, phần lớn là xuất Oracle. Khôi phục vào project trống mất 130 giây; 82/82 phép kiểm tra đạt và mã băm của 29 bảng Gold, Silver, Bronze trùng bản gốc. Đổi một byte trong kho thì `check` báo lỗi. Chưa thử trên một máy khác thật.
 
 ## Kết quả P6 từ clone sạch — 12/12/2026
 

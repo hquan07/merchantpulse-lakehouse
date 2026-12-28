@@ -23,8 +23,10 @@ function stateFromUrl() {
  const candidate=q.get('tab'); tab=tabNames.includes(candidate)?candidate:'overview';
  for(const key of ['start','end','period_type','sort','search','province_code','mcc_code','merchant_id','store_id','area','geo_level','geo_code','recon_status']) if(q.has(key)) state[key]=q.get(key);
  const p=Number(q.get('page')); state.page=Number.isInteger(p)&&p>0&&p<=2000?p:1;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(state.start||'')) state.start='2026-11-01';
- if(!/^\d{4}-\d{2}-\d{2}$/.test(state.end||'')) state.end='2026-11-30';
+ // Thiếu ngày thì lấy tháng mới nhất có trong Gold; meta luôn được tải trước
+ const latest=meta.periods.find(r=>r.period_type==='M')||meta.periods[0]||{};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(state.start||'')) state.start=latest.period_start;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(state.end||'')) state.end=latest.period_end;
  Object.assign(shared,state); page=state.page;
 }
 async function get(path) {const r=await fetch(path); const body=await r.json(); if(!r.ok) throw new Error(body.error || 'Không tải được dữ liệu'); return body;}
@@ -34,12 +36,12 @@ function form() {
  const p=shared; let html='';
  if(['sales','merchant','region'].includes(tab)) {
   const periods=meta.periods.map(r=>[`${r.period_type}|${r.period_start}|${r.period_end}`,`${{D:'Ngày',W:'Tuần',M:'Tháng'}[r.period_type]} · ${r.period_start} → ${r.period_end}`]);
-  const current=`${p.period_type||'M'}|${p.start||'2026-11-01'}|${p.end||'2026-11-30'}`;
-  const preferred=periods.find(([v])=>v===current)?.[0]||periods.find(([v])=>v==='M|2026-11-01|2026-11-30')?.[0]||periods[0]?.[0];
+  const current=`${p.period_type||'M'}|${p.start||''}|${p.end||''}`;
+  const preferred=periods.find(([v])=>v===current)?.[0]||periods.find(([v])=>v.startsWith('M|'))?.[0]||periods[0]?.[0];
   if(preferred!==current) contextNotice='Màn hình này chỉ có các kỳ Gold đã tổng hợp; đã chọn kỳ có sẵn. Hãy kiểm tra khoảng ngày trước khi dùng kết quả.';
   html+=select('period','Kỳ Gold có sẵn',periods,preferred,false);
  } else {
-  html+=`<label>Từ ngày<input type="date" name="start" value="${esc(p.start||'2026-11-01')}" required></label><label>Đến ngày<input type="date" name="end" value="${esc(p.end||'2026-11-30')}" required></label>`;
+  html+=`<label>Từ ngày<input type="date" name="start" value="${esc(p.start||'')}" required></label><label>Đến ngày<input type="date" name="end" value="${esc(p.end||'')}" required></label>`;
  }
  html+=`<label>Tìm theo tên<input name="search" placeholder="Merchant, store hoặc khu vực" value="${esc(p.search||'')}" maxlength="64" autocomplete="off"></label>`;
  if(['overview','sales','region'].includes(tab)) html+=select('province_code','Tỉnh / thành',meta.provinces.map(r=>[r.province_code,`${r.province_code} · ${r.province_name}`]),p.province_code);

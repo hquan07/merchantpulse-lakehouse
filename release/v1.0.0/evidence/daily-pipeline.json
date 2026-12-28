@@ -1,0 +1,294 @@
+{
+ "timezone": "Asia/Ho_Chi_Minh",
+ "commit_days_1_to_6": "ed11879",
+ "runs": [
+  {
+   "type": "scheduled",
+   "state": "success",
+   "start": "2026-12-24 22:54:54",
+   "end": "2026-12-24 23:10:50"
+  },
+  {
+   "type": "manual",
+   "state": "success",
+   "start": "2026-12-24 23:10:51",
+   "end": "2026-12-24 23:26:29"
+  },
+  {
+   "type": "manual",
+   "state": "success",
+   "start": "2026-12-24 23:26:30",
+   "end": "2026-12-24 23:42:16"
+  },
+  {
+   "type": "manual",
+   "state": "success",
+   "start": "2026-12-24 23:42:17",
+   "end": "2026-12-24 23:56:52"
+  },
+  {
+   "type": "manual",
+   "state": "failed",
+   "start": "2026-12-24 23:56:53",
+   "end": "2026-12-25 00:08:12"
+  },
+  {
+   "type": "manual",
+   "state": "success",
+   "start": "2026-12-25 00:08:13",
+   "end": "2026-12-25 00:21:18"
+  },
+  {
+   "type": "manual",
+   "state": "success",
+   "start": "2026-12-25 00:21:19",
+   "end": "2026-12-25 00:34:52"
+  },
+  {
+   "type": "manual",
+   "state": "failed",
+   "start": "2026-12-25 00:34:52",
+   "end": "2026-12-25 00:51:09"
+  },
+  {
+   "type": "manual",
+   "state": "success",
+   "start": "2026-12-25 00:51:09",
+   "end": "2026-12-25 01:03:28"
+  }
+ ],
+ "days": {
+  "2026-12-01": [
+   {
+    "flag": "R",
+    "at": "2026-12-24 22:54:55"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-24 23:10:44"
+   }
+  ],
+  "2026-12-02": [
+   {
+    "flag": "R",
+    "at": "2026-12-24 23:10:52"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-24 23:26:25"
+   }
+  ],
+  "2026-12-03": [
+   {
+    "flag": "R",
+    "at": "2026-12-24 23:26:30"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-24 23:42:12"
+   }
+  ],
+  "2026-12-04": [
+   {
+    "flag": "R",
+    "at": "2026-12-24 23:42:17"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-24 23:56:49"
+   }
+  ],
+  "2026-12-05": [
+   {
+    "flag": "R",
+    "at": "2026-12-24 23:56:54"
+   },
+   {
+    "flag": "F",
+    "at": "2026-12-25 00:00:27"
+   },
+   {
+    "flag": "R",
+    "at": "2026-12-25 00:08:14"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-25 00:21:15"
+   }
+  ],
+  "2026-12-06": [
+   {
+    "flag": "R",
+    "at": "2026-12-25 00:21:20"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-25 00:34:48"
+   }
+  ],
+  "2026-12-07": [
+   {
+    "flag": "R",
+    "at": "2026-12-25 00:34:53"
+   },
+   {
+    "flag": "F",
+    "at": "2026-12-25 00:51:06"
+   },
+   {
+    "flag": "R",
+    "at": "2026-12-25 00:51:10"
+   },
+   {
+    "flag": "S",
+    "at": "2026-12-25 01:03:24"
+   }
+  ]
+ },
+ "quality": {
+  "2026-12-01": {
+   "passed": true,
+   "checks": 82
+  },
+  "2026-12-02": {
+   "passed": true,
+   "checks": 82
+  },
+  "2026-12-03": {
+   "passed": true,
+   "checks": 82
+  },
+  "2026-12-04": {
+   "passed": true,
+   "checks": 82
+  },
+  "2026-12-05": {
+   "passed": true,
+   "checks": 82
+  },
+  "2026-12-06": {
+   "passed": true,
+   "checks": 82
+  },
+  "2026-12-07": {
+   "passed": true,
+   "checks": 82
+  }
+ },
+ "fault": {
+  "injected": "sftp container stopped 23:58:17, restored 00:08:13",
+  "attempts": [
+   "23:58:21",
+   "23:59:24",
+   "00:00:26"
+  ],
+  "alert_received": "00:00:27"
+ },
+ "upgrade": {
+  "before_after_identical": true,
+  "tables": [
+   [
+    "gold.mart_merchant_360",
+    "19480",
+    "7"
+   ],
+   [
+    "gold.rpt_merchant_period",
+    "25280",
+    "13"
+   ],
+   [
+    "gold.rpt_merchant_rank_mcc",
+    "25280",
+    "13"
+   ],
+   [
+    "gold.rpt_pos_recon_daily",
+    "8964",
+    "8"
+   ],
+   [
+    "gold.rpt_region_period",
+    "1716",
+    "13"
+   ],
+   [
+    "gold.rpt_store_daily",
+    "44256",
+    "9"
+   ],
+   [
+    "gold.rpt_store_period",
+    "68692",
+    "13"
+   ],
+   [
+    "silver.dim_merchant",
+    "2861",
+    "1"
+   ],
+   [
+    "silver.dim_store",
+    "11788",
+    "1"
+   ],
+   [
+    "silver.fact_payment_txn",
+    "148962",
+    "18"
+   ],
+   [
+    "silver.fact_pos_recon",
+    "29379",
+    "8"
+   ],
+   [
+    "silver.fact_settlement",
+    "17170",
+    "9"
+   ],
+   [
+    "revenue",
+    "52557757000.00",
+    "2026-11-28",
+    "2026-12-06",
+    "9"
+   ],
+   [
+    "dup_txn",
+    "0.00",
+    "",
+    "",
+    "0"
+   ]
+  ]
+ },
+ "trino_roles": [
+  "PASS someone | SELECT count(*) n FROM lakehouse.gold.rpt_store_daily",
+  "PASS someone | SELECT count(*) n FROM lakehouse.serving.v_batch_coverage",
+  "PASS trino | SELECT count(*) n FROM system.runtime.queries",
+  "PASS merchantpulse_dashboard | SELECT count(*) n FROM lakehouse.serving.v_store_sales_daily",
+  "PASS merchantpulse_dashboard | SELECT count(*) n FROM lakehouse.serving.v_gold_freshness",
+  "PASS merchantpulse_dashboard | SELECT count(*) n FROM lakehouse.gold.rpt_store_daily",
+  "PASS merchantpulse_dashboard | SELECT count(*) n FROM lakehouse.silver.dim_merchant",
+  "PASS analyst | SELECT count(*) n FROM lakehouse.silver.dim_merchant",
+  "PASS analyst | SELECT count(*) n FROM lakehouse.serving.v_merchant_360_latest",
+  "PASS analyst | SELECT owner_phone FROM lakehouse.silver.dim_merchant LIMIT 1",
+  "PASS analyst | SELECT owner_name FROM lakehouse.bronze.core_merchant LIMIT 1",
+  "PASS ml_readiness_observer | SELECT count(*) n FROM lakehouse.gold.\"rpt_store_daily$snapshots\"",
+  "PASS ml_readiness_observer | SELECT count(*) n FROM system.runtime.queries",
+  "PASS p4-quality | SELECT count(*) n FROM lakehouse.bronze.core_payment_txn",
+  "PASS someone | CREATE VIEW lakehouse.serving.v_role_probe AS SELECT 1 x",
+  "PASS analyst | CREATE VIEW lakehouse.serving.v_role_probe AS SELECT 1 x",
+  "PASS analyst | DELETE FROM lakehouse.gold.rpt_store_daily WHERE false",
+  "PASS merchantpulse_dashboard | DELETE FROM lakehouse.gold.rpt_store_daily WHERE false",
+  "PASS p4-quality | DELETE FROM lakehouse.gold.rpt_store_daily WHERE false",
+  "PASS p4-quality | CREATE TABLE lakehouse.silver.role_probe (x integer)",
+  "PASS ml_publisher | CREATE TABLE lakehouse.gold.role_probe (x integer)"
+ ],
+ "commit_day_7": {
+  "first_attempt": "74d040a, failed: artifacts/ missing on a fresh checkout",
+  "rerun": "d5aae8c"
+ },
+ "day_7_rerun_changed_tables": false
+}

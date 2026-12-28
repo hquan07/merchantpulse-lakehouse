@@ -59,11 +59,12 @@ class Probe:
             ]
         except Exception as error:
             log("probe_failed", target=self.name, error_class=type(error).__name__)
-            self.samples = [probes.emit("mp_target_up", 0, target=self.name)]
-        self.samples.append(
-            probes.emit("mp_target_probe_duration_seconds", time.monotonic() - started, target=self.name)
-        )
+            self.samples = None  # a slow probe tries again at the next scrape, not after its whole interval
         self.observed = time.monotonic()
+        duration = probes.emit("mp_target_probe_duration_seconds", self.observed - started, target=self.name)
+        if self.samples is None:
+            return [*result, probes.emit("mp_target_up", 0, target=self.name), duration]
+        self.samples.append(duration)
         return result + self.samples
 
 
@@ -78,7 +79,7 @@ def configured_probes():
     slow = max(60, int(env("SLOW_INTERVAL_SECONDS") or "300"))
     specs = [
         Probe("batch", bool(api), lambda: probes.batch(api, schedule, hour)),
-        Probe("cdc", bool(api), lambda: probes.cdc(api)),
+        Probe("cdc", bool(api) and env("CDC_ENABLED") != "0", lambda: probes.cdc(api)),
         Probe("insights", bool(api), lambda: probes.insights(api)),
         Probe("insights_evaluation", bool(api) and enabled("EVALUATION_ENABLED"), lambda: probes.evaluation(api), slow),
         Probe("trino", bool(trino), lambda: probes.trino_cluster(Trino(trino, user))),

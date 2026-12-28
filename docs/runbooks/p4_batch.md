@@ -150,7 +150,7 @@ Các phép so sánh SQL timestamp Trino phải dùng `AT TIME ZONE 'Asia/Ho_Chi_
 |---|---|
 | Oracle ORA-01017 dù service healthy | Kiểm boolean khớp biến môi trường client/Oracle; không in password. Nếu docker/.env và Compose đã đúng nhưng container cũ lệch, chờ run dừng rồi `up -d --no-deps --force-recreate airflow-scheduler airflow-webserver`. `restart` không cập nhật env; không reset tài khoản hoặc seed |
 | Spark driver -9 | Xem log, RAM/swap, giới hạn scheduler 2000m; giữ 1 Spark app, JVM ngắn. Không tự dừng các dự án khác. Retry cùng window; không reset nguồn |
-| Trino ngắt kết nối giữa gate | Kiểm OOMKilled/health trước; trần 1200m đã OOM, P4 dùng 1800m với heap 768m. Khởi động lại riêng Trino rồi Clear quality; không cần ETL lại. GET có retry hữu hạn, POST không tự gửi lại |
+| Trino ngắt kết nối giữa gate | Kiểm OOMKilled/health trước; trần 1200m, rồi 1800m/heap 768m đều đã OOM; nay dùng 2560m/heap 1024m và Trino tự bật lại. Mã thoát 137 là chạm trần container, mã 3 là hết heap. Chờ Trino healthy rồi Clear quality; không cần ETL lại. GET có retry hữu hạn, POST không tự gửi lại |
 | SFTP thiếu/sai header/trailer/kiểu/khóa | Không ghi Bronze khi vi phạm; kiểm file nguồn và landing đã nhận. Landing bất biến, retry dùng lại file đã có kể cả SFTP tạm mất. Không ghi đè lịch sử để ép gate qua |
 | SCD2 chạy lùi hoặc snapshot cùng ngày đã bị đổi | Dừng và đối chiếu snapshot Bronze ban đầu. Dùng đúng snapshot để retry; không `--rebuild` trên dữ liệu hiện tại |
 | Gate count/sum/chi tiết fail | Xem tên check trong JSON/log, kiểm ngày VN, boundary, late arrival và grain. Không đánh đồng POS mismatch cố ý với lỗi gate |

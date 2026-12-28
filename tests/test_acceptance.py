@@ -112,28 +112,33 @@ class SchedulerTests(unittest.TestCase):
         self.addCleanup(db.close)
         db.executescript("""
           CREATE TABLE dag_run(id,run_id,run_type,state,dag_id);
-          CREATE TABLE dagrun_dataset_event(dag_run_id,event_id);
-          CREATE TABLE dataset_event(id,dataset_id);
-          CREATE TABLE dataset(id,uri);
-          CREATE TABLE task_instance(dag_id,run_id,task_id,state);
+          CREATE TABLE dagrun_asset_event(dag_run_id,event_id);
+          CREATE TABLE asset_event(id,asset_id);
+          CREATE TABLE asset(id,uri);
+          CREATE TABLE task_instance(dag_id,run_id,task_id,state,working_set);
         """)
-        db.executemany("INSERT INTO dataset VALUES (?,?)", enumerate(sorted(DATASETS)))
+        db.executemany("INSERT INTO asset VALUES (?,?)", enumerate(sorted(DATASETS)))
         for n in (1, 2):
-            db.execute("INSERT INTO dag_run VALUES (?,?, 'dataset_triggered','success',?)", (n, str(n), DAG))
+            db.execute("INSERT INTO dag_run VALUES (?,?, 'asset_triggered','success',?)", (n, str(n), DAG))
             for i in range(3):
-                db.execute("INSERT INTO dataset_event VALUES (?,?)", (3 * n + i, i))
-                db.execute("INSERT INTO dagrun_dataset_event VALUES (?,?)", (n, 3 * n + i))
-            db.executemany("INSERT INTO task_instance VALUES (?,?,?,'success')", [(DAG, str(n), s) for s in STAGES])
+                db.execute("INSERT INTO asset_event VALUES (?,?)", (3 * n + i, i))
+                db.execute("INSERT INTO dagrun_asset_event VALUES (?,?)", (n, 3 * n + i))
+            db.executemany("INSERT INTO task_instance VALUES (?,?,?,'success',1)", [(DAG, str(n), s) for s in STAGES])
 
     def test_two_complete_runs(self):
         self.assertEqual(scheduler(self.db), ["1", "2"])
 
+    def test_a_retried_stage_counts_once(self):
+        # Airflow 3 keeps every earlier attempt as its own row.
+        self.db.execute("INSERT INTO task_instance VALUES (?,'1','train','failed',NULL)", (DAG,))
+        self.assertEqual(scheduler(self.db), ["1", "2"])
+
     def test_reused_event(self):
-        self.db.execute("UPDATE dagrun_dataset_event SET event_id=3 WHERE event_id=6")
+        self.db.execute("UPDATE dagrun_asset_event SET event_id=3 WHERE event_id=6")
         self.assertRaises(ValueError, scheduler, self.db)
 
     def test_wrong_dataset(self):
-        self.db.execute("UPDATE dataset SET uri='unknown' WHERE id=1")
+        self.db.execute("UPDATE asset SET uri='unknown' WHERE id=1")
         self.assertRaises(ValueError, scheduler, self.db)
 
     def test_manual_run(self):

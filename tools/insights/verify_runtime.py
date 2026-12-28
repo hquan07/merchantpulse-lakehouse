@@ -6,9 +6,9 @@ import argparse
 import json
 import time
 from pathlib import Path
-from urllib.request import urlopen
 
 from dashboard.trino import QueryError, Trino
+from tools.dashboard_api import open_api
 from tools.insights.publish import execute, literal
 from tools.insights.readiness import snapshots
 
@@ -24,7 +24,7 @@ def main():
     assert snapshots(q) == expected
 
     def fetch(path):
-        with urlopen("http://127.0.0.1:8096" + path, timeout=50) as response:
+        with open_api("http://127.0.0.1:8096" + path, timeout=50) as response:
             return dict(status_code=response.status, body=json.load(response))
 
     def metadata():

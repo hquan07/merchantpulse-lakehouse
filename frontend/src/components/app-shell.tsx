@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AccessMode, UserMenu } from "./auth-gate";
 import { FreshnessCenter } from "./freshness-center";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -113,9 +114,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <div className="topbar-tools">
             <FreshnessCenter />
-            <span className="readonly">
-              <span /> Chỉ đọc
-            </span>
+            <AccessMode />
+            <UserMenu />
           </div>
         </header>
         <main id="main" tabIndex={-1}>

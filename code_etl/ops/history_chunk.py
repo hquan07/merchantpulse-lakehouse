@@ -1,13 +1,14 @@
 """Replay a bounded history chunk from existing sources without simulating source days."""
+
 from __future__ import annotations
 
 import argparse
 import os
+import sys
 from contextlib import closing
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
-import sys
 
 from code_etl.bronze.base_job.ingestion_jdbc import IngestionJdbcJob
 from code_etl.ops.batch_window import bounded_days
@@ -41,6 +42,7 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
             flags.require_source(source, snapshot, current=True)
         # Only an immutable seed with a known cutoff qualifies. Do not infer a seal from max(created_at).
         import yaml
+
         config_path = Path(__file__).resolve().parents[2] / "data_generator/config.yml"
         cfg = yaml.safe_load(config_path.read_text())
         if snapshot != date.fromisoformat(cfg["cutoff_date"]):
@@ -51,14 +53,19 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
             raise ValueError(f"{table} missing at snapshot {snapshot}")
     # D-1 POS needs both days. A later window can refresh the preceding day's reconciliation.
     previous = start - ONE_DAY
-    pos_start = start if (
-        previous >= date.fromisoformat(HISTORY_START_DATE)
-        and flags.latest_statuses("bronze", previous).get("core_payment_txn") == "S"
-        and flags.latest_statuses("bronze", previous).get("switch_pos") == "S"
-    ) else start + ONE_DAY
+    pos_start = (
+        start
+        if (
+            previous >= date.fromisoformat(HISTORY_START_DATE)
+            and flags.latest_statuses("bronze", previous).get("core_payment_txn") == "S"
+            and flags.latest_statuses("bronze", previous).get("switch_pos") == "S"
+        )
+        else start + ONE_DAY
+    )
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "airflow/plugins"))
     from sftp_fetch import fetch_range_to_landing
+
     fetch_range_to_landing(str(start), str(end))
 
     spark = get_spark("p4-history-chunk")
@@ -68,8 +75,7 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
 
     def build_job(config, first, last, *, sql_suffix=""):
         spec = load_job_spec(config)
-        params = {**spec.raw.get("params", {}), "cob_dt_start": str(first),
-                  "cob_dt_prev_start": str(first - ONE_DAY)}
+        params = {**spec.raw.get("params", {}), "cob_dt_start": str(first), "cob_dt_prev_start": str(first - ONE_DAY)}
         raw = {**spec.raw, "params": params, "sql": spec.raw["sql"] + sql_suffix}
         return job_class(spec.type)(replace(spec, raw=raw), JobContext(spark, last, False, run_id))
 
@@ -83,9 +89,11 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
             from pyspark.sql import functions as F
 
             frame = job._read_jdbc("postgres_core").withColumn("cob_dt", F.to_date("created_at"))
-            frame = frame.withColumn("_source", F.lit("postgres_core")).withColumn(
-                "_ingested_at", F.current_timestamp()
-            ).cache()
+            frame = (
+                frame.withColumn("_source", F.lit("postgres_core"))
+                .withColumn("_ingested_at", F.current_timestamp())
+                .cache()
+            )
             try:
                 require_unique(frame, ["txn_id"], job.target)
                 frame.writeTo(job.target).overwrite(F.col("cob_dt").between(first, last))
@@ -106,6 +114,7 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
         run("bronze/core/payment_txn.yml", start, payment_end, sql_suffix=tail_filter)
 
         from code_etl.bronze.base_job.ingestion_file import IngestionFileJob
+
         for config in ("bronze/switch/pos.yml", "bronze/switch/settlement.yml"):
             spec = load_job_spec(config)
             for day in days:
@@ -119,17 +128,13 @@ def replay(start, end, snapshot, *, cutoff_tail=False):
         run("silver/fact/fact_payment_txn.yml", start, payment_end)
         run("silver/fact/fact_settlement.yml", start, end)
         if pos_start <= payment_end:
-            from pyspark.sql import functions as F
-
             first_event = pos_start - ONE_DAY
             days_processed = [pos_start + timedelta(days=i) for i in range((payment_end - pos_start).days + 1)]
             for config in ("silver/fact/fact_pos_recon.yml", "gold/report/rpt_pos_recon_daily.yml"):
                 job = build_job(config, pos_start, payment_end)
                 for day in days_processed:
                     flags.write_flag("history_chunk", job.spec.schema, job.spec.table, day, "R", run_id)
-                job.read_sql().writeTo(job.target).overwrite(F.col("txn_date").between(
-                    first_event, payment_end - ONE_DAY
-                ))
+                job.run()  # cob_dt_prev_start in params widens the replaced scope to the whole chunk
                 for day in days_processed:
                     flags.write_flag("history_chunk", job.spec.schema, job.spec.table, day, "S", run_id)
                 print("DONE", job.spec.table_id, first_event, payment_end - ONE_DAY, flush=True)

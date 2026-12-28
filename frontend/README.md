@@ -37,7 +37,7 @@ npm ci
 npm run dev
 ```
 
-Mở http://127.0.0.1:8092. Browser chỉ gọi API cùng origin. `API_INTERNAL_URL` mặc định `http://127.0.0.1:8090`; nếu đổi, đặt biến đó cho cả build/config load và quá trình chạy. Không dùng `NEXT_PUBLIC_` cho upstream.
+Mở http://127.0.0.1:8092. Bản demo không cần đăng nhập; cách bật ở [runbook P5](../docs/runbooks/p5_dashboard.md#đăng-nhập). Browser chỉ gọi API cùng origin. `API_INTERNAL_URL` mặc định `http://127.0.0.1:8090`; nếu đổi, đặt biến đó cho cả build/config load và quá trình chạy. Không dùng `NEXT_PUBLIC_` cho upstream.
 
 Bản production:
 
@@ -206,3 +206,73 @@ Trang Merchant gom ba chế độ doanh thu/tăng trưởng/suy giảm vào kh�
 Phân tích merchant ưu tiên bảng cảnh báo trước biểu đồ và heatmap thu gọn. **Cảnh báo đang xử lý** đọc các sự kiện Đã xác nhận/Đang xử lý của run hiện tại từ localStorage. Ghi chú cũ vẫn đọc được. Dữ liệu này chỉ tồn tại trên trình duyệt đã lưu. Bộ lọc, chế độ, sort và trang insight đồng bộ URL và hỗ trợ Back/Forward. Merchant 360 đặt cảnh báo và xu hướng trước phần chỉ số bổ sung.
 
 Công cụ trục Y và phạm vi nằm trong **Tùy chỉnh biểu đồ**. Zoom, khôi phục, tải PNG/SVG/CSV và phóng to tiếp tục sử dụng chung cho các biểu đồ.
+
+## Đăng nhập và đăng ký bằng mã mời
+
+Mặc định demo local mở trực tiếp. Đặt `MP_DASHBOARD_LOGIN=1` để yêu cầu đăng nhập.
+Nếu chỉ bật đăng nhập, Flask tiếp tục dùng JSON. Để bật đăng ký, cấu hình thêm SQLite.
+
+Chạy từ thư mục gốc, trong môi trường Python của dự án. Tạm dừng Flask và các lệnh
+quản lý tài khoản trước khi chuyển đổi. Dùng cùng cấu hình cho CLI và Flask.
+
+```bash
+export MP_DASHBOARD_LOGIN=1
+export MP_DASHBOARD_AUTH_DB="$PWD/.dashboard/auth.sqlite3"
+export MP_DASHBOARD_ORIGIN=http://127.0.0.1:8092
+python -m dashboard.auth migrate
+python -m dashboard.auth list
+python -m dashboard.auth invite --hours 24
+```
+
+- `migrate` tạo DB mới, từ chối ghi đè và sao lưu JSON cạnh file gốc. Nguồn mặc định là
+  `.dashboard/users.json`, tùy chỉnh bằng `MP_DASHBOARD_USERS`. Kiểm tra số lượng và
+  vai trò trước khi mở Flask. Với hệ thống mới, lệnh tạo DB rỗng.
+- Khởi động lại Flask với các biến trên. Mở dashboard Next.js, chọn **Đăng ký**.
+  Mã mời chỉ hiển thị khi tạo, dùng một lần, hiệu lực 1–168 giờ. Gửi riêng cho người nhận.
+  Đăng ký thành công tạo tài khoản `viewer`. Sau đó đăng nhập bằng tên và mật khẩu.
+- Quản trị viên dùng `.venv/bin/python -m dashboard.auth add TEN --role operator`
+  từ thư mục gốc để tạo hoặc thay mật khẩu. Đổi riêng quyền bằng
+  `.venv/bin/python -m dashboard.auth role TEN operator` hoặc `role TEN viewer`,
+  giữ nguyên mật khẩu. Dùng cùng `MP_DASHBOARD_AUTH_DB` với Flask để cập nhật đúng
+  kho tài khoản. Lệnh `remove TEN` xóa tài khoản. Thay mật khẩu, đổi vai trò hoặc
+  xóa tài khoản làm phiên cũ hết hiệu lực, cần đăng nhập lại.
+- Khi dùng HTTPS, đặt `MP_DASHBOARD_HTTPS=1` và đổi `MP_DASHBOARD_ORIGIN` thành
+  origin HTTPS của dashboard. Proxy cần giữ nguyên Origin và giới hạn truy cập trực
+  tiếp Flask. Giới hạn tần suất hiện áp dụng trong từng tiến trình Flask.
+- Sao lưu SQLite khi Flask đã dừng, cùng `session.key` cạnh JSON hoặc khóa cấu hình
+  `MP_DASHBOARD_SECRET_KEY`. Khôi phục vào thư mục riêng, kiểm tra bằng `list` rồi
+  trỏ cấu hình về bản đã kiểm tra. Bản JSON cũ chỉ chứa tài khoản trước chuyển đổi.
+- Kiểm thử trình duyệt trên DB riêng bằng `node tests/auth-live.mjs` từ `frontend`,
+  với `MP_AUTH_TEST_ORIGIN` và `MP_AUTH_TEST_INVITE` (mã mời mới cho từng lần chạy).
+  Bài kiểm thử tạo tài khoản và sử dụng mã mời.
+
+### Quyền trên giao diện
+
+Nhãn trên đầu mỗi trang lấy từ phiên API, hiển thị **Chỉ xem**, **Vận hành** hoặc
+**Demo local**. Vai trò được quản lý bằng CLI trên máy chạy Flask. Người dùng không
+chuyển quyền bằng cách bấm nhãn hoặc gửi vai trò trong yêu cầu đăng ký.
+
+| Thao tác                                             | Chỉ xem (`viewer`) | Vận hành (`operator`) |
+| ---------------------------------------------------- | ------------------ | --------------------- |
+| Xem báo cáo, lọc, sắp xếp, tải dữ liệu đang xem      | Có                 | Có                    |
+| Xem cảnh báo, hồ sơ, ghi chú và lịch sử              | Có                 | Có                    |
+| Nhận xử lý, đổi trạng thái, phụ trách và lưu ghi chú | Không              | Có                    |
+| Đọc ngưỡng KPI đã lưu                                | Có                 | Có                    |
+| Xem trước tác động, tạo hoặc cập nhật ngưỡng KPI     | Không              | Có                    |
+
+Với `viewer`, nội dung hồ sơ chỉ cho đọc và không hiển thị nút ghi, phần ngưỡng
+chỉ hiện các bản đã lưu. API vẫn kiểm tra quyền cho mọi yêu cầu ghi và trả 403
+khi tài khoản không đủ quyền. Phiên hết hiệu lực trả 401 và giao diện quay về đăng nhập.
+Demo local có quyền vận hành và ghi nhật ký dưới tên `demo`, chỉ dùng khi tắt yêu
+cầu đăng nhập trên máy local. Các bộ lọc đã lưu, watchlist và lựa chọn biểu đồ vẫn
+là tùy chọn cá nhân trên trình duyệt, không ghi vào hồ sơ nghiệp vụ trên máy chủ.
+
+Giữ cấu hình khi khởi động lại phiên bản có đăng nhập và SQLite đã chuyển đổi.
+Không chạy lại `migrate` trên DB đang dùng.
+
+```bash
+export MP_DASHBOARD_LOGIN=1
+export MP_DASHBOARD_AUTH_DB="$PWD/.dashboard/auth.sqlite3"
+export MP_DASHBOARD_ORIGIN=http://127.0.0.1:8092
+./start.sh dashboard
+```

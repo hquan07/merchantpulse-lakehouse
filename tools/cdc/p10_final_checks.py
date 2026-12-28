@@ -5,10 +5,10 @@ import datetime as dt
 import json
 import time
 from pathlib import Path
-from urllib.request import urlopen
 
 from tools.cdc.p9_demo import save
 from tools.cdc.p10_demo import generate, publish, verified
+from tools.dashboard_api import open_api
 
 p = argparse.ArgumentParser()
 p.add_argument("--session", type=Path, required=True)
@@ -24,7 +24,7 @@ created = dt.datetime.fromisoformat(
     )
 )
 proof = publish(d)
-with urlopen("http://127.0.0.1:28090/api/dashboard/realtime?window_minutes=15", timeout=10) as response:
+with open_api("http://127.0.0.1:28090/api/dashboard/realtime?window_minutes=15", timeout=10) as response:
     api = json.load(response)
 assert api["status"] == "fresh" and api["data"]["transaction_count"] >= 2, api
 latency = (dt.datetime.now(dt.UTC) - created).total_seconds()
@@ -42,7 +42,7 @@ except RuntimeError:
 else:
     raise AssertionError("Failpoint did not fire")
 d.spark("projection-recover", "tools/cdc/p10_projection.py", "/evidence/progress-proof.json")
-with urlopen("http://127.0.0.1:28090/api/dashboard/realtime?window_minutes=15", timeout=10) as response:
+with open_api("http://127.0.0.1:28090/api/dashboard/realtime?window_minutes=15", timeout=10) as response:
     after = json.load(response)
 assert api["data"] == after["data"]
 evidence = {

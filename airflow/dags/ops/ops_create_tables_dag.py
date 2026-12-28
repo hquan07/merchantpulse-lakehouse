@@ -1,7 +1,7 @@
 """Tạo namespace/bảng Iceberg từ ddl/lakehouse (idempotent). Chạy tay sau khi dựng stack hoặc thêm DDL."""
 from __future__ import annotations
 
-from airflow import DAG
+from airflow.sdk import DAG
 
 from common import DEFAULT_ARGS, START_DATE
 from spark_task import make_spark_submit

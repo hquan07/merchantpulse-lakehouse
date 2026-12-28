@@ -1,9 +1,9 @@
-import { chromium } from "@playwright/test";
+import { launch } from "./live-browser.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 
 const origin = process.env.INSIGHTS_BASE_URL || "http://127.0.0.1:8097";
-const browser = await chromium.launch({ headless: true });
+const browser = await launch({ headless: true });
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },

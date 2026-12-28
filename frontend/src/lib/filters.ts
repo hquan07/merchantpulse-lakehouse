@@ -20,8 +20,8 @@ export function normalize(
   }
   const preferred =
     meta.periods.find((p) => p.period_type === "M") || meta.periods[0];
-  filters.start ||= String(preferred?.period_start || "2026-11-01");
-  filters.end ||= String(preferred?.period_end || "2026-11-30");
+  filters.start ||= String(preferred?.period_start || "");
+  filters.end ||= String(preferred?.period_end || "");
   filters.period_type ||= String(preferred?.period_type || "M");
   filters.page ||= "1";
   filters.sort ||= Object.keys(screens[tab].sort)[0];

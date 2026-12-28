@@ -12,6 +12,8 @@ import os
 import time
 from datetime import date, timedelta
 
+from code_etl.shared.utils.sftp import connect
+
 FILE_TYPES = ("pos_switch", "settlement")
 
 
@@ -40,8 +42,6 @@ def _exists(s3, bucket: str, key: str) -> bool:
 
 def fetch_to_landing(cob_dt: str, timeout_s: int = 300, poll_s: int = 10) -> list[str]:
     """Trả danh sách key đã nằm ở landing; raise TimeoutError nếu thiếu file sau timeout_s."""
-    import paramiko
-
     day = date.fromisoformat(cob_dt)
     compact = f"{day:%Y%m%d}"
     s3 = _s3()
@@ -57,10 +57,7 @@ def fetch_to_landing(cob_dt: str, timeout_s: int = 300, poll_s: int = 10) -> lis
     deadline = time.time() + timeout_s
 
     while pending:
-        transport = paramiko.Transport((os.environ["SFTP_HOST"], 22))
-        transport.connect(username=os.environ["SFTP_USER"], password=os.environ["SFTP_PASSWORD"])
-        sftp = paramiko.SFTPClient.from_transport(transport)
-        try:
+        with connect() as sftp:
             for ftype in list(pending):
                 name = f"{ftype}_{compact}.csv"
                 key = f"sftp/{ftype}/dt={cob_dt}/{name}"
@@ -77,9 +74,6 @@ def fetch_to_landing(cob_dt: str, timeout_s: int = 300, poll_s: int = 10) -> lis
                 s3.put_object(Bucket=bucket, Key=key, Body=buf.getvalue())
                 done.append(key)
                 pending.remove(ftype)
-        finally:
-            sftp.close()
-            transport.close()
         if pending:
             if time.time() >= deadline:
                 raise TimeoutError(

@@ -89,7 +89,8 @@ flowchart LR
 
 Silver enrichment được consumer thực hiện từ dimension PIT hiện có; Bronze/state/
 Silver/checkpoint commit riêng và retry khi lỗi. Raw Bronze không được overwrite.
-CDC **chưa có contract refresh Gold/dashboard**. Không suy ra KPI realtime từ trace.
+Thay đổi của ngày cũ vào Gold qua `gold_refresh_changes_dag`, 30 phút một lần, không phải realtime;
+xem [cách bật](../../docs/how_to_run.md#đưa-thay-đổi-cdc-vào-gold). Không suy ra KPI realtime từ trace.
 Batch không tham gia lock consumer: operator phải dừng lịch/manual fact writer
 trước khi bật CDC trên lakehouse hiện hữu. Demo P9 không có batch writer nên cô lập
 quyền ghi bằng project. Không chạy hai consumer/replay cùng lúc trên một sink.
@@ -107,8 +108,8 @@ git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/
 cd /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
 git status --short
 # Chỉ build khi chưa có image local; không khởi động service baseline.
-docker build -t merchant-spark:3.5.0-py311-v0.2.0 docker/spark
-docker build -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0 docker/streaming
+docker build -t merchant-spark:3.5.10-py311-v0.2.0 docker/spark
+docker build -t merchant-stream:3.5.10-kafka3.4.1-iceberg1.7.2-v0.2.0 docker/streaming
 docker compose --env-file docker/.env.example -f docker/docker-compose.yml build minio mc
 ```
 

@@ -1,13 +1,13 @@
 // Run against a retained synthetic 61-day batch and the separate P10 projection.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
-import { chromium } from "@playwright/test";
+import { launch } from "./live-browser.mjs";
 
 const origin = "http://127.0.0.1:28092";
 const out = process.env.P10_EVIDENCE;
 assert(out, "Set P10_EVIDENCE to a new local evidence directory");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch();
+const browser = await launch();
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },

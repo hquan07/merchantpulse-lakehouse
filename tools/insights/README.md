@@ -74,7 +74,7 @@ Prediction intervals are omitted because interval calibration has not been estab
 
 Run from the repository root. The four existing lakehouse storage/query services must
 be available. The launcher uses the local `mp-v020-airflow:rc` image, which includes
-Airflow 2.10, Spark 3.5 and Iceberg dependencies. Override `INSIGHTS_AIRFLOW_IMAGE` to use
+Airflow 3.4, Spark 3.5 and Iceberg dependencies. Override `INSIGHTS_AIRFLOW_IMAGE` to use
 an equivalent built image. It creates an isolated metadata database and logs, caps the
 container at two CPUs and 1,536 MiB and executes two finite DAG runs for acceptance.
 It does not start or modify another project's scheduler.

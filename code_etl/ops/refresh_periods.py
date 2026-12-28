@@ -1,20 +1,24 @@
 """Refresh report partitions after a historical chunk, using already-loaded daily Gold."""
-from datetime import date
-import argparse
-from contextlib import closing
-import os
 
-from code_etl.ops.history_chunk import LOCK_SQL
+import argparse
+import os
+from contextlib import closing
+from dataclasses import replace
+from datetime import date
+
 from code_etl.ops.batch_window import bounded_days
+from code_etl.ops.history_chunk import LOCK_SQL
 from code_etl.run_job import job_class
 from code_etl.shared.ops import flags, ops_db
 from code_etl.shared.spark.base_job import JobContext
 from code_etl.shared.spark.spark_session import get_spark
 from code_etl.shared.utils.yaml_loader import load_job_spec
-from dataclasses import replace
 
 REPORTS = (
-    "rpt_store_period", "rpt_merchant_period", "rpt_region_period", "rpt_merchant_rank_mcc",
+    "rpt_store_period",
+    "rpt_merchant_period",
+    "rpt_region_period",
+    "rpt_merchant_rank_mcc",
 )
 
 

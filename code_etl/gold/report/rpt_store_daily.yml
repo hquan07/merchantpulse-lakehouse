@@ -8,11 +8,14 @@ job:
   description: >                  # nghiệp vụ, as-was/as-is; hiện ở mô tả DAG
     Doanh thu, giao dịch, hoàn tiền theo cửa hàng và ngày giao dịch (Q1, nền cho mọi báo cáo khác).
     AS-WAS: mcc, chi nhánh, quận, tỉnh lấy từ fact đã join point-in-time. Tính lại cửa sổ
-    [cob_dt - lookback_days, cob_dt] vì giao dịch cuối ngày tới ở cob_dt + 1. Hoàn tiền tính vào ngày hoàn (D1).
+    [cob_dt - lookback_days, cob_dt] vì giao dịch cuối ngày tới ở cob_dt + 1, và mọi ngày cũ
+    vừa nhận giao dịch trễ. Hoàn tiền tính vào ngày hoàn (D1).
 
 source:
   # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
   tables: [silver.fact_payment_txn]
+  # Giao dịch trễ từ 2 ngày: ngày cũ vừa nhận giao dịch cũng được tính lại (overwrite.find_late_days)
+  late_arrivals: {table: silver.fact_payment_txn, date: txn_date}
 
 target:
   overwrite_scope: daily
@@ -32,7 +35,7 @@ sql: |
       SELECT txn_id, txn_date, txn_hour, merchant_id, store_id, channel, txn_type, status, amount,
              store_mcc_code, merchant_mcc_code, store_branch_code, store_district_code, store_province_code
       FROM lakehouse.silver.fact_payment_txn
-      WHERE txn_date BETWEEN date_sub(DATE '{{ cob_dt }}', {{ lookback_days }}) AND DATE '{{ cob_dt }}'
+      WHERE txn_date IN ({{ recalc_days }})
   ),
   -- daily: gộp theo (ngày, cửa hàng); bộ lọc KPI là macro (docs_giang_vien/kpi_dictionary.md)
   daily AS (

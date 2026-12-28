@@ -5,11 +5,11 @@ import datetime as dt
 import json
 from decimal import Decimal
 from pathlib import Path
-from urllib.request import urlopen
 
 from tools.cdc.p9_demo import save
 from tools.cdc.p10_demo import verified
 from tools.cdc.p10_service import alive
+from tools.dashboard_api import open_api
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--session", type=Path, required=True)
@@ -18,7 +18,7 @@ d = verified(a.session)
 assert not alive(d), "Stop the periodic producer before source parity; retain its policy/checkpoint"
 results = []
 for minutes in (5, 15, 60):
-    with urlopen(f"http://127.0.0.1:8092/api/dashboard/realtime?window_minutes={minutes}", timeout=10) as r:
+    with open_api(f"http://127.0.0.1:8092/api/dashboard/realtime?window_minutes={minutes}", timeout=10) as r:
         body = json.load(r)
     assert body["series_status"] == "available", body
     start = dt.datetime.fromisoformat(body["window_start"]).isoformat()

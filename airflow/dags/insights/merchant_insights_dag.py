@@ -7,12 +7,13 @@ import subprocess
 from datetime import timedelta
 
 import pendulum
-from airflow import DAG
-from airflow.datasets import Dataset
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG, Asset
 
-GOLD_DATASETS = [
-    Dataset("merchantpulse://gold/" + table)
+from failure import alert_task_failure
+
+GOLD_ASSETS = [
+    Asset("merchantpulse://gold/" + table)
     for table in ("rpt_store_daily", "rpt_pos_recon_daily", "mart_merchant_360")
 ]
 
@@ -33,13 +34,13 @@ def stage_job(stage):
 with DAG(
     "merchant_insights_dag",
     start_date=pendulum.datetime(2026, 10, 1, tz="Asia/Ho_Chi_Minh"),
-    schedule=GOLD_DATASETS,
+    schedule=GOLD_ASSETS,
     catchup=False,
     max_active_runs=1,
     max_active_tasks=1,
     is_paused_upon_creation=True,
     dagrun_timeout=timedelta(minutes=60),
-    default_args=dict(retries=1, retry_delay=timedelta(seconds=30)),
+    default_args=dict(retries=1, retry_delay=timedelta(seconds=30), on_failure_callback=alert_task_failure),
     tags=["ml", "insights", "post-gold"],
 ) as dag:
     previous = None

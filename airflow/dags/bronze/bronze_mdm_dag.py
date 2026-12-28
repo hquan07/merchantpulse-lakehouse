@@ -1,8 +1,7 @@
 """Bronze — MDM (danh mục dùng chung, Oracle): region, district, branch, mcc, merchant_product."""
 from __future__ import annotations
 
-from airflow import DAG
-from airflow.utils.task_group import TaskGroup
+from airflow.sdk import DAG, TaskGroup
 
 from common import DEFAULT_ARGS, START_DATE
 from etl_flag import load_job_specs_in_dir, make_flag_task

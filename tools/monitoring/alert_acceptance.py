@@ -29,7 +29,7 @@ def events():
     return json.loads(read_http("http://127.0.0.1:19091/alerts"))
 
 
-def poll(test, timeout=180):
+def poll(test, timeout=300):  # the slowest rule waits 2 minutes to fire, the others 2 minutes to resolve
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:

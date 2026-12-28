@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import tempfile
 import unittest
 from datetime import datetime, timedelta
@@ -12,16 +13,19 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import yaml
+
 from code_etl.streaming.payment_txn import require_retained_offsets
 from dashboard import metrics
 from dashboard.app import app
+from dashboard.auth import local_client
 from dashboard.cache import ResultCache
+from tools import backup, start
 from tools import local_ops as ops
-from tools import start
 from tools.cdc import p9_demo as p9
 from tools.cdc import recovery
 from tools.monitoring import probes
-from tools.monitoring.collector import Collector, Probe, format_metrics
+from tools.monitoring.collector import Collector, Probe, configured_probes, format_metrics
 
 
 class LocalOperations(unittest.TestCase):
@@ -67,9 +71,22 @@ class StartTests(unittest.TestCase):
         self.assertEqual(len(set(all_services)), len(all_services))
         self.assertLess(all_services.index("minio"), all_services.index("trino"))
         self.assertFalse(
-            {"source-seed", "airflow-init", "airflow-scheduler", "payment-txn-stream", "kafka-cdc-init", "mc"}
-            & set(all_services)
+            {"source-seed", "airflow-init", "payment-txn-stream", "kafka-cdc-init", "mc"} & set(all_services)
         )
+
+    def test_batch_starts_every_long_running_batch_service(self):
+        # The scheduler and the DAG processor were left out, so the nightly pipeline did not run after a reboot.
+        compose = yaml.safe_load((Path(__file__).resolve().parents[1] / "docker/docker-compose.yml").read_text())
+        lasting = {
+            name
+            for name, service in compose["services"].items()
+            if "batch" in service.get("profiles", []) and "healthcheck" in service
+        }
+        planned = start.plan("batch")
+        self.assertIn("airflow-scheduler", lasting)
+        self.assertEqual(lasting - set(planned), set())
+        # The scheduler sends task state to the web server, so that one comes first.
+        self.assertLess(planned.index("airflow-webserver"), planned.index("airflow-scheduler"))
 
     def test_missing_container_prevents_partial_start(self):
         with patch.object(start, "docker") as docker, self.assertRaises(RuntimeError):
@@ -94,7 +111,7 @@ class StartTests(unittest.TestCase):
 
 class ApiTelemetryTests(unittest.TestCase):
     def setUp(self):
-        self.client = app.test_client()
+        self.client = local_client(app)
         metrics._COUNTERS.clear()
         metrics._HISTOGRAMS.clear()
 
@@ -132,6 +149,49 @@ class ProbeTests(unittest.TestCase):
         disabled = format_metrics(Probe("src", False, probe.collect).run())
         self.assertIn(b'mp_target_configured{target="src"} 0', disabled)
         self.assertNotIn(b"mp_target_up", disabled)
+
+    def test_failed_slow_probe_is_retried_at_the_next_scrape(self):
+        # It used to stay failed for the whole interval, so one timeout raised SourceProbeFailed for five minutes.
+        collect = Mock(side_effect=[RuntimeError("busy"), [probes.emit("mp_sample", 2)], AssertionError("not cached")])
+        probe = Probe("src", True, collect, interval=300)
+        self.assertIn(b'mp_target_up{target="src"} 0', format_metrics(probe.run()))
+        self.assertIn(b"mp_sample 2", format_metrics(probe.run()))
+        self.assertIn(b"mp_sample 2", format_metrics(probe.run()))
+
+    def test_api_probes_wait_for_a_busy_dashboard_but_not_past_the_scrape(self):
+        with patch.object(probes, "read_http", return_value=b"{}") as read:
+            probes.read_json("http://api")
+        scrape = Path(__file__).resolve().parents[1].joinpath("docker/monitoring/prometheus.yml").read_text()
+        limit = int(re.search(r"scrape_timeout: (\d+)s", scrape)[1])
+        self.assertGreaterEqual(read.call_args.kwargs.get("timeout", 3), 8)
+        self.assertLess(read.call_args.kwargs.get("timeout", 3), limit)
+
+    def test_every_dag_with_a_clock_is_monitored(self):
+        # daily_pipeline_dag replaced the separate DAGs but was missing here, so its failures raised no alert.
+        timed = {
+            path.stem
+            for path in (Path(__file__).resolve().parents[1] / "airflow/dags").rglob("*_dag.py")
+            if re.search(r'^    schedule="', path.read_text(), re.MULTILINE)
+        }
+        self.assertIn("daily_pipeline_dag", timed)
+        self.assertEqual(timed - set(probes.DAGS), set())
+
+    def test_cdc_probe_can_be_turned_off(self):
+        def configured(**extra):
+            with patch.dict(os.environ, {"MONITOR_API_URL": "http://api", **extra}):
+                return {probe.name: probe.configured for probe in configured_probes()}
+
+        self.assertTrue(configured()["cdc"])
+        batch_only = configured(MONITOR_CDC_ENABLED="0")
+        self.assertFalse(batch_only["cdc"])
+        self.assertTrue(batch_only["batch"])
+
+    def test_earlier_attempts_are_not_counted_as_tasks(self):
+        # Airflow 3 keeps every attempt as a row; counting them reported 21 failed tasks where there were 6.
+        with patch.object(probes, "db_query", side_effect=[[], [(None,)], [(0, 0, 6, 17, None)]]) as query:
+            probes.airflow("test")
+        read = [call.args[1] for call in query.call_args_list if "FROM task_instance" in call.args[1]]
+        self.assertEqual([("working_set" in sql) for sql in read], [True])
 
     def test_batch_schedule_and_coverage(self):
         payload = dict(
@@ -202,8 +262,9 @@ class BatchTelemetryTests(unittest.TestCase):
         ):
             job = job_class.return_value.return_value
             job.run.return_value = 12
-            run_job.run_one(spec, ctx, True)
+            run_job.run_one(spec, ctx, "daily")
             self.assertEqual([call.args[4] for call in flag.call_args_list], ["R", "S"])
+            self.assertEqual({call.args[0] for call in flag.call_args_list}, {"daily"})
             self.assertEqual([call.args[2] for call in event.call_args_list], ["job_started", "job_succeeded"])
             self.assertEqual(event.call_args.kwargs["rows"], 12)
             self.assertEqual(event.call_args.kwargs["run_id"], "run-test")
@@ -212,10 +273,18 @@ class BatchTelemetryTests(unittest.TestCase):
             event.reset_mock()
             job.run.side_effect = RuntimeError("failed fixture")
             with self.assertRaises(RuntimeError):
-                run_job.run_one(spec, ctx, True)
+                run_job.run_one(spec, ctx, "daily")
             self.assertEqual([call.args[4] for call in flag.call_args_list], ["R"])
             self.assertEqual([call.args[2] for call in event.call_args_list], ["job_started", "job_failed"])
             self.assertEqual(event.call_args.kwargs["error_class"], "RuntimeError")
+
+    def test_flag_name_is_optional_and_defaults_to_the_history_load(self):
+        from code_etl.run_job import parse_args
+
+        base = ["--configs", "gold", "--cob_dt", "2026-11-30"]
+        self.assertIsNone(parse_args(base).write_flags)
+        self.assertEqual(parse_args([*base, "--write_flags"]).write_flags, "history_load")
+        self.assertEqual(parse_args([*base, "--write_flags", "daily_pipeline_dag"]).write_flags, "daily_pipeline_dag")
 
 
 spec = importlib.util.spec_from_file_location(
@@ -489,6 +558,146 @@ class RecoveryGuards(unittest.TestCase):
                 with patch.object(recovery, "run", side_effect=results):
                     with self.assertRaisesRegex(ValueError, "foreign|stopped"):
                         recovery.owned_volumes(demo)
+
+
+class OffMachineBackup(unittest.TestCase):
+    CATALOG = ["s3://lakehouse/silver/a/metadata/2.metadata.json", "s3://lakehouse/gold/b/metadata/1.metadata.json"]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for target in (patch.object(backup, "ROOT", self.root), patch.object(ops, "directory", return_value=self.root)):
+            target.start()
+            self.addCleanup(target.stop)
+
+    def settings(self, text, mode=0o600):
+        path = self.root / ".env.backup"
+        path.write_text(text)
+        path.chmod(mode)
+        return path
+
+    def test_unsafe_settings_are_refused(self):
+        good = "RESTIC_REPOSITORY=s3:https://backup.example/mp\nRESTIC_PASSWORD=" + "x" * 20
+        self.assertEqual(backup.config(self.settings(good))["RESTIC_REPOSITORY"], "s3:https://backup.example/mp")
+        for text, mode, reason in (
+            (good, 0o644, "người khác đọc được"),
+            ("RESTIC_PASSWORD=" + "x" * 20, 0o600, "RESTIC_REPOSITORY"),
+            ("RESTIC_REPOSITORY=/mnt/backup\nRESTIC_PASSWORD=" + "x" * 20, 0o600, "chính máy này"),
+            ("RESTIC_REPOSITORY=s3:https://a/b\nRESTIC_PASSWORD=short", 0o600, "16 ký tự"),
+        ):
+            with self.subTest(reason), self.assertRaisesRegex(backup.BackupError, reason):
+                backup.config(self.settings(text, mode))
+
+    def test_every_catalog_pointer_must_be_in_the_copy(self):
+        listing = "\n".join(json.dumps({"path": "/backup/minio/" + name[5:] + "/xl.meta"}) for name in self.CATALOG)
+        self.assertEqual(backup.missing_metadata(self.CATALOG, listing), [])
+        self.assertEqual(backup.missing_metadata(self.CATALOG, listing.splitlines()[0]), self.CATALOG[1:])
+
+    def parts(self, *, running=(), maintenance="0", listing=CATALOG):
+        answers = {"state = 'running'": list(running), "count(*)": [maintenance], "to_regclass": [""],
+                   "metadata_location": self.CATALOG}
+        stack = Mock(spec=backup.Stack, project="demo")
+        stack.volume.side_effect = lambda name: "demo_" + name
+        stack.sql.side_effect = lambda _, query: next(rows for text, rows in answers.items() if text in query)
+        restic = Mock(spec=backup.Restic)
+        summary = dict(snapshot_id="abcdef0123", total_bytes_processed=2, data_added_packed=1, total_duration=1.0)
+        paths = "\n".join(json.dumps({"path": "/backup/minio/" + name[5:] + "/xl.meta"}) for name in listing)
+        restic.side_effect = lambda *args, **_: {"backup": json.dumps(summary), "ls": paths}.get(args[0], "")
+        restic.latest.return_value = {"short_id": "abcdef01", "id": "abcdef0123"}
+        return stack, restic
+
+    def attempt(self, stack, restic):
+        with patch.object(backup, "dump_all", return_value={}) as dumps, patch.object(backup, "run", return_value="r"):
+            try:
+                return backup.backup(stack, restic), dumps
+            except backup.BackupError as error:
+                return str(error), dumps
+
+    def test_only_a_complete_copy_is_marked_usable(self):
+        tagged = ("tag", "--add", backup.VERIFIED, "abcdef0123")
+        for expected, parts in (
+            (None, self.parts()),
+            ("thiếu metadata", self.parts(listing=self.CATALOG[:1])),
+            ("có thể đã xóa file", self.parts(maintenance="1")),
+        ):
+            with self.subTest(expected):
+                result, _ = self.attempt(*parts)
+                calls = [call.args for call in parts[1].call_args_list]
+                self.assertEqual(tagged in calls, expected is None)
+                self.assertTrue(result["snapshot"] if expected is None else expected in result)
+
+    def test_running_dag_stops_the_backup_before_any_dump(self):
+        stack, restic = self.parts(running=["daily_pipeline_dag"])
+        result, dumps = self.attempt(stack, restic)
+        self.assertIn("daily_pipeline_dag", result)
+        dumps.assert_not_called()
+        restic.assert_not_called()
+
+    def test_plain_dumps_do_not_stay_on_disk(self):
+        self.attempt(*self.parts(listing=[]))
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_restore_never_touches_a_stack_with_data(self):
+        def docker(args, **_):
+            return {"ps": "", "volume": "demo_minio-data\ndemo_postgres-data", "run": "lakehouse"}[args[1]]
+
+        _, restic = self.parts()
+        with patch.object(backup, "run", side_effect=docker) as run:
+            with self.assertRaisesRegex(backup.BackupError, "đã có dữ liệu"):
+                backup.restore(backup.Stack("demo"), restic, ["docker", "compose"])
+        self.assertFalse([call for call in run.call_args_list if "compose" in call.args[0]])
+        restic.assert_not_called()
+
+    def test_store_is_created_only_when_it_is_really_missing(self):
+        # What restic 0.20.0 prints; it retries a missing bucket for 15 minutes unless it is stopped.
+        stopped = "signal terminated received, cleaning up\nFatal: unable to open config file: context canceled\ns3:x"
+        retry = "Stat(<config/>) returned error, retrying after 48.1s: "
+        for error, created in (
+            ("Fatal: repository does not exist\nIs there a repository at the following location?\nsftp:x", True),
+            (f"{retry}Stat: The specified bucket does not exist\n{stopped}", True),
+            (f"{retry}dial tcp: connection refused\n{stopped}", False),
+            ("Fatal: wrong password or no key found", False),
+        ):
+            calls = []
+
+            def docker(args, error=error, calls=calls, **_):
+                calls.append(args)
+                return Mock(returncode=int("config" in args), stderr=error.encode(), stdout=b"")
+
+            path = self.settings("RESTIC_REPOSITORY=s3:https://backup.example/mp\nRESTIC_PASSWORD=" + "x" * 20)
+            with self.subTest(error), patch("subprocess.run", side_effect=docker), patch("builtins.print"):
+                if created:
+                    backup.Restic(path).ensure()
+                else:
+                    with self.assertRaisesRegex(backup.BackupError, "connection refused|wrong password"):
+                        backup.Restic(path).ensure()
+                self.assertEqual("init" in calls[-1], created)
+                self.assertIn("timeout", calls[0])
+
+    def test_restored_files_keep_the_access_their_readers_need(self):
+        restic = Mock(spec=backup.Restic)
+        restic.command.side_effect = lambda *args: ["printf", args[-1]]
+        backup.restore_local(restic, "abc", {"cases.sqlite3": {}, "users.json": {}})
+        modes = {name: (self.root / path).stat().st_mode & 0o777 for name, (path, _) in backup.LOCAL.items()}
+        # Airflow runs as another user and reads the KPI thresholds; password hashes stay private.
+        self.assertEqual(modes, {"cases.sqlite3": 0o644, "users.json": 0o600})
+        self.assertEqual((self.root / "artifacts/workflow").stat().st_mode & 0o555, 0o555)
+        self.assertEqual((self.root / ".dashboard").stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.root / ".dashboard/users.json").read_text(), "/backup/dumps/users.json")
+
+    def test_reads_whichever_catalog_is_in_use(self):
+        # The upgrade steps ask for a backup before the catalog changes, with the new code already checked out.
+        for old_list, table in (("iceberg_tables", "FROM iceberg_tables"), ("", "FROM tabular")):
+            stack = Mock(spec=backup.Stack)
+            stack.sql.side_effect = lambda _, query, old=old_list: [old] if "to_regclass" in query else [query]
+            with self.subTest(table):
+                self.assertIn(table, backup.catalog_pointers(stack)[0])
+
+    def test_unverified_copy_is_never_restored(self):
+        restic = Mock(return_value=json.dumps([dict(time="1", short_id="ab", id="abc", tags=[])]))
+        with self.assertRaisesRegex(backup.BackupError, "chưa đạt kiểm tra"):
+            backup.Restic.latest(restic, "abc")
 
 
 if __name__ == "__main__":

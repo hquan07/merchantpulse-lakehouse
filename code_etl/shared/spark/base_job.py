@@ -20,7 +20,7 @@ from typing import Any
 from pyspark.sql import DataFrame, SparkSession
 
 from code_etl.shared.spark.iceberg_utils import fq
-from code_etl.shared.utils.dates import date_params
+from code_etl.shared.utils.dates import date_params, recalc_days
 from code_etl.shared.utils.logger import get_logger
 from code_etl.shared.utils.sql_renderer import render_sql
 from code_etl.shared.utils.yaml_loader import JobSpec
@@ -42,12 +42,14 @@ class JobContext:
     cob_dt:  ngày dữ liệu đang xử lý (không phải ngày giao dịch, D10).
     rebuild: chỉ SCD2 dùng: xóa dim rồi phát lại Bronze từ đầu (`--rebuild`).
     run_id:  mã lần chạy (run_id của Airflow hoặc `manual-xxxx`), ghi vào bảng cờ để truy vết.
+    changed_days: ngày giao dịch cũ phải tính lại vì Silver đã đổi (ops/refresh_changed_gold.py).
     """
 
     spark: SparkSession
     cob_dt: date
     rebuild: bool
     run_id: str
+    changed_days: tuple[date, ...] = ()
 
 
 class BaseJob:
@@ -59,6 +61,7 @@ class BaseJob:
         self.spark = ctx.spark
         self.log = get_logger(spec.name)    # log mang tên job, dễ lọc trong log Airflow
         self.target = fq(spec.table_id)     # bảng đích đầy đủ: lakehouse.<schema>.<table>
+        self.late_days: list[date] = []     # ngày giao dịch cũ vừa nhận giao dịch trễ (overwrite.find_late_days)
 
     @property
     def config(self) -> dict:
@@ -70,9 +73,22 @@ class BaseJob:
 
         Ví dụ cob_dt = 2026-12-01 và YAML có `params: {lookback_days: 1}` cho ra
         {cob_dt: 2026-12-01, cob_dt_next: 2026-12-02, cob_dt_prev: 2026-11-30, cob_dt_compact: 20261201,
-         lookback_days: 1}.
+         lookback_days: 1}. Job có overwrite_scope còn có:
+            {{ recalc_days }}   DATE '2026-11-30', DATE '2026-12-01'  các ngày giao dịch phải tính lại
+            {{ recalc_first }}  2026-11-30                            ngày sớm nhất trong số đó
         """
-        return {**date_params(cob_dt or self.ctx.cob_dt), **(self.config.get("params") or {})}
+        values = {**date_params(cob_dt or self.ctx.cob_dt), **(self.config.get("params") or {})}
+        if self.config["target"].get("overwrite_scope"):
+            days = self.recalc_days(cob_dt)
+            values["recalc_days"] = ", ".join(f"DATE '{d}'" for d in days)
+            values["recalc_first"] = days[0].isoformat()
+        return values
+
+    def recalc_days(self, cob_dt: date | None = None) -> list[date]:
+        """Ngày giao dịch run này tính lại. SQL và điều kiện ghi đè dùng chung danh sách này nên không lệch nhau."""
+        day = cob_dt or self.ctx.cob_dt
+        params = {**date_params(day), **(self.config.get("params") or {})}
+        return recalc_days(self.config["target"]["overwrite_scope"], day, params, self.late_days)
 
     def render(self, sql: str, cob_dt: date | None = None) -> str:
         """Thay `{{ biến }}` và `{{ macro(cột) }}` trong chuỗi SQL. Truyền cob_dt khi job lặp nhiều ngày."""

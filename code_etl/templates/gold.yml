@@ -29,7 +29,7 @@ sql: |
   WITH src AS (
       SELECT <cột>
       FROM lakehouse.silver.<bảng>
-      WHERE <ngày> BETWEEN date_sub(DATE '{{ cob_dt }}', {{ lookback_days }}) AND DATE '{{ cob_dt }}'
+      WHERE <ngày> IN ({{ recalc_days }})
   )
   SELECT <cột>,
          DATE '{{ cob_dt }}' AS cob_dt

@@ -4,7 +4,8 @@
 
 --configs nhận YAML, thư mục, hoặc danh sách cách nhau bằng dấu phẩy. --end_dt lặp từng ngày tăng dần
 trong cùng SparkSession (history load). Thứ tự job suy ra từ `source.tables`.
-Airflow tự ghi cờ; `--write_flags` chỉ dành cho history load.
+DAG của một bảng tự ghi cờ. Lần chạy gộp nhiều bảng (history load, daily_pipeline_dag) thì job ghi:
+`--write_flags [tên job]`.
 """
 from __future__ import annotations
 
@@ -50,10 +51,10 @@ def job_class(job_type: str):
     return C
 
 
-def run_one(spec: JobSpec, ctx, write_flags: bool) -> None:
+def run_one(spec: JobSpec, ctx, flag_job: str | None) -> None:
     """Chạy một job cho một ngày. Cờ R trước, S sau khi job thành công; job lỗi thì dừng ở R.
 
-    Chỉ ghi cờ khi write_flags (history load). Qua Airflow thì task start_flag/end_flag đã ghi,
+    Chỉ ghi cờ khi có flag_job (tên ghi vào cột job_name). DAG của một bảng có task start_flag/end_flag riêng,
     nếu ghi ở đây nữa thì mỗi lần chạy có hai cặp cờ.
     """
     started = time.monotonic()
@@ -61,12 +62,12 @@ def run_one(spec: JobSpec, ctx, write_flags: bool) -> None:
     log.info("=== %s (%s) cob_dt=%s run_id=%s ===", spec.name, spec.type, ctx.cob_dt, ctx.run_id)
     event(log, "spark_batch", "job_started", **context)
     try:
-        if write_flags:
-            flags.write_flag(HISTORY_JOB_NAME, spec.schema, spec.table, ctx.cob_dt, "R", ctx.run_id)
+        if flag_job:
+            flags.write_flag(flag_job, spec.schema, spec.table, ctx.cob_dt, "R", ctx.run_id)
         job = job_class(spec.type)(spec, ctx)
         written = job.run()
-        if write_flags:
-            flags.write_flag(HISTORY_JOB_NAME, spec.schema, spec.table, ctx.cob_dt, "S", ctx.run_id)
+        if flag_job:
+            flags.write_flag(flag_job, spec.schema, spec.table, ctx.cob_dt, "S", ctx.run_id)
     except Exception as exc:
         event(log, "spark_batch", "job_failed", error_class=type(exc).__name__,
               duration_ms=round((time.monotonic()-started)*1000), **context)
@@ -76,7 +77,7 @@ def run_one(spec: JobSpec, ctx, write_flags: bool) -> None:
     event(log, "spark_batch", "job_succeeded", rows=written, duration_ms=round(elapsed*1000), **context)
 
 
-def run(specs: list[JobSpec], days: list[date], *, rebuild: bool = False, write_flags: bool = False) -> None:
+def run(specs: list[JobSpec], days: list[date], *, rebuild: bool = False, flag_job: str | None = None) -> None:
     """Chạy mọi job trong specs cho từng ngày trong days, dùng CHUNG một SparkSession.
 
     Vòng ngoài là ngày, vòng trong là job: ngày D phải xong cả dải job (đã sắp theo phụ thuộc) rồi mới sang
@@ -93,7 +94,7 @@ def run(specs: list[JobSpec], days: list[date], *, rebuild: bool = False, write_
         spark = get_spark(f"{ordered[0].name}:{days[0]}")
         for day in days:
             for spec in ordered:
-                run_one(spec, JobContext(spark, day, rebuild, run_id), write_flags)
+                run_one(spec, JobContext(spark, day, rebuild, run_id), flag_job)
     finally:
         if spark:
             spark.stop()
@@ -105,7 +106,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--cob_dt", required=True, type=date.fromisoformat, help="ngày xử lý YYYY-MM-DD")
     p.add_argument("--end_dt", type=date.fromisoformat, help="lặp từ cob_dt tới ngày này")
     p.add_argument("--rebuild", action="store_true", help="SCD2: xóa dim và phát lại Bronze")
-    p.add_argument("--write_flags", action="store_true", help="history load: tự ghi cờ R/S")
+    p.add_argument("--write_flags", nargs="?", const=HISTORY_JOB_NAME, metavar="JOB_NAME",
+                   help="tự ghi cờ R/S cho từng bảng; mặc định dưới tên history_load")
     return p.parse_args(argv)
 
 
@@ -113,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     """Đọc tham số dòng lệnh → nạp YAML → chạy từ cob_dt tới end_dt (mặc định chỉ một ngày)."""
     a = parse_args(argv)
     days = date_range(a.cob_dt, a.end_dt or a.cob_dt)
-    run(load_job_specs(a.configs), days, rebuild=a.rebuild, write_flags=a.write_flags)
+    run(load_job_specs(a.configs), days, rebuild=a.rebuild, flag_job=a.write_flags)
     return 0
 
 

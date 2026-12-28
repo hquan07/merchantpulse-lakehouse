@@ -1,4 +1,4 @@
-"""Read-only audit of two dataset-triggered runs in a dedicated Airflow 2.10 SQLite database."""
+"""Read-only audit of two asset-triggered runs in a dedicated Airflow 3 SQLite database."""
 
 import argparse
 import json
@@ -20,18 +20,18 @@ def scheduler(db):
         raise ValueError("Expected exactly two runs in dedicated metadata")
     seen = set()
     for pk, run_id, kind, state in runs:
-        if (kind, state) != ("dataset_triggered", "success"):
-            raise ValueError("Expected successful dataset scheduling")
+        if (kind, state) != ("asset_triggered", "success"):
+            raise ValueError("Expected successful asset scheduling")
         events = db.execute(
-            """SELECT e.id,d.uri FROM dagrun_dataset_event a JOIN dataset_event e ON a.event_id=e.id
-               JOIN dataset d ON e.dataset_id=d.id WHERE a.dag_run_id=?""",
+            """SELECT e.id,d.uri FROM dagrun_asset_event a JOIN asset_event e ON a.event_id=e.id
+               JOIN asset d ON e.asset_id=d.id WHERE a.dag_run_id=?""",
             (pk,),
         ).fetchall()
         if len(events) != 3 or {uri for _, uri in events} != DATASETS or seen.intersection(events):
             raise ValueError("Expected three distinct new Gold events per run")
         seen.update(events)
         tasks = db.execute(
-            "SELECT task_id,state FROM task_instance WHERE dag_id=? AND run_id=?", (DAG, run_id)
+            "SELECT task_id,state FROM task_instance WHERE working_set AND dag_id=? AND run_id=?", (DAG, run_id)
         ).fetchall()
         if len(tasks) != len(STAGES) or set(tasks) != {(stage, "success") for stage in STAGES}:
             raise ValueError("Incomplete Insights stages")

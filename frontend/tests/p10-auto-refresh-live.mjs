@@ -1,11 +1,11 @@
 // Observe real API/UI changes while an explicitly started finite P10 producer runs.
-import { chromium } from "@playwright/test";
+import { launch } from "./live-browser.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 const origin = "http://127.0.0.1:8092";
 const out = process.env.P10_EVIDENCE;
 if (!out) throw new Error("P10_EVIDENCE required");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await launch({ headless: true });
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },

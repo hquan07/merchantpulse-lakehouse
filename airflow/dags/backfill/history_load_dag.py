@@ -23,9 +23,8 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pendulum
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.utils.task_group import TaskGroup
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG, TaskGroup
 
 from code_etl.shared.ops import flags
 from common import DEFAULT_ARGS, SENSOR_ARGS, START_DATE

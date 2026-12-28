@@ -181,19 +181,23 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 
 ## 14. Giới hạn và hướng phát triển
 
-- Dữ liệu giả lập, chạy trên một máy. Chưa kiểm chứng SLA 24 giờ hoặc CDC nhiều partition.
-- Hai lượt Airflow dùng `dag.test` một lần. Lịch tự động chưa được nghiệm thu.
+- Dữ liệu giả lập, chạy trên một máy. Đã giám sát liên tục 24 giờ một lần, chưa đủ để cam kết SLA. Chưa kiểm chứng CDC nhiều partition.
+- Lịch tự động đã chạy nhiều ngày dữ liệu liên tiếp trong một buổi và một đêm thật, chưa qua nhiều đêm. [Tiêu chí v1.0 còn thiếu](release/v1.0.0/STATUS.md).
 - CDC được đo trên 45 giao dịch trong phiên riêng. Trung vị từ trước lúc tạo giao dịch đến trình duyệt là 43,09 giây, với mẫu nhỏ và có mốc đếm được quan sát gộp.
-- Backfill toàn bộ 334 ngày và lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
-- Hướng tiếp theo là thử lịch tự động, chạy tải dài hơn, kiểm tra CDC nhiều partition và tối ưu MERGE với tập thay đổi nhỏ.
+- Đã nạp đủ 334 ngày trên một stack, chưa chạy lại từ clone sạch. Lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
+- Hướng tiếp theo là để lịch chạy nhiều đêm, chạy tải dài hơn, kiểm tra CDC nhiều partition và tối ưu MERGE với tập thay đổi nhỏ.
 
 ## 15. Tài liệu
 
 | Nhu cầu | Tài liệu |
 |---|---|
 | Hiểu nghiệp vụ | [Business overview](docs/business_overview.md) |
-| Hiểu kiến trúc | [Architecture](release/v0.3.0/ARCHITECTURE.md) |
+| Hiểu kiến trúc | [Kiến trúc hiện tại](docs/architecture.md), [luồng dữ liệu v0.3.0](release/v0.3.0/ARCHITECTURE.md) |
 | Chạy và vận hành | [Quickstart](release/v0.3.0/QUICKSTART.md), [Runbook launcher](tools/START.md) |
 | Kiểm chứng kết quả | [Nghiệm thu F1–F8](release/v1.0.0/final/README.md), [V1 ban đầu](release/v1.0.0/README.md) |
 | Xem slide và kịch bản | [Bộ tài liệu trình chiếu](docs/slides/README.md), [Kịch bản demo](docs/slides/DEMO.md) |
 | Theo dõi thay đổi | [Changelog](CHANGELOG.md) |
+
+## Giấy phép
+
+[MIT](LICENSE) © 2026 hquan07.

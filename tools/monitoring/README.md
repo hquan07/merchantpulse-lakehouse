@@ -51,14 +51,15 @@ uses one Flask process. Multiworker aggregation is outside this profile.
 | Variable | Meaning/default |
 |---|---|
 | `MONITOR_API_URL` | Flask `http://127.0.0.1:8090`; freshness, CDC and Insights |
+| `MONITOR_API_TOKEN` | Same value as `MP_DASHBOARD_SERVICE_TOKEN` of the Flask process; needed when `MP_DASHBOARD_LOGIN=1`, otherwise the API targets report 401 |
 | `MONITOR_TRINO_URL` | `http://127.0.0.1:8085`; cluster aggregates |
 | `MONITOR_TRINO_OBSERVER` | `ml_readiness_observer` |
 | `MONITOR_CORE_TCP` | `127.0.0.1:5434`; TCP reachability |
 | `MONITOR_ORACLE_TCP`, `MONITOR_SFTP_TCP` | Optional explicit `host:port` |
 | `MONITOR_MINIO_HEALTH_URL` | `http://127.0.0.1:19000/minio/health/live` |
-| `MONITOR_ICEBERG_HEALTH_URL` | `http://127.0.0.1:8181/v1/config` |
+| `MONITOR_ICEBERG_HEALTH_URL` | `http://127.0.0.1:8181/health` |
 | `MONITOR_CORE_DSN`, `MONITOR_AIRFLOW_DSN` | Optional PostgreSQL DSN; read-only transactions and statement timeout |
-| `MONITOR_AIRFLOW_HEALTH_URL` | Optional Airflow `/health` |
+| `MONITOR_AIRFLOW_HEALTH_URL` | Optional Airflow `/api/v2/monitor/health` |
 | `MONITOR_SPARK_MASTER_URL` | Optional Spark master UI base URL |
 | `MONITOR_SPARK_STAGES_URL` | Optional active application `/api/v1/applications/<app-id>/stages`; update for the chosen application |
 | `MONITOR_CONNECT_URL` | Optional Kafka Connect REST base URL |
@@ -67,6 +68,7 @@ uses one Flask process. Multiworker aggregation is outside this profile.
 | `MONITOR_PROGRESS_HOST_DIR`, `MONITOR_PROGRESS_FILE` | Directory holding the P10 verified proof and container path, e.g. `/monitor/progress/progress-proof.json`; mount the directory to read atomic file replacements |
 | `MONITOR_QUALITY_DATE` | Optional explicit `YYYY-MM-DD` sample; choose a completed batch day |
 | `MONITOR_ICEBERG_ENABLED` | `1` enables current-file and snapshot aggregate queries on three Gold tables |
+| `MONITOR_CDC_ENABLED` | `1` (default); set `0` on a stack without CDC, otherwise its missing publication keeps an alert firing |
 | `MONITOR_EVALUATION_ENABLED` | `1` enables offline Insights evaluation probe |
 | `MONITOR_SLOW_INTERVAL_SECONDS` | 300s (minimum 60s), for quality/metadata/evaluation probes |
 | `MONITOR_BATCH_ALERT_MODE` | `historical` (default) or `scheduled` |
@@ -103,7 +105,7 @@ gaps when there are no samples. Counts and ratios are unitless unless specified.
 | Verified checkpoint | `mp_cdc_verified_kafka_end_offset`, `mp_cdc_verified_checkpoint_offset`, `mp_cdc_verified_offset_lag`, `mp_cdc_verified_progress_timestamp_seconds` | gauges; offsets and Unix s; validated proof file, not live unverified progress |
 | Iceberg | `mp_iceberg_data_files`, `mp_iceberg_small_files`, `mp_iceberg_snapshots`, `mp_iceberg_data_bytes`, `mp_iceberg_last_commit_timestamp_seconds` | gauges; counts, bytes, Unix s; three Gold tables' metadata at slow interval, freshness API for commit times; small file threshold 32 MiB |
 | Storage | `mp_monitor_disk_bytes` | gauge; bytes; host filesystem containing the repository mount |
-| Trino system | `mp_trino_cluster`, `mp_trino_queue_duration_p95_seconds` | gauges; counts and seconds; coordinator query/node aggregate and retained completed queries in 15m |
+| Trino system | `mp_trino_cluster`, `mp_trino_queue_duration_p95_seconds` | gauges; counts and seconds; coordinator query/node aggregate and retained completed queries in 15m. Trino keeps finished queries for one minute, then only the newest 100, so the 15m counts are a lower bound when it is busy |
 | Trino client | `mp_trino_queries_total`, `mp_trino_query_errors_total`, `mp_trino_query_duration_seconds` | counters and histogram (seconds); Flask Trino calls, p50/p95/p99 across observed samples |
 | Flask | `mp_api_instrumentation_enabled`, `mp_api_requests_total`, `mp_api_request_duration_seconds`, `mp_api_cache_decisions_total` | gauge, counter, histogram seconds, counter; process requests and cache decisions |
 | Quality | `mp_quality_payment_rows`, `mp_quality_payment_null_keys`, `mp_quality_payment_duplicate_keys`, `mp_quality_sample_timestamp_seconds`, `mp_quality_pos_transactions` | gauges; rows/counts/Unix s; bounded day read-only SQL, slow interval |
@@ -136,9 +138,9 @@ notifications locally.
 | Alert (hold) | Severity / impact | Diagnosis and action / owner |
 |---|---|---|
 | CollectorUnavailable (30s) | Critical / all probe observations unknown | `up{job="merchantpulse"}`; inspect collector and scrape errors / platform |
-| SourceProbeFailed (30s) | Warning / configured target unknown | `mp_target_up == 0`; check specific endpoint and service / platform or source owner |
+| SourceProbeFailed (2m) | Warning / configured target unknown | `mp_target_up == 0`; check specific endpoint and service / platform or source owner |
 | ApiMetricsUnavailable (1m), KafkaMetricsUnavailable (1m) | Warning / corresponding metrics unknown | `up` for the affected job, configuration flag; check process/exporter and broker / API or CDC owner |
-| BatchCoverageIncomplete (30s) | Warning / partial batch totals | `mp_batch_missing_days`; compare coverage API with source ingestion and batch flags / batch owner |
+| BatchCoverageIncomplete (30s) | Warning / partial batch totals | `mp_batch_missing_days`, above 1 in scheduled mode because the newest day waits for late payments; compare coverage API with source ingestion and batch flags / batch owner |
 | BatchScheduleLate (5m) | Warning / daily SLA missed | `mp_batch_schedule_days_behind`; review last success and upstream flags / batch owner |
 | CDCPipelineStale (30s) | Warning / old published CDC snapshot | watermark and projection ages, producer state, Connect and proof age; check producer, checkpoint and projection / CDC owner |
 | PublishedDataUnavailable (1m) | Warning / no serving snapshot | `mp_data_status{state="unavailable"}`; check source-specific API/serving views / data owner |

@@ -1,6 +1,6 @@
 """Bảng cờ ops.flag_job_etl: INSERT-only, sensor đọc cờ MỚI NHẤT của (schema, table, cob_dt).
 
-Dùng chung cho Airflow (airflow/plugins/etl_flag.py) và history load (run_job --write_flags).
+Dùng chung cho Airflow (airflow/plugins/etl_flag.py) và các lần chạy gộp nhiều bảng (run_job --write_flags).
 """
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from code_etl.shared.ops import ops_db
 
-STATUSES = ("R", "S")
+STATUSES = ("R", "S", "F")  # đang chạy, xong, lỗi hẳn sau khi hết retry
 
 # D20: cờ do source_simulate_dag ghi, schema_name = 'source', table_name là một nguồn
 SOURCE_SCHEMA = "source"
@@ -22,11 +22,9 @@ INSERT_SQL = (
 
 # Cờ cũ 'S' bị một lần chạy lại ghi 'R' đè lên → DAG sau phải chờ lần chạy lại đó xong.
 SENSOR_SQL = """
-SELECT 1 FROM (
-    SELECT status FROM ops.flag_job_etl
-    WHERE schema_name = %(schema)s AND table_name = %(table)s AND cob_dt = %(cob_dt)s::date
-    ORDER BY id DESC LIMIT 1
-) latest WHERE status = 'S'
+SELECT status FROM ops.flag_job_etl
+WHERE schema_name = %(schema)s AND table_name = %(table)s AND cob_dt = %(cob_dt)s::date
+ORDER BY id DESC LIMIT 1
 """
 
 

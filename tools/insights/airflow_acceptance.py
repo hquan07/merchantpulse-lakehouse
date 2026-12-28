@@ -25,7 +25,7 @@ def main():
 
     outcomes = []
     for offset in (0, 1):
-        run = module.dag.test(execution_date=pendulum.now("UTC") + timedelta(seconds=offset))
+        run = module.dag.test(logical_date=pendulum.now("UTC") + timedelta(seconds=offset))
         states = {task.task_id: task.state for task in run.get_task_instances()}
         if run.state != "success" or set(states.values()) != {"success"}:
             raise RuntimeError(f"Airflow run failed: {states}")

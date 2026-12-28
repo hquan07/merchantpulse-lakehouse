@@ -5,11 +5,12 @@ from time import monotonic, sleep
 from unittest.mock import patch
 
 from dashboard.app import app
+from dashboard.auth import local_client
 from tests.test_insights import ApiTests
 
 
 def measure():
-    http = app.test_client()
+    http = local_client(app)
     result = {}
     with (
         patch("dashboard.app.read_freshness", return_value=[{"gold_updated_at": "same"}]),
@@ -25,7 +26,7 @@ def measure():
         patch("dashboard.app.trino.query", return_value=[]),
     ):
         start = monotonic()
-        response = http.get("/api/dashboard/overview/export")
+        response = http.get("/api/dashboard/overview/export?start=2026-11-01&end=2026-11-30")
         result["export"] = dict(status=response.status_code, ms=round((monotonic() - start) * 1000, 2))
         if response.status_code != 503 or "attachment" in response.headers.get("Content-Disposition", ""):
             raise ValueError(result)

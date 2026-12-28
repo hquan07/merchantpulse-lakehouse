@@ -12,7 +12,9 @@ job:
 
 source:
   # DAG chờ cờ S của từng bảng (cùng cob_dt); run_job dùng để sắp thứ tự khi chạy nhiều YAML
-  tables: [gold.rpt_store_daily, silver.dim_region, silver.dim_district, silver.dim_branch]
+  tables: [gold.rpt_store_daily, silver.dim_region, silver.dim_district, silver.dim_branch, silver.fact_payment_txn]
+  # Giao dịch trễ từ 2 ngày: ngày cũ vừa nhận giao dịch cũng được tính lại (overwrite.find_late_days)
+  late_arrivals: {table: silver.fact_payment_txn, date: txn_date}
 
 target:
   overwrite_scope: periods
@@ -22,7 +24,7 @@ target:
   grain: "1 dòng / (cấp địa lý, mã, loại kỳ, ngày đầu kỳ)"
 
 params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
-  lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại
+  lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại, cộng kỳ có giao dịch trễ
   fast_growth_min_pct: 0.15       # is_fast_growing: tăng trưởng so cùng kỳ tối thiểu (0.15 = 15%)
   fast_growth_min_base: 50000000  # doanh thu cùng kỳ tối thiểu (VND), tránh khu vực nền nhỏ tăng % ảo
   fast_growth_top_n: 10           # chỉ top N theo growth_rank trong cùng cấp địa lý và kỳ
@@ -42,7 +44,7 @@ sql: |
           'DISTRICT', d.district_code,
           'BRANCH',   d.branch_code
       ) g AS geo_level, geo_code
-      WHERE d.txn_date >= date_sub(DATE '{{ cob_dt }}', 70) AND d.txn_date <= DATE '{{ cob_dt }}'
+      WHERE d.txn_date >= date_sub(DATE '{{ recalc_first }}', 70) AND d.txn_date <= DATE '{{ cob_dt }}'
         AND g.geo_code IS NOT NULL
   ),
   -- cur, prev, same: như báo cáo kỳ, gộp theo (cấp, mã khu vực)

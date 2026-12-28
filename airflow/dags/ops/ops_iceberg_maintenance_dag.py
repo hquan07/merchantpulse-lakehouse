@@ -1,7 +1,7 @@
 """Airflow DAG ops — bảo trì Iceberg hằng tuần (Chủ nhật 05:00), sau khi pipeline đêm đã xong."""
 from __future__ import annotations
 
-from airflow import DAG
+from airflow.sdk import DAG
 
 from common import DEFAULT_ARGS, START_DATE
 from spark_task import make_spark_submit

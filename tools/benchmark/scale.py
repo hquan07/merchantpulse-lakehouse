@@ -11,7 +11,7 @@ from statistics import median
 
 SCALES = (1, 10, 50, 100)
 GIB = 2**30
-IMAGE = "merchant-spark:3.5.0-py311"
+IMAGE = "merchant-spark:3.5.10-py311"
 
 
 def available():

@@ -6,11 +6,11 @@ import json
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import urlopen
 
 from tools.cdc.p9_demo import save
 from tools.cdc.p10_demo import verified
 from tools.cdc.p10_service import alive
+from tools.dashboard_api import open_api
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--session", type=Path, required=True)
@@ -21,7 +21,7 @@ checks = []
 for minutes in (5, 15, 60):
     for filters in ({}, {"merchant_id": "P8_MERCHANT"}, {"store_id": "P8_STORE"}):
         params = urlencode(dict(window_minutes=minutes, **filters))
-        with urlopen("http://127.0.0.1:8090/api/dashboard/realtime/analytics?" + params, timeout=10) as r:
+        with open_api("http://127.0.0.1:8090/api/dashboard/realtime/analytics?" + params, timeout=10) as r:
             body = json.load(r)
         assert body["status"] != "unavailable", body
         start = dt.datetime.fromisoformat(body["window_start"]).isoformat()

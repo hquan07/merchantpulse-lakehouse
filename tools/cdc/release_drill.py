@@ -203,7 +203,7 @@ def main():
     parser.add_argument("--bursts", type=int, default=16)
     parser.add_argument("--size", type=int, default=128)
     parser.add_argument("--interval", type=int, default=15)
-    parser.add_argument("--batch-image", default="merchant-spark:3.5.0-py311-v0.2.0")
+    parser.add_argument("--batch-image", default="merchant-spark:3.5.10-py311-v0.2.0")
     args = parser.parse_args()
     demo = Demo(args.session)
     if args.action == "workload":

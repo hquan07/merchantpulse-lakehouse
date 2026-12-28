@@ -5,8 +5,7 @@ Merchant 360 là snapshot nên không backfill từng ngày; chạy một lần 
 from __future__ import annotations
 
 import pendulum
-from airflow import DAG
-from airflow.utils.task_group import TaskGroup
+from airflow.sdk import DAG, TaskGroup
 
 from common import DEFAULT_ARGS
 from etl_flag import load_job_specs_in_dir, make_flag_sensor, make_flag_task

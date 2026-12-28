@@ -5,11 +5,11 @@ import datetime as dt
 import json
 import time
 from pathlib import Path
-from urllib.request import urlopen
 
 from tools.cdc.p9_demo import save
 from tools.cdc.p10_demo import verified
 from tools.cdc.p10_service import control, read, status
+from tools.dashboard_api import open_api
 
 
 def wait(d, predicate, timeout=180):
@@ -54,10 +54,10 @@ def main():
             d, lambda s: s["next_cycle"] > paused_cycle["next_cycle"] and s["job_rows"] > paused_cycle["job_rows"]
         )
         evidence["resumed_cycle"] = resumed
-        with urlopen("http://127.0.0.1:8092/api/dashboard/realtime?window_minutes=15", timeout=10) as r:
+        with open_api("http://127.0.0.1:8092/api/dashboard/realtime?window_minutes=15", timeout=10) as r:
             evidence["api"] = json.load(r)
         assert evidence["api"]["status"] == "fresh", evidence["api"]
-        with urlopen("http://127.0.0.1:8092/api/dashboard/overview?start=2026-11-01&end=2026-11-30", timeout=60) as r:
+        with open_api("http://127.0.0.1:8092/api/dashboard/overview?start=2026-11-01&end=2026-11-30", timeout=60) as r:
             batch = json.load(r)
         assert batch["summary"][0]["revenue"] == "165520930000.00"
         evidence["batch_revenue"] = batch["summary"][0]["revenue"]

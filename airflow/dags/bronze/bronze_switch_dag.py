@@ -6,10 +6,9 @@ Thiếu file quá timeout thì sensor fail rõ ràng; không bao giờ ghi Bronz
 """
 from __future__ import annotations
 
-from airflow import DAG
-from airflow.operators.python import PythonOperator
 from airflow.providers.sftp.sensors.sftp import SFTPSensor
-from airflow.utils.task_group import TaskGroup
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG, TaskGroup
 
 from common import COB_DT, COB_DT_COMPACT, DEFAULT_ARGS, SENSOR_ARGS, START_DATE
 from etl_flag import load_job_specs_in_dir, make_flag_task

@@ -21,6 +21,7 @@ from code_etl.streaming.contract import boundary, parse_event, validate_targets
 from code_etl.streaming.realtime import projection_rows
 from dashboard.analytics import report
 from dashboard.app import app
+from dashboard.auth import local_client
 from dashboard.producer import producer_status
 from data_generator.realtime import generate, sample, select_pairs
 from tools.cdc.p10_catalog import EXPORT_SQL, master_sql, validate_snapshot
@@ -43,6 +44,19 @@ class P7Contracts(unittest.TestCase):
         args += ["--profile", "lakehouse", "--profile", profile, "config", "--format", "json"]
         return json.loads(subprocess.check_output(args, text=True, cwd=ROOT))
 
+    def test_trino_survives_a_full_year(self):
+        """With 334 days loaded, Trino was killed at its 1800 MiB limit or ran out of heap, then stayed down."""
+        trino = self.render(ROOT / "docker/docker-compose.yml")["services"]["trino"]
+        jvm = (ROOT / "docker/trino/etc/jvm.config").read_text().split()
+        heap = next(int(line[4:-1]) for line in jvm if line.startswith("-Xmx") and line.endswith("m"))
+        self.assertGreaterEqual(heap, 1024)
+        # Threads, buffers and metadata took up to 940 MiB beside the heap, with the arena setting.
+        self.assertGreaterEqual(int(trino["mem_limit"]) // 1024**2 - heap, 1300)
+        self.assertEqual(trino["environment"]["MALLOC_ARENA_MAX"], "2")
+        self.assertIn("query.min-expire-age=1m", (ROOT / "docker/trino/etc/config.properties").read_text().split())
+        # Restart after a crash, but not alone at boot while the catalog and storage are still down.
+        self.assertEqual(trino["restart"], "on-failure")
+
     def test_batch_services_match_release(self):
         baseline = subprocess.check_output(["git", "show", "v0.1.0:docker/docker-compose.yml"], cwd=ROOT, text=True)
         # Same parent so all bind/build paths resolve identically.
@@ -51,9 +65,40 @@ class P7Contracts(unittest.TestCase):
             f.flush()
             before = self.render(f.name)
             after = self.render(ROOT / "docker/docker-compose.yml")
+        # After v0.1.0 every service got its own account, SFTP a pinned host key and Airflow alert settings.
+        # test_security covers those; resources, commands, images and data volumes must still match.
+        # The catalog server itself was replaced; test_catalog covers it.
+        for name in ("postgres-accounts", "catalog-migrate", "catalog-setup", "iceberg-rest", "airflow-dag-processor"):
+            del after["services"][name]
+        del before["services"]["iceberg-rest"]
+        added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
+        added_volumes |= {"/opt/sftp-known-hosts", "/artifacts"}
+        for config in (before, after):
+            config["services"]["mc"].pop("entrypoint")
+            config["services"]["airflow-init"].pop("command")
+            config["services"]["sftp-data-init"].pop("command")
+            for name in ("trino", "airflow-init"):
+                config["services"][name].pop("depends_on")
+            # Airflow 3 renamed its processes and settings; test_airflow_3_settings covers them.
+            for name in ("airflow-webserver", "airflow-scheduler"):
+                for field in ("command", "depends_on", "healthcheck", "hostname"):
+                    config["services"][name].pop(field, None)
+            for service in config["services"].values():
+                service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]
+                service["environment"] = {
+                    key: value
+                    for key, value in service.get("environment", {}).items()
+                    if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
+                                           "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
+                    and not key.startswith("AIRFLOW__")
+                    and key not in ("WAREHOUSE", "LANDING")
+                }
         # Release hardening adds immutable digests, without changing image tags or service behavior.
         for config in (before, after):
             for service in config["services"].values():
+                # Host ports moved to loopback after v0.1.0; numbers and targets stay the same.
+                for port in service.get("ports", []):
+                    port.pop("host_ip", None)
                 if "image" in service:
                     service["image"] = service["image"].split("@sha256:")[0].removesuffix("-v0.2.0")
                     if service["image"] == "merchant-sftp:0.2.0":
@@ -61,6 +106,16 @@ class P7Contracts(unittest.TestCase):
                 args = service.get("build", {}).get("args", {})
                 if "BASE_IMAGE" in args:
                     args["BASE_IMAGE"] = args["BASE_IMAGE"].split("@sha256:")[0]
+                # Spark moved from 3.5.0 to 3.5.10; the Airflow tag names it so driver and cluster never mix versions.
+                for place, key in ((service, "image"), (args, "SPARK_IMAGE")):
+                    if key in place:
+                        place[key] = place[key].replace("-spark3.5.10", "").replace("3.5.10", "3.5.0")
+                        place[key] = place[key].replace("merchant-airflow:3.4.1", "merchant-airflow:2.10.0")
+        # A full year of data outgrew Trino's v0.1.0 limit; test_trino_survives_a_full_year covers the new values.
+        for config in (before, after):
+            for field in ("mem_limit", "restart"):
+                config["services"]["trino"].pop(field, None)
+            config["services"]["trino"]["environment"].pop("MALLOC_ARENA_MAX", None)
         # Only the source's explicitly required logical replication settings change.
         old_source = before["services"].pop("postgres-core")
         new_source = after["services"].pop("postgres-core")
@@ -70,6 +125,30 @@ class P7Contracts(unittest.TestCase):
         self.assertEqual(old_source, new_source)
         self.assertEqual(before["services"], after["services"])
         self.assertFalse({"kafka-cdc", "connect-cdc", "kafka-cdc-init"} & after["services"].keys())
+
+    def test_airflow_3_settings(self):
+        services = self.render(ROOT / "docker/docker-compose.yml")["services"]
+        parts = ["airflow-init", "airflow-webserver", "airflow-scheduler", "airflow-dag-processor"]
+        self.assertEqual([services[name]["command"][-1] for name in parts[1:]],
+                         ["api-server", "scheduler", "dag-processor"])
+        environments = [services[name]["environment"] for name in parts]
+        for key in ("AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS", "AIRFLOW__API_AUTH__JWT_SECRET",
+                    "AIRFLOW__CORE__EXECUTION_API_SERVER_URL", "AIRFLOW__CORE__AUTH_MANAGER"):
+            self.assertEqual(len({environment[key] for environment in environments}), 1, key)
+        # Without this a run scheduled on day D would process day D instead of D-1.
+        self.assertEqual(environments[0]["AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS"], "true")
+        self.assertGreaterEqual(len(environments[0]["AIRFLOW__API_AUTH__JWT_SECRET"]), 64)
+        self.assertFalse([key for key in environments[0] if key.startswith("AIRFLOW__WEBSERVER__")])
+
+    def test_every_published_port_binds_loopback(self):
+        config = self.render(ROOT / "docker/docker-compose.yml", profile="*")
+        published = {
+            f"{name}:{port['target']}": port.get("host_ip")
+            for name, service in config["services"].items()
+            for port in service.get("ports", [])
+        }
+        self.assertGreaterEqual(len(published), 15)
+        self.assertEqual({k: v for k, v in published.items() if v != "127.0.0.1"}, {})
 
     def test_streaming_is_small_pinned_and_durable(self):
         conf = self.render(ROOT / "docker/docker-compose.yml", profile="streaming")
@@ -356,7 +435,7 @@ class CdcBusinessAnalytics(unittest.TestCase):
         self.assertEqual(body["summary"]["revenue"], "9007199254740997.50")
 
     def test_endpoint_is_one_bounded_projection_query_and_rejects_sql_filters(self):
-        client = app.test_client()
+        client = local_client(app)
         with (
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]) as query,
@@ -376,7 +455,7 @@ class CdcBusinessAnalytics(unittest.TestCase):
             patch.dict("os.environ", {"DASHBOARD_REALTIME_STALE_AFTER_SECONDS": "180"}),
             patch("dashboard.app.trino.query", return_value=[self.row]),
         ):
-            body = app.test_client().get("/api/dashboard/realtime/analytics?window_minutes=5").get_json()
+            body = local_client(app).get("/api/dashboard/realtime/analytics?window_minutes=5").get_json()
         self.assertEqual(body["status"], "unavailable")
         self.assertIsNone(body["summary"])
 

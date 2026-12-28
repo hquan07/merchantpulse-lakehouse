@@ -19,7 +19,17 @@ BASE = ("postgres", "minio", "iceberg-rest", "trino")
 GROUPS = {
     "default": BASE,
     "dashboard": (),
-    "batch": (*BASE, "postgres-core", "oracle", "sftp", "spark-master", "spark-worker", "airflow-webserver"),
+    "batch": (
+        *BASE,
+        "postgres-core",
+        "oracle",
+        "sftp",
+        "spark-master",
+        "spark-worker",
+        "airflow-webserver",
+        "airflow-dag-processor",
+        "airflow-scheduler",
+    ),
     "streaming": ("postgres-core", "kafka-cdc", "connect-cdc"),
     "monitoring": ("collector", "prometheus", "alertmanager", "grafana"),
 }

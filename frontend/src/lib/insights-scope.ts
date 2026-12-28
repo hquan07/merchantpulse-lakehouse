@@ -5,24 +5,36 @@ export const insightViews = [
   "evaluation",
 ] as const;
 export type InsightView = (typeof insightViews)[number];
-export const defaultInsightScope = {
-  start: "2026-11-01",
-  end: "2026-11-30",
-  mcc: "",
-  merchant: "",
-  severity: "",
+export type InsightScope = {
+  start: string;
+  end: string;
+  mcc: string;
+  merchant: string;
+  severity: string;
 };
-export type InsightScope = typeof defaultInsightScope;
+// Mặc định là tháng của ngày mới nhất trong run đang công bố.
+export function defaultInsightScope(dataDate?: string): InsightScope {
+  return {
+    start: dataDate ? dataDate.slice(0, 8) + "01" : "",
+    end: dataDate || "",
+    mcc: "",
+    merchant: "",
+    severity: "",
+  };
+}
 
-export function readInsightScope(params: Pick<URLSearchParams, "get">) {
+export function readInsightScope(
+  params: Pick<URLSearchParams, "get">,
+  defaults: InsightScope,
+) {
   const raw = params.get("view");
   const view = insightViews.find((item) => item === raw) || "alerts";
   const page = Number(params.get("page"));
   return {
     view,
     scope: {
-      start: params.get("start") || defaultInsightScope.start,
-      end: params.get("end") || defaultInsightScope.end,
+      start: params.get("start") || defaults.start,
+      end: params.get("end") || defaults.end,
       mcc: params.get("mcc_code") || "",
       merchant: params.get("merchant_id") || "",
       severity: params.get("severity") || "",

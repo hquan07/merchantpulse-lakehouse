@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import socket
@@ -23,6 +24,11 @@ GOLD = (
 )
 # Per-DAG rather than per-task/run labels. The list is fixed by the repository.
 DAGS = (
+    "daily_pipeline_dag",
+    "data_freshness_dag",
+    "gold_refresh_changes_dag",
+    "ops_iceberg_maintenance_dag",
+    *(f"backfill_{layer}_dag" for layer in ("core", "switch", "silver", "gold")),
     "source_simulate_dag",
     "bronze_core_dag",
     "bronze_mdm_dag",
@@ -32,11 +38,17 @@ DAGS = (
     "merchant_insights_dag",
     *(f"gold_{table}_dag" for table in GOLD),
 )
+API_URL = os.getenv("MONITOR_API_URL", "").rstrip("/")
+API_TOKEN = os.getenv("MONITOR_API_TOKEN", "")
 RECON_STATUSES = ("MATCHED", "AMOUNT_MISMATCH", "MISSING_IN_CORE", "MISSING_IN_SWITCH")
 
 
 def read_http(url, *, timeout=3, limit=2_000_000):
-    with urlopen(Request(url, headers={"X-Trino-User": "merchantpulse_dashboard"}), timeout=timeout) as response:
+    headers = {"X-Trino-User": "merchantpulse_dashboard"}
+    # The dashboard API needs a login; every other probed endpoint must never receive its token.
+    if API_TOKEN and url.startswith(API_URL + "/api/"):
+        headers["Authorization"] = "Bearer " + API_TOKEN
+    with urlopen(Request(url, headers=headers), timeout=timeout) as response:
         body = response.read(limit + 1)
     if len(body) > limit:
         raise ValueError("response too large")
@@ -44,7 +56,8 @@ def read_http(url, *, timeout=3, limit=2_000_000):
 
 
 def read_json(url):
-    data = json.loads(read_http(url))
+    # An idle dashboard answers in 1.5 s, one in use in over 3 s. Prometheus gives the whole scrape 12 s.
+    data = json.loads(read_http(url, timeout=8))
     if not isinstance(data, dict):
         raise ValueError("expected JSON object")
     return data
@@ -265,7 +278,7 @@ def health(url):
 def airflow_health(url):
     data = read_json(url)
     rows = []
-    for component in ("metadatabase", "scheduler"):
+    for component in ("metadatabase", "scheduler", "dag_processor"):
         status = data[component]["status"]
         if status not in ("healthy", "unhealthy"):
             raise ValueError("unknown Airflow health status")
@@ -325,7 +338,7 @@ def airflow(dsn):
         count(*) FILTER (WHERE state='failed' AND end_date>=now()-interval '24 hours'),
         coalesce(sum(greatest(try_number-1,0)) FILTER (WHERE end_date>=now()-interval '24 hours'),0),
         avg(duration) FILTER (WHERE state='success' AND end_date>=now()-interval '24 hours')
-      FROM task_instance WHERE dag_id=ANY(%s)""",
+      FROM task_instance WHERE dag_id=ANY(%s) AND working_set""",  # Airflow 3 keeps earlier attempts as rows too
         (list(DAGS),),
     )[0]
     for state, count in zip(("queued", "running", "failed_24h", "retry_attempts_24h"), tasks[:4], strict=True):

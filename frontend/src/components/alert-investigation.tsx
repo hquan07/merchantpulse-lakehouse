@@ -12,6 +12,7 @@ import {
   type Status,
 } from "./workflow";
 import type { Row } from "@/lib/types";
+import { useCanOperate } from "./auth-gate";
 export function AlertInvestigation({
   alert,
   runId,
@@ -21,6 +22,7 @@ export function AlertInvestigation({
   runId: string;
   onClose: () => void;
 }) {
+  const canOperate = useCanOperate();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -152,10 +154,16 @@ export function AlertInvestigation({
         />
       )}
       {!key && <p role="alert">Không có mã sự kiện, chỉ xem bằng chứng.</p>}
+      {!canOperate && (
+        <p className="scope-note">
+          Bạn có quyền chỉ xem. Cần quyền vận hành để nhận xử lý, đổi trạng thái
+          hoặc lưu ghi chú.
+        </p>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!ready || saving) return;
+          if (!canOperate || !ready || saving) return;
           const data = {
             id: key,
             version: entries[0]?.version || 0,
@@ -193,6 +201,7 @@ export function AlertInvestigation({
             maxLength={100}
             value={owner}
             disabled={!ready || saving}
+            readOnly={!canOperate}
             onChange={(e) => setOwner(e.target.value)}
           />
         </label>
@@ -200,18 +209,20 @@ export function AlertInvestigation({
           Trạng thái
           <select
             value={status}
-            disabled={!ready || saving}
+            disabled={!canOperate || !ready || saving}
             onChange={(e) => setStatus(e.target.value as Status)}
           >
             <option value={current}>{labels[current]}</option>
-            <option value={nextStatus[current]}>
-              {current === "resolved"
-                ? "Mở lại điều tra"
-                : labels[nextStatus[current]]}
-            </option>
+            {canOperate && (
+              <option value={nextStatus[current]}>
+                {current === "resolved"
+                  ? "Mở lại điều tra"
+                  : labels[nextStatus[current]]}
+              </option>
+            )}
           </select>
         </label>
-        {current === "new" && (
+        {canOperate && current === "new" && (
           <button
             type="button"
             disabled={!ready || saving}
@@ -224,12 +235,13 @@ export function AlertInvestigation({
           Ghi chú
           <textarea
             disabled={!ready || saving}
+            readOnly={!canOperate}
             value={note}
             maxLength={4000}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
-        {required && (
+        {canOperate && required && (
           <label>
             Lý do {status === "resolved" ? "đóng" : "mở lại"}
             <input
@@ -240,9 +252,11 @@ export function AlertInvestigation({
             />
           </label>
         )}
-        <button disabled={!ready || saving} type="submit">
-          {saving ? "Đang lưu…" : "Lưu xử lý"}
-        </button>
+        {canOperate && (
+          <button disabled={!ready || saving} type="submit">
+            {saving ? "Đang lưu…" : "Lưu xử lý"}
+          </button>
+        )}
         <button
           type="button"
           disabled={saving}
@@ -259,7 +273,9 @@ export function AlertInvestigation({
       <ol className="case-journal">
         {entries.map((r) => (
           <li key={r.version}>
-            {new Date(r.at).toLocaleString("vi-VN")} · {r.owner || "Hệ thống"} ·{" "}
+            {new Date(r.at).toLocaleString("vi-VN")} ·{" "}
+            {r.actor || "Không rõ người thao tác"}
+            {" · "}phụ trách {r.owner || "chưa nhận"} ·{" "}
             {r.previous ? labels[r.previous] : "Khởi tạo"} → {labels[r.status]}
             <br />
             {r.reason} {r.note}

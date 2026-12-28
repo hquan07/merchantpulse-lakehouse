@@ -6,9 +6,11 @@ import { AlertInvestigation } from "./alert-investigation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SavedFilters } from "./saved-filters";
+import { useQuery } from "@/lib/api";
 import {
   defaultInsightScope,
   insightQuery,
+  type InsightScope,
   readInsightScope,
   type InsightView,
 } from "@/lib/insights-scope";
@@ -46,6 +48,23 @@ import { saveBlob } from "@/lib/chart-export";
 import type { Row } from "@/lib/types";
 
 export function Insights({ merchantId }: { merchantId?: string }) {
+  const latest = useQuery<Result>("/api/insights/metadata");
+  if (latest.loading) return <p className="loading">Đang tải insight…</p>;
+  return (
+    <InsightsWorkspace
+      merchantId={merchantId}
+      defaults={defaultInsightScope(latest.data?.data_date)}
+    />
+  );
+}
+
+function InsightsWorkspace({
+  merchantId,
+  defaults,
+}: {
+  merchantId?: string;
+  defaults: InsightScope;
+}) {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [investigation, setInvestigation] = useState<Insight>();
@@ -79,10 +98,10 @@ export function Insights({ merchantId }: { merchantId?: string }) {
   }, []);
   const [collapsed, toggleCollapsed] = usePanelState("mp-filters-insights");
   const url = useSearchParams();
-  const parsed = readInsightScope(url);
+  const parsed = readInsightScope(url, defaults);
   const initial = merchantId
     ? {
-        scope: defaultInsightScope,
+        scope: defaults,
         view: "alerts" as const,
         sort: "date",
         page: 1,
@@ -503,12 +522,9 @@ export function Insights({ merchantId }: { merchantId?: string }) {
                   severity: values.severity || "",
                 })
               }
-              onReset={() => applyScope(defaultInsightScope)}
+              onReset={() => applyScope(defaults)}
             />
-            <button
-              type="button"
-              onClick={() => applyScope(defaultInsightScope)}
-            >
+            <button type="button" onClick={() => applyScope(defaults)}>
               Đặt lại bộ lọc
             </button>
             {JSON.stringify(draft) !==
@@ -748,7 +764,11 @@ export function Insights({ merchantId }: { merchantId?: string }) {
         />
       )}
       {!merchantId && kind === "alerts" && (
-        <CaseQueue runId={metadata?.run_id || ""} onOpen={setInvestigation} />
+        <CaseQueue
+          runId={metadata?.run_id || ""}
+          range={defaults}
+          onOpen={setInvestigation}
+        />
       )}
       {investigation && (
         <AlertInvestigation
