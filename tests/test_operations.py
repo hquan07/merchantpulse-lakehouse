@@ -13,6 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import yaml
+
 from code_etl.streaming.payment_txn import require_retained_offsets
 from dashboard import metrics
 from dashboard.app import app
@@ -69,9 +71,22 @@ class StartTests(unittest.TestCase):
         self.assertEqual(len(set(all_services)), len(all_services))
         self.assertLess(all_services.index("minio"), all_services.index("trino"))
         self.assertFalse(
-            {"source-seed", "airflow-init", "airflow-scheduler", "payment-txn-stream", "kafka-cdc-init", "mc"}
-            & set(all_services)
+            {"source-seed", "airflow-init", "payment-txn-stream", "kafka-cdc-init", "mc"} & set(all_services)
         )
+
+    def test_batch_starts_every_long_running_batch_service(self):
+        # The scheduler and the DAG processor were left out, so the nightly pipeline did not run after a reboot.
+        compose = yaml.safe_load((Path(__file__).resolve().parents[1] / "docker/docker-compose.yml").read_text())
+        lasting = {
+            name
+            for name, service in compose["services"].items()
+            if "batch" in service.get("profiles", []) and "healthcheck" in service
+        }
+        planned = start.plan("batch")
+        self.assertIn("airflow-scheduler", lasting)
+        self.assertEqual(lasting - set(planned), set())
+        # The scheduler sends task state to the web server, so that one comes first.
+        self.assertLess(planned.index("airflow-webserver"), planned.index("airflow-scheduler"))
 
     def test_missing_container_prevents_partial_start(self):
         with patch.object(start, "docker") as docker, self.assertRaises(RuntimeError):

@@ -6,13 +6,15 @@ Từ repo root, cần Docker, .venv Python 3.11 với dashboard/requirements.txt
 |---|---|
 | ./start.sh | PostgreSQL metadata, MinIO, Iceberg REST, Trino, Flask và Next.js dev |
 | ./start.sh dashboard | Chỉ Flask và Next.js với Trino đã sẵn sàng |
-| ./start.sh batch | Lakehouse, Core, Oracle, SFTP, Spark master/worker và Airflow web |
+| ./start.sh batch | Lakehouse, Core, Oracle, SFTP, Spark master/worker và Airflow (web, dag-processor, scheduler) |
 | ./start.sh streaming | Core, Kafka và Connect. Connector đã đăng ký có thể tự tiếp tục đọc WAL |
 | ./start.sh monitoring | Collector, Prometheus, Alertmanager, Grafana |
 | ./start.sh all | Hợp các nhóm và dashboard, cần đủ RAM và container |
 | ./start.sh status | Trạng thái và HTTP probe, không khởi động |
 
-Dùng MP_API_PORT và MP_WEB_PORT để đổi 8090/8092, DASHBOARD_TRINO_URL để đổi endpoint truy vấn. Mở http://127.0.0.1:8092/overview. API đang chạy được tái sử dụng khi trả đúng service-status, không tự nạp bản code mới. Ctrl+C dừng các process dashboard vừa tạo. Docker tiếp tục chạy. Đối chiếu status trước/sau và chỉ dừng container do bạn vừa mở. Không seed, init, bật Airflow scheduler hay Spark streaming writer. Chuyển quyền ghi Silver riêng theo runbook. Healthcheck container được chờ tối đa 300 giây, service không có healthcheck chỉ xác nhận đang chạy. Dashboard kiểm tra thêm serving view và HTTP.
+Dùng MP_API_PORT và MP_WEB_PORT để đổi 8090/8092, DASHBOARD_TRINO_URL để đổi endpoint truy vấn. Mở http://127.0.0.1:8092/overview. API đang chạy được tái sử dụng khi trả đúng service-status, không tự nạp bản code mới. Ctrl+C dừng các process dashboard vừa tạo. Docker tiếp tục chạy. Đối chiếu status trước/sau và chỉ dừng container do bạn vừa mở. Không seed, init hay bật Spark streaming writer. Chuyển quyền ghi Silver riêng theo runbook. Healthcheck container được chờ tối đa 300 giây, service không có healthcheck chỉ xác nhận đang chạy. Dashboard kiểm tra thêm serving view và HTTP.
+
+Nhóm batch và all bật cả Airflow scheduler, nên DAG đang bật công tắc sẽ chạy theo lịch. Nếu đã lỡ lượt 01:00, `daily_pipeline_dag` chạy ngay sau khi scheduler lên rồi nạp bù từng ngày. Không muốn chạy thì tắt công tắc DAG trước khi dừng nhóm. Đừng dừng nhóm khi pipeline đang chạy. Bật nhóm batch từ trạng thái tắt hết cần khoảng 15,7 GiB RAM khả dụng (tổng trần 13984 MiB và 2 GiB dự phòng), thiếu thì script dừng trước khi bật dịch vụ nào.
 
 21/12/2026 trên base 989944c, 4 unit test và chạy lặp default/dashboard trên dịch vụ có sẵn đạt. Fingerprint 4 bảng nguồn và 18 snapshot không đổi. Chỉ kiểm tra kế hoạch cho nhóm batch, streaming, monitoring và all, chưa chạy đồng thời các nhóm.
 
