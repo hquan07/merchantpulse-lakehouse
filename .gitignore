@@ -71,3 +71,8 @@ artifacts/
 /frontend/.next-production/
 
 /.mp-runtime/
+
+# Local AI tool and IDE integration settings
+.claude/settings.local.json
+.codex/
+.mcp.json
