@@ -18,6 +18,12 @@ Xem [luồng dữ liệu và cách tính KPI](../release/v0.3.0/ARCHITECTURE.md)
 
 ## Chạy local
 
+Để mở dashboard đầy đủ trên máy đã có dữ liệu và tài khoản, chạy `./start.sh dashboard`
+từ repository root. Launcher yêu cầu đăng nhập, tự chọn `.dashboard/auth.sqlite3` khi
+đã có và kiểm tra build production. Xem [hướng dẫn launcher](../tools/START.md).
+Các lệnh bên dưới là cách chạy thủ công cho phát triển; Flask chạy trực tiếp vẫn
+cần đặt rõ cấu hình đăng nhập nếu không muốn demo local.
+
 Node **24.12.0** (`.nvmrc`), npm **11.6.2**. Dependencies trực tiếp được pin chính xác trong `package.json`, dependency tree trong `package-lock.json`.
 
 Từ repository root:
@@ -209,8 +215,10 @@ Công cụ trục Y và phạm vi nằm trong **Tùy chỉnh biểu đồ**. Zoo
 
 ## Đăng nhập và đăng ký bằng mã mời
 
-Mặc định demo local mở trực tiếp. Đặt `MP_DASHBOARD_LOGIN=1` để yêu cầu đăng nhập.
-Nếu chỉ bật đăng nhập, Flask tiếp tục dùng JSON. Để bật đăng ký, cấu hình thêm SQLite.
+Flask chạy trực tiếp mặc định mở demo local; đặt `MP_DASHBOARD_LOGIN=1` để yêu cầu
+đăng nhập. `start.sh` và `restart.sh` mặc định đã bật đăng nhập, tự dùng SQLite nếu
+`.dashboard/auth.sqlite3` tồn tại. Với cách chạy thủ công, chỉ bật đăng nhập thì
+Flask tiếp tục dùng JSON; cấu hình thêm SQLite để bật đăng ký.
 
 Chạy từ thư mục gốc, trong môi trường Python của dự án. Tạm dừng Flask và các lệnh
 quản lý tài khoản trước khi chuyển đổi. Dùng cùng cấu hình cho CLI và Flask.

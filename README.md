@@ -140,7 +140,7 @@ Với máy đã có dữ liệu, container và dependencies, kiểm tra trạng 
 ./start.sh dashboard
 ```
 
-Mở [Tổng quan](http://127.0.0.1:8092/overview). Lệnh dashboard cần Trino và serving views đã sẵn sàng. Nếu cổng đang được dùng, kiểm tra phiên hiện tại trước khi khởi động. Dùng Ctrl+C để dừng tiến trình dashboard vừa mở trong terminal.
+Mở [Tổng quan](http://127.0.0.1:8092/overview). Launcher mặc định yêu cầu đăng nhập, tự dùng SQLite tài khoản nếu đã có và build lại giao diện production khi mã nguồn hoặc cổng API thay đổi. Lệnh dashboard cần Trino và serving views đã sẵn sàng. Nếu phiên do launcher mở trước đó còn chạy sai cấu hình, dùng `./restart.sh dashboard`. Cổng 8090 là API và giao diện Flask cũ. Dùng Ctrl+C để dừng tiến trình dashboard vừa mở trong terminal.
 
 Máy mới cần Linux, Docker Compose v2, Python 3.11, Node 24.12 và npm 11.6.2. Theo [Quickstart](release/v0.3.0/QUICKSTART.md) để chọn luồng đọc dữ liệu có sẵn hoặc tạo môi trường mới. Cài mới và nạp dữ liệu có thể cần nhiều RAM và dung lượng.
 
