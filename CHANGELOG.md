@@ -11,6 +11,7 @@ Loading all 334 days exposed limits that 61 days did not. Recreate Trino to appl
 - A busy dashboard no longer makes monitoring alerts end and start again. API probes wait 8 seconds instead of 3, alerts outlast a missed probe by two minutes, and a failed slow probe retries at the next scrape. `SourceProbeFailed` waits 2 minutes instead of 30 seconds, so shorter outages no longer raise it.
 - **The dashboard opens without a login**, for browsers on the same machine only. Set `MP_DASHBOARD_LOGIN=1` to require accounts again.
 - The dashboard period filter lists the whole year. It used to stop at the newest 200 periods.
+- `./start.sh batch` and `./start.sh all` now start the Airflow scheduler and DAG processor too. Before, the nightly pipeline stayed off after a reboot until they were started by hand. A run missed while the machine was off starts right away. The batch group now needs about 15.7 GiB of available memory from a full stop, up from 13.1.
 
 ## Unreleased — upgrades
 
