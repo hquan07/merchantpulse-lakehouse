@@ -1,5 +1,7 @@
 node_modules/
 .next/
+# Written by every next dev and next build, with paths that depend on the build folder
+next-env.d.ts
 coverage/
 playwright-report/
 test-results/
