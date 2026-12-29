@@ -16,6 +16,7 @@ target:
   schema: bronze
   table: core_account             # DDL: ddl/lakehouse/bronze/core_account.sql
   grain: "1 dòng / (tài khoản, cob_dt)"
+  unique_key: [account_id]  # cộng cob_dt; bước kiểm chất lượng dùng
 
 load:
   strategy: full_snapshot         # lấy toàn bảng mỗi ngày

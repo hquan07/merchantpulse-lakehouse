@@ -15,6 +15,7 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 from code_etl.ops.create_tables import statements
+from code_etl.shared.business.definitions import BIZ_TZ
 from code_etl.silver.base_job.fact_merge import SOURCE_VIEW, build_merge_sql
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,7 +30,7 @@ def session(warehouse):
         "spark.sql.catalog.lakehouse": "org.apache.iceberg.spark.SparkCatalog",
         "spark.sql.catalog.lakehouse.type": "hadoop",
         "spark.sql.catalog.lakehouse.warehouse": warehouse,
-        "spark.sql.session.timeZone": "Asia/Ho_Chi_Minh",
+        "spark.sql.session.timeZone": BIZ_TZ,
         "spark.sql.shuffle.partitions": "4",  # as docker/spark/conf/spark-defaults.conf
         "spark.ui.enabled": "false",
     }

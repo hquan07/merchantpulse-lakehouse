@@ -19,6 +19,7 @@ target:
   schema: bronze
   table: core_payment_txn         # DDL: ddl/lakehouse/bronze/core_payment_txn.sql
   grain: "1 dòng / giao dịch (txn_id)"
+  unique_key: [txn_id]  # cộng cob_dt; bước kiểm chất lượng dùng
 
 load:
   strategy: incremental           # chỉ lấy dòng MỚI ghi vào nguồn trong ngày cob_dt (bảng append-only)

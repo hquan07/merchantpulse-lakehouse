@@ -15,7 +15,7 @@ from code_etl.shared.ops import alerts, flags
 
 ROOT = Path(__file__).resolve().parents[1]
 D1, D2 = date(2026, 11, 30), date(2026, 12, 1)
-GOLD_DONE = {f"t{i}": "S" for i in range(daily_plan.GOLD_TABLES)}
+GOLD_DONE = dict.fromkeys(daily_plan.GOLD_TABLES, "S")
 
 
 def at(day, status="S"):
@@ -34,7 +34,7 @@ class DayChoice(unittest.TestCase):
 
     def test_cutoff_loaded_by_the_single_table_dags_counts_as_complete(self):
         self.assertEqual(self.choose(at(D1), None, GOLD_DONE), D2)
-        self.assertEqual(self.choose(at(D1), None, {**GOLD_DONE, "t0": "R"}), D1)
+        self.assertEqual(self.choose(at(D1), None, {**GOLD_DONE, "rpt_store_daily": "R"}), D1)
 
     def test_interrupted_source_day_is_repeated(self):
         states = {**at(D2), "switch": (D1, "S")}
@@ -77,7 +77,26 @@ class Freshness(unittest.TestCase):
     def test_every_gold_table_is_covered(self):
         tables = {path.stem for path in (ROOT / "ddl/lakehouse/gold").glob("*.sql")}
         self.assertEqual(set(freshness.expected_days(D2)), tables)
-        self.assertEqual(daily_plan.GOLD_TABLES, len(tables))
+        self.assertEqual(set(daily_plan.GOLD_TABLES), tables)
+
+    def test_a_new_gold_table_needs_only_its_yaml(self):
+        """Freshness, the daily plan and monitoring must never need a second list."""
+        import shutil
+        import tempfile
+
+        from code_etl.shared.utils import job_files, yaml_loader
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "code_etl/gold", root / "gold")
+            text = (root / "gold/report/rpt_store_daily.yml").read_text()
+            (root / "gold/report/rpt_new.yml").write_text(text.replace("rpt_store_daily", "rpt_new"))
+            with patch.object(job_files, "CODE_ROOT", root), patch.object(yaml_loader, "CODE_ROOT", root):
+                self.assertIn("rpt_new", job_files.gold_tables())
+                self.assertEqual(freshness.expected_days(D2)["rpt_new"], ("max(txn_date)", D2))
+                (root / "gold/report/rpt_new.yml").rename(root / "gold/report/other.yml")
+                with self.assertRaisesRegex(yaml_loader.ConfigError, "tên file phải là tên bảng"):
+                    freshness.expected_days(D2)
 
 
 class Alerts(unittest.TestCase):

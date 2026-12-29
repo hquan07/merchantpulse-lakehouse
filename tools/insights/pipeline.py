@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dashboard.trino import trino_url
+
 STAGES = ("readiness", "features", "train", "evaluate", "score", "publish", "verify")
 
 
@@ -56,7 +58,7 @@ def run(stage, root):
                 "--models",
                 paths["models"],
                 "--url",
-                os.getenv("DASHBOARD_TRINO_URL", "http://127.0.0.1:8085"),
+                trino_url(),
             )
         elif stage == "verify":
             from dashboard.trino import Trino

@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from dashboard import auth, metrics, queries
 from dashboard.analytics import ID
 from dashboard.analytics import report as analytics_report
@@ -49,7 +50,7 @@ _query_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="dashboard-sq
 REALTIME_PROJECTION = "lakehouse.serving.v_realtime_payment_dashboard"
 REALTIME_WINDOWS = (5, 15, 60)
 REALTIME_TIMEOUT_SECONDS = 5
-REALTIME_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
+REALTIME_TIMEZONE = ZoneInfo(BIZ_TZ)
 
 
 def execute(sqls, token, ttl=REPORT_CACHE_SECONDS):
@@ -260,7 +261,7 @@ def _realtime_unavailable(message, window_minutes, *, generated_at=None):
         "window_minutes": window_minutes,
         "window_start": None,
         "window_end": None,
-        "timezone": "Asia/Ho_Chi_Minh",
+        "timezone": BIZ_TZ,
         "scope": _realtime_scope(),
         "producer": producer_status(),
     }
@@ -385,7 +386,7 @@ def _realtime_payload(window_minutes, filters=None):
         "window_minutes": window_minutes,
         "window_start": (watermark_dt - timedelta(minutes=window_minutes)).isoformat(),
         "window_end": watermark,
-        "timezone": "Asia/Ho_Chi_Minh",
+        "timezone": BIZ_TZ,
         "scope": _realtime_scope(),
         "producer": producer_status(),
     }

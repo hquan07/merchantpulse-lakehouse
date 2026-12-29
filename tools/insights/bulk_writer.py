@@ -12,6 +12,8 @@ def main():
     from pyspark.sql import SparkSession
     from pyspark.sql.functions import to_date
 
+    from code_etl.shared.business.definitions import BIZ_TZ
+
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--run-id", required=True)
@@ -31,7 +33,7 @@ def main():
         "spark.sql.catalog.lakehouse.s3.path-style-access": "true",
         "spark.sql.catalog.lakehouse.s3.region": "us-east-1",
         "spark.sql.shuffle.partitions": "2",
-        "spark.sql.session.timeZone": "Asia/Ho_Chi_Minh",
+        "spark.sql.session.timeZone": BIZ_TZ,
         "spark.ui.enabled": "false",
         "spark.ui.showConsoleProgress": "false",
     }

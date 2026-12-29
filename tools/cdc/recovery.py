@@ -10,7 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from tools.cdc.p9_demo import LABEL, ROOT, VOLUMES, Demo, initialize, run, save
+from tools.cdc.sandbox import LABEL, ROOT, VOLUMES, Demo, initialize, run, save
 
 ALPINE = json.loads((ROOT / "docker/images.lock.json").read_text())["upstream_images"]["alpine:3.20"]
 CONTRACT_FILES = (
@@ -69,7 +69,7 @@ def backup(demo, destination, writers_frozen):
     demo.ready()
     before = fingerprint(demo)
     end = demo.end()
-    demo.spark("backup-inspect", "tools/cdc/p9_inspect.py")
+    demo.spark("backup-inspect", "tools/cdc/sandbox_inspect_job.py")
     inspection = json.loads((demo.out / "sink.json").read_text())
     assert before == fingerprint(demo), "Source changed while writers were declared frozen"
     point = {"source": before, "kafka_end": end, "checkpoint": inspection["checkpoint"]}

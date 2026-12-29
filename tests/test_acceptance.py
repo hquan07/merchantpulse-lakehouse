@@ -181,14 +181,14 @@ class ProjectionModeTests(unittest.TestCase):
             args.append("--projection-only")
         with (
             patch.object(sys, "argv", args),
-            patch("tools.cdc.p10_demo.verified", return_value=demo),
-            patch("tools.cdc.p10_demo.generate", side_effect=generate),
-            patch("tools.cdc.p10_demo.publish", return_value=dict(observed_at="2026-12-19T17:00:00Z")),
+            patch("tools.cdc.realtime.verified", return_value=demo),
+            patch("tools.cdc.realtime.generate", side_effect=generate),
+            patch("tools.cdc.realtime.publish", return_value=dict(observed_at="2026-12-19T17:00:00Z")),
             patch("dashboard.trino.Trino.query", return_value=[dict(window_minutes=w, **item) for w in windows]),
-            patch("tools.cdc.p9_demo.save") as save,
+            patch("tools.cdc.sandbox.save") as save,
             redirect_stdout(StringIO()),
         ):
-            runpy.run_module("tools.cdc.p10_acceptance", run_name="__main__")
+            runpy.run_module("tools.cdc.accept_realtime", run_name="__main__")
         return demo, save.call_args.args
 
     def test_projection_only(self):

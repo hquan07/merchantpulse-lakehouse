@@ -2,37 +2,18 @@
 
 Không chờ cờ dim: dim chỉ có một cob_dt là ngày cắt.
 """
-
 from __future__ import annotations
 
-import pendulum
-from airflow.sdk import DAG, TaskGroup
+from airflow.sdk import TaskGroup
 
-from common import DEFAULT_ARGS
-from etl_flag import load_job_specs_in_dir, make_flag_task, make_source_sensors
-from spark_task import make_spark_task
+from backfill import CUTOFF, backfill_dag, backfill_table
+from etl_flag import load_job_specs_in_dir, make_source_sensors
 
 DAG_ID = "backfill_silver_dag"
 SPECS = load_job_specs_in_dir("silver/fact")
 
-with DAG(
-    dag_id=DAG_ID,
-    description="Backfill Silver — fact giao dịch, settlement, đối soát POS",
-    schedule="@daily",
-    start_date=pendulum.datetime(2026, 11, 21, tz="Asia/Ho_Chi_Minh"),
-    end_date=pendulum.datetime(2026, 11, 30, tz="Asia/Ho_Chi_Minh"),
-    catchup=True,
-    max_active_runs=2,
-    max_active_tasks=2,
-    default_args=DEFAULT_ARGS,
-    tags=["backfill", "silver"],
-) as dag:
+with backfill_dag(DAG_ID, "Backfill Silver — fact giao dịch, settlement, đối soát POS",
+                  end=CUTOFF, layer="silver") as dag:
     for spec in SPECS:
         with TaskGroup(group_id=spec.table):
-            sensors = make_source_sensors(spec, skip_dims=True)
-            (
-                sensors
-                >> make_flag_task("start_flag", spec, status="R", job_name=DAG_ID)
-                >> make_spark_task("spark", configs=spec.config)
-                >> make_flag_task("end_flag", spec, status="S", job_name=DAG_ID)
-            )
+            make_source_sensors(spec, skip_dims=True) >> backfill_table(spec, DAG_ID)

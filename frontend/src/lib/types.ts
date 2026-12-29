@@ -1,3 +1,4 @@
+import type { TIME_ZONE } from "./format";
 export type Tab = "overview" | "sales" | "merchant" | "region" | "pos";
 export type Value = string | number | boolean | null;
 export type Row = Record<string, Value>;
@@ -61,7 +62,7 @@ export interface RealtimeDashboard {
   window_minutes: number;
   window_start?: string | null;
   window_end?: string | null;
-  timezone: "Asia/Ho_Chi_Minh";
+  timezone: typeof TIME_ZONE;
   scope: string;
   series?: RealtimePoint[] | null;
   series_status?: "available" | "unavailable";

@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from code_etl.ops.validate_batch import Trino, bag
+from code_etl.shared.business.definitions import BIZ_TZ
 from code_etl.shared.ops import flags
 
 ONE_DAY = timedelta(days=1)
@@ -82,14 +83,14 @@ def verify(day):
     ):
         conn.set_session(readonly=True)
         cursor.execute(
-            """
-            SELECT (event_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
+            f"""
+            SELECT (event_time AT TIME ZONE '{BIZ_TZ}')::date,
                    count(*), sum(amount),
                    sum(amount) FILTER (WHERE status='SUCCESS' AND txn_type='PAYMENT'),
                    sum(amount) FILTER (WHERE status='SUCCESS' AND txn_type='REFUND')
             FROM core.payment_txn
-            WHERE event_time >= (%s::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
-              AND event_time < (%s::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+            WHERE event_time >= (%s::timestamp AT TIME ZONE '{BIZ_TZ}')
+              AND event_time < (%s::timestamp AT TIME ZONE '{BIZ_TZ}')
             GROUP BY 1
         """,
             (start, day + ONE_DAY),
@@ -154,7 +155,7 @@ def verify(day):
                 AND channel='POS' AND txn_type='PAYMENT' AND status='SUCCESS'
         ), s AS (
             SELECT txn_id,txn_date,merchant_id,store_id,max_by(amount,cob_dt) amount FROM (
-                SELECT *,cast(event_time AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) txn_date
+                SELECT *,cast(event_time AT TIME ZONE '{BIZ_TZ}' AS date) txn_date
                 FROM lakehouse.bronze.switch_pos WHERE cob_dt>=DATE '{start}' - INTERVAL '1' DAY
             ) WHERE {date_filter} GROUP BY 1,2,3,4
         )

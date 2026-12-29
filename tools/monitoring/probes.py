@@ -12,16 +12,11 @@ from datetime import date, datetime, timedelta
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-TZ = ZoneInfo("Asia/Ho_Chi_Minh")
-GOLD = (
-    "rpt_store_daily",
-    "rpt_store_period",
-    "rpt_merchant_period",
-    "rpt_merchant_rank_mcc",
-    "rpt_region_period",
-    "rpt_pos_recon_daily",
-    "mart_merchant_360",
-)
+from code_etl.shared.business.definitions import BIZ_TZ
+from code_etl.shared.utils.job_files import gold_tables
+
+TZ = ZoneInfo(BIZ_TZ)
+GOLD = gold_tables()
 # Per-DAG rather than per-task/run labels. The list is fixed by the repository.
 DAGS = (
     "daily_pipeline_dag",

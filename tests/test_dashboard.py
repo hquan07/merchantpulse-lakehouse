@@ -201,7 +201,7 @@ class DashboardContract(unittest.TestCase):
 
     def test_multiline_select_and_write_guard(self):
         page = b'{"columns":[{"name":"value"}],"data":[[1]]}'
-        with patch("dashboard.trino.urlopen", return_value=io.BytesIO(page)):
+        with patch("code_etl.shared.utils.trino.urlopen", return_value=io.BytesIO(page)):
             self.assertEqual(Trino().query("SELECT\n 1 AS value"), [{"value": 1}])
         with self.assertRaises(ValueError):
             Trino().query("DELETE FROM lakehouse.gold.rpt_store_daily")
@@ -282,22 +282,26 @@ class DashboardContract(unittest.TestCase):
     def test_trino_errors_preserve_safe_diagnostic_context(self):
         query_id = "20261220_031655_00000_7nxwy"
         first_page = io.BytesIO(json.dumps({"id": query_id, "nextUri": "http://trino:8080/v1/statement/next"}).encode())
-        with patch("dashboard.trino.urlopen", side_effect=[first_page, TimeoutError("socket details")]):
+        replies = [first_page, TimeoutError("socket details"), io.BytesIO()]
+        with patch("code_etl.shared.utils.trino.urlopen", side_effect=replies) as sent:
             with self.assertRaises(QueryError) as result:
                 Trino().query("SELECT 1")
+        # The abandoned statement is cancelled, on the configured host rather than the advertised one.
+        cancel = sent.call_args.args[0]
+        self.assertEqual((cancel.get_method(), cancel.full_url), ("DELETE", "http://127.0.0.1:8085/v1/statement/next"))
         self.assertEqual(result.exception.code, "TIMEOUT")
         self.assertEqual(result.exception.query_id, query_id)
         self.assertNotIn("socket details", str(result.exception))
-        with patch("dashboard.trino.urlopen", side_effect=URLError("private transport details")):
+        with patch("code_etl.shared.utils.trino.urlopen", side_effect=URLError("private transport details")):
             with self.assertRaises(QueryError) as result:
                 Trino().query("SELECT 1")
         self.assertEqual(result.exception.code, "CONNECTION_ERROR")
-        with patch("dashboard.trino.urlopen", side_effect=HTTPError("", 503, "not ready", {}, None)):
+        with patch("code_etl.shared.utils.trino.urlopen", side_effect=HTTPError("", 503, "not ready", {}, None)):
             with self.assertRaises(QueryError) as result:
                 Trino().query("SELECT 1")
         self.assertEqual(result.exception.code, "HTTP_503")
         failed_page = io.BytesIO(json.dumps({"id": query_id, "error": {"errorName": "PERMISSION_DENIED"}}).encode())
-        with patch("dashboard.trino.urlopen", return_value=failed_page):
+        with patch("code_etl.shared.utils.trino.urlopen", return_value=failed_page):
             with self.assertRaises(QueryError) as result:
                 Trino().query("SELECT 1")
         self.assertEqual(str(result.exception), "PERMISSION_DENIED")

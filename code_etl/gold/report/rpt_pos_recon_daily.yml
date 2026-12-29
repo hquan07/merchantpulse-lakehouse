@@ -20,6 +20,7 @@ target:
   schema: gold
   table: rpt_pos_recon_daily      # DDL: ddl/lakehouse/gold/rpt_pos_recon_daily.sql
   grain: "1 dòng / (ngày giao dịch, merchant, trạng thái đối soát)"
+  unique_key: [txn_date, merchant_id, recon_status]  # khóa của một dòng; bước kiểm chất lượng dùng
 
 # SQL Spark: chỉ đọc Silver/Gold. Cột trả về phải khớp DDL; partition nào có dòng trong kết quả bị ghi đè trọn.
 # Biến: {{ cob_dt }} + các khóa trong params; macro KPI ({{ revenue_filter }}...) ở shared/business/definitions.py.

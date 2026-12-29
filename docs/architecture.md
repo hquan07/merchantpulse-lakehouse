@@ -125,7 +125,7 @@ code_etl/
   templates/                  mẫu YAML và DAG để thêm bảng mới
 airflow/
   dags/                       mỗi file chỉ khai báo YAML và lịch
-  plugins/                    common (cob_dt), etl_flag (cờ, sensor), spark_task, table_dag (dựng DAG 1 bảng), sftp_fetch, source_day, failure (cảnh báo, cờ F)
+  plugins/                    common (cob_dt), etl_flag (cờ, sensor), spark_task, table_dag (dựng DAG 1 bảng), backfill (khoảng ngày nạp bù), sftp_fetch, source_day, failure (cảnh báo, cờ F)
 ddl/                          nguồn duy nhất của DDL: nguồn, ops, bảng Iceberg (mỗi bảng một file)
 ```
 
@@ -136,6 +136,22 @@ Vòng đời một job: `run_job.py` nạp YAML → kiểm schema → sắp th�
 Thêm một bảng:
 - **Bronze**: một YAML vào thư mục nguồn (DAG tự có TaskGroup) và một DDL.
 - **Silver/Gold**: một YAML, một DDL, một file DAG khoảng 5 dòng gọi `build_table_dag()`.
+
+YAML là danh sách duy nhất của các bảng. Đặt tên file Gold trùng tên bảng và khai báo khóa (`target.unique_key`, hoặc
+`business_key`/`merge_keys` của SCD2 và fact). Kế hoạch ngày, độ mới, tính lại kỳ, tính lại khi giao dịch cũ đổi, giám sát và
+đếm trùng khóa đọc từ đó. Muốn đưa bảng ra dashboard thì thêm view trong `ddl/`, cả ở `v_gold_freshness`.
+
+Giá trị dùng chung nằm ở một nơi:
+
+| Giá trị | Nơi khai báo |
+|---|---|
+| Múi giờ nghiệp vụ, công thức KPI, ngày đầu lịch sử | `code_etl/shared/business/definitions.py`; giao diện dùng `TIME_ZONE` trong `frontend/src/lib/format.ts` |
+| Ngày nguồn dừng, ngày đầu của dữ liệu sinh | `data_generator/config.yml` |
+| Khoảng ngày nạp lịch sử và backfill | `airflow/plugins/backfill.py`, tính từ hai nơi trên |
+| Địa chỉ dịch vụ | Biến môi trường `TRINO_URL`, `MINIO_ENDPOINT`, `ICEBERG_DB_HOST`; dashboard dùng `DASHBOARD_TRINO_URL` |
+| Giao thức Trino | `code_etl/shared/utils/trino.py` |
+
+`tests/test_code_rules.py` báo lỗi khi một trong các giá trị này bị chép ra nơi khác hoặc hai nơi không còn khớp.
 
 DAG không chứa SQL hay logic xử lý, chỉ có lịch, phụ thuộc, cờ, sensor và lệnh spark-submit.
 

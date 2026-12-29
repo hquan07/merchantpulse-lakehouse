@@ -7,11 +7,12 @@ import subprocess
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from dashboard.trino import Trino
 from tools.insights.readiness import snapshots
 
 SPAN = "BETWEEN DATE '2026-10-01' AND DATE '2026-11-30'"
-DAY = "CAST(event_time AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date)"
+DAY = f"CAST(event_time AT TIME ZONE '{BIZ_TZ}' AS date)"
 CONTROLS = """count(*) n,count(distinct txn_id) ids,sum(amount) amount,
     sum(CASE WHEN txn_type='PAYMENT' AND status='SUCCESS' THEN amount ELSE 0 END) revenue,
     sum(CASE WHEN txn_type='PAYMENT' AND status='SUCCESS' THEN 1 ELSE 0 END) successful,

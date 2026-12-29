@@ -21,6 +21,7 @@ target:
   schema: bronze                  # tầng
   table: <nguồn>_<bảng>           # tiền tố theo hệ thống nghiệp vụ: core_ | mdm_ (D18)
   grain: "1 dòng / (<khóa>, cob_dt)"   # một dòng là gì; ghi cả vào COMMENT của DDL
+  unique_key: [<khóa>]            # cột tạo nên một dòng, không ghi cob_dt; bước kiểm chất lượng đếm trùng theo khóa này
 
 load:
   # full_snapshot: lấy toàn bảng mỗi ngày — cho bảng master nguồn ghi đè (chỉ giữ trạng thái hiện tại, D20)

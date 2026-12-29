@@ -21,6 +21,7 @@ target:
   schema: gold
   table: rpt_merchant_period      # DDL: ddl/lakehouse/gold/rpt_merchant_period.sql
   grain: "1 dòng / (merchant, loại kỳ, ngày đầu kỳ)"
+  unique_key: [period_type, period_start, merchant_id]  # khóa của một dòng; bước kiểm chất lượng dùng
 
 params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
   lookback_days: 1                # kỳ nào chứa một ngày trong [cob_dt - lookback_days, cob_dt] thì được tính lại, cộng kỳ có giao dịch trễ

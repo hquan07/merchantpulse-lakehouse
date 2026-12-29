@@ -6,10 +6,11 @@ import subprocess
 from decimal import Decimal
 from pathlib import Path
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from dashboard.trino import Trino
 
 PERIOD = "BETWEEN DATE '2026-10-01' AND DATE '2026-11-30'"
-EVENT_DAY = "CAST(event_time AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date)"
+EVENT_DAY = f"CAST(event_time AT TIME ZONE '{BIZ_TZ}' AS date)"
 
 
 def source():

@@ -3,7 +3,7 @@ import { usePanelState } from "@/lib/panel-state";
 import { MerchantComparison } from "./merchant-comparison";
 import { ReportFreshness } from "./report-freshness";
 import { ReportInfo } from "./report-info";
-import { InsightsSummary } from "./insights";
+import { InsightsSummary } from "./insights-summary";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";

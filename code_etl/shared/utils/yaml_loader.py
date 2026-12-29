@@ -11,8 +11,8 @@ from pathlib import Path
 
 import yaml
 
-# Thư mục code_etl/: đường dẫn YAML tương đối (vd "silver/dim/dim_store.yml") tính từ đây
-CODE_ROOT = Path(__file__).resolve().parents[2]
+from code_etl.shared.utils.job_files import CODE_ROOT
+
 LAYERS = ("bronze", "silver", "gold")
 
 # Khóa cấp 1 được phép trong YAML
@@ -31,7 +31,7 @@ _SECTION_KEYS = {
         "sum_column",
         "columns",
     },
-    "target": {"overwrite_scope", "catalog", "schema", "table", "grain", "merge_keys"},
+    "target": {"overwrite_scope", "catalog", "schema", "table", "grain", "unique_key", "merge_keys"},
     "load": {"strategy"},
     "scd": {"tracked_columns", "untracked_columns", "overwrite_columns", "first_effective_from_column", "bronze_table"},
 }
@@ -51,6 +51,9 @@ _STRATEGIES = {
     "ingestion_jdbc": ("full_snapshot", "incremental"),
     "ingestion_file": ("file",),
 }
+# target.overwrite_scope hợp lệ, và phần tính theo ngày giao dịch (nhận được source.late_arrivals)
+_EVENT_DAY_SCOPES = ("daily", "periods", "previous_day")
+_SCOPES = (*_EVENT_DAY_SCOPES, "snapshot")
 
 
 class ConfigError(ValueError):
@@ -75,6 +78,17 @@ class JobSpec:
         """<schema>.<table> — khóa của cờ ETL."""
         return f"{self.schema}.{self.table}"
 
+    @property
+    def grain_key(self) -> tuple[str, ...]:
+        """Các cột xác định duy nhất một dòng của bảng đích.
+
+        Bronze giữ mọi lần nạp nên thêm cob_dt; SCD2 giữ mọi version nên thêm effective_from.
+        """
+        key = _unique_key(self.raw)
+        if self.schema == "bronze":
+            return (*key, "cob_dt")
+        return (*key, "effective_from") if self.type == "scd_type2" else key
+
 
 def _resolve(path: str | Path) -> Path:
     """Đường dẫn tuyệt đối/tồn tại thì giữ nguyên; còn lại hiểu là tương đối so với code_etl/."""
@@ -92,10 +106,12 @@ def _get(raw: dict, dotted: str):
     return node
 
 
-def _validate(raw: dict, where: str) -> None:
-    """Kiểm YAML theo đặc tả; sai ở đâu thì raise ConfigError kèm tên file (`where`)."""
-    if not isinstance(raw, dict):
-        raise ConfigError(f"{where}: nội dung YAML phải là một mapping")
+def _unique_key(raw: dict) -> tuple[str, ...]:
+    """target.unique_key; không khai thì lấy business_key (dim, file) rồi tới merge_keys (fact)."""
+    return tuple(_get(raw, "target.unique_key") or raw.get("business_key") or _get(raw, "target.merge_keys") or ())
+
+
+def _check_known_keys(raw: dict, where: str) -> None:
     unknown = set(raw) - _TOP_KEYS
     if unknown:
         raise ConfigError(f"{where}: khóa lạ {sorted(unknown)}")
@@ -103,6 +119,9 @@ def _validate(raw: dict, where: str) -> None:
         extra = set(raw.get(section) or {}) - allowed
         if extra:
             raise ConfigError(f"{where}: khóa lạ trong {section}: {sorted(extra)}")
+
+
+def _check_required(raw: dict, where: str) -> None:
     for key in ("job.name", "job.type", "job.description", "target.schema", "target.table", "target.grain"):
         if not _get(raw, key):
             raise ConfigError(f"{where}: thiếu khóa bắt buộc {key}")
@@ -116,26 +135,31 @@ def _validate(raw: dict, where: str) -> None:
     for key in _REQUIRED[job_type]:
         if not _get(raw, key):
             raise ConfigError(f"{where}: job.type={job_type} cần khóa {key}")
+    if not _unique_key(raw):
+        raise ConfigError(f"{where}: cần target.unique_key (hoặc business_key, merge_keys) để kiểm trùng dòng")
+
+
+def _check_load(raw: dict, where: str) -> None:
+    job_type = raw["job"]["type"]
     if job_type in _STRATEGIES and raw["load"]["strategy"] not in _STRATEGIES[job_type]:
         raise ConfigError(f"{where}: load.strategy phải thuộc {_STRATEGIES[job_type]}")
-    if job_type in ("gold_sql", "fact_insert") and raw["target"]["overwrite_scope"] not in (
-        "daily",
-        "periods",
-        "snapshot",
-        "previous_day",
-    ):
+    if job_type in ("gold_sql", "fact_insert") and raw["target"]["overwrite_scope"] not in _SCOPES:
         raise ConfigError(f"{where}: invalid overwrite_scope")
+
+
+def _check_late_arrivals(raw: dict, where: str) -> None:
     late = raw.get("source", {}).get("late_arrivals")
-    if late is not None:
-        if raw["target"].get("overwrite_scope") not in ("daily", "periods", "previous_day"):
-            raise ConfigError(f"{where}: source.late_arrivals cần overwrite_scope theo ngày giao dịch")
-        if not {"table", "date"} <= set(late) <= {"table", "date", "where"}:
-            raise ConfigError(f"{where}: source.late_arrivals cần table, date và tùy chọn where")
-        if late["table"] not in raw["source"]["tables"]:
-            raise ConfigError(f"{where}: source.late_arrivals.table phải có trong source.tables")
-    scd = raw.get("scd") or {}
-    if set(scd.get("overwrite_columns") or []) - set(scd.get("untracked_columns") or []):
-        raise ConfigError(f"{where}: scd.overwrite_columns phải nằm trong untracked_columns")
+    if late is None:
+        return
+    if raw["target"].get("overwrite_scope") not in _EVENT_DAY_SCOPES:
+        raise ConfigError(f"{where}: source.late_arrivals cần overwrite_scope theo ngày giao dịch")
+    if not {"table", "date"} <= set(late) <= {"table", "date", "where"}:
+        raise ConfigError(f"{where}: source.late_arrivals cần table, date và tùy chọn where")
+    if late["table"] not in raw["source"]["tables"]:
+        raise ConfigError(f"{where}: source.late_arrivals.table phải có trong source.tables")
+
+
+def _check_date_offsets(raw: dict, where: str) -> None:
     for table, offsets in raw.get("source", {}).get("date_offsets", {}).items():
         if (
             table not in raw["source"]["tables"]
@@ -144,11 +168,29 @@ def _validate(raw: dict, where: str) -> None:
             or len(offsets) != len(set(offsets))
         ):
             raise ConfigError(f"{where}: invalid source date offsets")
+
+
+def _check_scd(raw: dict, where: str) -> None:
+    scd = raw.get("scd") or {}
+    if set(scd.get("overwrite_columns") or []) - set(scd.get("untracked_columns") or []):
+        raise ConfigError(f"{where}: scd.overwrite_columns phải nằm trong untracked_columns")
+
+
+def _check_names(raw: dict, where: str) -> None:
     schema, table, name = raw["target"]["schema"], raw["target"]["table"], raw["job"]["name"]
     if schema not in LAYERS:
         raise ConfigError(f"{where}: target.schema phải thuộc {LAYERS}")
     if name != f"{schema}_{table}":
         raise ConfigError(f"{where}: job.name phải là {schema}_{table}, đang là {name}")
+
+
+def _validate(raw: dict, where: str) -> None:
+    """Kiểm YAML theo đặc tả; sai ở đâu thì raise ConfigError kèm tên file (`where`)."""
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{where}: nội dung YAML phải là một mapping")
+    for check in (_check_known_keys, _check_required, _check_load, _check_late_arrivals, _check_scd,
+                  _check_date_offsets, _check_names):
+        check(raw, where)
 
 
 def load_job_spec(path: str | Path) -> JobSpec:
@@ -159,6 +201,8 @@ def load_job_spec(path: str | Path) -> JobSpec:
     raw = yaml.safe_load(p.read_text(encoding="utf-8"))
     _validate(raw, str(path))
     config = p.relative_to(CODE_ROOT).as_posix() if p.is_relative_to(CODE_ROOT) else p.as_posix()
+    if config.startswith("gold/") and p.stem != raw["target"]["table"]:
+        raise ConfigError(f"{path}: tên file phải là tên bảng, vì gold_tables() liệt kê bảng theo tên file")
     return JobSpec(
         name=raw["job"]["name"],
         type=raw["job"]["type"],

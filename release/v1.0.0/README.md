@@ -54,14 +54,14 @@ Mở [Tổng quan](http://127.0.0.1:8092/overview). Nếu phiên cũ đang nghe 
 
 ```bash
 out=$(mktemp -d)
-python -m tools.cdc.p10_baseline "$out/before.json"
-python -m tools.cdc.p9_baseline_check
+python -m tools.cdc.baseline_fingerprint "$out/before.json"
+python -m tools.cdc.baseline_snapshot
 python -m tools.acceptance.v1
 python -m tools.quality.gate 2026-10-01 2026-11-30 --output "$out/quality"
 python -m tools.acceptance.check_dashboard --output "$out/parity.json"
 python -m tools.quality.trace
 python -m tools.acceptance.v1_states
-python -m tools.cdc.p10_baseline "$out/after.json" "$out/before.json"
+python -m tools.cdc.baseline_fingerprint "$out/after.json" "$out/before.json"
 ```
 
 Frontend đã qua 42 unit test và 42 kịch bản Playwright mock trong 58,2 giây cho bộ E2E. Thời gian UI ở bảng trên lấy từ lượt riêng trước khi chạy cả bộ. Với frontend dùng bản build production trỏ vào cổng mock trống, chạy `npm run test:e2e` trong frontend. Tách phiên thật khỏi mock. Các script live trong frontend/tests dùng Flask, Trino và Next thật. Chỉ chạy workflow-live với MP_CASE_DB mới và độc lập vì bài thử có ghi hồ sơ.
@@ -72,15 +72,15 @@ Chuẩn bị trước trên clone sạch có image P9, Docker và đủ RAM. Ch�
 
 ```bash
 session="artifacts/p9/mentor_$(date +%s)/session.json"
-python -m tools.cdc.p9_demo init --session "$session" &&
-python -m tools.cdc.p9_demo start --session "$session"
+python -m tools.cdc.demo init --session "$session" &&
+python -m tools.cdc.demo start --session "$session"
 ```
 
 1. **0–2 phút** · Hỏi doanh thu trước hoàn tiền là bao nhiêu. Chọn 01/10–30/11, mở [Tổng quan](evidence/overview-1440.png), so số payment thành công với tổng giao dịch. Mở [độ mới trên mobile](evidence/freshness-360.png).
 2. **2–4 phút** · Mở POS, chọn AMOUNT_MISMATCH, tra merchant và ngày tương ứng trong Merchant 360. Chạy `python -m tools.quality.trace` để minh họa một mẫu POS và một mẫu doanh thu do SQL chọn độc lập. Đọc run ID và snapshot trước khi so Gold, Silver, Bronze.
-3. **4–7 phút** · Chạy `python -m tools.cdc.p1b_acceptance --session "$session"` một lần trên sandbox rỗng. Quan sát marker, offset và lag. Trong lúc Spark chạy, giải thích Gold chốt theo ngày còn CDC dùng cửa sổ trượt trên nguồn riêng. Nếu chạy lâu dùng [kết quả lưu](evidence/cdc.json).
+3. **4–7 phút** · Chạy `python -m tools.cdc.accept_live_snapshot --session "$session"` một lần trên sandbox rỗng. Quan sát marker, offset và lag. Trong lúc Spark chạy, giải thích Gold chốt theo ngày còn CDC dùng cửa sổ trượt trên nguồn riêng. Nếu chạy lâu dùng [kết quả lưu](evidence/cdc.json).
 4. **7–10 phút** · Vào Insights → Cảnh báo, mở bằng chứng, giao người xử lý, ghi chú rồi tải lại. Dùng DB demo riêng. Xem trước ngưỡng doanh thu, kiểm tra số ngày ảnh hưởng trước khi lưu. So baseline với mô hình tại màn hình đánh giá.
-5. **10–12 phút** · Minh họa thiếu coverage trên timeline, kiểm tra ngày, filter, trạng thái dữ liệu, run và snapshot trước khi kết luận KPI sai. Đọc kết quả CDC sau khi lệnh hoàn tất. Dừng đúng phiên bằng `python -m tools.cdc.p9_demo stop --session "$session"`.
+5. **10–12 phút** · Minh họa thiếu coverage trên timeline, kiểm tra ngày, filter, trạng thái dữ liệu, run và snapshot trước khi kết luận KPI sai. Đọc kết quả CDC sau khi lệnh hoàn tất. Dừng đúng phiên bằng `python -m tools.cdc.demo stop --session "$session"`.
 
 ## Năm câu hỏi phỏng vấn
 

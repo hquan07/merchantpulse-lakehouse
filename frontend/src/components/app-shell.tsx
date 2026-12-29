@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { names, routes } from "@/lib/screens";
 import { navigationQuery } from "@/lib/filters";
+import { TIME_ZONE } from "@/lib/format";
 import type { Tab } from "@/lib/types";
 const icons = {
   overview: LayoutDashboard,
@@ -123,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <footer>
           MerchantPulse · Thanh toán, nhìn rõ hơn.
-          <span>Asia/Ho_Chi_Minh · VND</span>
+          <span>{TIME_ZONE} · VND</span>
         </footer>
       </div>
       <dialog

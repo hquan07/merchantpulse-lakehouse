@@ -18,6 +18,7 @@ target:
   schema: silver
   table: fact_payment_txn         # DDL: ddl/lakehouse/silver/fact_payment_txn.sql, partition days(txn_date)
   grain: "1 dòng / txn_id"
+  unique_key: [txn_id]  # khóa của một dòng; bước kiểm chất lượng dùng
   # Khóa MERGE: txn_id là khóa nghiệp vụ; thêm txn_date (cột partition) để Iceberg chỉ quét partition liên quan
   merge_keys: [txn_id, txn_date]
 

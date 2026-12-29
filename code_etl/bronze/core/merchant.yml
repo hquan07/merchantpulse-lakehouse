@@ -16,6 +16,7 @@ target:
   schema: bronze                  # tầng: bronze | silver | gold
   table: core_merchant            # bảng đích; DDL ở ddl/lakehouse/bronze/core_merchant.sql
   grain: "1 dòng / (merchant, cob_dt)"   # một dòng của bảng đích là gì
+  unique_key: [merchant_id]  # cộng cob_dt; bước kiểm chất lượng dùng
 
 load:
   strategy: full_snapshot         # full_snapshot: lấy TOÀN BẢNG mỗi ngày | incremental: chỉ dòng mới trong ngày

@@ -21,6 +21,7 @@ target:
   schema: gold
   table: mart_merchant_360        # DDL: ddl/lakehouse/gold/mart_merchant_360.sql
   grain: "1 dòng / (merchant, cob_dt)"
+  unique_key: [merchant_id, cob_dt]  # khóa của một dòng; bước kiểm chất lượng dùng
 
 params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
   size_small_min: 20000000        # size_tier: doanh thu 30 ngày (VND) từ mức này là SMALL, dưới là MICRO

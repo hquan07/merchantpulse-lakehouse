@@ -6,6 +6,9 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from code_etl.shared.business.definitions import BIZ_TZ
+
+ZONE = ZoneInfo(BIZ_TZ)
 COUNT_FIELDS = ("transaction_count", "success_count", "failed_count")
 
 
@@ -43,8 +46,8 @@ def validated_series(raw, minutes, end, summary):
             totals[key] += point[key]
         result.append(
             dict(
-                bucket_start=bucket_start.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).isoformat(),
-                bucket_end=bucket_end.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).isoformat(),
+                bucket_start=bucket_start.astimezone(ZONE).isoformat(),
+                bucket_end=bucket_end.astimezone(ZONE).isoformat(),
                 amount_total=point["amount_total"],
                 **{key: point[key] for key in COUNT_FIELDS},
             )

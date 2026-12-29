@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from code_etl.shared.business.definitions import BIZ_TZ
+from code_etl.shared.utils.yaml_loader import load_job_specs
 
 GOLD = "lakehouse.gold"
 
@@ -18,15 +19,22 @@ def yesterday(now: datetime | None = None) -> date:
     return (now or datetime.now(ZoneInfo(BIZ_TZ))).astimezone(ZoneInfo(BIZ_TZ)).date() - timedelta(days=1)
 
 
+# overwrite_scope của YAML quyết định cột ngày của bảng và bảng chạy chậm mấy ngày so với pipeline
+NEWEST_DAY = {
+    "daily": ("max(txn_date)", 0),
+    "previous_day": ("max(txn_date)", 1),  # đối soát chạy sau một ngày
+    "snapshot": ("max(cob_dt)", 0),
+    "periods": ("max(CASE WHEN period_type='D' THEN period_start END)", 0),
+}
+
+
 def expected_days(day: date) -> dict[str, tuple[str, date]]:
-    """{bảng: (biểu thức ngày mới nhất, ngày phải đạt)} khi pipeline đã xử lý xong `day`."""
-    periods = ("rpt_store_period", "rpt_merchant_period", "rpt_region_period", "rpt_merchant_rank_mcc")
-    return {
-        "rpt_store_daily": ("max(txn_date)", day),
-        "rpt_pos_recon_daily": ("max(txn_date)", day - timedelta(days=1)),  # đối soát chạy sau một ngày
-        "mart_merchant_360": ("max(cob_dt)", day),
-        **{table: ("max(CASE WHEN period_type='D' THEN period_start END)", day) for table in periods},
-    }
+    """{bảng: (biểu thức ngày mới nhất, ngày phải đạt)} của mọi bảng Gold khi pipeline đã xử lý xong `day`."""
+    expected = {}
+    for spec in load_job_specs("gold"):
+        column, lag = NEWEST_DAY[spec.raw["target"]["overwrite_scope"]]
+        expected[spec.table] = (column, day - timedelta(days=lag))
+    return expected
 
 
 def stale_tables(query, day: date) -> dict[str, str]:

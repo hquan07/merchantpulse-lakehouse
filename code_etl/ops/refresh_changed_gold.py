@@ -17,31 +17,38 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Iterable
-from contextlib import closing
 from datetime import date
 
-from code_etl.ops.history_chunk import LOCK_SQL
-from code_etl.ops.refresh_periods import REPORTS
 from code_etl.run_job import job_class
 from code_etl.shared.ops import flags, ops_db
 from code_etl.shared.spark.base_job import JobContext
 from code_etl.shared.spark.iceberg_utils import fq
+from code_etl.shared.utils.job_files import gold_tables
 from code_etl.shared.utils.logger import get_logger
-from code_etl.shared.utils.yaml_loader import load_job_spec
+from code_etl.shared.utils.yaml_loader import load_job_spec, load_job_specs, topo_sort
 
 log = get_logger("refresh_changed_gold")
 
 FACT = "silver.fact_payment_txn"
 DAILY = "gold/report/rpt_store_daily.yml"
-# Đúng thứ tự phụ thuộc: ngày → kỳ → xếp hạng → hồ sơ merchant
-CONFIGS = (DAILY, *(f"gold/report/{table}.yml" for table in REPORTS), "gold/mart/mart_merchant_360.yml")
-GOLD_TABLES = 7
+# Số liệu lấy từ silver.fact_pos_recon; bảng đó chỉ pipeline ngày tính lại, nên chạy bảng Gold này ở đây không đổi gì
+SKIPPED = "gold.rpt_pos_recon_daily"
 
 STATE_SQL = """
 SELECT snapshot_id, days, status FROM ops.gold_sync
 WHERE id >= coalesce((SELECT max(id) FROM ops.gold_sync WHERE status = 'S'), 0) ORDER BY id
 """
 RECORD_SQL = "INSERT INTO ops.gold_sync (run_id, snapshot_id, days, status) VALUES (%s, %s, %s::date[], %s)"
+
+
+def dependent_configs() -> list[str]:
+    """YAML của mọi bảng Gold tính từ FACT, trực tiếp hoặc qua bảng Gold khác, đúng thứ tự phụ thuộc."""
+    changed, configs = {FACT}, []
+    for spec in topo_sort(load_job_specs("gold")):
+        if spec.table_id != SKIPPED and changed & set(spec.source_tables):
+            changed.add(spec.table_id)
+            configs.append(spec.config)
+    return configs
 
 
 def read_state(rows: Iterable[tuple]) -> tuple[int | None, set[date]]:
@@ -56,7 +63,7 @@ def read_state(rows: Iterable[tuple]) -> tuple[int | None, set[date]]:
 
 
 def settled_day() -> date | None:
-    """Ngày nguồn đang đứng, nếu cả nguồn lẫn 7 bảng Gold của ngày đó đã xong; None khi còn dở.
+    """Ngày nguồn đang đứng, nếu cả nguồn lẫn mọi bảng Gold của ngày đó đã xong; None khi còn dở.
 
     Giữa chừng một ngày, dim đã sang ngày mới còn Gold thì chưa, nên tính lại lúc này sẽ trộn hai ngày.
     """
@@ -65,7 +72,7 @@ def settled_day() -> date | None:
         return None
     day, status = states.pop()
     gold = flags.latest_statuses("gold", day)
-    return day if status == "S" and sum(s == "S" for s in gold.values()) >= GOLD_TABLES else None
+    return day if status == "S" and all(gold.get(table) == "S" for table in gold_tables()) else None
 
 
 def build(config: str, spark, day: date, run_id: str, changed: Iterable[date] = ()):
@@ -117,7 +124,7 @@ def refresh(spark, day: date, run_id: str, state, record) -> list[date]:
     if days:
         log.info("Tính lại Gold cho %d ngày: %s", len(days), ", ".join(map(str, days)))
         record(until, days, "R")
-        for config in CONFIGS:
+        for config in dependent_configs():
             build(config, spark, day, run_id, days).run()
     record(until, days, "S")
     return days
@@ -127,24 +134,23 @@ def main() -> int:
     from code_etl.shared.spark.spark_session import get_spark
 
     run_id = os.environ.get("ETL_RUN_ID", "manual-refresh-changed-gold")
-    with closing(ops_db.connect()) as conn, conn.cursor() as cursor:
-        cursor.execute(LOCK_SQL)
-        if not cursor.fetchone()[0]:
-            log.info("Một lượt nạp khác đang giữ khóa: để lượt sau")
-            return 0
-        day = settled_day()
-        if day is None:
-            log.info("Ngày đang đứng của nguồn chưa chạy xong tới Gold: để lượt sau")
-            return 0
 
-        def record(snapshot, days, status):
-            ops_db.execute_many(RECORD_SQL, [(run_id, snapshot, [str(d) for d in days], status)])
+    def record(snapshot, days, status):
+        ops_db.execute_many(RECORD_SQL, [(run_id, snapshot, [str(d) for d in days], status)])
 
-        spark = get_spark("refresh-changed-gold")
-        try:
-            refresh(spark, day, run_id, read_state(ops_db.fetch_all(STATE_SQL, {})), record)
-        finally:
-            spark.stop()
+    try:
+        with ops_db.batch_lock():
+            day = settled_day()
+            if day is None:
+                log.info("Ngày đang đứng của nguồn chưa chạy xong tới Gold: để lượt sau")
+                return 0
+            spark = get_spark("refresh-changed-gold")
+            try:
+                refresh(spark, day, run_id, read_state(ops_db.fetch_all(STATE_SQL, {})), record)
+            finally:
+                spark.stop()
+    except ops_db.BatchBusy:
+        log.info("Một lượt nạp khác đang giữ khóa: để lượt sau")
     return 0
 
 

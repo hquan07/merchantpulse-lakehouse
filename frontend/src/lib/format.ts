@@ -1,4 +1,6 @@
 import type { Row, Value } from "./types";
+// Múi giờ nghiệp vụ, trùng BIZ_TZ trong code_etl/shared/business/definitions.py
+export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 export const isMoney = (key: string) =>
   /revenue|amount|ticket|settlement|fee|diff/.test(key);
 // Decimal strings never pass through binary floating point for KPI/table/CSV.
@@ -71,7 +73,16 @@ export function localTimestamp(value?: string | null) {
     ? new Intl.DateTimeFormat("vi-VN", {
         dateStyle: "short",
         timeStyle: "medium",
-        timeZone: "Asia/Ho_Chi_Minh",
+        timeZone: TIME_ZONE,
       }).format(date)
     : value;
+}
+
+export function clockTime(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: TIME_ZONE,
+  }).format(new Date(value));
 }

@@ -4,6 +4,9 @@ import json
 import os
 from pathlib import Path
 
+# The worker is started and recognised by this module name (tools/cdc/realtime_service.py imports it from here).
+WORKER_MODULE = "tools.cdc.realtime_service"
+
 
 def load(path):
     with path.open() as handle:
@@ -24,7 +27,7 @@ def producer_status():
         session = str(path.with_name("session.json").resolve())
         try:
             args = Path(f"/proc/{pid}/cmdline").read_text().split("\0")
-            alive = "tools.cdc.p10_service" in args and "run" in args and session in args
+            alive = WORKER_MODULE in args and "run" in args and session in args
         except OSError:
             alive = False
         phase = state.get("phase")

@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from code_etl.streaming.contract import TOPIC
 from code_etl.streaming.payment_txn import Sink, setup
 
@@ -60,7 +61,7 @@ if __name__ == "__main__":
             .config("spark.sql.catalog.lakehouse", "org.apache.iceberg.spark.SparkCatalog")
             .config("spark.sql.catalog.lakehouse.type", "hadoop")
             .config("spark.sql.catalog.lakehouse.warehouse", Path(warehouse).as_uri())
-            .config("spark.sql.session.timeZone", "Asia/Ho_Chi_Minh")
+            .config("spark.sql.session.timeZone", BIZ_TZ)
             .config("spark.sql.shuffle.partitions", "2")
             .getOrCreate()
         )

@@ -40,16 +40,57 @@ def finish(values):
     return result
 
 
-def report(raw, minutes, end, raw_summary, filters):
+def parse_projection(raw):
+    """(decoded projection, its catalog or None); size and version are checked before anything is trusted."""
     if not isinstance(raw, str) or len(raw) > 256_000:
         raise ValueError("Analytics unavailable or too large")
     value = json.loads(raw)
     if value.get("version") not in (1, 2) or not isinstance(value.get("buckets"), list) or len(value["buckets"]) > 500:
         raise ValueError("Invalid analytic projection")
     catalog = value.get("catalog") if value["version"] == 2 else None
-    merchant_names, store_names = validate_catalog(catalog) if catalog is not None else ({}, {})
     if value["version"] == 2 and catalog is None:
         raise ValueError("Version 2 requires its catalog")
+    return value, catalog
+
+
+def bucket_metrics(buckets, minutes):
+    """[((minute, merchant, store), metrics)] with every key valid and used once."""
+    points = {}
+    for point in buckets:
+        key = (point["bucket_index"], point["merchant_id"], point["store_id"])
+        if type(key[0]) is not int or not 0 <= key[0] < minutes or key in points:
+            raise ValueError("Invalid/duplicate bucket")
+        if not ID.fullmatch(key[1]) or not ID.fullmatch(key[2]):
+            raise ValueError("Invalid group identity")
+        points[key] = metrics(point)
+    return list(points.items())
+
+
+def require_reconciled(points, control, raw_summary):
+    """The groups must add up to the control totals, and those to the separately published CDC summary."""
+    all_values = empty()
+    for _, data in points:
+        add(all_values, data)
+    if any(all_values[key] != control[key] for key in FIELDS):
+        raise ValueError("Sparse groups do not reconcile")
+    if (
+        control["txn_count"] != raw_summary["success_count"]
+        or control["failed_txn_count"] != raw_summary["failed_count"]
+        or control["payment_amount"] != Decimal(raw_summary["amount_total"])
+    ):
+        raise ValueError("Analytics and CDC summary do not reconcile")
+
+
+def catalog_status(catalog, metadata, merchant_names, store_names):
+    if not catalog:
+        return "unavailable"
+    known = all(merchant in merchant_names and store in store_names for merchant, store in metadata)
+    return "available" if known else "partial"
+
+
+def report(raw, minutes, end, raw_summary, filters):
+    value, catalog = parse_projection(raw)
+    merchant_names, store_names = validate_catalog(catalog) if catalog is not None else ({}, {})
 
     def identity(merchant, store=None):
         name = merchant_names.get(merchant, {})
@@ -64,34 +105,13 @@ def report(raw, minutes, end, raw_summary, filters):
         return result
 
     control = metrics(value["control"])
-    all_values = empty()
-    points = []
-    seen = set()
-    metadata = set()
-    for point in value["buckets"]:
-        key = (point["bucket_index"], point["merchant_id"], point["store_id"])
-        if type(key[0]) is not int or not 0 <= key[0] < minutes or key in seen:
-            raise ValueError("Invalid/duplicate bucket")
-        if not ID.fullmatch(key[1]) or not ID.fullmatch(key[2]):
-            raise ValueError("Invalid group identity")
-        seen.add(key)
-        metadata.add((key[1], key[2]))
-        data = metrics(point)
-        add(all_values, data)
-        points.append((key, data))
-    if any(all_values[key] != control[key] for key in FIELDS):
-        raise ValueError("Sparse groups do not reconcile")
-    if (
-        control["txn_count"] != raw_summary["success_count"]
-        or control["failed_txn_count"] != raw_summary["failed_count"]
-        or control["payment_amount"] != Decimal(raw_summary["amount_total"])
-    ):
-        raise ValueError("Analytics and CDC summary do not reconcile")
+    points = bucket_metrics(value["buckets"], minutes)
+    require_reconciled(points, control, raw_summary)
+    metadata = {(merchant, store) for (_, merchant, store), _ in points}
     total = empty()
     series = [empty() for _ in range(minutes)]
     merchants = {}
     stores = {}
-    matched = set()
     for (index, merchant, store), data in points:
         if filters.get("merchant_id") and filters["merchant_id"] != merchant:
             continue
@@ -99,13 +119,8 @@ def report(raw, minutes, end, raw_summary, filters):
             continue
         add(total, data)
         add(series[index], data)
-        matched.add((merchant, store))
-        if merchant not in merchants:
-            merchants[merchant] = empty()
-        if (merchant, store) not in stores:
-            stores[merchant, store] = empty()
-        add(merchants[merchant], data)
-        add(stores[merchant, store], data)
+        add(merchants.setdefault(merchant, empty()), data)
+        add(stores.setdefault((merchant, store), empty()), data)
     start = end - timedelta(minutes=minutes)
     chart = [
         dict(
@@ -120,7 +135,7 @@ def report(raw, minutes, end, raw_summary, filters):
     for rows in (merchant_rows, store_rows):
         rows.sort(key=lambda r: (-Decimal(r["revenue"]), r["merchant_id"], r.get("store_id", "")))
     summary = dict(
-        finish(total), merchants=len({m for m, _ in matched}), store_count=len({store for _, store in matched})
+        finish(total), merchants=len(merchants), store_count=len({store for _, store in stores})
     )
     return dict(
         summary=summary,
@@ -132,10 +147,6 @@ def report(raw, minutes, end, raw_summary, filters):
             for m, s in sorted(metadata | {(row["merchant_id"], row["store_id"]) for row in store_names.values()})
         ],
         catalog=catalog,
-        catalog_status=(
-            "partial" if any(m not in merchant_names or s not in store_names for m, s in metadata) else "available"
-        )
-        if catalog
-        else "unavailable",
+        catalog_status=catalog_status(catalog, metadata, merchant_names, store_names),
         filters=filters,
     )

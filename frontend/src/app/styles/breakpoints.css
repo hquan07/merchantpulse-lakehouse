@@ -1,0 +1,127 @@
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (max-width: 1200px) {
+  .app-shell {
+    --sidebar: 210px;
+  }
+  main {
+    padding: 26px 24px;
+  }
+  .topbar {
+    padding: 0 24px;
+  }
+  .page-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+  .brand {
+    font-size: 18px;
+  }
+}
+@media (max-width: 800px) {
+  .app-shell,
+  .app-shell[data-collapsed="true"] {
+    --sidebar: 0px;
+  }
+  .sidebar {
+    display: none;
+  }
+  .mobile-menu {
+    display: inline-flex;
+  }
+  .topbar {
+    padding: 0 18px;
+    gap: 10px;
+    height: 58px;
+  }
+  .breadcrumb {
+    font-size: 10px;
+    margin-right: auto;
+  }
+  .breadcrumb > span {
+    margin: 0 5px;
+  }
+  .readonly {
+    font-size: 9px;
+  }
+  main {
+    padding: 24px 18px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  .section-intro {
+    flex-wrap: wrap;
+  }
+  .realtime-heading {
+    flex-direction: column;
+  }
+  .realtime-controls {
+    justify-content: flex-start;
+  }
+  .realtime-metrics,
+  .realtime-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .freshness-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-banner {
+    flex-wrap: wrap;
+  }
+  .profile-banner > .scope-pill {
+    margin-left: 0;
+  }
+
+  footer {
+    padding: 20px 18px;
+  }
+}
+@media (max-width: 450px) {
+  :root {
+    --inset: 14px;
+    --section-gap: 16px;
+  }
+  .filter-hint {
+    display: none;
+  }
+  .breadcrumb {
+    display: none;
+  }
+  .readonly {
+    margin-left: auto;
+  }
+  .scope-pill {
+    white-space: normal;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .chart-tag {
+    display: none;
+  }
+  .freshness-grid {
+    grid-template-columns: 1fr;
+  }
+  footer > span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

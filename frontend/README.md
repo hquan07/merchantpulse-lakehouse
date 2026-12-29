@@ -142,6 +142,14 @@ làm mới được giữ khi đổi tab CDC. Chuyển lại Batch Gold sẽ b�
 Tăng trưởng kỳ trước, hạng MCC Gold và Merchant360 vẫn thuộc batch. Xem chi tiết trong
 [P10 business analytics](../tools/cdc/P10.md). Ví dụ: `/overview?source=cdc&window_minutes=15`.
 
+## Tổ chức mã nguồn
+
+- `src/app/globals.css` chỉ liệt kê các file trong `src/app/styles/`. Thứ tự import quyết định luật nào thắng, nên thêm luật vào
+  đúng file và giữ nguyên thứ tự.
+- Trang Insights: `insights.tsx` giữ trạng thái và ghép màn hình; `insights-header`, `insights-filters`, `insights-segments`,
+  `insights-table` là từng phần; `use-insight-report`, `use-insight-cohort`, `use-insight-export` gọi API.
+- Múi giờ hiển thị lấy từ `TIME_ZONE` trong `src/lib/format.ts`.
+
 ## Cache và refresh
 
 - `npm run serve` build và chạy Next production tại 8092 bằng thư mục riêng `.next-production`. Chờ build hoàn tất trước khi chuyển từ tiến trình development. `npm run dev` vẫn dùng `.next`. Dừng tiến trình production hiện tại trước khi build lại cùng `.next-production`. Dùng `fuser -v -n tcp 8092` để kiểm tra các phiên Next cũ đã thoát trước khi chạy bản mới. Đặt `API_INTERNAL_URL` giống nhau khi build và chạy nếu đổi API upstream.

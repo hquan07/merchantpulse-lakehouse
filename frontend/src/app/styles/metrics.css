@@ -1,0 +1,151 @@
+/* Break on usable report width, including when the sidebar is collapsed. */
+.metric-grid {
+  --metric-size: 28px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: var(--section-gap);
+}
+.metrics-merchant {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Three reconciliation counts/rates above four monetary values. */
+.metrics-pos {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.metrics-pos > :is(button, div):nth-of-type(-n + 3) {
+  grid-column: span 4;
+}
+.metrics-pos > :is(button, div):nth-of-type(n + 4) {
+  grid-column: span 3;
+}
+.metric-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  justify-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px var(--inset) 14px;
+  border-radius: var(--radius);
+  text-align: left;
+  background: linear-gradient(125deg, #142137, #101a2b);
+}
+.metric-card:first-child,
+.metrics-overview > .metric-card:nth-of-type(-n + 3) {
+  background: linear-gradient(115deg, #12354a, #102239);
+  border-color: #22566c;
+}
+.metric-card:hover {
+  border-color: #4494ac;
+}
+.metric-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #b4c6dd;
+  line-height: 1.5;
+}
+.metric-label svg {
+  color: #7f9cb8;
+  flex: none;
+  margin-left: auto;
+}
+.metric-label small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.metric-card.attention .metric-label {
+  color: #f3ca83;
+}
+.metric-card strong {
+  /* Fit the formatted decimal to the available card width, without rounding it. */
+  font-size: clamp(
+    14px,
+    calc(170cqi / var(--value-length)),
+    var(--metric-size)
+  );
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  line-height: calc(var(--metric-size) * 1.3);
+  overflow-wrap: anywhere;
+}
+.metric-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap-reverse;
+  gap: 4px 10px;
+  font-size: 11px;
+  color: #67d2e3;
+  border-top: 1px solid #30435b88;
+  padding-top: 10px;
+}
+.metric-action small {
+  color: #a6bbd3;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 245px) {
+  .metric-grid:has(.metric-action small) .metric-action {
+    min-height: 51px;
+    align-content: end;
+  }
+}
+@container report (max-width: 1050px) {
+  .metric-grid {
+    --metric-size: 24px;
+    gap: 12px;
+  }
+  .metric-card {
+    padding: 14px;
+  }
+  .metrics-pos > :is(button, div):nth-of-type(n + 4) {
+    grid-column: span 6;
+  }
+}
+@container report (max-width: 660px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --metric-size: 22px;
+  }
+  .metrics-pos > :is(button, div):nth-of-type(n) {
+    grid-column: auto;
+  }
+  :is(.metrics-pos, .metrics-region) > :is(button, div):first-child {
+    grid-column: 1 / -1;
+  }
+}
+@container report (max-width: 480px) {
+  .metric-grid {
+    gap: 10px;
+  }
+  .metric-card {
+    padding: 12px;
+    gap: 8px;
+  }
+  .metric-label {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 2px 5px;
+  }
+  .metric-label svg {
+    display: none;
+  }
+  .metric-action {
+    padding-top: 8px;
+  }
+  .metrics-profile,
+  .metric-grid:has([data-long="true"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container report (max-width: 330px) {
+  .metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

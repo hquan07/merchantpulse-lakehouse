@@ -1,7 +1,62 @@
 # MerchantPulse CDC operations — P9
 
 P9 cung cấp demo vận hành cô lập. Phần P7 bên dưới giữ vai trò runbook cho
-cutover/nguồn hiện hữu; không dùng `p7.py` để điều khiển project demo P9.
+cutover/nguồn hiện hữu; không dùng `connector.py` để điều khiển project demo P9.
+
+## Tên công cụ
+
+File trong thư mục này đặt tên theo việc nó làm. Báo cáo và bằng chứng của các release cũ vẫn ghi tên theo phase
+(P7–P10, P1-B); bảng dưới dùng để tra lại. Tên đã lưu trong dữ liệu thì giữ nguyên để session và bản sao lưu cũ còn
+dùng được: nhãn Docker `merchantpulse.p9.session`, tiền tố project `merchantpulse_p9_demo_`, thư mục `artifacts/p9`,
+user Trino `p10_projection_owner`, schema `p10`, mã giao dịch `P9_…`.
+
+| Tên cũ | Tên mới |
+| --- | --- |
+| **Vận hành** | |
+| `p7` | `connector` |
+| `p9_demo` | `demo` (dòng lệnh), `sandbox` (thư viện dùng chung) |
+| `p9_resources` | `sandbox_resources` |
+| `p10_demo` | `realtime` |
+| `p10_service` | `realtime_service` |
+| `p10_trino` | `realtime_views` |
+| `p10_airflow` | `realtime_airflow` |
+| `p10_progress` | `realtime_progress` |
+| `p10_merchants` | `merchants` |
+| `p10_catalog` | `catalog` |
+| `p1b_live` | `live_snapshot` |
+| `p1b_latency` | `live_snapshot_latency` |
+| `p1b_live_report` | `live_snapshot_report` |
+| `p1b_browser` | `live_snapshot_browser` |
+| **Kiểm nghiệm** | |
+| `p8_integration` | `integration` |
+| `p8_rest` | `integration_rest` |
+| `p8_rest_integration` | `integration_rest` |
+| `p8_batch_smoke` | `batch_smoke` |
+| `p8_baseline` | `baseline_reconcile` |
+| `p9_baseline_check` | `baseline_snapshot` |
+| `p10_baseline` | `baseline_fingerprint` |
+| `p10_acceptance` | `accept_realtime` |
+| `p10_business_acceptance` | `accept_business` |
+| `p10_catalog_acceptance` | `accept_catalog` |
+| `p10_chart_acceptance` | `accept_charts` |
+| `p10_continuous_acceptance` | `accept_quota` |
+| `p10_final_checks` | `accept_recovery` |
+| `p10_merchant_acceptance` | `accept_merchants` |
+| `p10_periodic_acceptance` | `accept_service` |
+| `p1b_acceptance` | `accept_live_snapshot` |
+| `p1b_retry_acceptance` | `accept_live_retry` |
+| `p1b_verify_live` | `accept_live_parity` |
+| **Job Spark (`*_job.py`, do công cụ khác gọi)** | |
+| `p8_fixture` | `integration_fixture_job` |
+| `p8_reconcile` | `baseline_reconcile_job` |
+| `p9_baseline` | `baseline_snapshot_job` |
+| `p9_inspect` | `sandbox_inspect_job` |
+| `p10_inspect` | `realtime_inspect_job` |
+| `p10_projection` | `realtime_projection_job` |
+| `p10_merchant_dimensions` | `merchants_job` |
+| `p10_catalog_dimensions` | `catalog_job` |
+| `p1b_worker` | `live_snapshot_job` |
+| `p1b_inspect` | `live_snapshot_inspect_job` |
 
 ## Release v0.2.0
 
@@ -51,7 +106,7 @@ Trino `/v1/info` sẵn sàng; xem `docker compose ... ps`. Không xem container
 DAG/task và quyền sở hữu Silver theo runbook P4/release. Consumer phải dừng trước
 khi trả quyền ghi Silver cho batch. P9 không thay DAG hoặc chạy Gold refresh CDC.
 
-Kiểm tra Spark batch độc lập bằng `python3.11 -m tools.cdc.p9_baseline_check`.
+Kiểm tra Spark batch độc lập bằng `python3.11 -m tools.cdc.baseline_snapshot`.
 Helper dùng image batch không Kafka, driver riêng cap 2 GiB/heap 768 MiB trên
 network baseline, chỉ SELECT Iceberg và compute. Không chạy local driver trong
 container master cap 512 MiB. Nó ghi log và snapshot read-only ở
@@ -118,11 +173,11 @@ Dùng image MinIO/mc cùng pin baseline trong Compose thực tế; kiểm tra bu
 bit-for-bit. P9 dùng lại image P8 đã chạy; không tuyên bố rebuild registry offline.
 
 ```bash
-python3.11 -m tools.cdc.p9_demo init --project merchantpulse_p9_demo_manual01
-python3.11 -m tools.cdc.p9_demo start
-python3.11 -m tools.cdc.p9_demo status
-python3.11 -m tools.cdc.p9_demo probe --id P9_DEMO_001
-python3.11 -m tools.cdc.p9_demo trace
+python3.11 -m tools.cdc.demo init --project merchantpulse_p9_demo_manual01
+python3.11 -m tools.cdc.demo start
+python3.11 -m tools.cdc.demo status
+python3.11 -m tools.cdc.demo probe --id P9_DEMO_001
+python3.11 -m tools.cdc.demo trace
 ```
 
 `init` từ chối checkout dirty, namespace/volume/network có sẵn, session không rỗng,
@@ -133,7 +188,7 @@ port/external volume/network**, nhãn session và 8 volume riêng (gồm 3 volum
 trong mạng này. `start` lần đầu tạo nguồn trống, topic/cutover `no_data`, Silver fixture
 và daemon 30 giây. Hai dimension synthetic chỉ phục vụ demo, không phải lịch sử batch.
 Nếu bootstrap bị ngắt, giữ `bootstrap-pending.json` và mọi tài nguyên để điều tra;
-không xóa journal để chạy lại. Sau khi sửa nguyên nhân, dùng `python3.11 -m tools.cdc.p9_demo resume-bootstrap`: chỉ tiếp tục nếu source/topic còn trống, publication/connector đúng contract; slot và offset hiện có được giữ. Chọn session/project khác khi cần chạy mới độc lập.
+không xóa journal để chạy lại. Sau khi sửa nguyên nhân, dùng `python3.11 -m tools.cdc.demo resume-bootstrap`: chỉ tiếp tục nếu source/topic còn trống, publication/connector đúng contract; slot và offset hiện có được giữ. Chọn session/project khác khi cần chạy mới độc lập.
 
 Probe là payment SUCCESS **123.45 VND**, merchant/store `P8_MERCHANT/P8_STORE`,
 event UTC `2026-12-14T03:00:00Z` (10:00 giờ VN). ID có tiền tố `P9_`; insert lặp cùng ID
@@ -148,14 +203,14 @@ Nếu fail, giữ log/checkpoint và điều tra; không lấy offset log chưa 
 ## P9 stop, resume và restart
 
 ```bash
-python3.11 -m tools.cdc.p9_demo trace  # drain và ghi bằng chứng trước khi dừng
-python3.11 -m tools.cdc.p9_demo stop
-python3.11 -m tools.cdc.p9_demo start  # cùng session/volume/slot/topic/checkpoint
-python3.11 -m tools.cdc.p9_demo trace
+python3.11 -m tools.cdc.demo trace  # drain và ghi bằng chứng trước khi dừng
+python3.11 -m tools.cdc.demo stop
+python3.11 -m tools.cdc.demo start  # cùng session/volume/slot/topic/checkpoint
+python3.11 -m tools.cdc.demo trace
 # Từng restart độc lập; mỗi lệnh stop service, ghi probe trong outage, start lại rồi đối soát:
-python3.11 -m tools.cdc.p9_demo restart --service kafka-cdc
-python3.11 -m tools.cdc.p9_demo restart --service connect
-python3.11 -m tools.cdc.p9_demo restart --service consumer
+python3.11 -m tools.cdc.demo restart --service kafka-cdc
+python3.11 -m tools.cdc.demo restart --service connect
+python3.11 -m tools.cdc.demo restart --service consumer
 ```
 
 Stop theo consumer → Connect → broker/storage; giữ checkpoint, manifest, slot và
@@ -168,7 +223,7 @@ Lỗi sau Iceberg commit nhưng trước checkpoint được P8 xử lý bằng 
 
 ```bash
 # Replay có chủ đích, chỉ demo cô lập, consumer chính được helper drain/stop trước replay:
-python3.11 -m tools.cdc.p9_demo replay
+python3.11 -m tools.cdc.demo replay
 ```
 
 Replay dừng daemon, tạo **checkpoint thử nghiệm mới** và chạy `availableNow` từ offset 0
@@ -181,10 +236,10 @@ P9 demo fixture insert kiểm tra operator flow. Trên lakehouse baseline chỉ 
 ## P9 quan sát, ngưỡng và xử lý
 
 ```bash
-python3.11 -m tools.cdc.p9_demo status
-python3.11 -m tools.cdc.p9_demo wal  # chỉ cần PostgreSQL; dùng cả khi Connect/broker dừng
+python3.11 -m tools.cdc.demo status
+python3.11 -m tools.cdc.demo wal  # chỉ cần PostgreSQL; dùng cả khi Connect/broker dừng
 # Trong terminal riêng; Ctrl-C ghi xong mẫu cuối:
-python3.11 -m tools.cdc.p9_resources --project merchantpulse_p9_demo_manual01 \
+python3.11 -m tools.cdc.sandbox_resources --project merchantpulse_p9_demo_manual01 \
   --output artifacts/p9/demo/resources.jsonl
 # Compose cụ thể đã được init kiểm tra (read-only inspection):
 docker compose -p merchantpulse_p9_demo_manual01 -f artifacts/p9/demo/compose.json \
@@ -221,8 +276,8 @@ riêng bên dưới; Docker stats không phải cgroup peak/RSS hoặc giới h�
 Chỉ lệnh sau xóa dữ liệu; tên project phải chính xác bằng session đã init:
 
 ```bash
-python3.11 -m tools.cdc.p9_demo stop
-python3.11 -m tools.cdc.p9_demo reset --destroy-test-data merchantpulse_p9_demo_manual01
+python3.11 -m tools.cdc.demo stop
+python3.11 -m tools.cdc.demo reset --destroy-test-data merchantpulse_p9_demo_manual01
 ```
 
 Reset kiểm tra hash Compose, prefix project, nhãn token/session + Compose project
@@ -393,11 +448,11 @@ it does not prove a Spark consumer or Iceberg sink works.
 3. Run:
 
    ```bash
-   python3.11 tools/cdc/p7.py infra
-   python3.11 tools/cdc/p7.py credentials   # once only; refuses existing credentials/role
-   python3.11 tools/cdc/p7.py worker
-   python3.11 tools/cdc/p7.py cutover --writers-frozen
-   python3.11 tools/cdc/p7.py status
+   python3.11 tools/cdc/connector.py infra
+   python3.11 tools/cdc/connector.py credentials   # once only; refuses existing credentials/role
+   python3.11 tools/cdc/connector.py worker
+   python3.11 tools/cdc/connector.py cutover --writers-frozen
+   python3.11 tools/cdc/connector.py status
    ```
 
 `infra` starts only core, Kafka and the topic initializer; `worker` explicitly
@@ -424,7 +479,7 @@ baseline are sealed in ignored `artifacts/p7/cutover.json`. Only then unfreeze
 writers or explicitly emit a probe:
 
 ```bash
-python3.11 tools/cdc/p7.py probe --id P7_unique_demo_id
+python3.11 tools/cdc/connector.py probe --id P7_unique_demo_id
 ```
 
 A probe appends one `FAILED` payment for `P7_DEMO`, amount 1 VND, with the current
@@ -450,13 +505,13 @@ before registration is side-effect-free; preserve its diagnostic record for revi
 ## Readiness, topics and recovery
 
 ```bash
-python3.11 tools/cdc/p7.py status  # worker, connector/task, slot and topic metadata
-python3.11 tools/cdc/p7.py wal     # works even if Connect/Kafka are stopped
-python3.11 tools/cdc/p7.py stop    # Connect first, then broker; retain slot/volume
+python3.11 tools/cdc/connector.py status  # worker, connector/task, slot and topic metadata
+python3.11 tools/cdc/connector.py wal     # works even if Connect/Kafka are stopped
+python3.11 tools/cdc/connector.py stop    # Connect first, then broker; retain slot/volume
 # Subsequent startup: do not rerun credentials or cutover.
-python3.11 tools/cdc/p7.py infra
-python3.11 tools/cdc/p7.py worker
-python3.11 tools/cdc/p7.py status
+python3.11 tools/cdc/connector.py infra
+python3.11 tools/cdc/connector.py worker
+python3.11 tools/cdc/connector.py status
 ```
 
 Kafka health executes a metadata request. Connect health requires the REST plugin
