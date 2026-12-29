@@ -5,6 +5,7 @@ from datetime import timedelta
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG, Param
 
+from backfill import CUTOFF, LAST_BRONZE_DAY
 from code_etl.ops.batch_window import run_window
 from code_etl.ops.validate_batch import install_serving_views, run_validation
 from common import DEFAULT_ARGS, START_DATE
@@ -18,9 +19,9 @@ with DAG(
     default_args=DEFAULT_ARGS,
     tags=["batch", "backfill", "quality"],
     params={
-        "start": Param("2026-11-29", type="string", format="date"),
-        "end": Param("2026-11-30", type="string", format="date"),
-        "snapshot": Param("2026-11-30", type="string", format="date"),
+        "start": Param(LAST_BRONZE_DAY.isoformat(), type="string", format="date"),
+        "end": Param(CUTOFF.isoformat(), type="string", format="date"),
+        "snapshot": Param(CUTOFF.isoformat(), type="string", format="date"),
         "bootstrap": Param(False, type="boolean"),
         "previous": Param("", type="string"),
     },

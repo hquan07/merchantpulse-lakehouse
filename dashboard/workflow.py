@@ -157,13 +157,71 @@ def evaluate(client, body):
     )
 
 
-def register(app, get_client):
-    def body_json():
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            raise ValueError("Cần JSON")
-        return data
+def body_json():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ValueError("Cần JSON")
+    return data
 
+
+def published_alert(client, run, key):
+    """The alert as the chosen ML run published it, so a case never starts from text sent by the browser."""
+    rows = client.query(f"""SELECT payload FROM lakehouse.serving.v_insights_results
+                WHERE kind='alerts' AND run_id={literal(run)}
+                AND json_extract_scalar(payload,'$.incident_id')={literal(key)} LIMIT 2""")
+    if len(rows) != 1:
+        raise ValueError("Sự kiện không còn trong run đã chọn. Hãy tải lại Insights.")
+    alert = json.loads(rows[0]["payload"])
+    alert["source"] = "POS" if alert["reason"].startswith("POS_") else "ML"
+    return dict(alert, run_id=run)
+
+
+def next_entry(db, change, expected_version, alert, now):
+    """Append one step to a case; None when somebody else changed it first."""
+    entries = history(db, change["id"])
+    version = len(entries)
+    if version != expected_version:
+        return None
+    status, previous = change["status"], entries[0]["status"] if entries else "new"
+    if status not in (previous, NEXT[previous]):
+        raise ValueError("Không thể bỏ qua bước xử lý")
+    if status != previous and "resolved" in (previous, status) and not change["reason"]:
+        raise ValueError("Cần lý do đóng hoặc mở lại")
+    item = dict(
+        id=change["id"],
+        alert=alert,
+        status=status,
+        previous=previous,
+        owner=change["owner"],
+        actor=actor(),
+        note=change["note"],
+        reason=change["reason"],
+        at=now,
+        version=version + 1,
+        action="edit" if previous == status else status,
+    )
+    db.execute("INSERT INTO journal VALUES (?,?,?)", (change["id"], version + 1, json.dumps(item)))
+    return item
+
+
+def publish_rule(db, body, result, now):
+    """Save a previewed rule and open one case per day it hits; None when the rule or its data moved on."""
+    key = result["id"]
+    version = db.execute("SELECT coalesce(max(version),0) FROM rules WHERE id=?", (key,)).fetchone()[0]
+    if version != body["version"] or body.get("preview") != digest(result):
+        return None
+    result.update(version=version + 1, at=now, actor=actor())
+    result["created"] = 0
+    for hit in result["hits"]:
+        item = created(incident(result, hit["d"], hit["actual"]), now, actor())
+        result["created"] += db.execute(
+            "INSERT OR IGNORE INTO journal VALUES (?,1,?)", (item["id"], json.dumps(item))
+        ).rowcount
+    db.execute("INSERT INTO rules VALUES (?,?,?)", (key, version + 1, json.dumps(result)))
+    return result
+
+
+def register(app, get_client):
     @app.get("/api/workflow/cases")
     def cases():
         with closing(connect()) as db:
@@ -176,53 +234,21 @@ def register(app, get_client):
     @app.post("/api/workflow/cases")
     def update():
         body = body_json()
-        key = field(body, "id", 80)
-        owner = field(body, "owner", 100)
-        status = field(body, "status", 24)
-        note = field(body, "note", 4000, False)
-        reason = field(body, "reason", 500, False)
+        change = dict(
+            id=field(body, "id", 80),
+            owner=field(body, "owner", 100),
+            status=field(body, "status", 24),
+            note=field(body, "note", 4000, False),
+            reason=field(body, "reason", 500, False),
+        )
 
         def prepare(db):
-            existing = history(db, key)
+            existing = history(db, change["id"])
             if existing:
                 return existing[0]["alert"]
-            run = field(body, "run_id", 64)
-            rows = get_client().query(f"""SELECT payload FROM lakehouse.serving.v_insights_results
-                WHERE kind='alerts' AND run_id={literal(run)}
-                AND json_extract_scalar(payload,'$.incident_id')={literal(key)} LIMIT 2""")
-            if len(rows) != 1:
-                raise ValueError("Sự kiện không còn trong run đã chọn. Hãy tải lại Insights.")
-            alert = json.loads(rows[0]["payload"])
-            alert["source"] = "POS" if alert["reason"].startswith("POS_") else "ML"
-            return dict(alert, run_id=run)
+            return published_alert(get_client(), field(body, "run_id", 64), change["id"])
 
-        def commit(db, alert, now):
-            entries = history(db, key)
-            version = len(entries)
-            if version != body["version"]:
-                return None
-            previous = entries[0]["status"] if entries else "new"
-            if status not in (previous, NEXT[previous]):
-                raise ValueError("Không thể bỏ qua bước xử lý")
-            if status != previous and "resolved" in (previous, status) and not reason:
-                raise ValueError("Cần lý do đóng hoặc mở lại")
-            item = dict(
-                id=key,
-                alert=alert,
-                status=status,
-                previous=previous,
-                owner=owner,
-                actor=actor(),
-                note=note,
-                reason=reason,
-                at=now,
-                version=version + 1,
-                action="edit" if previous == status else status,
-            )
-            db.execute("INSERT INTO journal VALUES (?,?,?)", (key, version + 1, json.dumps(item)))
-            return item
-
-        return write(body, prepare, commit)
+        return write(body, prepare, lambda db, alert, now: next_entry(db, change, body["version"], alert, now))
 
     @app.get("/api/workflow/rules")
     def rules():
@@ -239,20 +265,6 @@ def register(app, get_client):
     @app.post("/api/workflow/rules")
     def publish():
         body = body_json()
-
-        def commit(db, result, now):
-            key = result["id"]
-            version = db.execute("SELECT coalesce(max(version),0) FROM rules WHERE id=?", (key,)).fetchone()[0]
-            if version != body["version"] or body.get("preview") != digest(result):
-                return None
-            result.update(version=version + 1, at=now, actor=actor())
-            result["created"] = 0
-            for hit in result["hits"]:
-                item = created(incident(result, hit["d"], hit["actual"]), now, actor())
-                result["created"] += db.execute(
-                    "INSERT OR IGNORE INTO journal VALUES (?,1,?)", (item["id"], json.dumps(item))
-                ).rowcount
-            db.execute("INSERT INTO rules VALUES (?,?,?)", (key, version + 1, json.dumps(result)))
-            return result
-
-        return write(body, lambda db: evaluate(get_client(), body), commit)
+        return write(
+            body, lambda db: evaluate(get_client(), body), lambda db, result, now: publish_rule(db, body, result, now)
+        )

@@ -15,6 +15,11 @@ Bộ kiểm thử Python được tổ chức theo chức năng. Các test hợp
 | test_operations.py | Launcher, monitoring, isolation và các công cụ vận hành |
 | test_acceptance.py | Công cụ nghiệm thu và session cô lập |
 | test_benchmark.py | Điều kiện benchmark |
+| test_auth.py, test_security.py | Đăng nhập, phân quyền, tài khoản dịch vụ |
+| test_catalog.py, test_kafka_ui.py, test_kpi_alerts.py | Catalog Iceberg, Kafka UI, ngưỡng cảnh báo KPI |
+| test_pipeline.py | YAML của từng bảng, thứ tự phụ thuộc, DAG (phần DAG cần Airflow) |
+| test_spark_data.py | Số liệu qua Spark và Iceberg thật |
+| test_code_rules.py | Quy ước của mã nguồn: import và tên công cụ phải tồn tại, sự thật ghi ở hai nơi phải khớp, giao thức Trino dùng chung |
 
 ## Chạy test
 

@@ -2,24 +2,20 @@
 
 import argparse
 import os
-from contextlib import closing
 from dataclasses import replace
 from datetime import date
 
 from code_etl.ops.batch_window import bounded_days
-from code_etl.ops.history_chunk import LOCK_SQL
 from code_etl.run_job import job_class
 from code_etl.shared.ops import flags, ops_db
 from code_etl.shared.spark.base_job import JobContext
 from code_etl.shared.spark.spark_session import get_spark
-from code_etl.shared.utils.yaml_loader import load_job_spec
+from code_etl.shared.utils.yaml_loader import JobSpec, load_job_spec, load_job_specs, topo_sort
 
-REPORTS = (
-    "rpt_store_period",
-    "rpt_merchant_period",
-    "rpt_region_period",
-    "rpt_merchant_rank_mcc",
-)
+
+def period_reports() -> list[JobSpec]:
+    """Mọi báo cáo theo kỳ, bảng nguồn đứng trước bảng đọc nó."""
+    return [s for s in topo_sort(load_job_specs("gold/report")) if s.raw["target"]["overwrite_scope"] == "periods"]
 
 
 def main():
@@ -37,16 +33,12 @@ def main():
     lookback = (args.end - args.start).days
     if args.start.isocalendar()[:2] != args.end.isocalendar()[:2]:
         raise ValueError("Refresh each ISO week separately")
-    with closing(ops_db.connect()) as conn, conn.cursor() as cursor:
-        cursor.execute(LOCK_SQL)
-        if not cursor.fetchone()[0]:
-            raise RuntimeError("Another batch window is active")
+    with ops_db.batch_lock():
         spark = get_spark("p4-period-refresh")
         spark.sparkContext.setLogLevel("WARN")
         ctx = JobContext(spark, args.end, False, os.environ.get("ETL_RUN_ID", "p4-period-refresh"))
         try:
-            for table in REPORTS:
-                spec = load_job_spec(f"gold/report/{table}.yml")
+            for spec in period_reports():
                 cfg = {**spec.raw, "params": {**spec.raw.get("params", {}), "lookback_days": lookback}}
                 job_class(spec.type)(replace(spec, raw=cfg), ctx).run()
             if args.mart:

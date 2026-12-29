@@ -3,7 +3,6 @@
 import copy
 import datetime as dt
 import hashlib
-import importlib.util
 import json
 import os
 import subprocess
@@ -24,16 +23,11 @@ from dashboard.app import app
 from dashboard.auth import local_client
 from dashboard.producer import producer_status
 from data_generator.realtime import generate, sample, select_pairs
-from tools.cdc.p10_catalog import EXPORT_SQL, master_sql, validate_snapshot
-from tools.cdc.p10_merchants import fixture_ids, operator_mode, source_fixture_sql
+from tools.cdc import connector
+from tools.cdc.catalog import EXPORT_SQL, master_sql, validate_snapshot
+from tools.cdc.merchants import fixture_ids, operator_mode, source_fixture_sql
 
 ROOT = Path(__file__).resolve().parents[1]
-
-spec = importlib.util.spec_from_file_location("p7", ROOT / "tools/cdc/p7.py")
-
-p7 = importlib.util.module_from_spec(spec)
-
-spec.loader.exec_module(p7)
 
 
 class P7Contracts(unittest.TestCase):
@@ -57,6 +51,51 @@ class P7Contracts(unittest.TestCase):
         # Restart after a crash, but not alone at boot while the catalog and storage are still down.
         self.assertEqual(trino["restart"], "on-failure")
 
+    @staticmethod
+    def drop_account_changes(config):
+        """Settings that later releases changed on purpose, each covered by its own test."""
+        added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
+        added_volumes |= {"/opt/sftp-known-hosts", "/artifacts"}
+        config["services"]["mc"].pop("entrypoint")
+        config["services"]["airflow-init"].pop("command")
+        config["services"]["sftp-data-init"].pop("command")
+        for name in ("trino", "airflow-init"):
+            config["services"][name].pop("depends_on")
+        # Airflow 3 renamed its processes and settings; test_airflow_3_settings covers them.
+        for name in ("airflow-webserver", "airflow-scheduler"):
+            for field in ("command", "depends_on", "healthcheck", "hostname"):
+                config["services"][name].pop(field, None)
+        for service in config["services"].values():
+            service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]
+            service["environment"] = {
+                key: value
+                for key, value in service.get("environment", {}).items()
+                if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
+                                       "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
+                and not key.startswith("AIRFLOW__")
+                and key not in ("WAREHOUSE", "LANDING")
+            }
+
+    @staticmethod
+    def unpin_images(config):
+        """Release hardening adds immutable digests, without changing image tags or service behavior."""
+        for service in config["services"].values():
+            # Host ports moved to loopback after v0.1.0; numbers and targets stay the same.
+            for port in service.get("ports", []):
+                port.pop("host_ip", None)
+            if "image" in service:
+                service["image"] = service["image"].split("@sha256:")[0].removesuffix("-v0.2.0")
+                if service["image"] == "merchant-sftp:0.2.0":
+                    service["image"] = "merchant-sftp:alpine"
+            args = service.get("build", {}).get("args", {})
+            if "BASE_IMAGE" in args:
+                args["BASE_IMAGE"] = args["BASE_IMAGE"].split("@sha256:")[0]
+            # Spark moved from 3.5.0 to 3.5.10; the Airflow tag names it so driver and cluster never mix versions.
+            for place, key in ((service, "image"), (args, "SPARK_IMAGE")):
+                if key in place:
+                    place[key] = place[key].replace("-spark3.5.10", "").replace("3.5.10", "3.5.0")
+                    place[key] = place[key].replace("merchant-airflow:3.4.1", "merchant-airflow:2.10.0")
+
     def test_batch_services_match_release(self):
         baseline = subprocess.check_output(["git", "show", "v0.1.0:docker/docker-compose.yml"], cwd=ROOT, text=True)
         # Same parent so all bind/build paths resolve identically.
@@ -71,46 +110,9 @@ class P7Contracts(unittest.TestCase):
         for name in ("postgres-accounts", "catalog-migrate", "catalog-setup", "iceberg-rest", "airflow-dag-processor"):
             del after["services"][name]
         del before["services"]["iceberg-rest"]
-        added_volumes = {"/etc/sftp.d/10-host-keys.sh", "/host-keys", "/known-hosts", "/setup.sh"}
-        added_volumes |= {"/opt/sftp-known-hosts", "/artifacts"}
         for config in (before, after):
-            config["services"]["mc"].pop("entrypoint")
-            config["services"]["airflow-init"].pop("command")
-            config["services"]["sftp-data-init"].pop("command")
-            for name in ("trino", "airflow-init"):
-                config["services"][name].pop("depends_on")
-            # Airflow 3 renamed its processes and settings; test_airflow_3_settings covers them.
-            for name in ("airflow-webserver", "airflow-scheduler"):
-                for field in ("command", "depends_on", "healthcheck", "hostname"):
-                    config["services"][name].pop(field, None)
-            for service in config["services"].values():
-                service["volumes"] = [v for v in service.get("volumes", []) if v["target"] not in added_volumes]
-                service["environment"] = {
-                    key: value
-                    for key, value in service.get("environment", {}).items()
-                    if not key.startswith(("AWS_", "MINIO_", "TRINO_S3_", "CATALOG_JDBC_USER", "CATALOG_JDBC_PASSWORD",
-                                           "CORE_READER_", "SFTP_KNOWN_HOSTS", "MP_"))
-                    and not key.startswith("AIRFLOW__")
-                    and key not in ("WAREHOUSE", "LANDING")
-                }
-        # Release hardening adds immutable digests, without changing image tags or service behavior.
-        for config in (before, after):
-            for service in config["services"].values():
-                # Host ports moved to loopback after v0.1.0; numbers and targets stay the same.
-                for port in service.get("ports", []):
-                    port.pop("host_ip", None)
-                if "image" in service:
-                    service["image"] = service["image"].split("@sha256:")[0].removesuffix("-v0.2.0")
-                    if service["image"] == "merchant-sftp:0.2.0":
-                        service["image"] = "merchant-sftp:alpine"
-                args = service.get("build", {}).get("args", {})
-                if "BASE_IMAGE" in args:
-                    args["BASE_IMAGE"] = args["BASE_IMAGE"].split("@sha256:")[0]
-                # Spark moved from 3.5.0 to 3.5.10; the Airflow tag names it so driver and cluster never mix versions.
-                for place, key in ((service, "image"), (args, "SPARK_IMAGE")):
-                    if key in place:
-                        place[key] = place[key].replace("-spark3.5.10", "").replace("3.5.10", "3.5.0")
-                        place[key] = place[key].replace("merchant-airflow:3.4.1", "merchant-airflow:2.10.0")
+            self.drop_account_changes(config)
+            self.unpin_images(config)
         # A full year of data outgrew Trino's v0.1.0 limit; test_trino_survives_a_full_year covers the new values.
         for config in (before, after):
             for field in ("mem_limit", "restart"):
@@ -172,69 +174,81 @@ class P7Contracts(unittest.TestCase):
         self.assertTrue(conf["database.password"].startswith("${file:"))
 
     def test_no_cutover_without_writer_freeze(self):
-        with patch.object(p7, "api") as api:
+        with patch.object(connector, "api") as api:
             with self.assertRaises(SystemExit):
-                p7.cutover(False)
+                connector.cutover(False)
             api.assert_not_called()
 
     def test_no_probe_before_sealed_cutover(self):
-        with tempfile.TemporaryDirectory() as d, patch.object(p7, "STATE", Path(d)), patch.object(p7, "pg") as pg:
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(connector, "STATE", Path(d)),
+            patch.object(connector, "pg") as pg,
+        ):
             with self.assertRaises(SystemExit):
-                p7.probe("P7_test")
+                connector.probe("P7_test")
             pg.assert_not_called()
 
     def test_no_silent_reinitialization(self):
-        with tempfile.TemporaryDirectory() as d, patch.object(p7, "STATE", Path(d)), patch.object(p7, "api") as api:
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(connector, "STATE", Path(d)),
+            patch.object(connector, "api") as api,
+        ):
             (Path(d) / "cutover_pending.json").write_text("{}")
             with self.assertRaises(SystemExit):
-                p7.cutover(True)
+                connector.cutover(True)
             api.assert_not_called()
 
     def test_stale_offsets_refuse_new_cutover(self):
         with (
             tempfile.TemporaryDirectory() as d,
-            patch.object(p7, "STATE", Path(d)),
-            patch.object(p7, "api", return_value=[]),
-            patch.object(p7, "pg", return_value="0"),
-            patch.object(p7, "offsets", side_effect=[p7.TOPIC + ":0:0", "mp_connect_offsets:0:9"]),
-            patch.object(p7, "snapshot") as snapshot,
+            patch.object(connector, "STATE", Path(d)),
+            patch.object(connector, "api", return_value=[]),
+            patch.object(connector, "pg", return_value="0"),
+            patch.object(connector, "offsets", side_effect=[connector.TOPIC + ":0:0", "mp_connect_offsets:0:9"]),
+            patch.object(connector, "snapshot") as snapshot,
         ):
             with self.assertRaises(SystemExit):
-                p7.cutover(True)
+                connector.cutover(True)
             snapshot.assert_not_called()
 
     def test_worker_refuses_lost_offsets(self):
         with (
             tempfile.TemporaryDirectory() as d,
-            patch.object(p7, "STATE", Path(d)),
-            patch.object(p7, "offsets", return_value="mp_connect_offsets:0:0"),
-            patch.object(p7, "dc") as dc,
-            patch("sys.argv", ["p7.py", "worker"]),
+            patch.object(connector, "STATE", Path(d)),
+            patch.object(connector, "offsets", return_value="mp_connect_offsets:0:0"),
+            patch.object(connector, "dc") as dc,
+            patch("sys.argv", ["connector.py", "worker"]),
         ):
             (Path(d) / "cutover.json").write_text("{}")
             with self.assertRaises(SystemExit):
-                p7.main()
+                connector.main()
             dc.assert_not_called()
 
     def test_worker_refuses_missing_slot(self):
         with (
             tempfile.TemporaryDirectory() as d,
-            patch.object(p7, "STATE", Path(d)),
-            patch.object(p7, "offsets", return_value="mp_connect_offsets:0:9"),
-            patch.object(p7, "slot", return_value=[]),
-            patch.object(p7, "dc") as dc,
-            patch("sys.argv", ["p7.py", "worker"]),
+            patch.object(connector, "STATE", Path(d)),
+            patch.object(connector, "offsets", return_value="mp_connect_offsets:0:9"),
+            patch.object(connector, "slot", return_value=[]),
+            patch.object(connector, "dc") as dc,
+            patch("sys.argv", ["connector.py", "worker"]),
         ):
             (Path(d) / "cutover.json").write_text("{}")
             with self.assertRaises(SystemExit):
-                p7.main()
+                connector.main()
             dc.assert_not_called()
 
     def test_probe_rejects_sql_injection(self):
-        with tempfile.TemporaryDirectory() as d, patch.object(p7, "STATE", Path(d)), patch.object(p7, "pg") as pg:
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(connector, "STATE", Path(d)),
+            patch.object(connector, "pg") as pg,
+        ):
             (Path(d) / "cutover.json").write_text("{}")
             with self.assertRaises(SystemExit):
-                p7.probe("P7_x'); SELECT 1;--")
+                connector.probe("P7_x'); SELECT 1;--")
             pg.assert_not_called()
 
 
@@ -472,7 +486,7 @@ class ProducerStatus(unittest.TestCase):
             patch("dashboard.producer.load", side_effect=[state, {"mode": mode}, {"pid": 123}]),
             patch(
                 "pathlib.Path.read_text",
-                return_value="python\0-m\0tools.cdc.p10_service\0run\0--session\0/isolated/session.json\0"
+                return_value="python\0-m\0tools.cdc.realtime_service\0run\0--session\0/isolated/session.json\0"
                 if alive
                 else "other",
             ),

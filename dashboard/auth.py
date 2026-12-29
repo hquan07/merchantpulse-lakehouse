@@ -20,7 +20,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from flask import g, jsonify, redirect, render_template, request, session
+from flask import current_app, g, jsonify, redirect, render_template, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from dashboard import accounts
@@ -35,7 +35,7 @@ PUBLIC = OPEN | {"login_page", "login_api", "register_api", "session_info"}
 LOCAL_USER = "merchantpulse.local_user"
 DEMO = {"name": "demo", "role": "operator", "demo": True}
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
-MAX_FAILURES, LOCK_SECONDS = 5, 60
+MAX_FAILURES, MAX_REGISTRATIONS, LOCK_SECONDS = 5, 10, 60
 _failures: dict[str, list[float]] = {}
 _lock = threading.Lock()
 _dummy = generate_password_hash(secrets.token_hex(16))
@@ -177,7 +177,7 @@ def sign_in(name: str, password: str) -> str | None:
     return None
 
 
-def register(app) -> None:
+def configure(app) -> None:
     if accounts.enabled():
         with accounts.connection() as db:
             db.execute("SELECT id FROM invitations LIMIT 1")
@@ -192,89 +192,114 @@ def register(app) -> None:
         PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
     )
 
-    @app.before_request
-    def require_login():
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
-            origin = request.headers.get("Origin")
-            host = request.headers.get("X-Forwarded-Host", request.host)
-            scheme = "https" if app.config["SESSION_COOKIE_SECURE"] else "http"
-            allowed = os.getenv("MP_DASHBOARD_ORIGIN", f"{scheme}://{host}")
-            if request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") or (
-                origin and origin != allowed
-            ):
-                return jsonify(error="Nguồn yêu cầu không hợp lệ."), 403
-        g.user = current_user()
-        if g.user is None and not required() and request.endpoint not in OPEN:
-            return jsonify(error="Bản demo chỉ mở trên máy đang chạy. Đặt MP_DASHBOARD_LOGIN=1 để dùng qua mạng."), 403
-        if request.endpoint in PUBLIC:
-            return None
-        if g.user is None:
-            if request.path.startswith("/api/"):
-                return jsonify(error="Cần đăng nhập."), 401
-            return redirect("/login")
-        if request.method not in ("GET", "HEAD", "OPTIONS") and request.endpoint != "logout":
-            if g.user["role"] != "operator":
-                return jsonify(error="Tài khoản chỉ có quyền xem."), 403
+
+def changes_data() -> bool:
+    return request.method not in ("GET", "HEAD", "OPTIONS")
+
+
+def foreign_origin() -> bool:
+    """Yêu cầu ghi đến từ trang khác: chặn CSRF ngay cả khi trình duyệt gửi kèm cookie."""
+    origin = request.headers.get("Origin")
+    host = request.headers.get("X-Forwarded-Host", request.host)
+    scheme = "https" if current_app.config["SESSION_COOKIE_SECURE"] else "http"
+    allowed = os.getenv("MP_DASHBOARD_ORIGIN", f"{scheme}://{host}")
+    return request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") or bool(origin and origin != allowed)
+
+
+def require_login():
+    """Chạy trước mọi yêu cầu; trả None là cho qua."""
+    if changes_data() and foreign_origin():
+        return jsonify(error="Nguồn yêu cầu không hợp lệ."), 403
+    g.user = current_user()
+    if g.user is None and not required() and request.endpoint not in OPEN:
+        return jsonify(error="Bản demo chỉ mở trên máy đang chạy. Đặt MP_DASHBOARD_LOGIN=1 để dùng qua mạng."), 403
+    if request.endpoint in PUBLIC:
         return None
+    if g.user is None:
+        return (jsonify(error="Cần đăng nhập."), 401) if request.path.startswith("/api/") else redirect("/login")
+    if changes_data() and request.endpoint != "logout" and g.user["role"] != "operator":
+        return jsonify(error="Tài khoản chỉ có quyền xem."), 403
+    return None
 
-    @app.route("/login", methods=["GET", "POST"])
-    def login_page():
-        if not required():
+
+def login_page():
+    if not required():
+        return redirect("/")
+    error = None
+    if request.method == "POST":
+        error = sign_in(request.form.get("name", "")[:40], request.form.get("password", "")[:200])
+        if error is None:
             return redirect("/")
-        error = None
-        if request.method == "POST":
-            error = sign_in(request.form.get("name", "")[:40], request.form.get("password", "")[:200])
-            if error is None:
-                return redirect("/")
-        return render_template("login.html", error=error), 401 if error else 200
+    return render_template("login.html", error=error), 401 if error else 200
 
-    @app.post("/api/auth/login")
-    def login_api():
-        body = request.get_json(silent=True)
-        name, password = (body.get("name"), body.get("password")) if isinstance(body, dict) else (None, None)
-        if not isinstance(name, str) or not isinstance(password, str) or len(name) > 40 or len(password) > 200:
-            return jsonify(error="Cần tên đăng nhập và mật khẩu."), 400
-        if error := sign_in(name, password):
-            return jsonify(error=error), 401
-        return jsonify(user=current_user())
 
-    @app.post("/api/auth/register")
-    def register_api():
-        if not required() or not accounts.enabled() or g.user:
-            return jsonify(error="Đăng ký hiện không khả dụng."), 403
-        if request.content_length and request.content_length > 4096:
-            return jsonify(error="Dữ liệu quá lớn."), 413
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict) or set(body) != {"name", "password", "invitation"}:
-            return jsonify(error="Thông tin đăng ký không hợp lệ."), 400
-        name, password, token = body["name"], body["password"], body["invitation"]
-        if not isinstance(name, str) or not NAME.fullmatch(name):
-            return jsonify(error="Tên đăng nhập không hợp lệ."), 400
-        if not isinstance(password, str) or not MIN_PASSWORD <= len(password) <= 200:
-            return jsonify(error="Mật khẩu cần từ 12 đến 200 ký tự."), 400
-        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
-            return jsonify(error="Mã mời không hợp lệ."), 400
-        with _lock:
-            now = time.monotonic()
-            recent = [t for t in _failures.get(":register", []) if now - t < LOCK_SECONDS]
-            if len(recent) >= 10:
-                return jsonify(error="Quá nhiều yêu cầu. Thử lại sau một phút."), 429
-            _failures[":register"] = [*recent, now]
-        error, status = accounts.redeem(name, password, token)
-        if error:
-            return jsonify(error=error), status
-        return jsonify(name=name), status
+def login_api():
+    body = request.get_json(silent=True)
+    name, password = (body.get("name"), body.get("password")) if isinstance(body, dict) else (None, None)
+    if not isinstance(name, str) or not isinstance(password, str) or len(name) > 40 or len(password) > 200:
+        return jsonify(error="Cần tên đăng nhập và mật khẩu."), 400
+    if error := sign_in(name, password):
+        return jsonify(error=error), 401
+    return jsonify(user=current_user())
 
-    @app.get("/api/auth/session")
-    def session_info():
-        response = jsonify(user=g.user, registration=required() and accounts.enabled())
-        response.headers["Cache-Control"] = "no-store"
-        return response
 
-    @app.post("/api/auth/logout")
-    def logout():
-        session.clear()
-        return jsonify(user=None)
+def registration_error(body) -> str | None:
+    if not isinstance(body, dict) or set(body) != {"name", "password", "invitation"}:
+        return "Thông tin đăng ký không hợp lệ."
+    name, password, token = body["name"], body["password"], body["invitation"]
+    if not isinstance(name, str) or not NAME.fullmatch(name):
+        return "Tên đăng nhập không hợp lệ."
+    if not isinstance(password, str) or not MIN_PASSWORD <= len(password) <= 200:
+        return "Mật khẩu cần từ 12 đến 200 ký tự."
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+        return "Mã mời không hợp lệ."
+    return None
+
+
+def registrations_exhausted() -> bool:
+    """Đếm chung mọi người gọi: mã mời dài nên giới hạn này chỉ chặn dò hàng loạt."""
+    with _lock:
+        now = time.monotonic()
+        recent = [t for t in _failures.get(":register", []) if now - t < LOCK_SECONDS]
+        if len(recent) >= MAX_REGISTRATIONS:
+            return True
+        _failures[":register"] = [*recent, now]
+        return False
+
+
+def register_api():
+    if not required() or not accounts.enabled() or g.user:
+        return jsonify(error="Đăng ký hiện không khả dụng."), 403
+    if request.content_length and request.content_length > 4096:
+        return jsonify(error="Dữ liệu quá lớn."), 413
+    body = request.get_json(silent=True)
+    if error := registration_error(body):
+        return jsonify(error=error), 400
+    if registrations_exhausted():
+        return jsonify(error="Quá nhiều yêu cầu. Thử lại sau một phút."), 429
+    error, status = accounts.redeem(body["name"], body["password"], body["invitation"])
+    return (jsonify(error=error) if error else jsonify(name=body["name"])), status
+
+
+def session_info():
+    response = jsonify(user=g.user, registration=required() and accounts.enabled())
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def logout():
+    session.clear()
+    return jsonify(user=None)
+
+
+def register(app) -> None:
+    configure(app)
+    app.before_request(require_login)
+    app.add_url_rule("/login", view_func=login_page, methods=["GET", "POST"])
+    app.add_url_rule("/api/auth/login", view_func=login_api, methods=["POST"])
+    app.add_url_rule("/api/auth/register", view_func=register_api, methods=["POST"])
+    app.add_url_rule("/api/auth/session", view_func=session_info, methods=["GET"])
+    app.add_url_rule("/api/auth/logout", view_func=logout, methods=["POST"])
 
 
 def local_client(app, name: str = "local-check", role: str = "operator"):
@@ -284,62 +309,76 @@ def local_client(app, name: str = "local-check", role: str = "operator"):
     return client
 
 
+def migrate_command(args) -> None:
+    count = accounts.migrate(users_path())
+    key = users_path().with_name("session.key")
+    if not key.exists():
+        write_private(key, secrets.token_hex(32))
+    print(f"Đã nhập {count} tài khoản.")
+
+
+def invite_command(args) -> None:
+    print(accounts.invite(args.hours))
+
+
+def list_command(args) -> None:
+    for name, record in users().items():
+        print(name, record["role"])
+
+
+def role_command(args) -> None:
+    set_role(args.name, args.role)
+    print(f"Đã đặt quyền {args.role} cho {args.name}")
+
+
+def remove_command(args) -> None:
+    if accounts.enabled():
+        with accounts.connection() as db:
+            if not db.execute("DELETE FROM users WHERE username=?", (args.name,)).rowcount:
+                raise ValueError("Không có người dùng này")
+        return
+    remaining = users()
+    if remaining.pop(args.name, None) is None:
+        raise ValueError("Không có người dùng này")
+    write_private(users_path(), json.dumps(remaining, indent=2) + "\n")
+
+
+def add_command(args) -> None:
+    password = getpass.getpass("Mật khẩu: ")
+    if password != getpass.getpass("Nhập lại: "):
+        raise ValueError("Hai lần nhập không khớp")
+    save_user(args.name, password, args.role)
+    print(f"Đã lưu {args.name}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Quản lý người dùng dashboard")
     commands = parser.add_subparsers(dest="command", required=True)
-    add = commands.add_parser("add", help="thêm người dùng hoặc đổi mật khẩu")
+
+    def command(name, run, help_text=None):
+        added = commands.add_parser(name, help=help_text)
+        added.set_defaults(run=run)
+        return added
+
+    add = command("add", add_command, "thêm người dùng hoặc đổi mật khẩu")
     add.add_argument("name")
     add.add_argument("--role", choices=ROLES, default="viewer")
-    role = commands.add_parser("role", help="đổi quyền, giữ nguyên mật khẩu")
+    role = command("role", role_command, "đổi quyền, giữ nguyên mật khẩu")
     role.add_argument("name")
     role.add_argument("role", choices=ROLES)
-    commands.add_parser("remove", help="xóa người dùng").add_argument("name")
-    commands.add_parser("list", help="liệt kê người dùng")
-    commands.add_parser("migrate", help="Sao lưu JSON và tạo SQLite mới")
-    commands.add_parser("invite").add_argument("--hours", type=int, default=24)
+    command("remove", remove_command, "xóa người dùng").add_argument("name")
+    command("list", list_command, "liệt kê người dùng")
+    command("migrate", migrate_command, "Sao lưu JSON và tạo SQLite mới")
+    command("invite", invite_command, "tạo mã mời dùng một lần").add_argument("--hours", type=int, default=24)
     args = parser.parse_args()
     if args.command in ("migrate", "invite") and not accounts.enabled():
         parser.error("Cần đặt MP_DASHBOARD_AUTH_DB")
-    if args.command == "migrate":
-        count = accounts.migrate(users_path())
-        key = users_path().with_name("session.key")
-        if not key.exists():
-            write_private(key, secrets.token_hex(32))
-        print(f"Đã nhập {count} tài khoản.")
-        return
-    if args.command == "invite":
-        if not 1 <= args.hours <= 168:
-            parser.error("Thời hạn từ 1 đến 168 giờ")
-        print(accounts.invite(args.hours))
-        return
-    if args.command == "list":
-        for name, record in users().items():
-            print(name, record["role"])
-    elif args.command == "role":
-        try:
-            set_role(args.name, args.role)
-        except ValueError as exc:
-            sys.exit(str(exc))
-        print(f"Đã đặt quyền {args.role} cho {args.name}")
-    elif args.command == "remove":
-        if accounts.enabled():
-            with accounts.connection() as db:
-                if not db.execute("DELETE FROM users WHERE username=?", (args.name,)).rowcount:
-                    sys.exit("Không có người dùng này")
-            return
-        remaining = users()
-        if remaining.pop(args.name, None) is None:
-            sys.exit("Không có người dùng này")
-        write_private(users_path(), json.dumps(remaining, indent=2) + "\n")
-    else:
-        password = getpass.getpass("Mật khẩu: ")
-        if password != getpass.getpass("Nhập lại: "):
-            sys.exit("Hai lần nhập không khớp")
-        try:
-            save_user(args.name, password, args.role)
-        except ValueError as exc:
-            sys.exit(str(exc))
-        print(f"Đã lưu {args.name}")
+    if args.command == "invite" and not 1 <= args.hours <= 168:
+        parser.error("Thời hạn từ 1 đến 168 giờ")
+    try:
+        args.run(args)
+    except ValueError as exc:
+        sys.exit(str(exc))
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ target:
   schema: silver
   table: fact_pos_recon           # DDL: ddl/lakehouse/silver/fact_pos_recon.sql, partition days(txn_date)
   grain: "1 dòng / txn_id POS"
+  unique_key: [txn_id]  # khóa của một dòng; bước kiểm chất lượng dùng
   # Không có merge_keys: SQL trả về TOÀN BỘ đối soát của mỗi ngày trong recalc_days và thay trọn partition đó,
   # nên chạy lại sau khi nguồn sửa thì dòng không còn lệch cũng biến mất (MERGE sẽ để sót lại).
 

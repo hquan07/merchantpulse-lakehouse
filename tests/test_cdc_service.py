@@ -15,9 +15,9 @@ from unittest.mock import Mock, patch
 from code_etl.streaming.continuous import batch_cutoff, canonical, replay
 from code_etl.streaming.contract import TOPIC, digest
 from code_etl.streaming.realtime import projection_rows
-from tools.cdc.p10_demo import live, publish
-from tools.cdc.p10_progress import trace
-from tools.cdc.p10_service import atomic, control, cycle, lock, read, start, validate, worker
+from tools.cdc.realtime import live, publish
+from tools.cdc.realtime_progress import trace
+from tools.cdc.realtime_service import atomic, control, cycle, lock, read, start, validate, worker
 
 FIXTURE = Path(__file__).parent / "p7_payment.json"
 
@@ -183,8 +183,8 @@ class PublicationLock(unittest.TestCase):
             demo = SimpleNamespace(out=Path(directory), pg=Mock())
             proof = {"observed_at": "2026-12-16T00:00:00+00:00", "kafka_end": 10, "lag": 0}
             with (
-                patch("tools.cdc.p10_demo.generate", return_value={"inserted": 5}) as generate,
-                patch("tools.cdc.p10_demo._publish", return_value=proof) as publish,
+                patch("tools.cdc.realtime.generate", return_value={"inserted": 5}) as generate,
+                patch("tools.cdc.realtime._publish", return_value=proof) as publish,
                 patch("time.sleep") as sleep,
             ):
                 live(demo, "stable-session", 2, 5, 30)
@@ -199,8 +199,8 @@ class PublicationLock(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             demo = SimpleNamespace(out=Path(directory), pg=Mock())
             with (
-                patch("tools.cdc.p10_demo.generate", side_effect=RuntimeError("source down")),
-                patch("tools.cdc.p10_demo._publish") as publish,
+                patch("tools.cdc.realtime.generate", side_effect=RuntimeError("source down")),
+                patch("tools.cdc.realtime._publish") as publish,
             ):
                 with self.assertRaises(RuntimeError):
                     live(demo, "fail-session", 2, 5, 30)
@@ -217,11 +217,11 @@ class PublicationLock(unittest.TestCase):
             demo = SimpleNamespace(out=Path(directory))
             with (demo.out / "p10-publisher.lock").open("a") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                with patch("tools.cdc.p10_demo._publish") as writer:
+                with patch("tools.cdc.realtime._publish") as writer:
                     with self.assertRaises(BlockingIOError):
                         publish(demo)
                     writer.assert_not_called()
-            with patch("tools.cdc.p10_demo._publish", return_value="published"):
+            with patch("tools.cdc.realtime._publish", return_value="published"):
                 self.assertEqual(publish(demo), "published")
 
 
@@ -257,7 +257,7 @@ class PeriodicService(unittest.TestCase):
                 validate(*args)
 
     def test_pause_changes_control_and_source_gate(self):
-        with patch("tools.cdc.p10_service.status", return_value={"desired": "paused"}):
+        with patch("tools.cdc.realtime_service.status", return_value={"desired": "paused"}):
             control(self.d, "paused")
         self.assertEqual(read(self.d.out / "periodic-control.json")["mode"], "paused")
         self.d.pg.assert_called_once_with("UPDATE p10.session_guard SET paused=true")
@@ -275,7 +275,7 @@ class PeriodicService(unittest.TestCase):
             validate("continuous", 5, 60, 150, 60, True, 300)
 
     def test_missing_pid_file_cannot_start_a_second_lock_owner(self):
-        with lock(self.d.out / "periodic-worker.lock"), patch("tools.cdc.p10_service.alive", return_value=False):
+        with lock(self.d.out / "periodic-worker.lock"), patch("tools.cdc.realtime_service.alive", return_value=False):
             with self.assertRaisesRegex(ValueError, "still owns"):
                 start(self.d, "job1", 5, 60, None, None, True, 300)
 
@@ -283,9 +283,9 @@ class PeriodicService(unittest.TestCase):
         self.continuous()
         self.d.path = self.d.out / "session.json"
         with (
-            patch("tools.cdc.p10_service.alive", return_value=False),
-            patch("tools.cdc.p10_service.configure_policy"),
-            patch("tools.cdc.p10_service.subprocess.Popen", return_value=SimpleNamespace(pid=123)),
+            patch("tools.cdc.realtime_service.alive", return_value=False),
+            patch("tools.cdc.realtime_service.configure_policy"),
+            patch("tools.cdc.realtime_service.subprocess.Popen", return_value=SimpleNamespace(pid=123)),
         ):
             start(self.d, "job1", 5, 60, None, None, True, 300, initial_mode="paused")
         self.assertEqual(read(self.d.out / "periodic-control.json")["mode"], "paused")
@@ -293,11 +293,11 @@ class PeriodicService(unittest.TestCase):
     def test_hourly_cap_pauses_inserts_then_automatically_recovers(self):
         self.continuous()
         with (
-            patch("tools.cdc.p10_service.healthy"),
-            patch("tools.cdc.p10_service.usage", return_value=1000),
-            patch("tools.cdc.p10_service.hourly_usage", side_effect=[300, 295]),
-            patch("tools.cdc.p10_service.generate", return_value={"inserted": 5}) as gen,
-            patch("tools.cdc.p10_service._publish", return_value=self.proof),
+            patch("tools.cdc.realtime_service.healthy"),
+            patch("tools.cdc.realtime_service.usage", return_value=1000),
+            patch("tools.cdc.realtime_service.hourly_usage", side_effect=[300, 295]),
+            patch("tools.cdc.realtime_service.generate", return_value={"inserted": 5}) as gen,
+            patch("tools.cdc.realtime_service._publish", return_value=self.proof),
         ):
             cycle(self.d, self.state)
             gen.assert_not_called()
@@ -309,7 +309,7 @@ class PeriodicService(unittest.TestCase):
 
     def test_continuous_worker_has_no_expiry_and_remains_stoppable(self):
         self.continuous()
-        with patch("tools.cdc.p10_service.cycle", return_value=False) as step:
+        with patch("tools.cdc.realtime_service.cycle", return_value=False) as step:
             worker(self.d)
         step.assert_called_once()
         self.assertEqual(read(self.d.out / "periodic-state.json")["phase"], "stopped")
@@ -317,8 +317,8 @@ class PeriodicService(unittest.TestCase):
     def test_continuous_resume_does_not_require_a_new_job_when_hourly_cap_is_reached(self):
         self.continuous()
         with (
-            patch("tools.cdc.p10_service.alive", return_value=True),
-            patch("tools.cdc.p10_service.status", return_value={}),
+            patch("tools.cdc.realtime_service.alive", return_value=True),
+            patch("tools.cdc.realtime_service.status", return_value={}),
         ):
             control(self.d, "running")
         self.assertEqual(read(self.d.out / "periodic-control.json")["mode"], "running")
@@ -326,10 +326,10 @@ class PeriodicService(unittest.TestCase):
     def test_paused_cycle_publishes_freshness_without_generating(self):
         atomic(self.d.out / "periodic-control.json", {"mode": "paused"})
         with (
-            patch("tools.cdc.p10_service.healthy"),
-            patch("tools.cdc.p10_service.usage", return_value=0),
-            patch("tools.cdc.p10_service.generate") as gen,
-            patch("tools.cdc.p10_service._publish", return_value=self.proof) as publish,
+            patch("tools.cdc.realtime_service.healthy"),
+            patch("tools.cdc.realtime_service.usage", return_value=0),
+            patch("tools.cdc.realtime_service.generate") as gen,
+            patch("tools.cdc.realtime_service._publish", return_value=self.proof) as publish,
         ):
             cycle(self.d, self.state)
         gen.assert_not_called()
@@ -339,10 +339,10 @@ class PeriodicService(unittest.TestCase):
 
     def test_cap_blocks_new_rows_but_allows_publication(self):
         with (
-            patch("tools.cdc.p10_service.healthy"),
-            patch("tools.cdc.p10_service.usage", return_value=10),
-            patch("tools.cdc.p10_service.generate") as gen,
-            patch("tools.cdc.p10_service._publish", return_value=self.proof),
+            patch("tools.cdc.realtime_service.healthy"),
+            patch("tools.cdc.realtime_service.usage", return_value=10),
+            patch("tools.cdc.realtime_service.generate") as gen,
+            patch("tools.cdc.realtime_service._publish", return_value=self.proof),
         ):
             cycle(self.d, self.state)
         gen.assert_not_called()
@@ -351,10 +351,10 @@ class PeriodicService(unittest.TestCase):
     def test_publication_failure_reuses_pending_run_at_row_limit(self):
         self.state["max_rows"] = 5
         with (
-            patch("tools.cdc.p10_service.healthy"),
-            patch("tools.cdc.p10_service.usage", return_value=0),
-            patch("tools.cdc.p10_service.generate", return_value={"inserted": 5}) as gen,
-            patch("tools.cdc.p10_service._publish", side_effect=RuntimeError("after source commit")),
+            patch("tools.cdc.realtime_service.healthy"),
+            patch("tools.cdc.realtime_service.usage", return_value=0),
+            patch("tools.cdc.realtime_service.generate", return_value={"inserted": 5}) as gen,
+            patch("tools.cdc.realtime_service._publish", side_effect=RuntimeError("after source commit")),
         ):
             with self.assertRaises(RuntimeError):
                 cycle(self.d, self.state)
@@ -362,10 +362,10 @@ class PeriodicService(unittest.TestCase):
         self.assertEqual(self.state["next_cycle"], 0)
         self.d.pg.return_value = "1"  # marker exists even though row budget is now reached
         with (
-            patch("tools.cdc.p10_service.healthy"),
-            patch("tools.cdc.p10_service.usage", return_value=5),
-            patch("tools.cdc.p10_service.generate", return_value={"inserted": 0}) as gen,
-            patch("tools.cdc.p10_service._publish", return_value=self.proof),
+            patch("tools.cdc.realtime_service.healthy"),
+            patch("tools.cdc.realtime_service.usage", return_value=5),
+            patch("tools.cdc.realtime_service.generate", return_value={"inserted": 0}) as gen,
+            patch("tools.cdc.realtime_service._publish", return_value=self.proof),
         ):
             cycle(self.d, self.state)
             self.assertEqual(first_id, gen.call_args.args[1])
@@ -375,9 +375,9 @@ class PeriodicService(unittest.TestCase):
     def test_stop_does_not_publish_or_generate(self):
         atomic(self.d.out / "periodic-control.json", {"mode": "stopped"})
         with (
-            patch("tools.cdc.p10_service.healthy"),
-            patch("tools.cdc.p10_service.generate") as gen,
-            patch("tools.cdc.p10_service._publish") as publish,
+            patch("tools.cdc.realtime_service.healthy"),
+            patch("tools.cdc.realtime_service.generate") as gen,
+            patch("tools.cdc.realtime_service._publish") as publish,
         ):
             self.assertFalse(cycle(self.d, self.state))
             gen.assert_not_called()
@@ -388,9 +388,9 @@ class PeriodicService(unittest.TestCase):
         atomic(self.d.out / "periodic-state.json", self.state)
         self.d.pg.return_value = "1"
         with (
-            patch("tools.cdc.p10_service.alive", return_value=True),
-            patch("tools.cdc.p10_service.usage", return_value=5),
-            patch("tools.cdc.p10_service.status", return_value={}),
+            patch("tools.cdc.realtime_service.alive", return_value=True),
+            patch("tools.cdc.realtime_service.usage", return_value=5),
+            patch("tools.cdc.realtime_service.status", return_value={}),
         ):
             control(self.d, "running")
         self.assertEqual(read(self.d.out / "periodic-control.json")["mode"], "running")
@@ -398,8 +398,8 @@ class PeriodicService(unittest.TestCase):
     def test_three_errors_stop_worker_and_pause_source(self):
         tick = iter(range(0, 10000, 100))
         with (
-            patch("tools.cdc.p10_service.cycle", side_effect=RuntimeError("unavailable")) as step,
-            patch("tools.cdc.p10_service.time.monotonic", side_effect=lambda: next(tick)),
+            patch("tools.cdc.realtime_service.cycle", side_effect=RuntimeError("unavailable")) as step,
+            patch("tools.cdc.realtime_service.time.monotonic", side_effect=lambda: next(tick)),
         ):
             worker(self.d)
         self.assertEqual(step.call_count, 3)
@@ -409,7 +409,7 @@ class PeriodicService(unittest.TestCase):
     def test_runtime_deadline_never_renews_itself(self):
         self.state["end_at"] = "2000-01-01T00:00:00+00:00"
         atomic(self.d.out / "periodic-state.json", self.state)
-        with patch("tools.cdc.p10_service.cycle") as step:
+        with patch("tools.cdc.realtime_service.cycle") as step:
             worker(self.d)
         step.assert_not_called()
         state = read(self.d.out / "periodic-state.json")

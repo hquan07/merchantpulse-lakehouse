@@ -23,6 +23,7 @@ target:
   schema: gold
   table: rpt_store_daily          # DDL: ddl/lakehouse/gold/rpt_store_daily.sql
   grain: "1 dòng / (cửa hàng, ngày giao dịch)"
+  unique_key: [txn_date, store_id]  # khóa của một dòng; bước kiểm chất lượng dùng
 
 params:                           # biến riêng của job, dùng trong SQL dạng {{ tên }}
   lookback_days: 1                # tính lại ngày giao dịch trong [cob_dt - lookback_days, cob_dt]: GD 23h tới Core ở cob_dt+1

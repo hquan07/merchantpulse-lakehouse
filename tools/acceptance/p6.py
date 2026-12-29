@@ -96,8 +96,7 @@ def network_config(subnets):
     }
 
 
-def initialize(project, offset, subnets=None, trino_memory_mib=None):
-    networks = network_config(subnets)
+def require_new_session(project, trino_memory_mib):
     if trino_memory_mib is not None and not 1800 <= trino_memory_mib <= 8192:
         raise ValueError("Expected 1800 to 8192 MiB for the isolated Trino container")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{2,50}", project):
@@ -109,23 +108,27 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
     if command(["git", "status", "--porcelain"]).strip():
         raise RuntimeError("Initialize from a clean committed checkout, without local changes")
     require_empty_project(project)
-    head = command(["git", "rev-parse", "HEAD"]).strip()
-    template = (CLONE / "docker/.env.example").read_text().splitlines()
-    ports = {}
-    for line in template:
-        if "=" in line and not line.startswith("#"):
-            key, value = line.split("=", 1)
-            if key.endswith("_PORT"):
-                ports[key] = int(value) + offset
+
+
+def settings(lines):
+    """(key, value) of every assignment in an env file."""
+    return [line.split("=", 1) for line in lines if "=" in line and not line.startswith("#")]
+
+
+def free_ports(template, offset):
+    """(compose ports, dashboard port), shifted by `offset` and checked to be free on this machine."""
+    ports = {key: int(value) + offset for key, value in settings(template) if key.endswith("_PORT")}
     dashboard_port = 8090 + offset
     for port in [*ports.values(), dashboard_port, dashboard_port + 1, ports["TRINO_PORT"] + 1]:
         if not 1024 <= port <= 65535:
             raise ValueError("Port offset produces an invalid or privileged host port")
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", port))
-    ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
-    ROOT.chmod(0o700)
-    (ROOT / "evidence").mkdir()
+    return ports, dashboard_port
+
+
+def runtime_env(template, ports):
+    """The env template with this session's ports and fresh random secrets."""
     lines = []
     for line in template:
         if "=" in line and not line.startswith("#"):
@@ -139,13 +142,10 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
                 value = "P6a" + secrets.token_hex(10) + "9"
             line = key + "=" + value
         lines.append(line)
-    env = ROOT / "runtime.env"
-    env.write_text("\n".join(lines) + "\n")
-    env.chmod(0o600)
-    images = {
-        name: f"{project}-{name}:{head[:12]}"
-        for name in ["spark", "airflow", "minio", "mc", "sftp", "trino", "generator"]
-    }
+    return "\n".join(lines) + "\n"
+
+
+def service_overrides(images, trino_memory_mib):
     services = {
         name: {"image": images[key]}
         for name, key in [
@@ -163,7 +163,41 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
         services[name] = {"image": images["airflow"], "build": {"args": {"SPARK_IMAGE": images["spark"]}}}
     if trino_memory_mib is not None:
         services["trino"]["mem_limit"] = f"{trino_memory_mib}m"
+    return services
+
+
+def require_isolated(config, project):
+    """Nothing in the rendered Compose file may be shared with another project or reachable from the network."""
+    for volume in config["volumes"].values():
+        if volume.get("external") or not volume["name"].startswith(project + "_"):
+            raise RuntimeError("Unexpected shared/external volume")
+    for service in config["services"].values():
+        for mount in service.get("volumes", []):
+            if mount["type"] == "bind" and not Path(mount["source"]).resolve().is_relative_to(CLONE):
+                raise RuntimeError("Bind mount outside this clean checkout")
+        for port in service.get("ports", []):
+            if port["host_ip"] != "127.0.0.1":
+                raise RuntimeError("Acceptance ports must bind loopback only")
+
+
+def initialize(project, offset, subnets=None, trino_memory_mib=None):
+    networks = network_config(subnets)
+    require_new_session(project, trino_memory_mib)
+    head = command(["git", "rev-parse", "HEAD"]).strip()
+    template = (CLONE / "docker/.env.example").read_text().splitlines()
+    ports, dashboard_port = free_ports(template, offset)
+    ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
+    ROOT.chmod(0o700)
+    (ROOT / "evidence").mkdir()
+    env = ROOT / "runtime.env"
+    env.write_text(runtime_env(template, ports))
+    env.chmod(0o600)
+    images = {
+        name: f"{project}-{name}:{head[:12]}"
+        for name in ["spark", "airflow", "minio", "mc", "sftp", "trino", "generator"]
+    }
     overlay = ROOT / "compose.p6.json"
+    services = service_overrides(images, trino_memory_mib)
     overlay.write_text(json.dumps({"services": services, **networks}, indent=2) + "\n")
     session = {
         "project": project,
@@ -176,16 +210,7 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
         "env_file": str(env),
     }
     config = json.loads(command([*base_command(session), "config", "--format", "json"]))
-    for volume in config["volumes"].values():
-        if volume.get("external") or not volume["name"].startswith(project + "_"):
-            raise RuntimeError("Unexpected shared/external volume")
-    for service in config["services"].values():
-        for mount in service.get("volumes", []):
-            if mount["type"] == "bind" and not Path(mount["source"]).resolve().is_relative_to(CLONE):
-                raise RuntimeError("Bind mount outside this clean checkout")
-        for port in service.get("ports", []):
-            if port["host_ip"] != "127.0.0.1":
-                raise RuntimeError("Acceptance ports must bind loopback only")
+    require_isolated(config, project)
     artifacts = CLONE / "artifacts"
     # Only a newly created synthetic acceptance output directory changes mode.
     if not artifacts.exists():
@@ -219,11 +244,9 @@ def require_session():
 
 def sanitize(text):
     if SESSION:
-        for line in Path(SESSION["env_file"]).read_text().splitlines():
-            if "=" in line and not line.startswith("#"):
-                key, value = line.split("=", 1)
-                if value and any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "FERNET_KEY"]):
-                    text = text.replace(value, "[REDACTED]")
+        for key, value in settings(Path(SESSION["env_file"]).read_text().splitlines()):
+            if value and any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "FERNET_KEY"]):
+                text = text.replace(value, "[REDACTED]")
     return text
 
 

@@ -23,6 +23,7 @@ target:
   schema: gold
   table: rpt_merchant_rank_mcc    # DDL: ddl/lakehouse/gold/rpt_merchant_rank_mcc.sql
   grain: "1 dòng / (merchant, loại kỳ, ngày đầu kỳ)"
+  unique_key: [period_type, period_start, merchant_id]  # khóa của một dòng; bước kiểm chất lượng dùng
 
 params:
   lookback_days: 1                # phải bằng lookback_days của rpt_merchant_period

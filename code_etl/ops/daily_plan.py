@@ -4,9 +4,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from code_etl.shared.ops import flags
+from code_etl.shared.utils.job_files import gold_tables
 
 PIPELINE = ("ops", "daily_pipeline")
-GOLD_TABLES = 7
+GOLD_TABLES = gold_tables()
 
 
 def choose_day(states: dict, pipeline: str | None, gold: dict[str, str], latest_allowed: date) -> date | None:
@@ -22,7 +23,7 @@ def choose_day(states: dict, pipeline: str | None, gold: dict[str, str], latest_
     if any(state != (last, "S") for state in states.values()):
         return last
     # Ngày cắt được chạy bằng các DAG lẻ nên không có cờ pipeline: đủ Gold là đã xong
-    done = pipeline == "S" or (pipeline is None and sum(s == "S" for s in gold.values()) >= GOLD_TABLES)
+    done = pipeline == "S" or (pipeline is None and all(gold.get(table) == "S" for table in GOLD_TABLES))
     if not done:
         return last
     following = last + timedelta(days=1)

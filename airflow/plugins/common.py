@@ -13,11 +13,11 @@ from datetime import timedelta
 
 import pendulum
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from failure import alert_task_failure
 
-TZ_NAME = "Asia/Ho_Chi_Minh"
 PROJECT = "/opt/project"
-START_DATE = pendulum.datetime(2026, 7, 1, tz=TZ_NAME)
+START_DATE = pendulum.datetime(2026, 7, 1, tz=BIZ_TZ)
 
 # Biểu thức Jinja chọn ngày dữ liệu theo thứ tự ưu tiên: (1) khóa cob_dt trong conf, (2) khóa logical_date
 # trong conf (trigger tay), (3) data_interval_start đổi sang giờ VN (chạy theo lịch hoặc backfill), (4) lúc chạy, vì
@@ -27,7 +27,7 @@ _COB_DT_EXPR = (
     "(dag_run.conf or {}).get('cob_dt') "
     "or (dag_run.conf or {}).get('logical_date') "
     "or (data_interval_start | default(dag_run.run_after, true))"
-    ".astimezone(macros.dateutil.tz.gettz('Asia/Ho_Chi_Minh')).strftime('%Y-%m-%d')"
+    f".astimezone(macros.dateutil.tz.gettz('{BIZ_TZ}')).strftime('%Y-%m-%d')"
 )
 # Dùng trong field template của operator (Airflow render lúc chạy task, không phải lúc parse DAG)
 COB_DT = "{{ " + _COB_DT_EXPR + " }}"

@@ -10,6 +10,7 @@ import pendulum
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG, Asset
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from failure import alert_task_failure
 
 GOLD_ASSETS = [
@@ -33,7 +34,7 @@ def stage_job(stage):
 
 with DAG(
     "merchant_insights_dag",
-    start_date=pendulum.datetime(2026, 10, 1, tz="Asia/Ho_Chi_Minh"),
+    start_date=pendulum.datetime(2026, 10, 1, tz=BIZ_TZ),
     schedule=GOLD_ASSETS,
     catchup=False,
     max_active_runs=1,

@@ -6,6 +6,11 @@ Import psycopg2 muộn để test đơn vị không cần driver.
 from __future__ import annotations
 
 import os
+from contextlib import closing, contextmanager
+
+
+class BatchBusy(RuntimeError):
+    """Một lượt nạp khác đang chạy."""
 
 
 def connect():
@@ -19,6 +24,19 @@ def connect():
         user=os.environ["OPS_PG_USER"],
         password=os.environ["OPS_PG_PASSWORD"],
     )
+
+
+@contextmanager
+def batch_lock():
+    """Mỗi lúc chỉ một lượt nạp được ghi lakehouse. Đang có lượt khác thì raise BatchBusy.
+
+    Khóa gắn với kết nối nên tự nhả khi tiến trình thoát, kể cả khi bị giết giữa chừng.
+    """
+    with closing(connect()) as conn, conn.cursor() as cur:
+        cur.execute("SELECT pg_try_advisory_lock(hashtext('merchantpulse_batch_window'))")
+        if not cur.fetchone()[0]:
+            raise BatchBusy("Another batch window is active")
+        yield
 
 
 def execute_many(sql: str, rows: list[tuple]) -> None:

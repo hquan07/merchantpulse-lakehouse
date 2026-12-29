@@ -22,10 +22,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import pendulum
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG, TaskGroup
 
+from backfill import CUTOFF, HISTORY_END, HISTORY_START
 from code_etl.shared.ops import flags
 from common import DEFAULT_ARGS, SENSOR_ARGS, START_DATE
 from etl_flag import OPS_CONN_ID, FlagSensor, load_job_specs_in_dir
@@ -33,12 +33,6 @@ from sftp_fetch import fetch_range_to_landing
 from spark_task import make_spark_submit
 
 DAG_ID = "history_load_dag"
-
-# Khớp start_date của generator và ngày liền trước start_date của các DAG backfill catchup
-HISTORY_START = pendulum.date(2026, 1, 1)
-HISTORY_END = pendulum.date(2026, 11, 20)
-# Ngày cắt: dim Silver chỉ có version ở ngày này (D22)
-CUTOFF_DATE = pendulum.date(2026, 11, 30)
 
 # Cả dải ngày trong một task: cho phép chạy lâu, nhưng không treo vô hạn
 RANGE_TIMEOUT = timedelta(hours=12)
@@ -51,8 +45,8 @@ def range_task(task_id: str, configs: str):
     task = make_spark_submit(
         task_id,
         "code_etl/run_job.py",
-        ["--configs", configs, "--cob_dt", HISTORY_START.to_date_string(),
-         "--end_dt", HISTORY_END.to_date_string(), "--write_flags"],
+        ["--configs", configs, "--cob_dt", HISTORY_START.isoformat(),
+         "--end_dt", HISTORY_END.isoformat(), "--write_flags"],
     )
     task.retries = 0
     task.execution_timeout = RANGE_TIMEOUT
@@ -92,7 +86,7 @@ with DAG(
             conn_id=OPS_CONN_ID,
             sql=flags.SENSOR_SQL,
             parameters={"schema": dim.split(".")[0], "table": dim.split(".")[1],
-                        "cob_dt": CUTOFF_DATE.to_date_string()},
+                        "cob_dt": CUTOFF.isoformat()},
             **SENSOR_ARGS,
         )
         for dim in dims
@@ -103,7 +97,7 @@ with DAG(
     fetch_switch_files = PythonOperator(
         task_id="fetch_switch_files",
         python_callable=fetch_range_to_landing,
-        op_kwargs={"start_dt": HISTORY_START.to_date_string(), "end_dt": HISTORY_END.to_date_string()},
+        op_kwargs={"start_dt": HISTORY_START.isoformat(), "end_dt": HISTORY_END.isoformat()},
         execution_timeout=RANGE_TIMEOUT,
         retries=0,
     )

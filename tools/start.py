@@ -117,16 +117,18 @@ def resume(services, found):
         print(key, state(cid), flush=True)
 
 
-def dashboard(api, web):
-    base = f"http://127.0.0.1:{api}"
-    ui = f"http://127.0.0.1:{web}"
-    next_bin = Path("frontend/node_modules/.bin/next")
-    if api == web or not all(1024 <= port <= 65535 for port in (api, web)):
+def valid_ports(api, web):
+    return api != web and all(1024 <= port <= 65535 for port in (api, web))
+
+
+def prepare_dashboard(api, web, base, ui):
+    """Check whatever already runs on the two ports, build the frontend if needed; returns the revision to serve."""
+    if not valid_ports(api, web):
         raise RuntimeError("Cần hai cổng khác nhau từ 1024 đến 65535")
     runtime.configure(web)
     if listening(web) and not listening(api):
         raise RuntimeError(f"Cổng {web} đang bận")
-    if not listening(web) and (not next_bin.is_file() or not shutil.which("node")):
+    if not listening(web) and (not Path("frontend/node_modules/.bin/next").is_file() or not shutil.which("node")):
         raise RuntimeError("Cần Node 24 và npm ci trong frontend")
     if listening(api) and not runtime.session_matches(base):
         raise RuntimeError(
@@ -139,57 +141,55 @@ def dashboard(api, web):
             raise RuntimeError(f"Dashboard cổng {web} khác mã nguồn/cấu hình. Dùng ./restart.sh dashboard.")
     elif production:
         runtime.prepare_build(base, revision)
+    return revision
+
+
+def ensure(port, url, command, cwd, env):
+    """Start `command` unless its port already answers; returns the new process or None."""
+    if listening(port):
+        if not http(url, "API"):
+            raise RuntimeError(f"Cổng {port} đang bận hoặc API không tương thích")
+        return None
+    return subprocess.Popen(command, cwd=cwd, env=env, start_new_session=True)
+
+
+def wait_started(proc, port, url):
+    def ready():
+        if proc.poll() is not None:
+            raise RuntimeError(f"Tiến trình trên cổng {port} đã thoát")
+        return http(url, "API")
+
+    wait(ready, url)
+
+
+def stop_children(children):
+    for proc in reversed(children):
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+            proc.wait(timeout=15)
+
+
+def dashboard(api, web):
+    base, ui = f"http://127.0.0.1:{api}", f"http://127.0.0.1:{web}"
+    revision = prepare_dashboard(api, web, base, ui)
+    production = os.environ["DASHBOARD_PRODUCTION"] == "1"
     child_env = dict(os.environ, API_INTERNAL_URL=base, MP_DASHBOARD_BUILD_ID=revision)
     if production:
         child_env["NODE_ENV"] = "production"
+    flask = [sys.executable, "-m", "flask", "--app", "dashboard.app", "run", "--no-reload"]
+    next_js = ["node_modules/.bin/next", "start" if production else "dev"]
     children = []
-
-    def ensure(port, url, command, cwd):
-        if listening(port):
-            if not http(url, "API"):
-                raise RuntimeError(f"Cổng {port} đang bận hoặc API không tương thích")
-            return
-        proc = subprocess.Popen(command, cwd=cwd, env=child_env, start_new_session=True)
-        children.append(proc)
-
-        def ready():
-            if proc.poll() is not None:
-                raise RuntimeError(f"Tiến trình trên cổng {port} đã thoát")
-            return http(url, "API")
-
-        wait(ready, url)
-
     try:
         if not listening(api) or not listening(web):
             ops.save(ops.record(api, web), {"pid": os.getpid(), "identity": ops.identity(os.getpid())})
-        ensure(
-            api,
-            base + "/api/service-status",
-            [
-                sys.executable,
-                "-m",
-                "flask",
-                "--app",
-                "dashboard.app",
-                "run",
-                "--no-reload",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(api),
-            ],
-            ".",
-        )
-        ensure(
-            web,
-            ui + "/api/service-status",
-            [
-                "node_modules/.bin/next",
-                "start" if os.getenv("DASHBOARD_PRODUCTION") == "1" else "dev",
-                "--hostname", "127.0.0.1", "--port", str(web),
-            ],
-            "frontend",
-        )
+        for port, origin, command, cwd in (
+            (api, base, [*flask, "--host", "127.0.0.1", "--port", str(api)], "."),
+            (web, ui, [*next_js, "--hostname", "127.0.0.1", "--port", str(web)], "frontend"),
+        ):
+            url = origin + "/api/service-status"
+            if proc := ensure(port, url, command, cwd, child_env):
+                children.append(proc)
+                wait_started(proc, port, url)
         wait(lambda: runtime.web_matches(ui, revision) and runtime.session_matches(ui), "Next.js và cấu hình đăng nhập")
         mode = "Đăng nhập · phân quyền theo tài khoản" if os.environ["MP_DASHBOARD_LOGIN"] == "1" else "Demo local"
         print(f"Dashboard {ui}/overview · {mode}", flush=True)
@@ -199,13 +199,42 @@ def dashboard(api, web):
                 raise RuntimeError("Một tiến trình dashboard đã thoát")
             time.sleep(1)
     finally:
-        for proc in reversed(children):
-            if proc.poll() is None:
-                os.killpg(proc.pid, signal.SIGTERM)
-                proc.wait(timeout=15)
+        stop_children(children)
         path = ops.record(api, web)
         if path.exists() and json.loads(path.read_text())["pid"] == os.getpid():
             path.unlink()
+
+
+def print_status(services, found, ports):
+    print("Checkout", subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip())
+    for service in services:
+        print(service, state(found[service]) if service in found else "chưa tạo")
+    for port in ports:
+        print(port, "sẵn sàng" if http(f"http://127.0.0.1:{port}/api/service-status", "API") else "chưa sẵn sàng")
+
+
+def change_containers(action, services, found, stop_ui):
+    """Stop and/or start the containers under one lock; `stop_ui` also ends the dashboard processes."""
+    with ops.lock("containers"):
+        if action == "restart" and set(services) - found.keys():
+            raise RuntimeError("Thiếu container, giữ nguyên phiên đang chạy")
+        if action != "start":
+            if stop_ui:
+                stop_ui()
+            ops.stop_services(services, found, docker, state)
+        if action != "stop" and services:
+            resume(services, found)
+
+
+def open_dashboard(api, web):
+    from dashboard.trino import Trino
+
+    wait(lambda: available_view(Trino()), "Trino serving")
+    if listening(api) and listening(web):
+        dashboard(api, web)
+    else:
+        with ops.lock(f"dashboard-{api}-{web}"):
+            dashboard(api, web)
 
 
 def main():
@@ -217,44 +246,26 @@ def main():
     if args.mode == "status" and args.action != "start":
         parser.error("status chỉ dùng với start.sh")
     services = plan(args.mode)
+    with_dashboard = args.mode in ("default", "all", "dashboard")
     api, web = int(os.getenv("MP_API_PORT", "8090")), int(os.getenv("MP_WEB_PORT", "8092"))
     if args.dry_run:
         print(args.action, args.mode, *services)
-        if args.mode in ("default", "all", "dashboard"):
+        if with_dashboard:
             print("Flask", api, "Next.js", web)
         return
-    if api == web or not all(1024 <= port <= 65535 for port in (api, web)):
+    if not valid_ports(api, web):
         raise RuntimeError("Cặp cổng không hợp lệ")
-    if args.mode in ("default", "all", "dashboard") and args.action != "stop":
+    if with_dashboard and args.action != "stop":
         runtime.configure(web)
     found = containers(services)
     if args.mode == "status":
-        print("Checkout", subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip())
-        for service in services:
-            print(service, state(found[service]) if service in found else "chưa tạo")
-        for port in [api, web]:
-            print(port, "sẵn sàng" if http(f"http://127.0.0.1:{port}/api/service-status", "API") else "chưa sẵn sàng")
+        print_status(services, found, (api, web))
         return
-    with ops.lock("containers"):
-        if args.action == "restart" and set(services) - found.keys():
-            raise RuntimeError("Thiếu container, giữ nguyên phiên đang chạy")
-        if args.action != "start":
-            if args.mode in ("default", "all", "dashboard"):
-                ops.stop_dashboard(api, web, wait)
-            ops.stop_services(services, found, docker, state)
-            if args.action == "stop":
-                return
-        if services:
-            resume(services, found)
-    if args.mode in ("default", "all", "dashboard"):
-        from dashboard.trino import Trino
-
-        wait(lambda: available_view(Trino()), "Trino serving")
-        if listening(api) and listening(web):
-            dashboard(api, web)
-        else:
-            with ops.lock(f"dashboard-{api}-{web}"):
-                dashboard(api, web)
+    change_containers(
+        args.action, services, found, (lambda: ops.stop_dashboard(api, web, wait)) if with_dashboard else None
+    )
+    if with_dashboard and args.action != "stop":
+        open_dashboard(api, web)
 
 
 def available_view(client):

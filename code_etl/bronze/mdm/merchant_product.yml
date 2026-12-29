@@ -16,6 +16,7 @@ target:
   schema: bronze
   table: mdm_merchant_product     # DDL: ddl/lakehouse/bronze/mdm_merchant_product.sql
   grain: "1 dòng / (merchant, sản phẩm, cob_dt)"
+  unique_key: [merchant_id, product_code]  # cộng cob_dt; bước kiểm chất lượng dùng
 
 load:
   strategy: full_snapshot         # danh mục nhỏ, chỉ giữ trạng thái hiện tại (D20): lấy toàn bảng mỗi ngày

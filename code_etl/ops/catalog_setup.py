@@ -22,7 +22,7 @@ from contextlib import closing
 from datetime import UTC, datetime
 
 WAREHOUSE = "lakehouse"
-MINIO, REGION = "minio:9000", "us-east-1"
+REGION = "us-east-1"
 OLD, DONE = "iceberg_tables", "iceberg_tables_migrated"
 
 
@@ -52,11 +52,15 @@ class Lakekeeper:
             raise CatalogError(f"{method} {path}: HTTP {error.code}, {detail}") from None
 
 
+def minio(env) -> str:
+    return env.get("MINIO_ENDPOINT", "http://minio:9000").rstrip("/")
+
+
 def storage(env) -> dict:
     return {
         "storage-profile": {
             "type": "s3", "flavor": "s3-compat", "bucket": env["MINIO_WAREHOUSE_BUCKET"], "region": REGION,
-            "endpoint": f"http://{MINIO}", "path-style-access": True,
+            "endpoint": minio(env), "path-style-access": True,
             # Spark và Trino có tài khoản MinIO riêng nên catalog không cấp khóa hay ký hộ
             "sts-enabled": False, "remote-signing-enabled": False,
             "storage-layout": {"type": "full-hierarchy", "namespace": "{name}", "tabular": "{name}-{uuid}"},
@@ -87,7 +91,8 @@ def read_object(location: str, env) -> bytes:
     """Đọc một file trên MinIO bằng chữ ký AWS v4; image này không có thư viện S3 cho Python."""
     moment = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = "/" + urllib.parse.quote(location.split("://", 1)[1])
-    headers = {"host": MINIO, "x-amz-content-sha256": hashlib.sha256(b"").hexdigest(), "x-amz-date": moment}
+    headers = {"host": urllib.parse.urlsplit(minio(env)).netloc,
+               "x-amz-content-sha256": hashlib.sha256(b"").hexdigest(), "x-amz-date": moment}
     names = ";".join(headers)
     canonical = "\n".join(["GET", path, "", *(f"{k}:{v}" for k, v in headers.items()), "", names,
                            headers["x-amz-content-sha256"]])
@@ -99,7 +104,7 @@ def read_object(location: str, env) -> bytes:
     headers["Authorization"] = (f"AWS4-HMAC-SHA256 Credential={env['MINIO_CATALOG_USER']}/{'/'.join(scope)}, "
                                 f"SignedHeaders={names}, Signature={hmac.digest(key, text.encode(), 'sha256').hex()}")
     try:
-        with urllib.request.urlopen(urllib.request.Request(f"http://{MINIO}{path}", headers=headers), timeout=60) as r:
+        with urllib.request.urlopen(urllib.request.Request(minio(env) + path, headers=headers), timeout=60) as r:
             data = r.read()
     except urllib.error.HTTPError as error:
         raise CatalogError(f"Không đọc được {location}: HTTP {error.code}") from None
@@ -177,8 +182,9 @@ def main() -> int:
         warehouse = ensure_warehouse(catalog, env)
         prefix = catalog.call("GET", f"/catalog/v1/config?warehouse={WAREHOUSE}")
         prefix = {**prefix.get("defaults", {}), **prefix.get("overrides", {})}.get("prefix", warehouse)
-        with closing(psycopg2.connect(host="postgres", dbname=env["ICEBERG_DB"], user=env["ICEBERG_DB_USER"],
-                                      password=env["ICEBERG_DB_PASSWORD"])) as db, db, db.cursor() as cursor:
+        with closing(psycopg2.connect(host=env.get("ICEBERG_DB_HOST", "postgres"), dbname=env["ICEBERG_DB"],
+                                      user=env["ICEBERG_DB_USER"], password=env["ICEBERG_DB_PASSWORD"])
+                     ) as db, db, db.cursor() as cursor:
             old = old_catalog(cursor)
             if old is not None:
                 count = adopt(catalog, env, prefix, *old)

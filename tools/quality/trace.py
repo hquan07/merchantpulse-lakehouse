@@ -3,6 +3,7 @@
 import json
 from time import monotonic
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from dashboard.trino import Trino
 
 ACTIVE = """SELECT run_id,manifest,source_matches FROM lakehouse.serving.v_insights_runs WHERE is_active"""
@@ -36,7 +37,7 @@ def trace(client):
         s AS (SELECT sum(t.amount) revenue FROM a JOIN {silver} t
         ON a.data_date=t.txn_date AND a.merchant_id=t.merchant_id WHERE txn_type='PAYMENT' AND status='SUCCESS'),
         b AS (SELECT sum(t.amount) revenue FROM a JOIN lakehouse.bronze.core_payment_txn t
-        ON a.data_date=cast(t.event_time AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date)
+        ON a.data_date=cast(t.event_time AT TIME ZONE '{BIZ_TZ}' AS date)
         AND a.merchant_id=t.merchant_id WHERE txn_type='PAYMENT' AND status='SUCCESS')
         SELECT g.data_date,g.actual=g.revenue AND g.revenue=s.revenue AND s.revenue=b.revenue matched
         FROM g CROSS JOIN s CROSS JOIN b"""

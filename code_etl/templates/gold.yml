@@ -19,6 +19,7 @@ target:
   schema: gold
   table: <rpt|mart>_<tên>
   grain: "1 dòng / (...)"
+  unique_key: [<cột>, ...]        # cột tạo nên một dòng; bước kiểm chất lượng đếm trùng theo khóa này
 
 params:                           # biến riêng, dùng trong SQL dạng {{ tên }}; ngưỡng nghiệp vụ đặt ở đây
   lookback_days: 1                # báo cáo kỳ: tính lại các kỳ chứa ngày trong [cob_dt - lookback_days, cob_dt]

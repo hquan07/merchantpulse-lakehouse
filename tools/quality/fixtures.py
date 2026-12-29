@@ -1,12 +1,13 @@
 """Execute the actual gate SQL on synthetic Trino VALUES. No DDL or persisted fixtures."""
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from dashboard.trino import Trino
 from tools.quality.rules import rules
 
 DAY = "2026-10-01"
-PAY = """SELECT 'T202610010000001' txn_id,DATE '2026-10-01' txn_date,12 txn_hour,'M' merchant_id,'S' store_id,
+PAY = f"""SELECT 'T202610010000001' txn_id,DATE '2026-10-01' txn_date,12 txn_hour,'M' merchant_id,'S' store_id,
 'POS' channel,'PAYMENT' txn_type,'SUCCESS' status,100 amount,cast(null as varchar) original_txn_id,
-TIMESTAMP '2026-10-01 12:00:00 Asia/Ho_Chi_Minh' event_time,DATE '2026-10-01' created_at,
+TIMESTAMP '2026-10-01 12:00:00 {BIZ_TZ}' event_time,DATE '2026-10-01' created_at,
 '1' store_mcc_code,'B' store_branch_code,'P' store_province_code,'D' store_district_code,
 '1' merchant_mcc_code,DATE '2026-10-01' cob_dt"""
 DIM = """SELECT 'M' merchant_id,'1' mcc_code,DATE '2026-10-01' effective_from,

@@ -9,6 +9,7 @@ from decimal import Decimal
 from tools.insights.runtime import stream_query
 
 POLICY = "incident_v1"
+POS_HIGH_IMPACT = 1_000_000  # VND of daily difference; also the unit of the POS score
 
 
 def group_incidents(signals):
@@ -87,8 +88,8 @@ def pos_signals(manifest):
                 baseline=0,
                 deviation=float(impact),
                 relative_change=None,
-                score=float(impact) / 1_000_000,
-                severity="high" if impact >= 1_000_000 else "medium",
+                score=float(impact) / POS_HIGH_IMPACT,
+                severity="high" if impact >= POS_HIGH_IMPACT else "medium",
                 transaction_support=r["n"],
                 reference_support=0,
                 method="reconciliation_rule",

@@ -46,7 +46,7 @@ Nếu demo đã dừng, resume **cùng session** trước khi mở UI:
 
 ```bash
 cd /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222
-python3.11 -m tools.cdc.p9_demo start --session artifacts/p9/kafka-ui/session.json
+python3.11 -m tools.cdc.demo start --session artifacts/p9/kafka-ui/session.json
 ```
 
 Không chạy lại `init`, bootstrap, seed hoặc cutover trên phiên đã có dữ liệu.
@@ -60,9 +60,9 @@ Trong **clone P9**, dùng ID mới có tiền tố `P9_`:
 
 ```bash
 cd /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222
-python3.11 -m tools.cdc.p9_demo probe --session artifacts/p9/kafka-ui/session.json \
+python3.11 -m tools.cdc.demo probe --session artifacts/p9/kafka-ui/session.json \
   --id P9_KAFKA_UI_MANUAL_001
-python3.11 -m tools.cdc.p9_demo trace --session artifacts/p9/kafka-ui/session.json
+python3.11 -m tools.cdc.demo trace --session artifacts/p9/kafka-ui/session.json
 ```
 
 Trở lại Messages → Refresh, tìm ID vừa dùng. Key JSON có

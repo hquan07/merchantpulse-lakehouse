@@ -8,14 +8,12 @@ import hashlib
 import json
 import os
 import subprocess
-import time
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
-from dashboard.trino import Trino
+from code_etl.shared.utils.trino import Statement, run_time
+from dashboard.trino import DEFAULT_URL, Trino
 from tools.insights.readiness import TABLES, snapshots
 from tools.quality.gate import require_quality
 
@@ -25,31 +23,9 @@ def literal(value):
 
 
 def execute(sql, url):
-    headers = {"X-Trino-User": "ml_publisher", "X-Trino-Session": "query_max_run_time=45s"}
-    request = Request(url + "/v1/statement", data=sql.encode(), headers=headers, method="POST")
-    deadline = time.monotonic() + 50
-    continuation = None
-    complete = False
-    try:
-        while True:
-            with urlopen(request, timeout=min(10, max(0.1, deadline - time.monotonic()))) as response:
-                body = json.load(response)
-            if "error" in body:
-                raise RuntimeError(body["error"]["message"])
-            if not body.get("nextUri"):
-                complete = True
-                return
-            part = urlsplit(body["nextUri"])
-            continuation = url + part.path + ("?" + part.query if part.query else "")
-            if time.monotonic() > deadline:
-                raise TimeoutError("ML publish statement timed out")
-            request = Request(continuation, headers=headers)
-    finally:
-        if continuation and not complete:
-            try:
-                urlopen(Request(continuation, headers=headers, method="DELETE"), timeout=3).close()
-            except OSError:
-                pass
+    headers = {"X-Trino-User": "ml_publisher", **run_time(45)}
+    for _ in Statement(url, sql, headers, timeout=50).pages():
+        pass
 
 
 SOURCE_MATCHES = " AND ".join(
@@ -173,7 +149,7 @@ def main():
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--features", type=Path, required=True)
-    parser.add_argument("--url", default="http://127.0.0.1:8085")
+    parser.add_argument("--url", default=DEFAULT_URL)
     args = parser.parse_args()
     report = json.loads((args.models / "run.json").read_text())
     feature = json.loads((args.features / "manifest.json").read_text())

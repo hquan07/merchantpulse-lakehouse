@@ -16,6 +16,7 @@ target:
   schema: bronze
   table: core_store               # DDL: ddl/lakehouse/bronze/core_store.sql
   grain: "1 dòng / (store, cob_dt)"
+  unique_key: [store_id]  # cộng cob_dt; bước kiểm chất lượng dùng
 
 load:
   strategy: full_snapshot         # lấy toàn bảng: nguồn bị ghi đè mỗi ngày nên Bronze là nơi giữ lịch sử

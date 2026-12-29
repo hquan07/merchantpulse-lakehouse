@@ -7,8 +7,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from tools.cdc.p9_demo import Demo, capacity, run, save
 from tools.cdc.recovery import backup, fingerprint, restore
+from tools.cdc.sandbox import Demo, capacity, run, save
 
 
 def workload(demo, bursts, size, interval):

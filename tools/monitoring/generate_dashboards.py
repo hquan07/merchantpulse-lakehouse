@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from code_etl.shared.business.definitions import BIZ_TZ
+
 OUT = Path(__file__).resolve().parents[2] / "docker/monitoring/grafana/dashboards"
 DS = {"type": "prometheus", "uid": "merchantpulse-prometheus"}
 # Each panel records its actual query and its limitations.
@@ -397,7 +399,7 @@ def render(uid, title, definitions):
         "schemaVersion": 39,
         "time": {"from": "now-1h", "to": "now"},
         "refresh": "30s",
-        "timezone": "Asia/Ho_Chi_Minh",
+        "timezone": BIZ_TZ,
         "panels": panels,
         "editable": False,
     }

@@ -10,14 +10,16 @@ from pathlib import Path
 
 from pyspark.sql import SparkSession
 
+from code_etl.shared.business.definitions import BIZ_TZ
 from code_etl.shared.spark.base_job import JobContext
 from code_etl.shared.utils.yaml_loader import load_job_specs
 from code_etl.silver.base_job.fact_merge import FactMergeJob
+from tools.cdc.sandbox import SOURCE_PASSWORD, SOURCE_USER
 
 assert not list(Path("/opt/spark/jars").glob("spark-sql-kafka-*.jar")), "Use the independent batch image"
 s = SparkSession.builder.appName("v020-batch-stream-writer-handoff").getOrCreate()
 s.sparkContext.setLogLevel("WARN")
-s.conf.set("spark.sql.session.timeZone", "Asia/Ho_Chi_Minh")
+s.conf.set("spark.sql.session.timeZone", BIZ_TZ)
 assert s.conf.get("spark.sql.catalog.lakehouse.type") == "rest"
 # Orphan inspection lists via Hadoop FS, whereas table writes use S3FileIO.
 # Mirror the batch defaults in this port-free fixture's explicit REST/S3 setup.
@@ -34,8 +36,8 @@ for key, value in {
 source = (
     s.read.format("jdbc")
     .option("url", "jdbc:postgresql://pg:5432/core_db")
-    .option("user", "p8_test")
-    .option("password", "isolated_p8_only")
+    .option("user", SOURCE_USER)
+    .option("password", SOURCE_PASSWORD)
     .option("driver", "org.postgresql.Driver")
     .option("dbtable", "core.payment_txn")
     .load()

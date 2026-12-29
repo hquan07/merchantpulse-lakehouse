@@ -19,6 +19,7 @@ target:
   schema: silver
   table: fact_<tên>
   grain: "1 dòng / <khóa nghiệp vụ>"
+  unique_key: [<cột>, ...]        # cột tạo nên một dòng; bước kiểm chất lượng đếm trùng theo khóa này
   # Không có merge_keys: overwritePartitions thay trọn mọi partition có dòng trong kết quả.
 
 # SQL Spark. Cột trả về phải khớp DDL. Phải lấy ĐỦ dữ liệu của partition được tính: thiếu dòng nào thì dòng đó
