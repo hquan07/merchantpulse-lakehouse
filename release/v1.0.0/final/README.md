@@ -1,6 +1,6 @@
 # MerchantPulse · Demo đồ án
 
-[PowerPoint có ghi chú](../../../docs/slides/MerchantPulse.pptx) · [PDF ngoại tuyến](../../../docs/slides/MerchantPulse.pdf) · [Kịch bản 11 phút 20 giây](../../../docs/slides/DEMO.md) · [Kết quả V1 ban đầu](../README.md)
+[PowerPoint có ghi chú](https://github.com/hquan07/merchantpulse-lakehouse/blob/89e7147f3ae25d2cccd94e6e6bc5b6faf7513bf7/docs/slides/MerchantPulse.pptx) · [PDF ngoại tuyến](https://github.com/hquan07/merchantpulse-lakehouse/blob/89e7147f3ae25d2cccd94e6e6bc5b6faf7513bf7/docs/slides/MerchantPulse.pdf) · [Kịch bản 11 phút 20 giây](../../../docs/slides/DEMO.md) · [Kết quả V1 ban đầu](../README.md)
 
 Ngày 21/12/2026, chạy trên một máy Linux với dữ liệu giả lập. Mã ứng dụng gốc là `e05fcc4c9d27`. Các thay đổi về launcher, công cụ nghiệm thu và CDC được thử riêng trên nền mã này. Chưa gắn tag phát hành.
 
