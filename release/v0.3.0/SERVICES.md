@@ -48,7 +48,7 @@ docker compose --env-file docker/.env.example -f docker/docker-compose.yml --pro
 
 ## P10 và ứng dụng trên host
 
-P9/P10 tạo project Compose riêng từ [cấu hình Kafka](../../tools/cdc/p8_integration.yml) và [cấu hình catalog](../../tools/cdc/p8_rest_integration.yml). Tên `pg`, `catalog-pg`, `connect`, `consumer` và các volume thuộc session. Không dùng Compose chính để quản lý chúng.
+P9/P10 tạo project Compose riêng từ [cấu hình Kafka](../../tools/cdc/integration.yml) và [cấu hình catalog](../../tools/cdc/integration_rest.yml). Tên `pg`, `catalog-pg`, `connect`, `consumer` và các volume thuộc session. Không dùng Compose chính để quản lý chúng.
 
 - Kiểm tra các image local trước phiên mới bằng lệnh dưới. Nếu thiếu, xem [thứ tự build và yêu cầu tách tag](../v0.2.0/OPERATIONS.md#build-and-independent-startup). Không ghi đè image của baseline. Nếu 28085 đã bận, dùng phiên sở hữu cổng đó để đọc hoặc hoãn phiên mới. Helper P10 kiểm tra cố định cổng này.
 - Flask đọc batch qua `DASHBOARD_TRINO_URL` và CDC qua `DASHBOARD_REALTIME_TRINO_URL`. Khi thiếu URL thứ hai, Flask có thể dùng lại client batch. Chỉ bật CDC khi đã xác minh đích. View P10 nằm ở catalog riêng.
