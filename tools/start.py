@@ -117,6 +117,9 @@ def resume(services, found):
         print(key, state(cid), flush=True)
 
 
+RESTART_HINT = "Dùng ./restart.sh dashboard; nếu vẫn báo lỗi này, hãy tự dừng tiến trình ngoài launcher đang giữ cổng."
+
+
 def valid_ports(api, web):
     return api != web and all(1024 <= port <= 65535 for port in (api, web))
 
@@ -131,14 +134,12 @@ def prepare_dashboard(api, web, base, ui):
     if not listening(web) and (not Path("frontend/node_modules/.bin/next").is_file() or not shutil.which("node")):
         raise RuntimeError("Cần Node 24 và npm ci trong frontend")
     if listening(api) and not runtime.session_matches(base):
-        raise RuntimeError(
-            f"API cổng {api} khác chế độ đăng nhập. Dùng ./restart.sh dashboard cho phiên do launcher quản lý."
-        )
+        raise RuntimeError(f"API cổng {api} khác chế độ đăng nhập. {RESTART_HINT}")
     production = os.environ["DASHBOARD_PRODUCTION"] == "1"
     revision = runtime.fingerprint(base) if production else "development"
     if listening(web):
         if not runtime.web_matches(ui, revision) or not runtime.session_matches(ui):
-            raise RuntimeError(f"Dashboard cổng {web} khác mã nguồn/cấu hình. Dùng ./restart.sh dashboard.")
+            raise RuntimeError(f"Dashboard cổng {web} khác mã nguồn/cấu hình. {RESTART_HINT}")
     elif production:
         runtime.prepare_build(base, revision)
     return revision
@@ -181,7 +182,7 @@ def dashboard(api, web):
     children = []
     try:
         if not listening(api) or not listening(web):
-            ops.save(ops.record(api, web), {"pid": os.getpid(), "identity": ops.identity(os.getpid())})
+            ops.save_session(api, web, children)
         for port, origin, command, cwd in (
             (api, base, [*flask, "--host", "127.0.0.1", "--port", str(api)], "."),
             (web, ui, [*next_js, "--hostname", "127.0.0.1", "--port", str(web)], "frontend"),
@@ -189,6 +190,7 @@ def dashboard(api, web):
             url = origin + "/api/service-status"
             if proc := ensure(port, url, command, cwd, child_env):
                 children.append(proc)
+                ops.save_session(api, web, children)
                 wait_started(proc, port, url)
         wait(lambda: runtime.web_matches(ui, revision) and runtime.session_matches(ui), "Next.js và cấu hình đăng nhập")
         mode = "Đăng nhập · phân quyền theo tài khoản" if os.environ["MP_DASHBOARD_LOGIN"] == "1" else "Demo local"
@@ -234,6 +236,7 @@ def open_dashboard(api, web):
         dashboard(api, web)
     else:
         with ops.lock(f"dashboard-{api}-{web}"):
+            ops.clear_leftovers(api, web, wait)
             dashboard(api, web)
 
 
