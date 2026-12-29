@@ -5,10 +5,15 @@ import importlib.util
 import json
 import os
 import re
+import signal
+import subprocess
+import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -51,9 +56,50 @@ class LocalOperations(unittest.TestCase):
             ops.stop_services(["trino"], {"trino": "abc"}, docker, lambda _: "running")
         self.assertEqual(docker.call_count, 1)
 
-    def test_mismatched_pid_is_never_signalled(self):
-        path = ops.record(29090, 29092)
-        path.write_text(json.dumps(dict(pid=os.getpid(), identity=["foreign", "0"])))
+    def launch(self):
+        """A real launcher process with one real child, recorded the way start.py records them; returns both pids."""
+        code = (
+            "import subprocess, sys, time; from pathlib import Path; from tools import local_ops as ops; "
+            f"ops.directory = lambda: Path({str(self.root)!r}); "
+            "child = subprocess.Popen(['sleep', '60'], start_new_session=True); "
+            "ops.save_session(29090, 29092, [child]); print(child.pid, flush=True); time.sleep(60)"
+        )
+        launcher = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(launcher.stdout.close)
+        self.addCleanup(launcher.wait)
+        self.addCleanup(launcher.kill)
+        child = int(launcher.stdout.readline())
+        self.addCleanup(lambda: ops.describe(child) and os.kill(child, signal.SIGKILL))
+        return launcher, child
+
+    def test_processes_left_by_a_killed_launcher_are_stopped(self):
+        launcher, child = self.launch()
+        launcher.kill()
+        launcher.wait()
+        self.assertIsNotNone(ops.describe(child))
+        with redirect_stdout(StringIO()) as out:
+            ops.stop_dashboard(29090, 29092, start.wait)
+        self.assertIsNone(ops.describe(child))
+        self.assertIn(str(child), out.getvalue())
+        self.assertFalse(ops.record(29090, 29092).exists())
+
+    def test_leftovers_of_a_running_launcher_are_kept(self):
+        _, child = self.launch()
+        ops.clear_leftovers(29090, 29092, start.wait)
+        self.assertIsNotNone(ops.describe(child))
+        self.assertTrue(ops.record(29090, 29092).exists())
+
+    def test_reused_pid_is_never_signalled(self):
+        """After a crash or reboot both recorded pids may belong to other programs."""
+        other = dict(pid=os.getpid(), identity=[str(Path.cwd()), "0"])
+        ops.save(ops.record(29090, 29092), dict(other, children=[other]))
+        with patch.object(ops.signal, "pidfd_send_signal") as send, patch.object(ops.os, "killpg") as kill:
+            ops.stop_dashboard(29090, 29092, Mock())
+        send.assert_not_called()
+        kill.assert_not_called()
+
+    def test_unknown_program_is_never_signalled(self):
+        ops.save(ops.record(29090, 29092), ops.describe(os.getpid()))
         with patch.object(ops.signal, "pidfd_send_signal") as send, self.assertRaises(RuntimeError):
             ops.stop_dashboard(29090, 29092, Mock())
         send.assert_not_called()
