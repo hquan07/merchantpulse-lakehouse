@@ -2,9 +2,9 @@
 
 **Đồ án Data Engineering · Dữ liệu thanh toán giả lập · Mốc nghiệm thu 21/12/2026**
 
-[Bản PowerPoint](MerchantPulse.pptx) · [PDF để trình chiếu ngoại tuyến](MerchantPulse.pdf) · [Kịch bản nói ngắn](DEMO.md) · [Báo cáo nghiệm thu](../../release/v1.0.0/final/README.md)
+[Bộ slide hiện tại](MerchantPulse_Mentor_Review.pptx) · [Bộ slide 21/12/2026 trong lịch sử git](https://github.com/hquan07/merchantpulse-lakehouse/blob/89e7147f3ae25d2cccd94e6e6bc5b6faf7513bf7/docs/slides/MerchantPulse.pptx) · [Kịch bản nói ngắn](DEMO.md) · [Báo cáo nghiệm thu](../../release/v1.0.0/final/README.md)
 
-Tài liệu này đi theo 11 trang của bài trình chiếu hiện tại. Mỗi trang có phần chữ có thể đưa thẳng lên màn hình, gợi ý hình và lời thuyết trình. Phần B cung cấp 12 trang mở rộng để chọn theo chủ đề. Phần C tập hợp số liệu, cách demo và câu hỏi phản biện.
+Tài liệu này đi theo 11 trang của bộ slide ngày 21/12/2026, nay đã gỡ khỏi thư mục. Số trang và số liệu không khớp với bộ slide hiện tại. Mỗi trang có phần chữ có thể đưa thẳng lên màn hình, gợi ý hình và lời thuyết trình. Phần B cung cấp 12 trang mở rộng để chọn theo chủ đề. Phần C tập hợp số liệu, cách demo và câu hỏi phản biện.
 
 **Câu hỏi xuyên suốt bài bảo vệ** — Khi cửa hàng báo doanh thu giảm, làm thế nào để phân biệt biến động kinh doanh với giao dịch đến muộn hoặc báo cáo chưa đủ dữ liệu?
 
@@ -500,5 +500,5 @@ Phạm vi đã chứng minh là một đồ án trên dữ liệu giả lập v�
 - [ ] Kiểm tra trang 2 dùng doanh thu trước hoàn và trang 5 dùng ngoại lệ POS. Đừng dùng hai số này thay cho tổng tiền mọi giao dịch hoặc số vụ gian lận.
 - [ ] Mở sẵn các tab cần thiết, xác nhận trạng thái CDC, chọn đúng cơ sở dữ liệu hồ sơ demo.
 - [ ] Kiểm tra lại phông tiếng Việt, ảnh dashboard và kích thước chữ trên màn hình trình chiếu.
-- [ ] Mở thử [bản PDF](MerchantPulse.pdf) ngoại tuyến. Nếu sửa slide, xuất lại PDF để hai bản khớp nhau.
+- [ ] Mở thử [bản PDF](MerchantPulse_Mentor_Review.pdf) ngoại tuyến. Nếu sửa slide, xuất lại PDF để hai bản khớp nhau.
 - [ ] Tập nói một lượt có bấm giờ. Khi thiếu thời gian, giữ câu hỏi mở đầu, sơ đồ, một phép đối soát, kết quả và giới hạn.

@@ -80,7 +80,7 @@ sequenceDiagram
 ```
 
 - [Consumer Spark](../../code_etl/streaming/payment_txn.py) đọc Kafka theo micro-batch. Cutover dùng `no_data`, nhận thay đổi hợp lệ từ LSN biên trở đi. Thứ tự LSN và offset xác định trạng thái mới nhất. Thời điểm nghiệp vụ xác định giao dịch thuộc cửa sổ nào.
-- [Publisher](../../tools/cdc/p10_demo.py) kiểm tra tiến độ và snapshot trước khi [ghi projection](../../tools/cdc/p10_projection.py). Ba cửa sổ 5/15/60 phút cùng một lần công bố. Bronze, state, Silver và checkpoint vẫn là các bước độc lập.
+- [Publisher](../../tools/cdc/realtime.py) kiểm tra tiến độ và snapshot trước khi [ghi projection](../../tools/cdc/realtime_projection_job.py). Ba cửa sổ 5/15/60 phút cùng một lần công bố. Bronze, state, Silver và checkpoint vẫn là các bước độc lập.
 - [API Flask](../../dashboard/app.py) đọc `lakehouse.serving.v_realtime_payment_dashboard` qua kết nối CDC riêng. Tuổi watermark đo thời gian từ lần đối soát đã xác minh. Để đo độ trễ từng giao dịch cần thêm mốc commit và thời điểm browser nhận dữ liệu.
 - Khi bật tự làm mới, trình duyệt đọc lại sau mỗi 15 giây. Thao tác này không khởi động generator. Nếu dữ liệu quá hạn, UI ghi rõ `stale`. Nếu không xác minh được kết quả, API trả `unavailable` và dữ liệu null. Chỉ cửa sổ hợp lệ rỗng mới có tổng bằng 0.
 
