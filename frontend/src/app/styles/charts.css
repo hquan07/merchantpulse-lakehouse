@@ -1,0 +1,52 @@
+.chart-panel {
+  min-width: 0;
+}
+.chart-panel-heading,
+.insights-chart-title,
+.chart-dialog-heading {
+  text-align: center;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.chart-panel-heading h2 {
+  justify-content: center;
+}
+.chart-tag {
+  font-size: 8px;
+  color: #8fb4ce;
+  letter-spacing: 1px;
+  border: 1px solid #2d425b;
+  border-radius: 5px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.chart {
+  height: 300px;
+  min-width: 0;
+  margin: 18px 12px 0;
+}
+.chart-tooltip {
+  padding: 12px;
+  background: #101b2c;
+  border: 1px solid #3b506c;
+  border-radius: 10px;
+  font-size: 11px;
+  box-shadow: 0 10px 25px #0005;
+}
+.chart-tooltip p {
+  color: #c3d2e6;
+  margin-top: 6px;
+}
+.chart-data {
+  font-size: 11px;
+  padding: 14px var(--inset);
+  border-top: 1px solid var(--border);
+  color: #8faac8;
+}
+.chart-data summary {
+  cursor: pointer;
+}
+.chart-data .table-scroll {
+  max-height: 260px;
+  margin-top: 12px;
+}

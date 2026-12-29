@@ -4,7 +4,7 @@ import { CdcProducer } from "./cdc-producer";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useQuery } from "@/lib/api";
-import { format } from "@/lib/format";
+import { clockTime, format, TIME_ZONE } from "@/lib/format";
 import type { RealtimeDashboard } from "@/lib/types";
 import { Chart } from "./charts";
 
@@ -18,7 +18,7 @@ function localTime(value: string | null) {
     : new Intl.DateTimeFormat("vi-VN", {
         dateStyle: "medium",
         timeStyle: "medium",
-        timeZone: "Asia/Ho_Chi_Minh",
+        timeZone: TIME_ZONE,
       }).format(date);
 }
 
@@ -197,12 +197,7 @@ function RealtimeCharts({ snapshot }: { snapshot: RealtimeDashboard }) {
   }
   const rows = snapshot.series.map((point) => ({
     ...point,
-    time_bucket: new Intl.DateTimeFormat("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      timeZone: "Asia/Ho_Chi_Minh",
-    }).format(new Date(point.bucket_start)),
+    time_bucket: clockTime(point.bucket_start),
   }));
   const labels = {
     time_bucket: "Giờ (VN)",

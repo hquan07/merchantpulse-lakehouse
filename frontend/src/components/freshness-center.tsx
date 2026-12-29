@@ -3,7 +3,7 @@ import { Activity, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useQuery } from "@/lib/api";
-import { localTimestamp } from "@/lib/format";
+import { localTimestamp, TIME_ZONE } from "@/lib/format";
 import type { Freshness, RealtimeDashboard } from "@/lib/types";
 
 type BatchFreshness = {
@@ -139,7 +139,7 @@ export function FreshnessCenter() {
           </button>
         </div>
         <div className="freshness-center-intro">
-          <p>Trạng thái nguồn đã công bố · Asia/Ho_Chi_Minh</p>
+          <p>Trạng thái nguồn đã công bố · {TIME_ZONE}</p>
           <button
             onClick={() => setRefresh((n) => n + 1)}
             disabled={batch.loading || cdc.loading || insights.loading}

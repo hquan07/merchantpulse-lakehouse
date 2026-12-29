@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@/lib/api";
-import { csv, format, localTimestamp as local } from "@/lib/format";
+import {
+  clockTime,
+  csv,
+  format,
+  localTimestamp as local,
+  TIME_ZONE,
+} from "@/lib/format";
 import { labels, metricKeys, routes, screens } from "@/lib/screens";
 import { compareNumeric } from "@/lib/sorting";
 import type { CdcAnalyticsResponse, Tab } from "@/lib/types";
@@ -108,12 +114,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
   const trend =
     data?.chart.map((row) => ({
       ...row,
-      time_bucket: new Intl.DateTimeFormat("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        timeZone: "Asia/Ho_Chi_Minh",
-      }).format(new Date(String(row.bucket_start))),
+      time_bucket: clockTime(String(row.bucket_start)),
     })) || [];
   const metricSeries =
     metric && Object.hasOwn(trend[0] || {}, metric)
@@ -173,7 +174,7 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
               <h2>Phạm vi CDC</h2>
               <p>
                 Các chỉ số lấy từ cùng snapshot CDC sau cutover, trong cửa sổ{" "}
-                {windowMinutes} phút. Thời gian hiển thị theo Asia/Ho_Chi_Minh.
+                {windowMinutes} phút. Thời gian hiển thị theo {TIME_ZONE}.
               </p>
               <p>
                 Tăng trưởng kỳ trước và hạng MCC thuộc báo cáo batch. Hồ sơ
@@ -313,7 +314,9 @@ export function CdcAnalytics({ tab }: { tab: Tab }) {
             </label>
           )}
         </div>
-        <p>{scope} · Asia/Ho_Chi_Minh. Cửa sổ CDC độc lập với kỳ Gold batch.</p>
+        <p>
+          {scope} · {TIME_ZONE}. Cửa sổ CDC độc lập với kỳ Gold batch.
+        </p>
       </section>
       <details className="panel cdc-diagnostics">
         <summary>Trạng thái nguồn và phạm vi CDC</summary>

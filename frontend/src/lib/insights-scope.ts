@@ -53,3 +53,16 @@ export function insightQuery(scope: InsightScope) {
     severity: scope.severity,
   };
 }
+
+/** The filter of one published run, as the insights API reads it. */
+export function insightRunQuery(
+  runId: string,
+  view: InsightView,
+  { start, end, mcc, merchant, severity }: InsightScope,
+) {
+  const params = new URLSearchParams({ run_id: runId, start, end });
+  if (mcc) params.set("mcc_code", mcc);
+  if (merchant) params.set("merchant_id", merchant);
+  if (severity && view === "alerts") params.set("severity", severity);
+  return params;
+}
