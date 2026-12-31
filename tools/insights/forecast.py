@@ -91,9 +91,11 @@ def run(manifest):
     snapshot = manifest["source_snapshots"]["gold.rpt_store_daily"][0]["snapshot_id"]
     if not snapshot.isdecimal():
         raise ValueError("Invalid forecast snapshot")
+    start, end = (date.fromisoformat(manifest[key]) for key in ("data_start", "data_end"))
     sql = f"""SELECT cast(txn_date AS varchar) data_date,coalesce(merchant_mcc_code,'UNKNOWN') mcc_code,
       cast(sum(revenue) AS varchar) revenue,sum(txn_count) successful_payments
       FROM lakehouse.gold.rpt_store_daily FOR VERSION AS OF {snapshot}
+      WHERE txn_date BETWEEN DATE '{start}' AND DATE '{end}'
       GROUP BY txn_date,merchant_mcc_code ORDER BY txn_date,merchant_mcc_code"""
     mcc = defaultdict(dict)
     total = defaultdict(lambda: dict(revenue=Decimal(0), successful_payments=Decimal(0)))

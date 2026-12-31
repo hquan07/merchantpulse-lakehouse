@@ -17,7 +17,7 @@ from tools.insights import publish
 from tools.insights.anomaly import signals
 from tools.insights.features import build_features
 from tools.insights.incidents import group_incidents
-from tools.insights.readiness import profile
+from tools.insights.readiness import QUERIES, WINDOW, profile
 
 
 class AnomalyTests(unittest.TestCase):
@@ -372,6 +372,12 @@ class ReadinessTests(unittest.TestCase):
 
     def test_matching_data_passes(self):
         self.assertTrue(profile(ProfileClient())["ready"])
+
+    def test_every_daily_check_reads_the_same_window(self):
+        # A year of data exceeds the extraction row budget; an unbounded check would also judge days outside the run.
+        for name in ("daily", "density", "coverage", "duplicates", "reconciliation"):
+            with self.subTest(name):
+                self.assertEqual(QUERIES[name].count(WINDOW), 2 if name == "reconciliation" else 1)
 
 
 if __name__ == "__main__":

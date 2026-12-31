@@ -72,35 +72,34 @@ Prediction intervals are omitted because interval calibration has not been estab
 
 ## Run the pipeline
 
-Run from the repository root. The four existing lakehouse storage/query services must
-be available.
-
-**Known limit since the Airflow 3.4 upgrade: this launcher does not work from a new clone.**
-The recorded runs predate that upgrade. Three defaults no longer match the stack:
-
-- The default image `mp-v020-airflow:rc` is an old local build with Airflow 2.10. It cannot import the
-  current DAG, and nothing in this repository builds it. `INSIGHTS_AIRFLOW_IMAGE` selects another image.
-- It reads storage credentials from the catalog container, which no longer has them. Export
-  `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` instead.
-- It expects MinIO on port 19000 and does not pass `INSIGHTS_S3_ENDPOINT` to its container, while the
-  sample `docker/.env` publishes 9000.
-
-The dashboard works without Insights, and shows results that are already published.
-
-The launcher creates an isolated metadata database and logs, caps the container at two
-CPUs and 1,536 MiB and executes two finite DAG runs for acceptance. It does not start
-or modify another project's scheduler.
+Run from the repository root, on the machine that runs the stack. MinIO, the catalog and Trino must be
+running. The Airflow container only has to exist: the launcher takes its image and storage account from there.
 
 ```bash
-python3.11 -m venv .insights-local/venv
-.insights-local/venv/bin/python -m pip install -r tools/insights/requirements.lock
 tools/insights/run_airflow.sh
 ```
 
-The launcher scopes storage credentials from the existing lakehouse catalog to the
-worker environment. It does not print credentials, write them into tracked files or
-send them to the browser. A read-only passwd mapping makes the host UID usable by
-Java/Spark without changing image users or host ownership.
+It publishes to the lakehouse of that stack and activates the new run on the dashboard. `INSIGHTS_P6_SESSION`
+points it at a sealed isolated stack instead, `INSIGHTS_AIRFLOW_IMAGE` at another image.
+
+**Each run uses the newest 61 days**, the window the features, evaluation and memory limits were sized for.
+A longer history in the lakehouse does not change the result.
+
+**The newest day must be complete.** Its late payments arrive with the following day, so `readiness` stops with
+`daily_coverage: false` on a stack that loads a new day every night. The
+[installation guide](../../docs/how_to_run.md) ends on a sealed day and passes.
+
+The first run installs the pinned ML packages into `.insights-local/airflow-venv`, using the Python of the
+Airflow image. The host only needs Python 3.11 to start the launcher.
+
+The launcher creates an isolated metadata database and logs, caps the container at two
+CPUs and 1,536 MiB and executes two finite DAG runs for acceptance. It does not start
+or modify another scheduler. The container joins the stack's Compose network, because the
+catalog hands out the storage address `minio:9000`, which only resolves there.
+
+Storage credentials reach the container as environment variables. The launcher does not
+print them, put them on a command line or write them to a file. A read-only passwd mapping
+makes the host UID usable by Java/Spark without changing image users or host ownership.
 
 Airflow runs `readiness → features → train → evaluate → score → publish → verify`.
 All stages are finite. The DAG allows one active run and one active task with bounded

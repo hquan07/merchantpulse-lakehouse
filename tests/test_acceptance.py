@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 from tools.acceptance.check_cdc_publications import check
 from tools.acceptance.check_scheduler import DAG, DATASETS, STAGES, publication, scheduler
+from tools.insights import airflow_launcher
 from tools.insights.airflow_launcher import session_target
 
 
@@ -225,7 +226,7 @@ class IsolatedInsights(unittest.TestCase):
         )
 
     @staticmethod
-    def inspect(args):
+    def inspect(args, **_):
         service = args[-1].removeprefix("mp_f3_demo-").removesuffix("-1")
         port, host = {"trino": (8080, 41085), "minio": (9000, 42000), "iceberg-rest": (8181, 41181)}[service]
         return json.dumps(
@@ -245,7 +246,7 @@ class IsolatedInsights(unittest.TestCase):
             project, values = session_target(self.root)
             self.assertEqual(project, "mp_f3_demo")
             self.assertEqual(values["DASHBOARD_TRINO_URL"], "http://127.0.0.1:41085")
-            self.assertEqual(len(values), 3)
+            self.assertEqual(len(values), 1)
             self.session.write_text(self.session.read_text().replace("41085", "8085"))
             with self.assertRaises(ValueError):
                 session_target(self.root)
@@ -257,6 +258,69 @@ class IsolatedInsights(unittest.TestCase):
         self.session.write_text('{"project":"merchantpulse_lakehouse"}')
         with self.assertRaises(ValueError):
             session_target(self.root)
+
+
+class InsightsLauncher(unittest.TestCase):
+    """The launcher follows the stack it is pointed at: image, storage account and network all come from there."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "tools/insights").mkdir(parents=True)
+        (self.root / "tools/insights/requirements.lock").write_text("numpy==1\n")
+        self.stopped, self.commands = set(), []
+        self.account = ["AWS_ACCESS_KEY_ID=etl", "AWS_SECRET_ACCESS_KEY=never-print-me", "AWS_REGION=us-east-1"]
+        for target in (
+            patch.object(airflow_launcher, "ROOT", self.root),
+            patch.object(airflow_launcher, "LOCAL", self.root / ".insights-local"),
+            patch.dict("os.environ"),
+            patch("subprocess.check_output", side_effect=self.docker),
+            patch("subprocess.run", side_effect=lambda args, **kw: self.commands.append((args, kw))),
+        ):
+            target.start()
+            self.addCleanup(target.stop)
+        for name in ("INSIGHTS_P6_SESSION", "INSIGHTS_AIRFLOW_IMAGE"):
+            airflow_launcher.os.environ.pop(name, None)
+
+    def docker(self, args, **_):
+        if args[1] == "run":
+            return "root:x:0:0:root:/root:/bin/bash\n"
+        if args[-1] in self.stopped:
+            raise airflow_launcher.subprocess.CalledProcessError(1, args)
+        return json.dumps([{"State": {"Running": "airflow" not in args[-1]},
+                            "Config": {"Image": "stack-airflow:3", "Env": ["PATH=/bin", *self.account]}}])
+
+    def test_uses_the_image_account_and_network_of_the_stack(self):
+        airflow_launcher.main()
+        (install, _), (launch, options) = self.commands
+        self.assertIn("venv --clear", " ".join(install))
+        for command in (install, launch):
+            self.assertIn("stack-airflow:3", command)
+            self.assertEqual(command[command.index("--network") + 1], "merchantpulse_lakehouse_merchant_net")
+        self.assertEqual(options["env"]["AWS_SECRET_ACCESS_KEY"], "never-print-me")
+        self.assertNotIn("never-print-me", " ".join(launch))
+        self.assertIn("DASHBOARD_TRINO_URL=http://trino:8080", launch)
+
+    def test_reuses_the_python_environment_until_the_lock_changes(self):
+        installed = self.root / ".insights-local/airflow-venv/requirements.lock"
+        installed.parent.mkdir(parents=True)
+        installed.write_text("numpy==1\n")
+        airflow_launcher.main()
+        self.assertEqual(len(self.commands), 1)
+        installed.write_text("numpy==0\n")
+        airflow_launcher.main()
+        self.assertEqual(len(self.commands), 3)
+
+    def test_says_what_is_missing_before_starting_anything(self):
+        self.account.pop(1)
+        with self.assertRaisesRegex(RuntimeError, "storage account"):
+            airflow_launcher.main()
+        for service, reason in (("airflow-scheduler", "batch group"), ("trino", "trino .* not running")):
+            self.stopped = {f"merchantpulse_lakehouse-{service}-1"}
+            with self.subTest(service), self.assertRaisesRegex(RuntimeError, reason):
+                airflow_launcher.main()
+        self.assertEqual(self.commands, [])
 
 
 if __name__ == "__main__":

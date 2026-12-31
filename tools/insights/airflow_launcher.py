@@ -1,4 +1,7 @@
-"""Launch isolated Airflow acceptance with scoped credentials inherited from the existing catalog."""
+"""Run the Insights DAG twice in its own Airflow container, against the lakehouse of one Compose project.
+
+The container joins the project's network because the catalog hands out storage addresses that only resolve there.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,15 @@ import os
 import re
 import subprocess
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LOCAL = ROOT / ".insights-local"
+STORAGE = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION")
+
+
+def inspect(container):
+    info, = json.loads(subprocess.check_output(["docker", "inspect", container], stderr=subprocess.PIPE))
+    return info
 
 
 def session_target(session_dir):
@@ -21,14 +33,13 @@ def session_target(session_dir):
     seal = json.loads((folder / "evidence/sealed_november.json").read_text())
     if seal.get("passed") is not True:
         raise ValueError("Unsealed batch history")
-    endpoints = {}
-    for service, port, key, name in (
-        ("trino", 8080, "TRINO_PORT", "DASHBOARD_TRINO_URL"),
-        ("minio", 9000, "MINIO_API_PORT", "INSIGHTS_S3_ENDPOINT"),
-        ("iceberg-rest", 8181, "ICEBERG_REST_PORT", "INSIGHTS_ICEBERG_URI"),
+    for service, port, key in (
+        ("trino", 8080, "TRINO_PORT"),
+        ("minio", 9000, "MINIO_API_PORT"),
+        ("iceberg-rest", 8181, "ICEBERG_REST_PORT"),
     ):
         host = session["ports"][key]
-        info, = json.loads(subprocess.check_output(["docker", "inspect", f"{project}-{service}-1"]))
+        info = inspect(f"{project}-{service}-1")
         labels = info["Config"]["Labels"]
         if (
             labels.get("com.docker.compose.project") != project
@@ -37,97 +48,91 @@ def session_target(session_dir):
             or info["NetworkSettings"]["Ports"][f"{port}/tcp"] != [{"HostIp": "127.0.0.1", "HostPort": str(host)}]
         ):
             raise ValueError(f"Unexpected {service} binding")
-        endpoints[name] = f"http://127.0.0.1:{host}" + ("/catalog" if service == "iceberg-rest" else "")
-    return project, endpoints
+    return project, {"DASHBOARD_TRINO_URL": f"http://127.0.0.1:{session['ports']['TRINO_PORT']}"}
 
 
-def main():
-    project, endpoints = session_target(os.getenv("INSIGHTS_P6_SESSION"))
-    root = Path(__file__).resolve().parents[2]
-    environment = Path(os.getenv("INSIGHTS_ENVIRONMENT", str(root / ".insights-local/venv"))).resolve()
-    if not (environment / "bin/python").exists():
-        subprocess.run(["python3.11", "-m", "venv", str(environment)], check=True)
-        subprocess.run(
-            [
-                str(environment / "bin/python"),
-                "-m",
-                "pip",
-                "install",
-                "-r",
-                str(root / "tools/insights/requirements.lock"),
-            ],
-            check=True,
-        )
-    raw = subprocess.check_output(
-        ["docker", "inspect", "--format", "{{json .Config.Env}}", f"{project}-iceberg-rest-1"], text=True
-    )
-    settings = dict(item.split("=", 1) for item in json.loads(raw) if "=" in item)
-    env = dict(os.environ)
-    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
-        if name in settings:
-            env[name] = settings[name]
-    if not env.get("AWS_ACCESS_KEY_ID") or not env.get("AWS_SECRET_ACCESS_KEY"):
-        raise RuntimeError("Existing catalog storage credentials are unavailable")
-    image = os.getenv("INSIGHTS_AIRFLOW_IMAGE", "mp-v020-airflow:rc")
+def worker(project):
+    """Image and storage account of the project's own Airflow. That container has to exist, not to run."""
+    try:
+        config = inspect(f"{project}-airflow-scheduler-1")["Config"]
+    except subprocess.CalledProcessError:
+        raise RuntimeError(f"No Airflow container in {project}; start its batch group once") from None
+    settings = dict(item.split("=", 1) for item in config["Env"] if "=" in item)
+    if not all(settings.get(name) for name in STORAGE):
+        raise RuntimeError(f"The Airflow container of {project} has no storage account; recreate it")
+    return os.getenv("INSIGHTS_AIRFLOW_IMAGE", config["Image"]), {name: settings[name] for name in STORAGE}
+
+
+def require_running(project):
+    for service in ("minio", "iceberg-rest", "trino"):
+        try:
+            running = inspect(f"{project}-{service}-1")["State"]["Running"]
+        except subprocess.CalledProcessError:
+            running = False
+        if not running:
+            raise RuntimeError(f"Service {service} of {project} is not running")
+
+
+def passwd_file(image):
+    """Spark needs a name for the host user, whose ID keeps the output files owned by them."""
     passwd = subprocess.check_output(["docker", "run", "--rm", "--entrypoint", "cat", image, "/etc/passwd"], text=True)
     if not any(line.split(":")[2] == str(os.getuid()) for line in passwd.splitlines() if ":" in line):
         passwd += f"insights:x:{os.getuid()}:0:ML worker:/tmp:/bin/bash\n"
-    passwd_path = root / ".insights-local/airflow-passwd"
-    passwd_path.parent.mkdir(parents=True, exist_ok=True)
-    passwd_path.write_text(passwd)
-    passwd_path.chmod(0o644)
-    args = [
-        "docker",
-        "run",
-        "--rm",
-        "--name",
-        "merchantpulse-insights-airflow-acceptance",
-        "--network",
-        "host",
-        "--user",
-        f"{os.getuid()}:0",
-        "--cpus",
-        "2",
-        "--memory",
-        "1536m",
-        "--entrypoint",
-        "python",
-        "-v",
-        f"{passwd_path}:/etc/passwd:ro",
-        "-v",
-        f"{environment}:/opt/insights-venv:ro",
-        "-v",
-        f"{root}:/opt/project:ro",
-        "-v",
-        f"{root}/.insights-local:/opt/project/.insights-local:rw",
+    path = LOCAL / "airflow-passwd"
+    path.write_text(passwd)
+    path.chmod(0o644)
+    return path
+
+
+def main():
+    project, _ = session_target(os.getenv("INSIGHTS_P6_SESSION"))
+    require_running(project)
+    image, storage = worker(project)
+    LOCAL.mkdir(exist_ok=True)
+    base = [
+        "docker", "run", "--rm", "--name", "merchantpulse-insights-airflow-acceptance",
+        "--network", f"{project}_merchant_net", "--user", f"{os.getuid()}:0", "--cpus", "2", "--memory", "1536m",
+        "-v", f"{passwd_file(image)}:/etc/passwd:ro",
+        "-v", f"{ROOT}:/opt/project:ro",
+        "-v", f"{LOCAL}:/opt/project/.insights-local:rw",
     ]
+
+    # Built inside the image, so it does not depend on where the host keeps Python. The copied lock marks it complete.
+    lock = ROOT / "tools/insights/requirements.lock"
+    installed = LOCAL / "airflow-venv/requirements.lock"
+    if not installed.exists() or installed.read_bytes() != lock.read_bytes():
+        venv = "/opt/project/.insights-local/airflow-venv"
+        source = "/opt/project/tools/insights/requirements.lock"
+        subprocess.run([
+            *base, "-e", "PIP_CONSTRAINT=", "-e", "PIP_USER=0", "--entrypoint", "sh", image, "-ec",
+            f"python -m venv --clear {venv}; {venv}/bin/python -m pip install --no-cache-dir -r {source}; "
+            f"cp {source} {venv}/",
+        ], check=True)
+
+    suffix = "" if project == "merchantpulse_lakehouse" else "-" + project
+    home = "/opt/project/.insights-local/airflow-acceptance" + suffix
     values = dict(
         LOGNAME="airflow",
         USER="airflow",
         PYTHONPATH="/opt/project",
-        AIRFLOW_HOME="/opt/project/.insights-local/airflow-acceptance",
+        AIRFLOW_HOME=home,
         AIRFLOW__CORE__LOAD_EXAMPLES="False",
-        AIRFLOW__CORE__EXECUTOR="SequentialExecutor",
-        AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////opt/project/.insights-local/airflow-acceptance/airflow.db",
+        AIRFLOW__CORE__EXECUTOR="LocalExecutor",
+        AIRFLOW__CORE__DAGS_FOLDER="/opt/project/airflow/dags/insights",
+        AIRFLOW__CORE__PLUGINS_FOLDER="/opt/project/airflow/plugins",
+        AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=f"sqlite:///{home}/airflow.db",
         MERCHANTPULSE_PROJECT="/opt/project",
-        INSIGHTS_PYTHON="/opt/insights-venv/bin/python",
-        INSIGHTS_OUTPUT="/opt/project/.insights-local/pipeline/acceptance",
+        DASHBOARD_TRINO_URL="http://trino:8080",
+        INSIGHTS_PYTHON="/opt/project/.insights-local/airflow-venv/bin/python",
+        INSIGHTS_OUTPUT="/opt/project/.insights-local/pipeline/acceptance" + suffix,
     )
-    if endpoints:
-        values.update(endpoints)
-        values["INSIGHTS_OUTPUT"] += "-" + project
-        values["AIRFLOW_HOME"] += "-" + project
-        values["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"] = "sqlite:///" + values["AIRFLOW_HOME"] + "/airflow.db"
+    args = [*base]
     for name, value in values.items():
         args += ["-e", f"{name}={value}"]
-    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
-        if name in env:
-            args += ["-e", name]
-    args += [
-        os.getenv("INSIGHTS_AIRFLOW_IMAGE", "mp-v020-airflow:rc"),
-        "/opt/project/tools/insights/airflow_acceptance.py",
-    ]
-    subprocess.run(args, env=env, check=True)
+    for name in STORAGE:
+        args += ["-e", name]  # value comes from the environment below, not from the command line
+    args += ["--entrypoint", "python", image, "/opt/project/tools/insights/airflow_acceptance.py"]
+    subprocess.run(args, env=dict(os.environ, **storage), check=True)
 
 
 if __name__ == "__main__":

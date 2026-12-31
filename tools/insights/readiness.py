@@ -13,37 +13,41 @@ from pathlib import Path
 
 from dashboard.trino import Trino
 
+# Features, evaluation and the extraction row budget were sized for this window. Older days stay out of the run.
+WINDOW_DAYS = 61
+WINDOW = f"""BETWEEN (SELECT greatest(min(txn_date),date_add('day',-{WINDOW_DAYS - 1},max(txn_date)))
+      FROM lakehouse.gold.rpt_store_daily) AND (SELECT max(txn_date) FROM lakehouse.gold.rpt_store_daily)"""
+
 QUERIES = {
-    "daily": """SELECT cast(txn_date AS varchar) data_date,count(*) store_rows,
+    "daily": f"""SELECT cast(txn_date AS varchar) data_date,count(*) store_rows,
       count(distinct merchant_id) merchants,count(distinct merchant_mcc_code) mcc,
       sum(txn_count) successful_payments,sum(failed_txn_count) failed_payments,
       cast(sum(revenue) AS varchar) revenue,cast(sum(refund_amount) AS varchar) refund_amount
-      FROM lakehouse.gold.rpt_store_daily GROUP BY txn_date ORDER BY txn_date""",
+      FROM lakehouse.gold.rpt_store_daily WHERE txn_date {WINDOW} GROUP BY txn_date ORDER BY txn_date""",
     "population": """SELECT count(*) versions,count(distinct merchant_id) merchants,
       count(distinct mcc_code) mcc,min(cast(onboard_date AS varchar)) first_onboard
       FROM lakehouse.silver.dim_merchant""",
-    "density": """WITH d AS (SELECT merchant_id,txn_date,sum(txn_count) n
-      FROM lakehouse.gold.rpt_store_daily GROUP BY 1,2), m AS (
+    "density": f"""WITH d AS (SELECT merchant_id,txn_date,sum(txn_count) n
+      FROM lakehouse.gold.rpt_store_daily WHERE txn_date {WINDOW} GROUP BY 1,2), m AS (
       SELECT merchant_id,count(*) observed_days,count_if(n>0) active_days FROM d GROUP BY 1)
       SELECT count(*) observed_merchants,min(active_days) min_active_days,
       approx_percentile(active_days,0.5) median_active_days,max(active_days) max_active_days,
       count_if(active_days>=28) merchants_28_active_days FROM m""",
-    "coverage": """SELECT cast(period_start AS varchar) data_date,is_complete,
+    "coverage": f"""SELECT cast(period_start AS varchar) data_date,is_complete,
       loaded_ingestion_days,required_ingestion_days FROM lakehouse.serving.v_batch_coverage
-      WHERE period_type='D' ORDER BY period_start""",
-    "duplicates": """SELECT count(*) duplicate_keys FROM (
+      WHERE period_type='D' AND period_start {WINDOW} ORDER BY period_start""",
+    "duplicates": f"""SELECT count(*) duplicate_keys FROM (
       SELECT txn_date,store_id FROM lakehouse.gold.rpt_store_daily
-      GROUP BY 1,2 HAVING count(*)>1)""",
-    "reconciliation": """WITH g AS (SELECT txn_date,sum(txn_count) successful_payments,
+      WHERE txn_date {WINDOW} GROUP BY 1,2 HAVING count(*)>1)""",
+    "reconciliation": f"""WITH g AS (SELECT txn_date,sum(txn_count) successful_payments,
       sum(failed_txn_count) failed_payments,sum(revenue) revenue,sum(refund_amount) refund_amount
-      FROM lakehouse.gold.rpt_store_daily GROUP BY 1), s AS (
+      FROM lakehouse.gold.rpt_store_daily WHERE txn_date {WINDOW} GROUP BY 1), s AS (
       SELECT txn_date,count_if(txn_type='PAYMENT' AND status='SUCCESS') successful_payments,
       count_if(txn_type='PAYMENT' AND status='FAILED') failed_payments,
       coalesce(sum(CASE WHEN txn_type='PAYMENT' AND status='SUCCESS' THEN amount END),0) revenue,
       coalesce(sum(CASE WHEN txn_type='REFUND' AND status='SUCCESS' THEN amount END),0) refund_amount
       FROM lakehouse.silver.fact_payment_txn
-      WHERE txn_date BETWEEN (SELECT min(txn_date) FROM lakehouse.gold.rpt_store_daily)
-      AND (SELECT max(txn_date) FROM lakehouse.gold.rpt_store_daily) GROUP BY 1)
+      WHERE txn_date {WINDOW} GROUP BY 1)
       SELECT count(*) mismatched_days FROM g FULL JOIN s ON g.txn_date=s.txn_date
       WHERE g.txn_date IS NULL OR s.txn_date IS NULL OR
       g.successful_payments<>s.successful_payments OR g.failed_payments<>s.failed_payments
