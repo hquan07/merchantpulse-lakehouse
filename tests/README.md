@@ -23,19 +23,22 @@ Bộ kiểm thử Python được tổ chức theo chức năng. Các test hợp
 
 ## Chạy test
 
-Chạy từ repository root với Python 3.11 và dependencies của các thành phần đang kiểm tra. Bộ đầy đủ cần Flask, PyYAML, PySpark, requests, boto3 và paramiko. Tham khảo cấu hình môi trường Spark trong docker/spark và hướng dẫn Insights khi dựng environment mới.
+Chạy từ repository root với Python 3.11 và dependencies của các thành phần đang kiểm tra. [`requirements.txt`](requirements.txt) có đủ thư viện của cả bộ, gồm PySpark và thư viện mô hình. Dùng venv riêng để không lẫn với venv của dashboard:
 
 ```bash
-python -m unittest discover -s tests -v
-python -m unittest tests.test_cdc tests.test_cdc_service -v
-python -m unittest tests.test_dashboard -v
+python3.11 -m venv .venv-tests
+.venv-tests/bin/pip install -r tests/requirements.txt
+.venv-tests/bin/python -m unittest discover -s tests -v
+.venv-tests/bin/ruff check .
 ```
 
-Bốn test mô hình cần environment Insights có NumPy, scikit-learn và statsmodels.
+Chạy riêng một nhóm:
 
 ```bash
-.insights-local/venv/bin/python -m unittest tests.test_insights_models -v
+.venv-tests/bin/python -m unittest tests.test_cdc tests.test_cdc_service -v
 ```
+
+Test nào thiếu môi trường thì tự bỏ qua: `test_spark_data.py` cần Java và jar Iceberg (`MP_ICEBERG_JAR`), phần DAG của `test_pipeline.py` cần Airflow. [CI](../.github/workflows/ci.yml) chạy đủ các nhóm này. `test_cdc.py` so với tag `v0.1.0`, nên clone cần có tag.
 
 Nếu thiếu NumPy, discovery bỏ qua nhóm mô hình. Hai test PostgreSQL của generator chỉ bật khi P10_TEST_DATABASE=isolated và nguồn thử đã được xác minh theo runbook CDC.
 
@@ -43,7 +46,7 @@ Nếu thiếu NumPy, discovery bỏ qua nhóm mô hình. Hai test PostgreSQL c�
 
 - spark_scd2_integration.py chạy JDBC, Bronze, SCD2 và Gold trên nguồn dùng một lần.
 - spark_iceberg_regressions.py chạy các fixture Iceberg trong namespace riêng.
-- dashboard_browser.cjs giữ bài kiểm tra trình duyệt P5.
+- dashboard_browser.cjs giữ bài kiểm tra trình duyệt của giao diện Flask.
 - cdc_payment_event.json giữ mẫu CDC dùng cho hợp đồng và replay.
 
 Hai script Spark có thao tác ghi trong môi trường thử. Cách chuẩn bị và gọi chúng nằm trong [runbook batch](../docs/runbooks/batch_window.md). Test giao diện Next.js tiếp tục nằm ở frontend/tests.

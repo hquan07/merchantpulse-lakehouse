@@ -1,5 +1,7 @@
 # V1 · Nghiệm thu và demo MerchantPulse
 
+> **v1.0.0 chưa phát hành.** Trang này là hồ sơ của lần kiểm tra 21/12/2026 trên 61 ngày dữ liệu. Tình trạng mới nhất ở [STATUS](STATUS.md). Cài dự án theo [hướng dẫn cài đặt](../../docs/how_to_run.md).
+
 Xem [lần kiểm tra tiếp theo F1–F8](final/README.md) cho kết quả cài mới, CDC đến trình duyệt và slide. Phần dưới giữ nguyên mốc kiểm tra V1 ban đầu.
 
 **Đạt một phần · 21/12/2026 · Chưa phát hành.** Trong 61 ngày, 880.503 khoản thanh toán thành công tạo 325.184.120.000 VND doanh thu trước hoàn tiền. Đã đối chiếu từng ngày từ Core đến bảng phục vụ dashboard. CDC chạy trong sandbox riêng. Chưa đo lại đường truyền từ nguồn CDC mới đến trình duyệt trên cùng ứng viên.
@@ -42,7 +44,7 @@ flowchart LR
 
 ## Chạy và kiểm tra lại
 
-Trên máy đã có dữ liệu, xem [nhóm dịch vụ](../../tools/START.md). Máy mới dùng [quickstart](../../docs/runbooks/isolated_stack.md) trong môi trường riêng. Kích hoạt Python có dependencies dashboard, dùng Docker với Core mặc định và Trino đã có serving views. Từ gốc repo chạy như sau.
+Trên máy đã có dữ liệu, xem [nhóm dịch vụ](../../tools/START.md). Máy mới xem [cài đặt và chạy](../../docs/how_to_run.md). Kích hoạt Python có dependencies dashboard, dùng Docker với Core mặc định và Trino đã có serving views. Từ gốc repo chạy như sau.
 
 ```bash
 ./start.sh status

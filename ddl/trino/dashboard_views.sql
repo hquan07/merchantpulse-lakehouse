@@ -1,4 +1,5 @@
--- P5 metadata only. No change to P4 data or serving definitions. Run as the serving view owner.
+-- Data freshness view for the dashboard, metadata only. Run once from the repository root as the serving view owner:
+--   docker compose -f docker/docker-compose.yml exec -T trino trino --user p4-quality < ddl/trino/dashboard_views.sql
 CREATE OR REPLACE VIEW lakehouse.serving.v_gold_freshness SECURITY DEFINER AS
 SELECT 'rpt_store_daily' AS table_name, CAST(max(committed_at) AS varchar) AS gold_updated_at
 FROM lakehouse.gold."rpt_store_daily$snapshots"

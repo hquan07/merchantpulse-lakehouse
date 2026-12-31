@@ -2,13 +2,13 @@
 
 Nền tảng dữ liệu thanh toán dành cho ngân hàng, từ thu thập giao dịch QR/POS đến đối soát, báo cáo và phân tích merchant. Dự án dùng dữ liệu giả lập để minh họa một hệ thống Data Engineering trên máy local.
 
-[Kiến trúc](#4-kiến-trúc) · [Dashboard](#8-dashboard) · [Kết quả](#10-kết-quả) · [Chạy thử](#11-chạy-thử) · [Tài liệu](#15-tài-liệu)
+[Cài đặt](docs/how_to_run.md) · [Kiến trúc](#4-kiến-trúc) · [Dashboard](#8-dashboard) · [Kết quả](#10-kết-quả) · [Chạy thử](#11-chạy-thử) · [Tài liệu](#15-tài-liệu)
 
 ## 1. Tổng quan dự án
 
 MerchantPulse kết nối dữ liệu giao dịch, danh mục và đối soát từ nhiều hệ thống để tạo một nguồn báo cáo thống nhất. Đội vận hành có thể theo dõi doanh thu, tìm giao dịch POS chênh lệch và xem hồ sơ merchant trên dashboard. Đội dữ liệu có thể truy vấn các bảng Iceberg bằng SQL và kiểm tra nguồn gốc số liệu.
 
-Phạm vi đã nghiệm thu gồm batch trên 61 ngày dữ liệu, dashboard, Insights và CDC trong môi trường cô lập. Đây là bản demo một máy, sử dụng dữ liệu giả lập. [Hồ sơ F1–F8](release/v1.0.0/final/README.md) ghi rõ kết quả và giới hạn.
+Phạm vi đã nghiệm thu gồm batch trên 334 ngày dữ liệu (01/01 – 30/11/2026), dashboard, Insights trên 61 ngày cuối và CDC trong môi trường cô lập. Đây là bản demo một máy, sử dụng dữ liệu giả lập. [Trạng thái v1.0](release/v1.0.0/STATUS.md) ghi rõ kết quả và phần còn thiếu.
 
 ## 2. Bài toán nghiệp vụ
 
@@ -121,18 +121,28 @@ Trong bảy tình huống giả lập, Precision@20 trung bình của quy tắc 
 
 | Hạng mục | Kết quả đã kiểm chứng |
 |---|---|
-| Batch | 61 ngày, 920.894 giao dịch từ 01/10 đến 30/11/2026 |
-| Doanh thu | 325.184.120.000 VND từ 880.503 PAYMENT thành công, trước hoàn tiền |
-| Đối chiếu | 24/24 điều kiện batch và 266 phép so sánh dashboard/SQL đạt |
+| Batch cả năm | 334 ngày, 3.976.919 giao dịch từ 01/01 đến 30/11/2026, từng ngày khớp nguồn. Nạp ngày 25/12/2026 |
+| Batch từ clone sạch | 61 ngày, 920.894 giao dịch từ 01/10 đến 30/11/2026. Chạy ngày 21/12/2026 |
+| Doanh thu 61 ngày | 325.184.120.000 VND từ 880.503 PAYMENT thành công, trước hoàn tiền |
+| Đối chiếu 61 ngày | 24/24 điều kiện batch và 266 phép so sánh dashboard/SQL đạt |
 | CDC | 45 giao dịch qua 6 đợt, lag cuối bằng 0 trong phiên cô lập một partition |
 | Kiểm thử | 198 Python, 42 Vitest và 42 Playwright đạt trong lần nghiệm thu |
 | Hiệu năng | Benchmark vật lý 1–10 triệu dòng; Silver MERGE là bước tốn thời gian nhất trong phép thử |
 
-Nguồn sinh 334 ngày, trong đó 61 ngày cuối đã được đối soát ở mốc này. [Bằng chứng F1–F8](release/v1.0.0/final/README.md) · [Benchmark P2-C](release/v0.8.0/BENCHMARK.md).
+[Lần nạp 334 ngày](release/v1.0.0/STATUS.md#334-ngày) · [Bằng chứng nghiệm thu 21/12](release/v1.0.0/final/README.md) · [Benchmark](release/v0.8.0/BENCHMARK.md).
 
 ## 11. Chạy thử
 
-Với máy đã có dữ liệu, container và dependencies, kiểm tra trạng thái trước khi mở dashboard.
+**Máy mới.** Cần Linux, Docker Compose v2, Python 3.11, Node 24.12, npm 11.6.2, khoảng 16 GiB RAM khả dụng và 30 GiB đĩa trống.
+
+```bash
+git clone https://github.com/hquan07/merchantpulse-lakehouse.git
+cd merchantpulse-lakehouse
+```
+
+Rồi làm theo [cài đặt và chạy](docs/how_to_run.md): bảy bước từ cấu hình, dựng container, nạp dữ liệu tới mở dashboard.
+
+**Máy đã cài.** Kiểm tra trạng thái trước khi mở dashboard:
 
 ```bash
 ./start.sh status
@@ -140,14 +150,19 @@ Với máy đã có dữ liệu, container và dependencies, kiểm tra trạng 
 ./start.sh dashboard
 ```
 
-Mở [Tổng quan](http://127.0.0.1:8092/overview). Launcher mặc định yêu cầu đăng nhập, tự dùng SQLite tài khoản nếu đã có và build lại giao diện production khi mã nguồn hoặc cổng API thay đổi. Lệnh dashboard cần Trino và serving views đã sẵn sàng. Nếu phiên do launcher mở trước đó còn chạy sai cấu hình, dùng `./restart.sh dashboard`. Cổng 8090 là API và giao diện Flask cũ. Dùng Ctrl+C để dừng tiến trình dashboard vừa mở trong terminal.
+Mở [Tổng quan](http://127.0.0.1:8092/overview). Launcher yêu cầu đăng nhập. Chưa có tài khoản thì tạo trước, mật khẩu tối thiểu 12 ký tự:
 
-Máy mới cần Linux, Docker Compose v2, Python 3.11, Node 24.12 và npm 11.6.2. Theo [Quickstart](docs/runbooks/isolated_stack.md) để chọn luồng đọc dữ liệu có sẵn hoặc tạo môi trường mới. Cài mới và nạp dữ liệu có thể cần nhiều RAM và dung lượng.
+```bash
+.venv/bin/python -m dashboard.auth add TEN --role operator
+```
+
+Launcher tự build lại giao diện production khi mã nguồn hoặc cổng API thay đổi. Lệnh dashboard cần Trino và serving views đã sẵn sàng. Nếu phiên do launcher mở trước đó còn chạy sai cấu hình, dùng `./restart.sh dashboard`. Cổng 8090 là API và giao diện Flask cũ. Dùng Ctrl+C để dừng tiến trình dashboard vừa mở trong terminal.
 
 - [Các nhóm dịch vụ và stop/restart](tools/START.md)
+- [Lịch hằng ngày, nâng cấp, sao lưu, sự cố](docs/operations.md)
+- [Dựng thêm một stack cô lập để thử](docs/runbooks/isolated_stack.md)
 - [Cấu hình CDC cô lập](tools/cdc/REALTIME.md)
 - [Kafka UI chỉ đọc trên localhost](tools/cdc/KAFKA_UI.md)
-- [Kịch bản demo mentor](docs/slides/DEMO.md)
 
 Giữ nguyên volume và dữ liệu baseline. Không chạy seed, reset hoặc mở thêm writer trên cùng đích Silver khi chưa xác minh phiên sở hữu.
 
@@ -164,8 +179,8 @@ dashboard/       Flask API, truy vấn, cache và workflow
 frontend/        Next.js, component và kiểm thử giao diện
 tools/           Launcher, CDC, Insights, quality và benchmark
 tests/           Kiểm thử Python và hợp đồng dữ liệu
-release/         Hồ sơ nghiệm thu theo mốc
-docs/            Tài liệu nghiệp vụ, runbook và slide
+release/         Hồ sơ nghiệm thu theo mốc, không phải bản cài
+docs/            Tài liệu cài đặt, vận hành, nghiệp vụ và slide
 ```
 
 ## 13. Kiểm thử và giám sát
@@ -184,7 +199,9 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 - Dữ liệu giả lập, chạy trên một máy. Đã giám sát liên tục 24 giờ một lần, chưa đủ để cam kết SLA. Chưa kiểm chứng CDC nhiều partition.
 - Lịch tự động đã chạy nhiều ngày dữ liệu liên tiếp trong một buổi và một đêm thật, chưa qua nhiều đêm. [Tiêu chí v1.0 còn thiếu](release/v1.0.0/STATUS.md).
 - CDC được đo trên 45 giao dịch trong phiên riêng. Trung vị từ trước lúc tạo giao dịch đến trình duyệt là 43,09 giây, với mẫu nhỏ và có mốc đếm được quan sát gộp.
-- Đã nạp đủ 334 ngày trên một stack, chưa chạy lại từ clone sạch. Lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
+- Đã nạp đủ 334 ngày trên một stack, chưa chạy lại từ clone sạch.
+- Insights chưa tạo lại được từ clone mới kể từ khi nâng lên Airflow 3.4. [Chi tiết](tools/insights/README.md#run-the-pipeline).
+- Lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
 - Hướng tiếp theo là để lịch chạy nhiều đêm, chạy tải dài hơn, kiểm tra CDC nhiều partition và tối ưu MERGE với tập thay đổi nhỏ.
 
 ## 15. Tài liệu
@@ -193,9 +210,10 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 |---|---|
 | Hiểu nghiệp vụ | [Business overview](docs/business_overview.md) |
 | Hiểu kiến trúc | [Kiến trúc hiện tại](docs/architecture.md), [luồng dữ liệu v0.3.0](release/v0.3.0/ARCHITECTURE.md) |
-| Chạy và vận hành | [Quickstart](docs/runbooks/isolated_stack.md), [Runbook launcher](tools/START.md) |
-| Kiểm chứng kết quả | [Nghiệm thu F1–F8](release/v1.0.0/final/README.md), [V1 ban đầu](release/v1.0.0/README.md) |
-| Xem slide và kịch bản | [Bộ tài liệu trình chiếu](docs/slides/README.md), [Kịch bản demo](docs/slides/DEMO.md) |
+| Cài đặt | [Cài đặt và chạy](docs/how_to_run.md), [dịch vụ và cổng](docs/services.md) |
+| Vận hành | [Vận hành](docs/operations.md), [launcher](tools/START.md), [chạy từng DAG](docs/runbooks/dag_by_dag.md) |
+| Kiểm chứng kết quả | [Mục lục hồ sơ nghiệm thu](release/README.md), [trạng thái v1.0](release/v1.0.0/STATUS.md) |
+| Xem slide | [Bộ tài liệu trình chiếu](docs/slides/README.md) |
 | Theo dõi thay đổi | [Changelog](CHANGELOG.md) |
 
 ## Giấy phép

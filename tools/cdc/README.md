@@ -145,7 +145,7 @@ flowchart LR
 Silver enrichment được consumer thực hiện từ dimension PIT hiện có; Bronze/state/
 Silver/checkpoint commit riêng và retry khi lỗi. Raw Bronze không được overwrite.
 Thay đổi của ngày cũ vào Gold qua `gold_refresh_changes_dag`, 30 phút một lần, không phải realtime;
-xem [cách bật](../../docs/how_to_run.md#đưa-thay-đổi-cdc-vào-gold). Không suy ra KPI realtime từ trace.
+xem [cách bật](../../docs/operations.md#đưa-thay-đổi-cdc-vào-gold). Không suy ra KPI realtime từ trace.
 Batch không tham gia lock consumer: operator phải dừng lịch/manual fact writer
 trước khi bật CDC trên lakehouse hiện hữu. Demo P9 không có batch writer nên cô lập
 quyền ghi bằng project. Không chạy hai consumer/replay cùng lúc trên một sink.
@@ -154,13 +154,13 @@ quyền ghi bằng project. Không chạy hai consumer/replay cùng lúc trên m
 
 Yêu cầu: Python 3.11, Docker Compose v2, Linux, image P8 có sẵn hoặc build bên dưới,
 RAM/disk đủ. Không cần `docker/.env`, credential hay cutover của baseline.
-Từ **clone sạch của commit P9 local** (P9 chưa push), có thể tạo clone bằng lệnh dưới.
+Chạy từ một **clone sạch riêng**, tạo bằng lệnh dưới.
 Chọn đường dẫn chưa tồn tại trên filesystem có >=30 GiB trống; `/tmp` có thể là tmpfs nhỏ.
 Không dùng lại clone/session nghiệm thu đã giữ evidence:
 
 ```bash
-git clone --no-hardlinks --branch codex/p9-streaming-demo /home/hquan07/Desktop/merchantpulse-lakehouse /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
-cd /home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo
+git clone https://github.com/hquan07/merchantpulse-lakehouse.git merchantpulse-cdc-demo
+cd merchantpulse-cdc-demo
 git status --short
 # Chỉ build khi chưa có image local; không khởi động service baseline.
 docker build -t merchant-spark:3.5.10-py311-v0.2.0 docker/spark
@@ -315,8 +315,7 @@ Remote kiểm tra đầu/cuối phiên: `main=35e5baf`, `develop=485126c`,
 `feature/p8-cdc-iceberg=3073d18`, tag annotated `v0.1.0` vẫn trỏ `35e5baf`.
 GitHub search không thấy PR có head P8 này. Không merge/push/tạo PR/tag/CI/CD.
 
-Clone chạy thật: `/home/hquan07/Desktop/Final_Project/merchantpulse-p9-demo`.
-Checkout sạch khi init; không có `.env`/credential/cutover baseline trong clone.
+Chạy trong một clone riêng. Checkout sạch khi init; không có `.env`/credential/cutover baseline trong clone.
 Image Spark batch/stream/MinIO/mc được dùng lại từ cache P8, IDs ghi trong evidence;
 không tuyên bố cold rebuild image từ registry. Project mới hoàn toàn
 `merchantpulse_p9_demo_20261213_reset` cold start thành công tại `8caa2fc`,

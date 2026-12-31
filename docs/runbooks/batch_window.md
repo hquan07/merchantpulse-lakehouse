@@ -1,4 +1,6 @@
-# P4 — hoàn thiện batch
+# Nạp batch theo cửa sổ
+
+Cách nạp có giới hạn bằng `batch_window_dag`, `history_chunk.py` và `refresh_periods.py`, cùng cổng đối chiếu nguồn. Để cài dự án, xem [cài đặt và chạy](../how_to_run.md); tài liệu đó dùng chính các công cụ này. Phần dưới là hồ sơ của giai đoạn P4 (tháng 12/2026): thiết kế, lệnh và kết quả đo khi đó.
 
 ## Baseline và phạm vi đã kiểm tra
 
@@ -290,8 +292,7 @@ Chưa dựng stack mới hoặc chạy batch/backfill trên volume sạch; khôn
 334 ngày. Đối chiếu SELECT bổ sung trên stack hiện có qua 22 kiểm tra theo từng ngày
 01/10–30/11 (920.894 giao dịch, amount 339.567.408.000 VND); Gold có đúng 61 ngày.
 Đây không thay cho nghiệm thu từ volume sạch hoặc cho toàn lịch sử.
-Xem [runbook P6 local](../../release/v0.1.0/README.md) và artifact ngoài checkout tại
-`/home/hquan07/Desktop/Final_Project/p6_acceptance_20261212/`.
+Xem [runbook P6 local](../../release/v0.1.0/README.md).
 Không seed/sim-day, sửa volume, thêm CI/CD hoặc tạo release/tag trong lần này.
 
 ## Điều chỉnh tài nguyên 12/12/2026 sau preflight P6

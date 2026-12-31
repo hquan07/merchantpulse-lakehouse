@@ -8,12 +8,12 @@ nào trong service UI tự bật Kafka, Connect, consumer, seed hoặc baseline 
 
 ## Mở phiên demo đã nghiệm thu ngày 22/12/2026
 
-Tại repo triển khai UI:
+Từ thư mục gốc repo này, đặt `CDC_CLONE` là thư mục của clone đang giữ phiên CDC:
 
 ```bash
-cd /home/hquan07/Desktop/merchantpulse-lakehouse
+CDC_CLONE=/đường/dẫn/tới/clone-cdc
 python3.11 -m tools.cdc.kafka_ui start \
-  --session /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222/artifacts/p9/kafka-ui/session.json \
+  --session "$CDC_CLONE"/artifacts/p9/kafka-ui/session.json \
   --port 18082
 ```
 
@@ -45,7 +45,7 @@ luôn bind **127.0.0.1**, không có tùy chọn bind công khai. Không tự d�
 Nếu demo đã dừng, resume **cùng session** trước khi mở UI:
 
 ```bash
-cd /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222
+cd "$CDC_CLONE"
 python3.11 -m tools.cdc.demo start --session artifacts/p9/kafka-ui/session.json
 ```
 
@@ -59,7 +59,7 @@ nguồn baseline. Helper UI nhận được đường dẫn session của clone 
 Trong **clone P9**, dùng ID mới có tiền tố `P9_`:
 
 ```bash
-cd /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222
+cd "$CDC_CLONE"
 python3.11 -m tools.cdc.demo probe --session artifacts/p9/kafka-ui/session.json \
   --id P9_KAFKA_UI_MANUAL_001
 python3.11 -m tools.cdc.demo trace --session artifacts/p9/kafka-ui/session.json
@@ -77,22 +77,22 @@ Trong Consumers, Kafbat hiển thị group và lag khi Kafka có committed group
 **Spark Structured Streaming quản lý tiến độ bằng checkpoint**, không commit tiến
 độ sink vào Kafka consumer group. Các group `console-consumer-*` từ công cụ trace
 có thể EMPTY và `consumerLag=null` (UI hiển thị 0); không suy ra Spark lag=0 từ đó.
-Dùng `p9_demo status/trace` và committed checkpoint để đánh giá Spark.
+Dùng `demo status/trace` và committed checkpoint để đánh giá Spark.
 
 ## Dừng riêng UI và mở lại
 
 ```bash
-cd /home/hquan07/Desktop/merchantpulse-lakehouse
+# Từ thư mục gốc repo này
 python3.11 -m tools.cdc.kafka_ui status \
-  --session /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222/artifacts/p9/kafka-ui/session.json
+  --session "$CDC_CLONE"/artifacts/p9/kafka-ui/session.json
 python3.11 -m tools.cdc.kafka_ui stop \
-  --session /home/hquan07/Desktop/Final_Project/merchantpulse-kafka-ui-demo-20261222/artifacts/p9/kafka-ui/session.json
+  --session "$CDC_CLONE"/artifacts/p9/kafka-ui/session.json
 # Mở lại bằng lệnh start ở đầu tài liệu.
 ```
 
 Chỉ container UI dừng; broker/Connect/Spark tiếp tục chạy. Không `down`, không xóa
 volume/network/topic/slot/checkpoint. Muốn dừng cả demo sau khi quan sát, dừng UI
-trước rồi dùng `p9_demo stop --session artifacts/p9/kafka-ui/session.json` trong
+trước rồi dùng `demo stop --session artifacts/p9/kafka-ui/session.json` trong
 clone P9. Giữ volume/session để resume; không dùng `reset` để dừng.
 
 ## Chế độ chỉ đọc và giới hạn quyền thực tế
@@ -181,5 +181,5 @@ Không chạy streaming baseline, không đổi container của các project đa
 
 9 test mới kiểm profile isolation, port binding/collision, manifest/namespace/
 network/session guards. Suite CDC hiện có: 50 pass, 2 skip do yêu cầu môi trường.
-Compose config/lint/syntax qua. Raw evidence local:
-`/home/hquan07/Desktop/Final_Project/kafka-ui-acceptance-20261222/`.
+Compose config/lint/syntax qua. Bằng chứng thô chỉ
+lưu trên máy nghiệm thu.

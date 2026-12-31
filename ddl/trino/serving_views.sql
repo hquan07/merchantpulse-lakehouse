@@ -1,6 +1,6 @@
 -- View phục vụ BI trên schema lakehouse.serving (D23). Người dùng chỉ cần SELECT, không phải tự join.
--- Chạy sau ops_create_tables_dag; chạy lại được (CREATE OR REPLACE):
---   docker exec -i trino trino < ddl/trino/serving_views.sql
+-- batch_window_dag và daily_pipeline_dag tự chạy file này. Chạy tay từ thư mục gốc, chạy lại được (CREATE OR REPLACE):
+--   docker compose -f docker/docker-compose.yml exec -T trino trino --user p4-quality < ddl/trino/serving_views.sql
 --
 -- Quy ước: số liệu và MÃ thuộc tính (ngành, chi nhánh, quận, tỉnh) giữ nguyên as-was của Gold;
 -- TÊN đi kèm là nhãn hiện hành của mã đó. Không view nào đưa ra PII chưa mask.

@@ -42,7 +42,7 @@ reads. Baseline ACL files and serving objects are not deployed or changed.
 ## Safety and bounded generation
 
 Runtime lives in a separate clone/session, not the baseline checkout's Compose
-project. `p10_demo verified` checks the retained P9 manifest hash, volume labels,
+project. `realtime verified` checks the retained P9 manifest hash, volume labels,
 container ownership, mount isolation and publication membership before mutations.
 Two anonymous Kafka scratch mounts are allowed only at image-declared destinations
 and only when every attached container belongs to this exact session; retained
@@ -71,7 +71,7 @@ Idempotent read-only retries remain available while generation is paused.
 Use a clean committed clone for P9 initialization; do not discard local edits to make
 it clean. The checked run used:
 
-- Clone `/home/hquan07/Desktop/Final_Project/merchantpulse-p10-20261216`.
+- A separate clean clone, called "the isolated clone" below.
 - Project `merchantpulse_p9_demo_p10_20261216`.
 - Session `artifacts/p9/p10/session.json` in that clone.
 - Existing local v0.2.0 images; no cold registry rebuild is claimed.
@@ -126,11 +126,11 @@ Resume the same session using P9 start, not a fresh cutover.
 
 ## Verification and limitations
 
-`p10_acceptance` performs destructive synthetic fixtures **only in its verified new
+`accept_realtime` performs destructive synthetic fixtures **only in its verified new
 session**: update/delete/tombstone, late PAYMENT and REFUND, projection/source parity,
 retry, retained consumer restart and runbook replay. It is a one-session acceptance
 fixture, not a general recovery command. Preserve its logs on failure; do not rerun
-by deleting journals. `p10_final_checks` adds a finite latency probe and injects a
+by deleting journals. `accept_recovery` adds a finite latency probe and injects a
 failure after projection commit before acknowledgement, then retries the same proof.
 
 Browser verification uses real Next/Flask/Trino at dedicated loopback ports, and saves
@@ -245,7 +245,7 @@ historical report period while these isolated synthetic CDC payments arrive.
 
 ## Periodic producer service with pause/resume
 
-`p10_service` is the explicit opt-in recurring runtime mode. It runs as a detached
+`realtime_service` is the explicit opt-in recurring runtime mode. It runs as a detached
 host worker attached only to the verified P10 Compose session, not as a Codex reminder
 or a baseline Airflow schedule. It survives the chat command that starts it. The
 Airflow DAG remains paused with schedule=None; one-shot `live` is still available
@@ -258,12 +258,11 @@ there is no catchup or overlapping cycle. The existing source-wide 200-row budge
 10-second source rate guard and source expiry remain unchanged and take precedence.
 The worker never renews its deadline or replenishes its row budget on restart.
 
-From `/home/hquan07/Desktop/Final_Project/merchantpulse-p10-20261216`, use the Python
-interpreter with installed repository dependencies (on this host,
-`/home/hquan07/Desktop/merchantpulse-lakehouse/.venv/bin/python`):
+From the isolated clone, set `P10_PY` to a Python interpreter that has the
+repository dependencies:
 
 ```bash
-P10_PY=/home/hquan07/Desktop/merchantpulse-lakehouse/.venv/bin/python
+P10_PY=/path/to/merchantpulse-lakehouse/.venv/bin/python
 $P10_PY -m tools.cdc.realtime_service start --session artifacts/p9/p10/session.json \
   --job periodic_ui_20261216_01 --count 5 --interval 60 --max-rows 150 --max-minutes 60
 $P10_PY -m tools.cdc.realtime_service status --session artifacts/p9/p10/session.json
@@ -303,7 +302,7 @@ publication. Logs and policy are retained beside the session in `periodic-*.log`
 `periodic-state.json`, `periodic-control.json` and `periodic-pid.json`. These are
 operator state, not a browser write API; dashboard remains read-only.
 
-`p10_periodic_acceptance` checks real progress, pauses the service, proves unchanged
+`accept_service` checks real progress, pauses the service, proves unchanged
 source count across a new idle publication, resumes, and checks a new committed
 cycle plus the batch API. Its evidence is stored as `periodic-acceptance.json` in the
 isolated session. On test failure it leaves the producer paused for inspection.
@@ -370,7 +369,7 @@ Checks for this addition:
   batch query scope, exact CSV totals, SVG/PNG export, zoom/dialog, desktop/mobile,
   same-origin requests and retained batch revenue.
 
-Runtime scripts: `p10_chart_acceptance` (read-only source parity while producer is
+Runtime scripts: `accept_charts` (read-only source parity while producer is
 stopped), `frontend/tests/realtime-charts-live.mjs` (real browser charts). Sanitized
 results are stored with the P10 evidence; PNGs/exports remain under
 `/tmp/merchantpulse-p10-charts/`. Freshness and API lag remain observation metrics,
@@ -453,10 +452,10 @@ POS/QR; a retry retains its original marker/IDs and does not alter any old payme
 A KPI such as success rate, merchant count or sliding-window transaction count can
 still legitimately stay constant. Event/projection timestamps show actual progress.
 
-Run from `/home/hquan07/Desktop/Final_Project/merchantpulse-p10-20261216`:
+Run from the isolated clone:
 
 ```bash
-P10_PY=/home/hquan07/Desktop/merchantpulse-lakehouse/.venv/bin/python
+P10_PY=/path/to/merchantpulse-lakehouse/.venv/bin/python
 $P10_PY -m tools.cdc.realtime_service start --session artifacts/p9/p10/session.json \
   --job continuous_ui_20261216_01 --count 5 --interval 60 --continuous --hourly-limit 300
 $P10_PY -m tools.cdc.realtime_service status --session artifacts/p9/p10/session.json
@@ -538,7 +537,7 @@ is part of this handoff. Existing `frontend/next-env.d.ts` edits and untracked
 
 The isolated source now has 5 synthetic merchants and 10 stores (2 per merchant).
 The original `P8_MERCHANT/P8_STORE` and all historical payments remain intact.
-`p10_merchants` adds only the other 4 merchant keys and 9 store keys; it never
+`merchants` adds only the other 4 merchant keys and 9 store keys; it never
 rewrites existing master/payment rows. It performs an explicit offline handoff:
 close source gate, gracefully stop the periodic worker, drain and reconcile CDC,
 stop the retained consumer, append missing non-PII SCD2 fixture keys under the
@@ -592,7 +591,7 @@ never replace IDs or merge entities with equal names. Store IDs/names and parent
 are copied unchanged for 10 selected stores. This is a subset, not a full baseline
 replica. New payments remain independently synthetic and never enter baseline Gold.
 
-`p10_catalog` checks the fixed baseline container's Compose identity, executes only
+`catalog` checks the fixed baseline container's Compose identity, executes only
 `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` with a 5-second statement timeout,
 and exports only merchant/store IDs, business names, MCC/branch/location codes and
 onboard/open dates. No payment, account, owner/contact, tax or address data is exported.

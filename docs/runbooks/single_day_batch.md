@@ -1,4 +1,6 @@
-# Giai đoạn 3: nghiệm thu và chạy lại ngày demo
+# Nạp một ngày từ PostgreSQL
+
+Hồ sơ lần chạy đầu tiên của dự án (giai đoạn 3): một ngày dữ liệu, một nguồn, một bảng Gold. Để cài dự án, xem [cài đặt và chạy](../how_to_run.md).
 
 ## Kết quả nghiệm thu ngày 2026-12-11 (giờ Việt Nam)
 

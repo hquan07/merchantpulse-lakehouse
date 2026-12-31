@@ -14,6 +14,7 @@ __pycache__/
 *$py.class
 .Python
 .venv/
+.venv-tests/
 venv/
 env/
 build/
@@ -43,26 +44,15 @@ Thumbs.db
 
 # Local batch validation artifacts
 artifacts/
-# Keep project documentation and presentation deliverables only.
-# Local plans, drafts and historical screenshots stay on the host.
-/docs/*
-!/docs/architecture.md
-!/docs/business_overview.md
-!/docs/how_to_run.md
-!/docs/runbooks/
-/docs/runbooks/*
-!/docs/runbooks/p3_batch_demo.md
-!/docs/runbooks/p4_batch.md
-!/docs/runbooks/p5_dashboard.md
-!/docs/slides/
-/docs/slides/*
-!/docs/slides/README.md
-!/docs/slides/DEMO.md
-!/docs/slides/NOI_DUNG_PPTX.md
-!/docs/slides/MerchantPulse.pptx
-!/docs/slides/MerchantPulse.pdf
-!/docs/slides/MerchantPulse_Mentor_Review.pptx
-!/docs/slides/MerchantPulse_Mentor_Review.pdf
+# Local plans, drafts, screenshots and notes. Everything else in docs/ is tracked.
+/docs/local/
+/docs/plans/
+/docs/evidence/
+/docs/Final_project_new.md
+/docs/Quan_Final_Project.md
+/docs/runbooks/local_resources.md
+/docs/runbooks/p5_nextjs_dashboard.md
+/docs/runbooks/p6_batch_baseline.md
 
 # Local immutable ML feature and model runs
 /.insights-local/

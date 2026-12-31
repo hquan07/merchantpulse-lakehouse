@@ -56,7 +56,7 @@ uses one Flask process. Multiworker aggregation is outside this profile.
 | `MONITOR_TRINO_OBSERVER` | `ml_readiness_observer` |
 | `MONITOR_CORE_TCP` | `127.0.0.1:5434`; TCP reachability |
 | `MONITOR_ORACLE_TCP`, `MONITOR_SFTP_TCP` | Optional explicit `host:port` |
-| `MONITOR_MINIO_HEALTH_URL` | `http://127.0.0.1:19000/minio/health/live` |
+| `MONITOR_MINIO_HEALTH_URL` | `http://127.0.0.1:19000/minio/health/live`. The sample `docker/.env` publishes MinIO on 9000: set `http://127.0.0.1:9000/minio/health/live` there |
 | `MONITOR_ICEBERG_HEALTH_URL` | `http://127.0.0.1:8181/health` |
 | `MONITOR_CORE_DSN`, `MONITOR_AIRFLOW_DSN` | Optional PostgreSQL DSN; read-only transactions and statement timeout |
 | `MONITOR_AIRFLOW_HEALTH_URL` | Optional Airflow `/api/v2/monitor/health` |

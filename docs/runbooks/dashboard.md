@@ -1,34 +1,25 @@
-# P5-01 — Dashboard read-only
+# API và giao diện Flask của dashboard
 
-## Phạm vi và base Git
+Tài liệu của API Flask (cổng 8090): màn hình, chỉ số, quyền đọc và đăng nhập. Giao diện chính là Next.js ở cổng 8092, xem [frontend](../../frontend/README.md). Để mở dashboard, xem [cài đặt và chạy](../how_to_run.md#7-mở-dashboard). Các mục có ngày tháng là hồ sơ nghiệm thu khi đó.
 
-Feature `feature/p5-01-readonly-dashboard` xếp trên `9bf516d` (P4-04). Remote và local
-`develop` vẫn ở `a57db86`, thiếu P3/P4. Base của feature đã chứa cả `a57db86`, `517d237`,
-`cfe6baa`, `abf6111`, `ffa8418`, `9bf516d`. Không merge vào develop/main.
-`docs/Quan_Final_Project.md` có thay đổi dashboard do người dùng để lại trước P5; giữ nguyên,
-không đưa phần diff đó vào commit P5. P5-01 là feature có phạm vi hữu hạn, không phải nhánh phase dài hạn.
+## Lựa chọn kỹ thuật
 
-MD chưa khóa framework và repository chưa có dashboard. Chọn **Flask 3.1.3 + HTML/CSS/JS**:
+Chọn **Flask 3.1.3 + HTML/CSS/JS**:
 Python 3.11 cùng baseline ETL, không cần Node/build frontend, server/API trong cùng process.
 Trino dùng HTTP JSON protocol qua thư viện chuẩn, không thêm driver Iceberg/MinIO.
 Dependencies được pin trong `dashboard/requirements.txt`. Chạy local bằng Flask dev server,
 loopback, không debug; không coi đây là cấu hình hosting công khai.
 
-## Chạy trên dữ liệu P4 hiện có (không seed/backfill)
+## Chạy riêng Flask trên dữ liệu đã có
 
 Từ root repository, giữ nguyên `docker/.env`, project Compose và volumes hiện tại.
-Các service P4 phải đã healthy, đặc biệt Trino ở port 8085. Không chạy lại phần khởi tạo
-nguồn/history trong how_to_run chỉ để mở dashboard.
+Trino phải đã healthy ở cổng 8085. Không cần nạp lại dữ liệu để mở dashboard.
 
 ```bash
-cd /home/hquan07/Desktop/merchantpulse-lakehouse
 # Nếu chưa có venv Python 3.11; bỏ qua lệnh này nếu .venv đã tồn tại đúng phiên bản:
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r dashboard/requirements.txt
-# Chỉ lần đầu áp dụng P5: đọc access-control.properties từ bind mount /etc/trino.
-# Không restart Trino khi batch/query khác đang chạy.
-docker compose --env-file docker/.env -f docker/docker-compose.yml restart trino
-# Chỉ tạo thêm view metadata; không cài lại serving_views.sql của P4.
+# Chỉ cần một lần: tạo view độ mới dữ liệu.
 docker compose --env-file docker/.env -f docker/docker-compose.yml exec -T trino \
   trino --user p4-quality < ddl/trino/dashboard_views.sql
 DASHBOARD_TRINO_URL=http://127.0.0.1:8085 \
@@ -38,7 +29,7 @@ DASHBOARD_TRINO_URL=http://127.0.0.1:8085 \
 Mở <http://127.0.0.1:8090>. `DASHBOARD_TRINO_URL` là cấu hình phía server, đổi port nếu
 `TRINO_PORT` trong `.env` khác mặc định. Browser chỉ tải `/`, `/static/*`, `/api/*` cùng origin;
 CSP `connect-src 'self'` chặn truy cập Trino/storage trực tiếp. Không có credential storage
-trong UI hoặc API response. `Ctrl+C` dừng riêng dashboard, giữ nguyên stack/dữ liệu P4.
+trong UI hoặc API response. `Ctrl+C` dừng riêng dashboard, giữ nguyên stack và dữ liệu.
 
 ### Đăng nhập
 
@@ -229,7 +220,6 @@ bị từ chối. Dữ liệu nguồn và SHA-256 của 668 file SFTP không đ�
 
 Tại preflight này P6 **chưa đạt**: chưa dựng stack/batch trên volume mới do thiếu RAM; các kiểm tra trên
 dữ liệu phát triển không thay cổng đó. Xem [runbook P6 local](../../release/v0.1.0/README.md).
-Bằng chứng local: `/home/hquan07/Desktop/Final_Project/p6_acceptance_20261212/evidence/`.
 Không có profile Compose dashboard riêng; Flask là process server-side như hướng dẫn trên.
 
 ## Ngân sách process dashboard

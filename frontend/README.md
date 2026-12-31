@@ -118,8 +118,8 @@ và giới hạn nằm trong [P10 runbook](../tools/cdc/REALTIME.md).
 
 Tự làm mới trên trình duyệt chỉ đọc snapshot mới nhất. Khi nguồn không có giao dịch
 mới và chưa có giao dịch rời cửa sổ, các chỉ số có thể giữ nguyên dù trạng thái là
-fresh. Để xem số liệu demo thay đổi theo giao dịch thật, dùng `p10_service` liên tục
-hoặc phiên `p10_demo live` hữu hạn trong [P10 runbook](../tools/cdc/REALTIME.md); chế độ
+fresh. Để xem số liệu demo thay đổi theo giao dịch thật, dùng `realtime_service` liên tục
+hoặc phiên `realtime live` hữu hạn trong [P10 runbook](../tools/cdc/REALTIME.md); chế độ
 `watch` chỉ đối soát/publish và không phát thêm payment. Phiên cô lập hiện dùng 5
 payment/lô, cách ít nhất 60 giây, tối đa 300 payment/giờ, có pause/resume/stop; chu kỳ
 đối soát thực có thể lâu hơn một phút. Các tỷ lệ và số đếm trong cửa sổ trượt vẫn có

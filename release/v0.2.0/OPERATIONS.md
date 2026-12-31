@@ -6,8 +6,8 @@ independent. No HA, automated alerts, full-history import, ML or CI/CD is includ
 Version publication and measured acceptance are recorded separately in ACCEPTANCE.md.
 For full batch startup use `up -d` then `tools/acceptance/wait_ready.py` on the generated
 P6 session. Compose `up --wait` may return nonzero for an initialization service that
-has already completed with exit 0; the explicit readiness gate checks all eleven
-healthy services and all four successful one-shots. Preserve the original startup log.
+has already completed with exit 0; the explicit readiness gate checks all twelve
+healthy services and all seven successful one-shots. Preserve the original startup log.
 
 ## Build and independent startup
 
@@ -20,21 +20,20 @@ acceptance/backup. These are version/checksum locks, not bit-for-bit OS package 
 From a clean committed clone, build Spark before Airflow/streaming:
 
 ```bash
-docker build --no-cache -t merchant-spark:3.5.0-py311-v0.2.0 docker/spark
-docker build --no-cache -t merchant-airflow:2.10.0-py311-v0.2.0 docker/airflow
-docker build --no-cache -t merchant-stream:3.5.0-kafka3.4.1-iceberg1.4.3-v0.2.0 docker/streaming
-docker compose --env-file docker/.env -f docker/docker-compose.yml build --no-cache minio mc sftp trino data-generator
+dc() { docker compose --env-file docker/.env -f docker/docker-compose.yml --profile streaming --profile tools "$@"; }
+dc build --no-cache spark-master
+dc build --no-cache airflow-scheduler payment-txn-stream minio mc sftp trino data-generator
 ```
 
 For simultaneous acceptance on the same daemon, use unique output tags and
 `--build-arg SPARK_IMAGE=YOUR_SPARK_TAG` for Airflow/streaming. Do not overwrite
 images used by a retained baseline. P9 `init --images FILE.json` accepts only
-spark/minio/mc overrides for isolated builds. `tools/acceptance/p6.py init` generates
+spark/minio/mc overrides for isolated builds. `tools/acceptance/isolated_stack.py init` generates
 independent batch image tags, loopback ports and credentials as documented for v0.1.0.
 
 Keep `COMPOSE_PROFILES=lakehouse,batch`. Default batch startup has no dependency on
 Kafka, Connect or a stream. For a new batch installation follow
-`release/v0.1.0/README.md`; for a retained baseline use the explicit read-only service
+[docs/how_to_run.md](../../docs/how_to_run.md); for a retained baseline use the explicit read-only service
 resume list in `tools/cdc/README.md`. Never bootstrap/seed an existing installation.
 
 For streaming demo start/stop/replay/reset follow `tools/cdc/README.md`. Resume uses
@@ -58,7 +57,7 @@ The manual release handoff drill executes the actual batch FactMergeJob/YAML on 
 fresh source snapshot in an isolated catalog, using the batch image with no Kafka
 JARs, then resumes streaming and verifies a new event and preserved query ID.
 
-During every demo run, inspect `p9_demo status`, `p9_demo wal`, Kafka end versus
+During every demo run, inspect `demo status`, `demo wal`, Kafka end versus
 committed checkpoint, `P8_BATCH`/`P8_PROGRESS`, container exits/OOM, free disk and RAM.
 Stop source writers and investigate if: parse errors >0; consumer not RUNNING;
 slot missing/invalid; retained WAL >=256 MiB or safe WAL <512 MiB; lag grows across
@@ -88,8 +87,8 @@ python3.11 -m tools.cdc.recovery backup --writers-frozen \
   --session artifacts/p9/demo/session.json --backup artifacts/p9/backup-001
 python3.11 -m tools.cdc.recovery restore --backup artifacts/p9/backup-001 \
   --session artifacts/p9/restored-001/session.json --project merchantpulse_p9_demo_restored_001
-python3.11 -m tools.cdc.p9_demo start --session artifacts/p9/restored-001/session.json
-python3.11 -m tools.cdc.p9_demo trace --session artifacts/p9/restored-001/session.json
+python3.11 -m tools.cdc.demo start --session artifacts/p9/restored-001/session.json
+python3.11 -m tools.cdc.demo trace --session artifacts/p9/restored-001/session.json
 ```
 
 Restore records the backup's code commit and requires identical ETL/schema hashes

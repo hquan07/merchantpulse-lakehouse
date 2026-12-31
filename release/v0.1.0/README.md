@@ -1,5 +1,8 @@
 # MerchantPulse Lakehouse v0.1.0 — batch baseline
 
+> Record of tag `v0.1.0`. Commands below use the file names of that tag; [this table](../README.md#tên-cũ-và-tên-mới)
+> gives the current names. To install the current version, see [docs/how_to_run.md](../../docs/how_to_run.md).
+
 P6 runtime acceptance passed on 12 December 2026 for **2026-10-01 through 2026-11-30 (61 event days)**:
 **920,894 transactions, source amount 339,567,408,000.00 VND**. This amount includes all transaction
 statuses/types; revenue/refund KPIs use their own predicates. See [acceptance record](ACCEPTANCE.md),

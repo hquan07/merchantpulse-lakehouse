@@ -61,8 +61,8 @@ Generator cố ý tạo các tình huống thật để pipeline chứng minh đ
 Nguồn có giao dịch từ 2026-01-01 đến **ngày cắt 2026-11-30**. Master data (merchant, store, account, danh mục) chỉ ở trạng thái cuối
 ngày cắt. Các ngày sau ngày cắt sinh thêm từng ngày bằng `source_simulate_dag` (xem [how_to_run.md](how_to_run.md)).
 
-Nguồn có lịch sử 334 ngày, nhưng lakehouse P4 mới kiểm chứng cửa sổ nhỏ 28–30/11.
-Không suy ra MTD, tăng trưởng hoặc Merchant 360 đã có đủ 30 ngày: kiểm tra `serving.v_batch_coverage` trước khi dùng.
+Nguồn có lịch sử 334 ngày. Đã nạp và đối chiếu đủ cả 334 ngày (xem [trạng thái v1.0](../release/v1.0.0/STATUS.md#334-ngày)).
+Một bản cài có thể mới nạp một phần: kiểm tra `serving.v_batch_coverage` trước khi dùng MTD, tăng trưởng hoặc Merchant 360.
 Merchant 360 tính trên 30 ngày gần nhất từ dữ liệu đã nạp; ngày chưa nạp không phải ngày đã xác nhận không có giao dịch.
 
 ## 4. Đầu ra
@@ -138,5 +138,5 @@ code (`code_etl/shared/business/definitions.py`).
 - Chỉ batch (Phase 1). Không streaming, CDC, dashboard Grafana, đồng bộ Gold về database ứng dụng.
 - Dữ liệu giả lập; các con số trên chỉ có ý nghĩa để kiểm chứng pipeline, không phải số thật của ngân hàng.
 - Gợi ý sản phẩm dựa trên luật và ngưỡng cấu hình trong YAML, không phải mô hình học máy.
-- Có guard khóa/null và gate đối chiếu ba nguồn, SCD2, Gold/serving và PII tại P4; chưa dùng framework bên ngoài.
+- Có guard khóa/null và gate đối chiếu ba nguồn, SCD2, Gold/serving và PII; chưa dùng framework bên ngoài.
 - Lịch sử master trước cutoff là xấp xỉ theo snapshot đầu, không phải bằng chứng point-in-time của các thay đổi đã mất ở nguồn.

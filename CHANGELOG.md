@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — clone and setup
+
+- [docs/how_to_run.md](docs/how_to_run.md) is now the one installation guide, from `git clone` to an open dashboard. It uses the loading tools that passed acceptance. Daily operation moved to [docs/operations.md](docs/operations.md), and the DAG-by-DAG walkthrough to [docs/runbooks/dag_by_dag.md](docs/runbooks/dag_by_dag.md).
+- Files are named after what they do instead of the phase that added them. [release/README.md](release/README.md) maps old names to new ones and says which milestones are tagged. No table, container, volume or Compose project was renamed.
+- Tests check every relative link and heading in the documents, and that no document contains a personal path.
+- Evidence files moved from `tools/cdc` and `frontend` to `release`. Seven superseded Insights records and four internal notes left the repository. The local path in one v0.1.0 evidence file was shortened and its checksum updated.
+
 ## Unreleased — full year of data
 
 Loading all 334 days exposed limits that 61 days did not. Recreate Trino to apply them: `docker compose up -d trino`.
@@ -9,13 +16,13 @@ Loading all 334 days exposed limits that 61 days did not. Recreate Trino to appl
 - Monitoring now follows `daily_pipeline_dag` and every other scheduled DAG. A normal open day no longer raises `BatchCoverageIncomplete`, and `MONITOR_CDC_ENABLED=0` turns off the CDC checks on a stack without CDC.
 - Monitoring passed a 24-hour run on the full-year stack. See the [results and limits](release/v1.0.0/STATUS.md#giám-sát-24-giờ).
 - A busy dashboard no longer makes monitoring alerts end and start again. API probes wait 8 seconds instead of 3, alerts outlast a missed probe by two minutes, and a failed slow probe retries at the next scrape. `SourceProbeFailed` waits 2 minutes instead of 30 seconds, so shorter outages no longer raise it.
-- **The dashboard opens without a login**, for browsers on the same machine only. Set `MP_DASHBOARD_LOGIN=1` to require accounts again.
+- **`./start.sh` requires a login.** Create the first account with `.venv/bin/python -m dashboard.auth add NAME --role operator`. `MP_DASHBOARD_LOGIN=0`, or running Flask directly, opens the dashboard without a login for browsers on the same machine only.
 - The dashboard period filter lists the whole year. It used to stop at the newest 200 periods.
 - `./start.sh batch` and `./start.sh all` now start the Airflow scheduler and DAG processor too. Before, the nightly pipeline stayed off after a reboot until they were started by hand. A run missed while the machine was off starts right away. The batch group now needs about 15.7 GiB of available memory from a full stop, up from 13.1.
 
 ## Unreleased — upgrades
 
-**Existing installations need two new variables and one-time steps; see [upgrade steps](docs/how_to_run.md#nâng-cấp-từ-bản-trước).** Table contents do not change.
+**Existing installations need two new variables and one-time steps; see [upgrade steps](docs/operations.md#nâng-cấp-từ-bản-trước).** Table contents do not change.
 
 - Airflow 3.4.1 replaces 2.10.0. The Airflow image no longer contains packages with known vulnerabilities, and CI now blocks new ones.
 - Spark 3.5.10 with Iceberg 1.7.2. The two move together: newer Spark crashes on older Iceberg.
@@ -44,10 +51,10 @@ Operation.
 - `data_freshness_dag` alerts at 08:00 when Gold is behind.
 - GitHub Actions runs ruff, Python and Spark data tests, DAG imports, pip-audit and the full frontend checks on every pull request.
 
-Security. **Existing installations need new variables in `docker/.env`; see [upgrade steps](docs/how_to_run.md#nâng-cấp-từ-bản-trước).**
+Security. **Existing installations need new variables in `docker/.env`; see [upgrade steps](docs/operations.md#nâng-cấp-từ-bản-trước).**
 
 - All published ports bind to 127.0.0.1. Flask 3.1.3 and Werkzeug 3.1.9.
-- The dashboard requires a login, with viewer and operator roles. Case history records the signed-in user.
+- The dashboard has accounts with viewer and operator roles. Case history records the signed-in user.
 - Trino denies by default and grants access per role. User names are not authenticated yet.
 - Airflow, the Iceberg catalog, ETL and Trino each use their own Postgres or MinIO account. SFTP clients verify a pinned host key.
 

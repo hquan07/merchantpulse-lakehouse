@@ -37,7 +37,7 @@ Từ thư mục gốc, dùng dashboard của [quickstart](../../docs/runbooks/is
 mkdir -p artifacts
 export OUT="$(mktemp -d "$PWD/artifacts/p003.XXXXXX")"
 export DASHBOARD_TRINO_URL=http://127.0.0.1:8085
-.venv/bin/python -m tools.acceptance.p0_payments --output "$OUT/payments.json"
+.venv/bin/python -m tools.acceptance.check_payments --output "$OUT/payments.json"
 .venv/bin/python -m tools.acceptance.check_dashboard --output "$OUT/parity.json"
 .venv/bin/python -m tools.insights.readiness --output "$OUT/readiness.json"
 .venv/bin/python -m tools.insights.verify_runtime --output "$OUT/insights.json"
@@ -50,8 +50,8 @@ cd frontend
 export INSIGHTS_BASE_URL=http://127.0.0.1:28092
 export INSIGHTS_EVIDENCE="$OUT" P10_EVIDENCE="$OUT"
 node tests/insights-complete-live.mjs
-P10_REQUIRE_BATCH=1 node tests/p10-live.mjs
-node tests/p0-acceptance-live.mjs
+P10_REQUIRE_BATCH=1 node tests/realtime-live.mjs
+node tests/batch-cdc-live.mjs
 ```
 
 ## Điều kiện còn mở tại thời điểm kết thúc P0.03
