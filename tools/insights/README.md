@@ -72,51 +72,70 @@ Prediction intervals are omitted because interval calibration has not been estab
 
 ## Run the pipeline
 
-Run from the repository root. The four existing lakehouse storage/query services must
-be available.
-
-**Known limit since the Airflow 3.4 upgrade: this launcher does not work from a new clone.**
-The recorded runs predate that upgrade. Three defaults no longer match the stack:
-
-- The default image `mp-v020-airflow:rc` is an old local build with Airflow 2.10. It cannot import the
-  current DAG, and nothing in this repository builds it. `INSIGHTS_AIRFLOW_IMAGE` selects another image.
-- It reads storage credentials from the catalog container, which no longer has them. Export
-  `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` instead.
-- It expects MinIO on port 19000 and does not pass `INSIGHTS_S3_ENDPOINT` to its container, while the
-  sample `docker/.env` publishes 9000.
-
-The dashboard works without Insights, and shows results that are already published.
-
-The launcher creates an isolated metadata database and logs, caps the container at two
-CPUs and 1,536 MiB and executes two finite DAG runs for acceptance. It does not start
-or modify another project's scheduler.
+Run from the repository root, on the machine that runs the stack. MinIO, the catalog and Trino must be
+running. The Airflow container only has to exist: the launcher takes its image and storage account from there.
 
 ```bash
-python3.11 -m venv .insights-local/venv
-.insights-local/venv/bin/python -m pip install -r tools/insights/requirements.lock
 tools/insights/run_airflow.sh
 ```
 
-The launcher scopes storage credentials from the existing lakehouse catalog to the
-worker environment. It does not print credentials, write them into tracked files or
-send them to the browser. A read-only passwd mapping makes the host UID usable by
-Java/Spark without changing image users or host ownership.
+It publishes to the lakehouse of that stack and activates the new run on the dashboard. `INSIGHTS_P6_SESSION`
+points it at a sealed isolated stack instead, `INSIGHTS_AIRFLOW_IMAGE` at another image.
+
+**Each run uses the newest 61 days**, the window the features, evaluation and memory limits were sized for.
+A longer history in the lakehouse does not change the result.
+
+**The window ends on the newest complete day.** Late payments arrive one day later, so the newest loaded day is
+normally still waiting for them and is left out. If more than that one day is incomplete, `readiness` stops.
+
+To recompute a past window, name its last day. Newer data in the lakehouse is then noted instead of blocking:
+
+```bash
+tools/insights/run_airflow.sh --end 2026-11-30
+```
+
+The first run installs the pinned ML packages into `.insights-local/airflow-venv`, using the Python of the
+Airflow image. The host only needs Python 3.11 to start the launcher.
+
+The launcher creates an isolated metadata database and logs, caps the container at two
+CPUs and 1,536 MiB and executes two finite DAG runs for acceptance. It does not start
+or modify another scheduler. The container joins the stack's Compose network, because the
+catalog hands out the storage address `minio:9000`, which only resolves there.
+
+Storage credentials reach the container as environment variables. The launcher does not
+print them, put them on a command line or write them to a file. A read-only passwd mapping
+makes the host UID usable by Java/Spark without changing image users or host ownership.
 
 Airflow runs `readiness → features → train → evaluate → score → publish → verify`.
 All stages are finite. The DAG allows one active run and one active task with bounded
 retries. The seven tasks were executed successfully twice. Repeating the same input
 and implementation reuses immutable artifacts and the same published run.
 
-Gold's store-daily, POS-reconciliation and Merchant 360 end flags emit matching Dataset
-URIs. The ML DAG consumes all three. Producer definitions were parsed and validated.
-The standalone acceptance uses `dag.test()` with isolated SQLite metadata. A persistent
-scheduler reacting to live Gold Dataset events has not been run. The DAG remains
-paused by default, and no recurring production schedule was enabled.
+## Run after every nightly load
+
+`merchant_insights_dag` runs in the stack's own Airflow and stays paused until you turn it on. Run
+`run_airflow.sh` once first, which installs the ML packages, then:
+
+```bash
+docker compose --env-file docker/.env -f docker/docker-compose.yml exec airflow-scheduler \
+  airflow dags unpause merchant_insights_dag
+```
+
+`daily_pipeline_dag` signals the three Gold assets in its `gold_settled` task, after the day passed its checks and
+only when no further day is waiting. Signalling earlier would let Insights read tables that are still changing.
+Outputs go to `artifacts/insights`.
+
+Turning it on moves the dashboard to the newest window every night. Leave it off to keep a chosen window.
+
+Checked on 2026-12-31 on a copy of the full-year stack: a persistent scheduler reacted to the three asset events and
+finished all seven tasks in 105 seconds. The scheduler container peaked at 1,320 of its 2,000 MiB. The events were
+emitted by hand. A whole night, from the 01:00 load to the new run, has not been observed.
 
 ## Storage, publication and recovery
 
-Outputs stay in ignored `.insights-local/`. `pipeline/acceptance/paths.json` identifies
-the current feature and model directories. Training, evaluation and scoring have
+The launcher writes to the ignored `.insights-local/`, the scheduled DAG to `artifacts/insights`. `paths.json` in
+each output folder identifies the current feature and model directories. A verified run deletes the features of
+older inputs, about 240 MB each; models and published results stay. Training, evaluation and scoring have
 separate artifacts and checksums. Readiness and final verification pin all seven Gold
 tables plus relevant Silver inputs. No source, Bronze, Silver, Gold, CDC offset, slot
 or checkpoint writes are part of these jobs.
@@ -125,8 +144,8 @@ Results use dedicated `lakehouse.ml.insight_results`, `insight_runs` and
 `insight_activations` tables. A finite Spark job writes the result rows in one atomic
 Iceberg append after removing only that unpublished run's previous staging rows.
 Counts and source snapshots are checked before the run manifest and activation are
-committed. Partial results remain invisible through serving views. A project-wide
-publisher lock prevents concurrent local writers. Retry after a manifest/activation
+committed. Partial results remain invisible through serving views. A lock in each output
+folder prevents concurrent writers to it. Do not start the launcher while the scheduled DAG runs. Retry after a manifest/activation
 interruption verifies existing counts and completes the activation without reinserting
 scores. Model rollback changes only the active published run ID.
 
@@ -143,7 +162,7 @@ Direct dashboard reads of ML backing tables and Silver remain denied.
 
 After source changes, old runs become stale, including when dimensions change.
 Scoring a new fingerprint recomputes rolling-window dependencies and publishes a new
-revision. Historical runs and artifacts remain available for audit and rollback.
+revision. Historical runs, models and published results remain available for audit and rollback.
 
 ## Dashboard and verification
 

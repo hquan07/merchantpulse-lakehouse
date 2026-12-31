@@ -211,7 +211,7 @@ Mở [Tổng quan](http://127.0.0.1:8092/overview) và đăng nhập. Lần đ�
 - **Đổi `TRINO_PORT`** thì đặt thêm `DASHBOARD_TRINO_URL=http://127.0.0.1:CỔNG` trước lệnh `./start.sh`.
 - **Chỉ demo trên máy mình**, không cần tài khoản: `MP_DASHBOARD_LOGIN=0 ./start.sh dashboard`.
 - **CDC và giám sát là phần tùy chọn**, có hướng dẫn riêng: [CDC](../tools/cdc/README.md), [giám sát](../tools/monitoring/README.md).
-- **Trang Phân tích merchant chưa có dữ liệu** trên bản cài mới. Công cụ tạo Insights chưa chạy được từ clone mới kể từ khi nâng lên Airflow 3.4, xem [giới hạn hiện tại](../tools/insights/README.md#run-the-pipeline).
+- **Trang Phân tích merchant chưa có dữ liệu** trên bản cài mới. Chạy `tools/insights/run_airflow.sh` khi stack đang mở để tính và công bố, xem [cách chạy](../tools/insights/README.md#run-the-pipeline).
 
 ## Bước tiếp theo
 

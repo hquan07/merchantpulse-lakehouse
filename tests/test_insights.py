@@ -7,17 +7,18 @@ import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from flask import Flask
 
 from dashboard.insights import register
 from dashboard.trino import QueryError
-from tools.insights import publish
+from tools.insights import pipeline, publish
 from tools.insights.anomaly import signals
 from tools.insights.features import build_features
 from tools.insights.incidents import group_incidents
-from tools.insights.readiness import profile
+from tools.insights.readiness import profile, queries, window
 
 
 class AnomalyTests(unittest.TestCase):
@@ -347,8 +348,8 @@ class PublicationTests(unittest.TestCase):
 
 
 class ProfileClient:
-    def __init__(self, mismatches=0):
-        self.mismatches = mismatches
+    def __init__(self, mismatches=0, newest="2026-11-30"):
+        self.mismatches, self.newest = mismatches, newest
 
     def query(self, sql):
         if "$snapshots" in sql:
@@ -357,11 +358,38 @@ class ProfileClient:
             return [dict(mismatched_days=self.mismatches)]
         if "duplicate_keys" in sql:
             return [dict(duplicate_keys=0)]
+        if " newest," in sql:
+            return [dict(oldest="2026-11-30", newest=self.newest, complete="2026-11-30")]
         if "required_ingestion_days" in sql:
             return [dict(data_date="2026-11-30", is_complete=True)]
         if "store_rows" in sql:
             return [dict(data_date="2026-11-30")]
         return [{}]
+
+
+class PipelineTests(unittest.TestCase):
+    def verify(self, active):
+        client = SimpleNamespace(query=lambda sql: [dict(run_id=active, source_matches=True)])
+        with patch("dashboard.trino.Trino", return_value=client), patch("tools.insights.readiness.snapshots") as now:
+            now.return_value = {}
+            pipeline.run("verify", self.root)
+
+    def test_only_a_verified_run_replaces_older_features(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        features, models = self.root / "features", self.root / "models/new"
+        for folder in (features / "old", features / "new", models, self.root / "models/old"):
+            folder.mkdir(parents=True)
+        (self.root / "readiness.json").write_text('{"source_snapshots": {}}')
+        (self.root / "paths.json").write_text(json.dumps(dict(features=str(features / "new"), models=str(models))))
+        (models / "published.json").write_text('{"run_id": "a"}')
+        with self.assertRaises(ValueError):
+            self.verify("b")
+        self.assertTrue((features / "old").exists())
+        self.verify("a")
+        self.assertEqual([p.name for p in features.iterdir()], ["new"])
+        self.assertTrue((self.root / "models/old").exists())
 
 
 class ReadinessTests(unittest.TestCase):
@@ -372,6 +400,29 @@ class ReadinessTests(unittest.TestCase):
 
     def test_matching_data_passes(self):
         self.assertTrue(profile(ProfileClient())["ready"])
+
+    def test_every_daily_check_reads_the_same_window(self):
+        # A year of data exceeds the extraction row budget; an unbounded check would also judge days outside the run.
+        span = "BETWEEN DATE '2026-10-01' AND DATE '2026-11-30'"
+        checks = queries("2026-10-01", "2026-11-30")
+        for name in ("daily", "density", "coverage", "duplicates", "reconciliation"):
+            with self.subTest(name):
+                self.assertEqual(checks[name].count(span), 2 if name == "reconciliation" else 1)
+
+    def test_window_ends_on_the_newest_complete_day(self):
+        year = dict(oldest="2026-01-01", newest="2026-12-27", complete="2026-12-26")
+        self.assertEqual([str(d) for d in window(year)], ["2026-10-27", "2026-12-26", "2026-12-27"])
+        self.assertEqual([str(d) for d in window(year, "2026-11-30")][:2], ["2026-10-01", "2026-11-30"])
+        self.assertEqual(str(window(dict(year, oldest="2026-12-20"))[0]), "2026-12-20")
+        for bounds, end in ((year, "2026-12-28"), (year, "2025-12-31"), (dict(year, complete=None), None)):
+            with self.subTest(end), self.assertRaises(ValueError):
+                window(bounds, end)
+
+    def test_only_the_newest_day_may_wait_for_late_payments(self):
+        self.assertTrue(profile(ProfileClient(newest="2026-12-01"))["ready"])
+        behind = ProfileClient(newest="2026-12-02")
+        self.assertFalse(profile(behind)["gates"]["only_newest_day_pending"])
+        self.assertTrue(profile(behind, "2026-11-30")["ready"])
 
 
 if __name__ == "__main__":

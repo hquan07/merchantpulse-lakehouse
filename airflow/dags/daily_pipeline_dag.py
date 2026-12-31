@@ -75,6 +75,18 @@ def freshness(day: str) -> None:
     require_fresh(day)
 
 
+def gold_settled(day: str) -> None:
+    """Báo cho merchant_insights_dag. Còn ngày phải bắt kịp thì bỏ qua, vì run kế tiếp sắp ghi tiếp Gold."""
+    from datetime import date
+
+    from airflow.sdk.exceptions import AirflowSkipException
+
+    from code_etl.ops.freshness import yesterday
+
+    if date.fromisoformat(day) < yesterday():
+        raise AirflowSkipException("Còn ngày phải bắt kịp")
+
+
 def finish(day: str, run_id: str) -> bool:
     """Đánh dấu ngày đã xong; True nếu còn ngày phải bắt kịp."""
     from datetime import date
@@ -120,8 +132,7 @@ with DAG(
     planned >> source >> fetch
 
     # Mỗi nhóm là một spark-submit; khởi động Spark tốn nhiều thời gian hơn tính một bảng nhỏ
-    sparks = {name: make_spark_group(f"spark_{name}", specs, DAG_ID, DAY, outlets=insight_assets(specs))
-              for name, specs in GROUPS.items()}
+    sparks = {name: make_spark_group(f"spark_{name}", specs, DAG_ID, DAY) for name, specs in GROUPS.items()}
     owner = {spec.table_id: name for name, specs in GROUPS.items() for spec in specs}
     for name, specs in GROUPS.items():
         (fetch if name == "switch" else source) >> sparks[name]
@@ -143,3 +154,8 @@ with DAG(
     )
     next_day = TriggerDagRunOperator(task_id="next_day", trigger_dag_id=DAG_ID)
     list(sparks.values()) >> checked >> fresh >> finished >> next_day
+    # Insights đọc nhiều bảng Gold cùng lúc và dừng nếu có bảng đổi giữa chừng, nên chỉ báo khi cả ngày đã xong
+    fresh >> PythonOperator(
+        task_id="gold_settled", python_callable=gold_settled, op_kwargs={"day": DAY},
+        outlets=insight_assets([spec for specs in GROUPS.values() for spec in specs]),
+    )

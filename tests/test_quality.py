@@ -62,6 +62,14 @@ class QualityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SCHEMA"):
                 require_quality(self.client, self.feature, "run", self.directory)
 
+    def test_newer_data_blocks_unless_the_last_day_was_requested(self):
+        self.data[self.sql["FRESHNESS"][2]] = [dict(day_key=self.day, n=1)]
+        for requested, level in ((None, "BLOCK"), (self.day, "WARN")):
+            with self.subTest(level), patch("tools.quality.gate.snapshots", return_value=self.sources):
+                report = assess(self.client, dict(self.feature, requested_end=requested), "run", self.directory)
+                self.assertEqual(report["checks"]["FRESHNESS"], dict(level=level, counts={self.day: 1}))
+                self.assertEqual(report["allowed"], level == "WARN")
+
     def test_failure_does_not_log_query_text_or_exception(self):
         self.client.query.side_effect = RuntimeError("PII_SENTINEL")
         with self.assertRaises(RuntimeError):

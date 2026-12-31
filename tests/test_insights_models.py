@@ -3,11 +3,13 @@
 import importlib.util
 import unittest
 from datetime import date, timedelta
+from unittest.mock import patch
 
 if importlib.util.find_spec("numpy") is None:
     raise unittest.SkipTest("Run model tests with the isolated ML environment")
 import numpy as np
 
+from tools.insights import forecast
 from tools.insights.autoencoder import fit
 from tools.insights.forecast import errors, evaluate_series, predict
 
@@ -23,6 +25,16 @@ class ForecastTests(unittest.TestCase):
         values = np.arange(28, dtype=float)
         np.testing.assert_array_equal(predict(values, "seasonal_naive"), values[-7:])
         self.assertIsNone(errors(np.zeros(7), np.ones(7))["wape"])
+
+    def test_trains_on_the_days_of_the_run_only(self):
+        manifest = dict(
+            source_snapshots={"gold.rpt_store_daily": [dict(snapshot_id="7")]},
+            data_start="2026-10-01",
+            data_end="2026-11-30",
+        )
+        with patch.object(forecast, "stream_query", return_value=[]) as query:
+            forecast.run(manifest)
+        self.assertIn("txn_date BETWEEN DATE '2026-10-01' AND DATE '2026-11-30'", query.call_args.args[0])
 
     def test_exact_weekly_series(self):
         values = np.tile([10, 20, 30, 40, 50, 60, 70], 9)[:61]

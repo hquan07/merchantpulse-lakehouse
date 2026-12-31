@@ -10,7 +10,7 @@
 | Nạp batch mới | Profile `lakehouse,batch` đầy đủ. Kiểm tra riêng job khởi tạo và scheduler trước khi nạp. |
 | Xem CDC đã công bố | Catalog, MinIO, REST và Trino của phiên P10. Để có snapshot mới cần thêm nguồn, Kafka, Connect, consumer và publisher. |
 | Chạy model offline | Python 3.11 và môi trường ML riêng |
-| Chạy DAG nghiệm thu Insights | Dịch vụ đọc batch, quyền publish đúng đích, image Airflow và tài nguyên cho job hữu hạn. Xem [giới hạn launcher](runbooks/isolated_stack.md#insights). |
+| Chạy DAG nghiệm thu Insights | MinIO, catalog và Trino đang chạy, container Airflow đã được tạo. Xem [cách chạy](../tools/insights/README.md#run-the-pipeline). |
 
 ## Compose chính
 

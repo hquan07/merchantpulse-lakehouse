@@ -201,6 +201,7 @@ def main():
             feature_version=VERSION,
             data_start=report["data"]["daily"][0]["data_date"],
             data_end=report["data"]["daily"][-1]["data_date"],
+            requested_end=report["requested_end"],
             input_fingerprint=fingerprint,
             source_snapshots=report["source_snapshots"],
             evaluation_mode="reconstructed_history",

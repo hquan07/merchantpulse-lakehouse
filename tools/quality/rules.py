@@ -22,7 +22,8 @@ def compatible(candidate):
     )
 
 
-def rules(start, end):
+def rules(start, end, requested_end=False):
+    """`requested_end`: someone chose the last day, so newer data is expected and only noted."""
     first, last = date.fromisoformat(start), date.fromisoformat(end)
     if not 0 <= (last - first).days < 366:
         raise ValueError("Expected 1–366 event days")
@@ -50,11 +51,13 @@ def rules(start, end):
         LEFT JOIN lakehouse.serving.v_batch_coverage c ON d=c.period_start AND c.period_type='D'
         GROUP BY d HAVING count(c.period_start)<>1 OR NOT coalesce(bool_and(c.is_complete),false)""",
         ),
+        # The newest day may be left out while it waits for its late payments. COVERAGE vouches for the last one.
         "FRESHNESS": (
-            "BLOCK",
+            "WARN" if requested_end else "BLOCK",
             "Batch",
             f"""SELECT DATE '{last}' day_key,1 n
-        WHERE (SELECT max(txn_date) FROM {gold}) IS DISTINCT FROM DATE '{last}'""",
+        WHERE NOT coalesce((SELECT max(txn_date) FROM {gold})
+        BETWEEN DATE '{last}' AND date_add('day',1,DATE '{last}'),false)""",
         ),
         "PAYMENT": (
             "BLOCK",

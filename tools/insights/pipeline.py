@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -29,7 +30,8 @@ def run(stage, root):
         )
 
     if stage == "readiness":
-        command("readiness", "--output", readiness)
+        end = os.getenv("INSIGHTS_END")
+        command("readiness", "--output", readiness, *(["--end", end] if end else []))
     elif stage == "features":
         command("features", "--readiness", readiness, "--output", root / "features")
         from tools.insights.features import VERSION, export_sql
@@ -72,6 +74,10 @@ def run(stage, root):
             actual = q.query("SELECT run_id,source_matches FROM lakehouse.serving.v_insights_runs WHERE is_active")
             if len(actual) != 1 or actual[0]["run_id"] != published["run_id"] or not actual[0]["source_matches"]:
                 raise ValueError("Active serving run verification failed")
+            # About 240 MB per input, and a scheduled run adds one every night. Models and published results stay.
+            for old in Path(paths["features"]).parent.iterdir():
+                if old.name != Path(paths["features"]).name:
+                    shutil.rmtree(old)
     print(json.dumps(dict(stage=stage, status="success")))
 
 

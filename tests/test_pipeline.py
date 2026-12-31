@@ -202,6 +202,20 @@ class DagStructure(unittest.TestCase):
         published = {asset.uri for task in self.daily.tasks for asset in task.outlets}
         self.assertEqual(published, {f"merchantpulse://gold/{table}" for table in
                                      ("rpt_store_daily", "rpt_pos_recon_daily", "mart_merchant_360")})
+        # One signal after every table is written and checked: Insights stops when an input changes under it.
+        self.assertEqual([t.task_id for t in self.daily.tasks if t.outlets], ["gold_settled"])
+        self.assertIn("freshness", self.daily.get_task("gold_settled").upstream_task_ids)
+
+    def test_insights_waits_until_the_pipeline_has_caught_up(self):
+        from unittest.mock import patch
+
+        from airflow.sdk.exceptions import AirflowSkipException
+
+        settled = self.daily.get_task("gold_settled").python_callable
+        with patch("code_etl.ops.freshness.yesterday", return_value=date(2026, 12, 2)):
+            settled("2026-12-02")
+            with self.assertRaises(AirflowSkipException):
+                settled("2026-12-01")
 
     def test_group_failure_flags_only_unfinished_tables(self):
         from unittest.mock import MagicMock, patch

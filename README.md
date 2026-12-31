@@ -200,7 +200,7 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 - Lịch tự động đã chạy nhiều ngày dữ liệu liên tiếp trong một buổi và một đêm thật, chưa qua nhiều đêm. [Tiêu chí v1.0 còn thiếu](release/v1.0.0/STATUS.md).
 - CDC được đo trên 45 giao dịch trong phiên riêng. Trung vị từ trước lúc tạo giao dịch đến trình duyệt là 43,09 giây, với mẫu nhỏ và có mốc đếm được quan sát gộp.
 - Đã nạp đủ 334 ngày trên một stack, chưa chạy lại từ clone sạch.
-- Insights chưa tạo lại được từ clone mới kể từ khi nâng lên Airflow 3.4. [Chi tiết](tools/insights/README.md#run-the-pipeline).
+- Insights theo lịch hằng đêm đã thử với scheduler thật trên bản sao dữ liệu, chưa quan sát trọn một đêm. Mặc định DAG này tắt. [Chi tiết](tools/insights/README.md#run-after-every-nightly-load).
 - Lịch sử master trước snapshot chưa được xác minh. Benchmark 10 triệu dòng dùng workload rút gọn, chưa đại diện toàn bộ pipeline.
 - Hướng tiếp theo là để lịch chạy nhiều đêm, chạy tải dài hơn, kiểm tra CDC nhiều partition và tối ưu MERGE với tập thay đổi nhỏ.
 

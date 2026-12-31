@@ -8,6 +8,16 @@
 - Tests check every relative link and heading in the documents, every sample secret, and that no document contains a personal path.
 - Evidence files moved from `tools/cdc` and `frontend` to `release`. Seven superseded Insights records and four internal notes left the repository. The local path in one v0.1.0 evidence file was shortened and its checksum updated.
 
+## Unreleased — Insights on the current stack
+
+`tools/insights/run_airflow.sh` works again. It had stopped when Airflow 3.4 and Lakekeeper arrived, and when the lakehouse grew to a full year.
+
+- The launcher takes its image and storage account from the stack's own Airflow container and joins its Compose network, so it needs no port, image or credential settings.
+- Each run uses the newest 61 complete days. A full year exceeded the extraction limit, and the newest day, which waits for its late payments, used to block every run on a stack that loads nightly. `--end` recomputes a past window.
+- `merchant_insights_dag` runs in the stack's own scheduler. `daily_pipeline_dag` now signals Insights once, after the day passed its checks, instead of while later tables were still being written. The DAG stays paused by default.
+- The CDC source trial (`tools.cdc.realtime airflow`) uses the current Airflow image, and its repeated batch is a real retry again.
+- The ML packages are installed with the Python of the Airflow image, in `.insights-local/airflow-venv`. `INSIGHTS_ENVIRONMENT`, `INSIGHTS_S3_ENDPOINT` for the launcher and its fixed ports are gone.
+
 ## Unreleased — full year of data
 
 Loading all 334 days exposed limits that 61 days did not. Recreate Trino to apply them: `docker compose up -d trino`.
