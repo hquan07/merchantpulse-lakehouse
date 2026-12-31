@@ -73,11 +73,23 @@ Prediction intervals are omitted because interval calibration has not been estab
 ## Run the pipeline
 
 Run from the repository root. The four existing lakehouse storage/query services must
-be available. The launcher uses the local `mp-v020-airflow:rc` image, which includes
-Airflow 3.4, Spark 3.5 and Iceberg dependencies. Override `INSIGHTS_AIRFLOW_IMAGE` to use
-an equivalent built image. It creates an isolated metadata database and logs, caps the
-container at two CPUs and 1,536 MiB and executes two finite DAG runs for acceptance.
-It does not start or modify another project's scheduler.
+be available.
+
+**Known limit since the Airflow 3.4 upgrade: this launcher does not work from a new clone.**
+The recorded runs predate that upgrade. Three defaults no longer match the stack:
+
+- The default image `mp-v020-airflow:rc` is an old local build with Airflow 2.10. It cannot import the
+  current DAG, and nothing in this repository builds it. `INSIGHTS_AIRFLOW_IMAGE` selects another image.
+- It reads storage credentials from the catalog container, which no longer has them. Export
+  `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` instead.
+- It expects MinIO on port 19000 and does not pass `INSIGHTS_S3_ENDPOINT` to its container, while the
+  sample `docker/.env` publishes 9000.
+
+The dashboard works without Insights, and shows results that are already published.
+
+The launcher creates an isolated metadata database and logs, caps the container at two
+CPUs and 1,536 MiB and executes two finite DAG runs for acceptance. It does not start
+or modify another project's scheduler.
 
 ```bash
 python3.11 -m venv .insights-local/venv

@@ -700,7 +700,7 @@ services:
     environment:
       <<: [*tz, *minio-env]
     command: ["/opt/spark/bin/spark-submit", "--master", "local[1]", "--driver-memory", "768m",
-              "/opt/project/code_etl/streaming/payment_txn.py", "--config", "/opt/project/docker/streaming/p8.json"]
+              "/opt/project/code_etl/streaming/payment_txn.py", "--config", "/opt/project/docker/streaming/consumer.json"]
     volumes:
       - ..:/opt/project:ro
       - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro

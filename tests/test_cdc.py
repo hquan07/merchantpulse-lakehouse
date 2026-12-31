@@ -257,7 +257,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class P8Contracts(unittest.TestCase):
     def setUp(self):
-        self.fixture = json.loads((ROOT / "tests/p7_payment.json").read_text())
+        self.fixture = json.loads((ROOT / "tests/cdc_payment_event.json").read_text())
 
     def parse(self, value=None, key=None):
         return parse_event(
@@ -331,7 +331,7 @@ class P8Contracts(unittest.TestCase):
             boundary(cutover)
 
     def test_gold_and_batch_bronze_cannot_be_sink_targets(self):
-        cfg = json.loads((ROOT / "docker/streaming/p8.json").read_text())
+        cfg = json.loads((ROOT / "docker/streaming/consumer.json").read_text())
         validate_targets(cfg)
         for field, value in [
             ("fact", "lakehouse.gold.rpt_store_daily"),

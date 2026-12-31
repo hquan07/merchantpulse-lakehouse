@@ -2,7 +2,7 @@
 
 **Đạt các kiểm tra bổ sung trong phạm vi bên dưới. Chưa phát hành v0.3.0.**
 
-Ứng dụng được kiểm tra tại `cf67e49208e549c2ea06f673369746c56072dc03` trong clone sạch. Các công cụ đọc bằng chứng và fixture sự kiện trùng của PR này được chạy riêng. Dữ liệu synthetic, máy đơn 22 GiB RAM, mẫu RAM khả dụng thấp nhất trong lúc theo dõi các DAG là 5,33 GiB, múi giờ nghiệp vụ Asia/Ho_Chi_Minh. Xem [bằng chứng đã lược bỏ dữ liệu thô](evidence/p0-04.json), [quickstart](QUICKSTART.md) và [đợt trước](ACCEPTANCE.md).
+Ứng dụng được kiểm tra tại `cf67e49208e549c2ea06f673369746c56072dc03` trong clone sạch. Các công cụ đọc bằng chứng và fixture sự kiện trùng của PR này được chạy riêng. Dữ liệu synthetic, máy đơn 22 GiB RAM, mẫu RAM khả dụng thấp nhất trong lúc theo dõi các DAG là 5,33 GiB, múi giờ nghiệp vụ Asia/Ho_Chi_Minh. Xem [bằng chứng đã lược bỏ dữ liệu thô](evidence/p0-04.json), [quickstart](../../docs/runbooks/isolated_stack.md) và [đợt trước](ACCEPTANCE.md).
 
 ## Kết quả runtime
 
@@ -25,7 +25,7 @@
 
 **Giới hạn ngày cuối.** Seed từ 01/01 đến 30/11 có 3.976.919 giao dịch. Bootstrap 29–30/11 nạp thêm ngày biên 28/11. Ngày 30/11 có 49 PAYMENT thành công và 6 thất bại được tạo trong ngày 01/12. Doanh thu serving 5.318.612.000 đồng thấp hơn nguồn 5.339.832.000 đồng đúng 21.220.000 đồng. Đây là phần đến muộn chưa được nạp. Không dùng cửa sổ này để kết luận đủ tháng.
 
-Xem [kiểm tra bổ sung P0.04](P0-04-FOLLOWUP.md) để biết kết quả chẩn đoán CDC và xác minh Dataset bằng DAG Gold thật.
+Xem [kiểm tra bổ sung P0.04](INTEGRATION_FOLLOWUP.md) để biết kết quả chẩn đoán CDC và xác minh Dataset bằng DAG Gold thật.
 
 ## Giới hạn nghiệm thu
 
@@ -62,16 +62,16 @@ Chạy lại [các bước chỉ đọc của P0.03](ACCEPTANCE.md#chạy-lại-
 
 ### Batch
 
-Dùng [quickstart C](QUICKSTART.md#c-batch-mới) đến hết `bootstrap`. Phiên này dùng offset 30000 và Trino 38085. Đọc `evidence/readiness.json`, `evidence/pipeline_observations.jsonl` trong phiên và `artifacts/p4/manual__p6_window_first/quality.json` trong clone. Kiểm tra các so sánh theo chi tiết giao dịch, Oracle, file Switch, POS, khoá, rollup và serving. So với nguồn tại thời điểm seed và sau bootstrap.
+Dùng [hướng dẫn stack cô lập](../../docs/runbooks/isolated_stack.md#batch) đến hết `bootstrap`. Phiên này dùng offset 30000 và Trino 38085. Đọc `evidence/readiness.json`, `evidence/pipeline_observations.jsonl` trong phiên và `artifacts/p4/manual__p6_window_first/quality.json` trong clone. Kiểm tra các so sánh theo chi tiết giao dịch, Oracle, file Switch, POS, khoá, rollup và serving. So với nguồn tại thời điểm seed và sau bootstrap.
 
 ### CDC
 
-Dùng một phiên mới theo [P10](../../tools/cdc/P10.md). Sau khi tạo 5 dòng với run ID `p10_first` và publish, chạy `python3.11 -m tools.cdc.p10_acceptance --session "$SESSION" --projection-only`. Dùng file `p10-projection-acceptance.json` làm `MUTATIONS`. Cờ mới dừng tại cùng điểm với đoạn [kịch bản P10](../../tools/cdc/accept_realtime.py) đã chạy trên ứng viên. Chạy `tests/p10-live.mjs` trong frontend ở trạng thái fresh. Không thêm giao dịch, publish lại rồi lưu báo cáo browser thứ hai trong thư mục khác. Cả hai lần phải giữ nguyên tập PAYMENT trong cửa sổ 15 phút.
+Dùng một phiên mới theo [P10](../../tools/cdc/REALTIME.md). Sau khi tạo 5 dòng với run ID `p10_first` và publish, chạy `python3.11 -m tools.cdc.accept_realtime --session "$SESSION" --projection-only`. Dùng file `p10-projection-acceptance.json` làm `MUTATIONS`. Cờ mới dừng tại cùng điểm với đoạn [kịch bản P10](../../tools/cdc/accept_realtime.py) đã chạy trên ứng viên. Chạy `tests/realtime-live.mjs` trong frontend ở trạng thái fresh. Không thêm giao dịch, publish lại rồi lưu báo cáo browser thứ hai trong thư mục khác. Cả hai lần phải giữ nguyên tập PAYMENT trong cửa sổ 15 phút.
 
 Chạy từ thư mục gốc. Truyền đúng trace ứng với lần mutation và proof ứng với lần idle. File gốc chỉ giữ local vì chứa định danh phiên. Công cụ kiểm tra dùng khoảng thời gian trái đóng, phải mở và Decimal.
 
 ```bash
-python3.11 -m tools.acceptance.p0_cdc "$MUTATIONS" "$TRACE" "$IDLE_PROOF" "$FIRST_BROWSER" "$IDLE_BROWSER"
+python3.11 -m tools.acceptance.check_cdc_publications "$MUTATIONS" "$TRACE" "$IDLE_PROOF" "$FIRST_BROWSER" "$IDLE_BROWSER"
 ```
 
 Kiểm tra thêm cùng payload Debezium tại hai offset khác nhau rồi gửi lại nguyên micro-batch. Dùng image Spark của phiên batch, mount mã nguồn chỉ đọc và warehouse Hadoop tạm riêng.
@@ -79,7 +79,7 @@ Kiểm tra thêm cùng payload Debezium tại hai offset khác nhau rồi gửi 
 ```bash
 docker run --rm --network none --hostname localhost --memory 1536m --cpus 2 \
   --entrypoint /opt/spark/bin/spark-submit -w /tmp -e SPARK_LOCAL_IP=127.0.0.1 \
-  -v "$PWD:/opt/project:ro" "${SPARK_IMAGE:?}" --driver-memory 640m /opt/project/tools/acceptance/p0_duplicate.py
+  -v "$PWD:/opt/project:ro" "${SPARK_IMAGE:?}" --driver-memory 640m /opt/project/tools/acceptance/check_cdc_duplicates.py
 ```
 
 ### Scheduler và publish
@@ -90,6 +90,6 @@ docker run --rm --network none --hostname localhost --memory 1536m --cpus 2 \
 4. Đối chiếu metadata với Trino ở chế độ chỉ đọc. Kiểm tra log publish của hai lượt có cùng run ID và lần lượt trả `PUBLISHED`, `already_published`.
 
 ```bash
-python3.11 -m tools.acceptance.p0_scheduler "$AIRFLOW_HOME/airflow.db" "$PUBLISHED_JSON" --url "$DASHBOARD_TRINO_URL"
+python3.11 -m tools.acceptance.check_scheduler "$AIRFLOW_HOME/airflow.db" "$PUBLISHED_JSON" --url "$DASHBOARD_TRINO_URL"
 python3.11 -m unittest discover -s tests -p test_acceptance.py
 ```

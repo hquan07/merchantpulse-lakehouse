@@ -19,7 +19,7 @@ from tools.cdc.realtime import live, publish
 from tools.cdc.realtime_progress import trace
 from tools.cdc.realtime_service import atomic, control, cycle, lock, read, start, validate, worker
 
-FIXTURE = Path(__file__).parent / "p7_payment.json"
+FIXTURE = Path(__file__).parent / "cdc_payment_event.json"
 
 
 def record(offset, lsn, *, op="c", amount=12345, status="SUCCESS", timestamp=None):

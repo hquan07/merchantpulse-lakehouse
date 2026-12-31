@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-from p6 import CLONE, ROOT, SESSION, require_session
+from isolated_stack import CLONE, ROOT, SESSION, require_session
 
 require_session()
 from pipeline import sql  # noqa: E402 - pipeline reads the session validated above

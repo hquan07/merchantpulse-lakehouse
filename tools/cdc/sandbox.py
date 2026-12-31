@@ -197,7 +197,7 @@ class Demo:
                 self.out / "reconciliation.json",
                 {"passed": True, "cutover_sha256": digest(cutover), "scope": "isolated empty source/Silver"},
             )
-            cfg = json.loads((ROOT / "docker/streaming/p8.json").read_text())
+            cfg = json.loads((ROOT / "docker/streaming/consumer.json").read_text())
             cfg.update(
                 cutover="/evidence/cutover.json",
                 reconciliation="/evidence/reconciliation.json",

@@ -1,5 +1,7 @@
 # Streaming release acceptance — 13 December 2026
 
+> Record of tag `v0.2.0`. Commands and paths use the names of that tag; see the [current names](../README.md#tên-cũ-và-tên-mới).
+
 **Manual gates passed for the local single-host demo.** Test code ends at
 `ba0799cd1e10136e980e0aa2dcb5fcf4acc6ea74`; the independent cold batch run used
 `72c074be7095869c7bbb70c888b20e079813d701`. Later changes normalize the trace
@@ -30,10 +32,9 @@ release commits; no tag is created before the release is merged into main.
 
 Evidence summary and checksums are in `evidence/`. Raw reports/logs, manifests,
 archives and row-level traces remain under ignored `artifacts/release/` and
-`artifacts/p9/` in the acceptance checkout:
-`/home/hquan07/Desktop/Final_Project/merchantpulse-v020-remediation-20261213`.
-Fresh batch evidence is retained separately at
-`/home/hquan07/Desktop/Final_Project/v020-batch3-session-20261213/evidence/`.
+`artifacts/p9/` in the acceptance checkout
+(`merchantpulse-v020-remediation-20261213`). Fresh batch evidence is retained separately in
+`v020-batch3-session-20261213/evidence/`. Both folders exist only on the acceptance machine.
 No generated source data, checkpoint, archive, volume or credential is committed.
 
 The original v0.1.0 annotated object remains `d49f946cacba72b4cce21504c4b43f8df3764053`,

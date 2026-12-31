@@ -5,7 +5,7 @@ MinIO. Tiếp quản nghĩa là đăng ký đúng file đó của từng bảng 
 tạo lại từ định nghĩa hiện hành trong file cũ, vì Lakekeeper chưa đăng ký được view có sẵn. Chỉ khi mọi bảng và view đã
 đúng thì `iceberg_tables` mới đổi tên thành `iceberg_tables_migrated`, nên dừng giữa chừng thì lần sau làm tiếp.
 
-Quay lại catalog cũ chỉ an toàn khi chưa có bảng nào được ghi qua Lakekeeper: xem docs/how_to_run.md.
+Quay lại catalog cũ chỉ an toàn khi chưa có bảng nào được ghi qua Lakekeeper: xem docs/operations.md.
 """
 from __future__ import annotations
 

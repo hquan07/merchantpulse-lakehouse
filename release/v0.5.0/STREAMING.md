@@ -70,22 +70,22 @@ cầu sạch nhằm niêm phong tài nguyên; không tạo commit để vượt 
 Session đặt dưới `artifacts/p9/`, namespace project mới có tiền tố P9.
 
 ```bash
-python3.11 -m tools.cdc.p9_demo init \
+python3.11 -m tools.cdc.demo init \
   --session artifacts/p9/p1b/session.json --project merchantpulse_p9_demo_p1b
 # Áp dụng candidate P1-B và lưu manifest file ở thời điểm này.
-python3.11 -m tools.cdc.p9_demo start --session artifacts/p9/p1b/session.json
-python3.11 -m tools.cdc.p1b_acceptance --session artifacts/p9/p1b/session.json
-python3.11 -m tools.cdc.p1b_retry_acceptance \
+python3.11 -m tools.cdc.demo start --session artifacts/p9/p1b/session.json
+python3.11 -m tools.cdc.accept_live_snapshot --session artifacts/p9/p1b/session.json
+python3.11 -m tools.cdc.accept_live_retry \
   --session artifacts/p9/p1b/session.json --scenario cutoff_retry
-python3.11 -m tools.cdc.p9_demo stop --session artifacts/p9/p1b/session.json
+python3.11 -m tools.cdc.demo stop --session artifacts/p9/p1b/session.json
 ```
 
-`p1b_acceptance` chỉ nhận session mới có nguồn payment rỗng. Nó dùng generator
+`accept_live_snapshot` chỉ nhận session mới có nguồn payment rỗng. Nó dùng generator
 hiện có với finite budget, rate interval và token ownership. Sáu chu kỳ lần lượt
 5/5/5/10/10/10 insert, nghỉ ít nhất 11 giây, đồng thời update/delete đúng ID test.
 Không thay đổi guard để tăng tải. `p1b_inspect.py` chạy bằng `Demo.spark` đọc lại
 snapshot serving đầu tiên để so với SQL độc lập trên snapshot Silver/cutoff đó.
-Sau đó chạy `python3.11 -m tools.cdc.p1b_latency --evidence-dir <session-folder>`.
+Sau đó chạy `python3.11 -m tools.cdc.live_snapshot_latency --evidence-dir <session-folder>`.
 Retry acceptance cố ý lỗi sau commit experimental và trước checkpoint ack,
 rồi khởi động lại cùng checkpoint. Công cụ giữ nguyên dữ liệu và volume.
 
@@ -163,25 +163,25 @@ terminal riêng. Chờ consumer có metadata checkpoint, sau đó chờ worker t
 
 ```bash
 session=artifacts/p9/live/session.json
-python3.11 -m tools.cdc.p9_demo init --session "$session" --project merchantpulse_p9_demo_p1blive_new
-python3.11 -m tools.cdc.p9_demo start --session "$session"
-python3.11 -m tools.cdc.p1b_live --session "$session" --action prepare
-python3.11 -m tools.cdc.p1b_live --session "$session" --action worker
-python3.11 -m tools.cdc.p10_trino --session "$session" --p1b
+python3.11 -m tools.cdc.demo init --session "$session" --project merchantpulse_p9_demo_p1blive_new
+python3.11 -m tools.cdc.demo start --session "$session"
+python3.11 -m tools.cdc.live_snapshot --session "$session" --action prepare
+python3.11 -m tools.cdc.live_snapshot --session "$session" --action worker
+python3.11 -m tools.cdc.realtime_views --session "$session" --p1b
 DASHBOARD_REALTIME_TRINO_URL=http://127.0.0.1:28485 DASHBOARD_REALTIME_STALE_AFTER_SECONDS=75 \
   python -m flask --app dashboard.app run --host 127.0.0.1 --port 28490
 (cd frontend && API_INTERNAL_URL=http://127.0.0.1:28490 node_modules/.bin/next dev --webpack -H 127.0.0.1 -p 28492)
-node tools/cdc/p1b_browser.cjs artifacts/browser.jsonl
-python3.11 -m tools.cdc.p1b_live --session "$session" --action backlog --cycles 17 > artifacts/backlog.jsonl
-python3.11 -m tools.cdc.p1b_live --session "$session" --prefix steady --cycles 8 > artifacts/source.log
-python3.11 -m tools.cdc.p1b_verify_live --session "$session"
-python3.11 -m tools.cdc.p1b_live_report artifacts --prefix steady --output artifacts/live-report.json
+node tools/cdc/live_snapshot_browser.cjs artifacts/browser.jsonl
+python3.11 -m tools.cdc.live_snapshot --session "$session" --action backlog --cycles 17 > artifacts/backlog.jsonl
+python3.11 -m tools.cdc.live_snapshot --session "$session" --prefix steady --cycles 8 > artifacts/source.log
+python3.11 -m tools.cdc.accept_live_parity --session "$session"
+python3.11 -m tools.cdc.live_snapshot_report artifacts --prefix steady --output artifacts/live-report.json
 ```
 
 Đợi ít nhất 75 giây và một chu kỳ refresh để thấy stale khi producer đã kết thúc.
 Để quan sát nguồn idle dài hơn, chạy `--action observe` sau khi producer nhả lock.
 Dừng observer và worker bằng `--action stop-worker`. Dừng Flask/Next riêng bằng
-Ctrl+C, dừng container Trino đúng project và chạy `p9_demo stop` với cùng session.
+Ctrl+C, dừng container Trino đúng project và chạy `demo stop` với cùng session.
 Chỉ dùng một producer cho phép đo insert-only, với tổng số dòng nằm trong guard.
 
 ### Kết quả end-to-end ngày 20/12/2026
@@ -215,6 +215,7 @@ vượt số dòng của từng đợt insert. UI hiện trực tiếp 3 trong 8
 Tổng tiền từng snapshot được kiểm tra lại bằng giá trị xác định của generator.
 Cỡ mẫu nhỏ và thời gian khởi động ảnh hưởng mạnh tới đuôi phân phối.
 
+[Lần đo trước, theo từng đợt phát có tạm dừng nguồn](evidence/p1-b.json) được giữ để so sánh.
 [Timeline và kết quả đối soát](evidence/p1-b-live.json) lưu các lần đọc nguồn,
 Kafka timestamp cuối prefix, commit Bronze/Silver/serving và thời điểm quan sát
 API/UI. Bộ kiểm thử gồm 164 host test đạt, 2 skip và 6 test Spark P4 đạt.

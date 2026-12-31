@@ -8,7 +8,7 @@ independent; Gold/dashboard are still refreshed by batch.
 - [Build, writer handoff, monitoring, backup/recovery and maintenance](OPERATIONS.md)
 - [Checksummed acceptance summary](evidence/acceptance.json), [SHA256SUMS](evidence/SHA256SUMS)
 - [Demo start/stop/trace/replay/reset](../../tools/cdc/README.md)
-- [P8 data/ordering contract](../../tools/cdc/P8.md)
+- [P8 data/ordering contract](../../tools/cdc/ICEBERG_SINK.md)
 - [Immutable batch/dashboard baseline v0.1.0](../v0.1.0/README.md)
 
 All checks are manual. This release is a local single-host demo with one broker

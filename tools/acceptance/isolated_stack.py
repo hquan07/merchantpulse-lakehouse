@@ -1,6 +1,6 @@
-"""Manual P6 command runner. Init only a new project; never remove containers or volumes.
+"""Run a second, isolated copy of the batch stack. Init only a new project; never remove containers or volumes.
 
-Set MP_P6_SESSION to an empty, private directory. See release/v0.1.0/README.md.
+Set MP_P6_SESSION to an empty, private directory. See docs/runbooks/isolated_stack.md.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ def base_command(session):
     ]
 
 
+SECRET_NAMES = ("PASSWORD", "SALT", "SECRET", "ENCRYPTION_KEY", "FERNET_KEY")
 BASE = base_command(SESSION) if SESSION else []
 COMPOSE_ENV = {
     k: v
@@ -138,7 +139,9 @@ def runtime_env(template, ports):
                 value = str(ports[key])
             elif key == "AIRFLOW__CORE__FERNET_KEY":
                 value = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
-            elif any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "ENCRYPTION_KEY"]):
+            elif key == "AIRFLOW__API_AUTH__JWT_SECRET":
+                value = secrets.token_hex(32)  # Airflow signs with HS512, which needs at least 64 characters
+            elif any(word in key for word in SECRET_NAMES):
                 value = "P6a" + secrets.token_hex(10) + "9"
             line = key + "=" + value
         lines.append(line)
@@ -233,7 +236,7 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
 
 def require_session():
     if not SESSION:
-        raise RuntimeError("Set MP_P6_SESSION and run p6.py init first")
+        raise RuntimeError("Set MP_P6_SESSION and run isolated_stack.py init first")
     if Path(SESSION["clone"]).resolve() != CLONE:
         raise RuntimeError("Session belongs to a different checkout; do not reuse its configuration")
     if command(["git", "rev-parse", "HEAD"]).strip() != SESSION["candidate"]:
@@ -245,14 +248,16 @@ def require_session():
 def sanitize(text):
     if SESSION:
         for key, value in settings(Path(SESSION["env_file"]).read_text().splitlines()):
-            if value and any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "FERNET_KEY"]):
+            if value and any(word in key for word in SECRET_NAMES):
                 text = text.replace(value, "[REDACTED]")
     return text
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ["-h", "--help"]:
-        print(__doc__ + "\nInit: p6.py init --project NAME [--port-offset 20000]\nRun: p6.py LOGFILE COMPOSE_ARGS...")
+        print(__doc__)
+        print("Init: isolated_stack.py init --project NAME [--port-offset 20000]")
+        print("Run: isolated_stack.py LOGFILE COMPOSE_ARGS...")
     elif sys.argv[1] == "init":
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--project", required=True)

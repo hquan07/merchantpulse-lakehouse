@@ -7,7 +7,7 @@ import sys
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from p6 import BASE, CLONE, COMPOSE_ENV, ROOT, SESSION, require_session, sanitize
+from isolated_stack import BASE, CLONE, COMPOSE_ENV, ROOT, SESSION, require_session, sanitize
 
 require_session()
 

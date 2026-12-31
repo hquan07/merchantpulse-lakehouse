@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from p6 import ROOT, SESSION, require_session
+from isolated_stack import ROOT, SESSION, require_session
 
 require_session()
 OUT = ROOT / "evidence"

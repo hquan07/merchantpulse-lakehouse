@@ -1,6 +1,6 @@
 # Khởi động local trên dữ liệu đã có
 
-Từ repo root, cần Docker, .venv Python 3.11 với dashboard/requirements.txt, Node 24.12 và npm ci trong frontend. Dùng MP_PYTHON nếu venv nằm ngoài repo. Xem `./start.sh status` và `./start.sh all --dry-run` trước. Script mở lại đúng container Compose đã tạo, theo project merchantpulse_lakehouse (đổi bằng MP_PROJECT) hoặc merchantpulse_monitoring. Thiếu container thì dừng trước khi khởi động nhóm. Để thiết lập lần đầu xem [quickstart](../release/v0.3.0/QUICKSTART.md) và [monitoring](monitoring/README.md).
+Từ repo root, cần Docker, .venv Python 3.11 với dashboard/requirements.txt, Node 24.12 và npm ci trong frontend. Dùng MP_PYTHON nếu venv nằm ngoài repo. Xem `./start.sh status` và `./start.sh all --dry-run` trước. Script mở lại đúng container Compose đã tạo, theo project merchantpulse_lakehouse (đổi bằng MP_PROJECT) hoặc merchantpulse_monitoring. Thiếu container thì dừng trước khi khởi động nhóm. Để thiết lập lần đầu xem [cài đặt và chạy](../docs/how_to_run.md) và [monitoring](monitoring/README.md).
 
 | Lệnh | Phạm vi |
 |---|---|
