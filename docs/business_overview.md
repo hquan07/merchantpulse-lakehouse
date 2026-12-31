@@ -28,6 +28,8 @@ bằng SQL. Mục tiêu nghiệp vụ là **báo cáo, so sánh merchant, phân 
 
 ### 3.1 Ba hệ thống nguồn
 
+Quan hệ giữa các bảng nguồn: [ERD nguồn](data_model.md#2-erd-nguồn).
+
 Dữ liệu là **giả lập**, do `data_generator` sinh tất định theo (seed, ngày) và đóng vai hệ thống nguồn.
 
 | Nguồn | Hệ thống | Bảng / file | Hạt dữ liệu | Cách nguồn thay đổi | Khối lượng demo |

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — data model
+
+- [docs/data_model.md](docs/data_model.md) shows how the tables relate, from the three source systems to Gold: ERDs, keys, history and the reasons for the design.
+- The mentor review deck has a data model slide after the architecture and a source ERD as appendix G.
+
 ## Unreleased — clone and setup
 
 - [docs/how_to_run.md](docs/how_to_run.md) is now the one installation guide, from `git clone` to an open dashboard. It uses the loading tools that passed acceptance. Daily operation moved to [docs/operations.md](docs/operations.md), and the DAG-by-DAG walkthrough to [docs/runbooks/dag_by_dag.md](docs/runbooks/dag_by_dag.md).

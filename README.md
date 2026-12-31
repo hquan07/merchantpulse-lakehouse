@@ -210,6 +210,7 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 |---|---|
 | Hiểu nghiệp vụ | [Business overview](docs/business_overview.md) |
 | Hiểu kiến trúc | [Kiến trúc hiện tại](docs/architecture.md), [luồng dữ liệu v0.3.0](release/v0.3.0/ARCHITECTURE.md) |
+| Hiểu mô hình dữ liệu | [ERD, khóa và quyết định thiết kế](docs/data_model.md) |
 | Cài đặt | [Cài đặt và chạy](docs/how_to_run.md), [dịch vụ và cổng](docs/services.md) |
 | Vận hành | [Vận hành](docs/operations.md), [launcher](tools/START.md), [chạy từng DAG](docs/runbooks/dag_by_dag.md) |
 | Kiểm chứng kết quả | [Mục lục hồ sơ nghiệm thu](release/README.md), [trạng thái v1.0](release/v1.0.0/STATUS.md) |
