@@ -5,7 +5,7 @@ import json
 import subprocess
 import time
 
-from p6 import ROOT, SESSION, require_session
+from isolated_stack import ROOT, SESSION, require_session
 
 require_session()
 

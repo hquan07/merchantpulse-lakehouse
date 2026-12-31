@@ -34,7 +34,7 @@ flowchart LR
 | Tổng tiền và checksum | Core ↔ Silver từ 01/10 đến 30/11/2026, đối chiếu Gold theo ngày | [SHA-256 và snapshot](evidence/v1daily.json) | PASS 920.894 giao dịch, 339.567.408.000 VND tổng amount. Gold khớp doanh thu, số payment thành công và 4.181.957.000 VND hoàn thành công. Hash trên bộ số kiểm soát từng ngày, không kiểm từng byte giao dịch |
 | Chất lượng | 11 quy tắc và so sánh baseline trước/sau | [Kiểm tra](evidence/checks.json) | PASS 0 partition cách ly, 434 POS_EXCEPTION và 702 PRE_HISTORY mức cảnh báo. 4 bảng nguồn và lịch sử snapshot 18 bảng không đổi |
 | Dashboard | check_dashboard, Flask + Trino thật, Next production + Chromium | [Đối chiếu](evidence/checks.json) · [4 kích thước](evidence/d1-live.json) | PASS 266/266 kiểm tra. Batch đủ 61 ngày, Insights historical, CDC unavailable trên API này |
-| D2 | workflow-live, SQLite riêng | [Lịch sử](evidence/checks.json) · [Ảnh](evidence/workflow.png) | PASS 4 mục lịch sử, xung đột hai tab, tải lại, 30 hồ sơ theo ngưỡng. [Quy tắc chạy thủ công](../../frontend/D2.md) |
+| D2 | workflow-live, SQLite riêng | [Lịch sử](evidence/checks.json) · [Ảnh](evidence/workflow.png) | PASS 4 mục lịch sử, xung đột hai tab, tải lại, 30 hồ sơ theo ngưỡng. [Quy tắc chạy thủ công](../../frontend/ALERT_WORKFLOW.md) |
 | Insights | insights-model-live và quality.trace | [Run](evidence/checks.json) · [Lineage](evidence/trace.json) | PASS 3 biểu đồ, CSV, validation và holdout. Hai truy vấn truy vết khớp trong 10,269 giây. Run lịch sử thiếu quality_attempt, không gán ngược lần kiểm mới |
 | CDC mới | p1b_acceptance và SQL độc lập theo snapshot | [Cửa sổ và latency](evidence/cdc.json) | PASS 45/45 marker, 49 dòng cuối, Kafka end 53, lag cuối 0. Cửa sổ 5/15/60 phút lần lượt 48/49/49. Một partition, 0,7127 insert/giây. Chưa xác minh tới UI trên V1 |
 | Monitoring | Inject rồi bỏ lỗi qua fixture, Prometheus và Alertmanager riêng | [Timeline](evidence/timeline.json) | PASS 3/3 cảnh báo sau 50,09 giây, hết sau 14,06–14,07 giây. Grafana health OK. Một lần thử, chưa có SLA |
@@ -42,7 +42,7 @@ flowchart LR
 
 ## Chạy và kiểm tra lại
 
-Trên máy đã có dữ liệu, xem [nhóm dịch vụ](../../tools/START.md). Máy mới dùng [quickstart](../v0.3.0/QUICKSTART.md) trong môi trường riêng. Kích hoạt Python có dependencies dashboard, dùng Docker với Core mặc định và Trino đã có serving views. Từ gốc repo chạy như sau.
+Trên máy đã có dữ liệu, xem [nhóm dịch vụ](../../tools/START.md). Máy mới dùng [quickstart](../../docs/runbooks/isolated_stack.md) trong môi trường riêng. Kích hoạt Python có dependencies dashboard, dùng Docker với Core mặc định và Trino đã có serving views. Từ gốc repo chạy như sau.
 
 ```bash
 ./start.sh status
@@ -56,11 +56,11 @@ Mở [Tổng quan](http://127.0.0.1:8092/overview). Nếu phiên cũ đang nghe 
 out=$(mktemp -d)
 python -m tools.cdc.baseline_fingerprint "$out/before.json"
 python -m tools.cdc.baseline_snapshot
-python -m tools.acceptance.v1
+python -m tools.acceptance.check_daily_totals
 python -m tools.quality.gate 2026-10-01 2026-11-30 --output "$out/quality"
 python -m tools.acceptance.check_dashboard --output "$out/parity.json"
 python -m tools.quality.trace
-python -m tools.acceptance.v1_states
+python -m tools.acceptance.check_api_failures
 python -m tools.cdc.baseline_fingerprint "$out/after.json" "$out/before.json"
 ```
 
@@ -84,20 +84,20 @@ python -m tools.cdc.demo start --session "$session"
 
 ## Năm câu hỏi phỏng vấn
 
-- **Retry có ghi trùng không?** Trong [P1-B](../v0.5.0/P1-B.md), giữ cutoff theo batch trong checkpoint, kiểm prefix Kafka rồi ghi đè nguyên tử 3 cửa sổ. Retry cùng đầu vào phải cho cùng tổng. Giới hạn một writer, một partition. V1 không chạy lại lỗi giữa publish và checkpoint.
+- **Retry có ghi trùng không?** Trong [P1-B](../v0.5.0/STREAMING.md), giữ cutoff theo batch trong checkpoint, kiểm prefix Kafka rồi ghi đè nguyên tử 3 cửa sổ. Retry cùng đầu vào phải cho cùng tổng. Giới hạn một writer, một partition. V1 không chạy lại lỗi giữa publish và checkpoint.
 - **Chứng minh nguồn khớp dashboard thế nào?** So từng ngày bằng Decimal, khóa khoảng ngày và snapshot, kiểm 61 bộ tổng, rồi đối chiếu 266 điều kiện API với SQL. Phân biệt 339,567 tỷ tổng amount và 325,184 tỷ doanh thu.
-- **Độ trễ đến dashboard bao nhiêu?** V1 đo cận trên từ trước lời gọi generator tới serving, p50 31,99 giây và p95 44,13 giây trên 45 marker. [P1-B trước đây](../v0.5.0/P1-B.md) đo 8 đợt đến trình duyệt, p50 41,31 giây và p95 108,63 giây, có gộp mốc khi refresh. Hai lần chạy khác nhau.
-- **Tăng tải nghẽn ở đâu?** [Benchmark P2-C](../v0.8.0/P2-C.md) cho thấy Silver MERGE có median lớn nhất, từ 9,111 lên 46,366 giây khi tăng 1 lên 10 triệu dòng, 3 lượt mỗi mức. Cần kiểm lại plan và shuffle trên workload thực.
+- **Độ trễ đến dashboard bao nhiêu?** V1 đo cận trên từ trước lời gọi generator tới serving, p50 31,99 giây và p95 44,13 giây trên 45 marker. [P1-B trước đây](../v0.5.0/STREAMING.md) đo 8 đợt đến trình duyệt, p50 41,31 giây và p95 108,63 giây, có gộp mốc khi refresh. Hai lần chạy khác nhau.
+- **Tăng tải nghẽn ở đâu?** [Benchmark P2-C](../v0.8.0/BENCHMARK.md) cho thấy Silver MERGE có median lớn nhất, từ 9,111 lên 46,366 giây khi tăng 1 lên 10 triệu dòng, 3 lượt mỗi mức. Cần kiểm lại plan và shuffle trên workload thực.
 - **Mất bao lâu để tìm lỗi KPI?** Ba cảnh báo phát hiện sau khoảng 50 giây. Hai mẫu truy vết SQL hoàn thành trong 10,269 giây. Chưa đo thời gian con người xác định nguyên nhân và xử lý.
 
 ## Bàn giao và checklist
 
-- [x] [Kiến trúc](../v0.3.0/ARCHITECTURE.md), [từ điển và chất lượng](../v0.6.0/P2-A.md), [monitoring](../../tools/monitoring/README.md), [changelog](../../CHANGELOG.md).
+- [x] [Kiến trúc](../v0.3.0/ARCHITECTURE.md), [từ điển và chất lượng](../v0.6.0/DATA_QUALITY.md), [monitoring](../../tools/monitoring/README.md), [changelog](../../CHANGELOG.md).
 - [x] [Báo cáo mô hình](../../tools/insights/COMPLETION.md). Giữ baseline có giải thích. Precision@20 trung bình 7 scenario synthetic của baseline/Isolation Forest/Autoencoder là 0,9143/0,8929/0,7429. ETS doanh thu WAPE holdout 1,865% so với seasonal naïve 2,806%. V1 không train lại, không suy diễn khả năng phát hiện gian lận.
 - [x] Đã dừng sandbox CDC, monitoring và hai tiến trình dashboard V1. Giữ volume, checkpoint và DB thử riêng. Không đổi dịch vụ ban đầu.
 - [ ] Trước phát hành cần chạy lại CDC → API → browser cùng ứng viên, kiểm tra cài mới và đánh giá backfill ở môi trường độc lập đủ RAM. Lịch sử dài hơn 61 ngày chưa nghiệm thu. Chưa tag, chưa chuyển main.
 
-**Xử lý sự cố.** Nếu thiếu container, đối chiếu project và [cổng](../v0.3.0/SERVICES.md) trước khi chạy. Khi CDC unavailable, kiểm tra Trino sandbox, view và ngưỡng freshness theo [P1-B](../v0.5.0/P1-B.md). Nếu export bị từ chối, chờ snapshot ổn định rồi tải lại. Với Insights stale, kiểm tra source_matches và run đang active. Khi hồ sơ trả 409, giữ ghi chú, tải lại phiên bản rồi áp dụng thay đổi.
+**Xử lý sự cố.** Nếu thiếu container, đối chiếu project và [cổng](../../docs/services.md) trước khi chạy. Khi CDC unavailable, kiểm tra Trino sandbox, view và ngưỡng freshness theo [P1-B](../v0.5.0/STREAMING.md). Nếu export bị từ chối, chờ snapshot ổn định rồi tải lại. Với Insights stale, kiểm tra source_matches và run đang active. Khi hồ sơ trả 409, giữ ghi chú, tải lại phiên bản rồi áp dụng thay đổi.
 
 ## Tóm tắt CV
 

@@ -9,8 +9,8 @@ Tài liệu này mô tả hệ thống được dựng thế nào và vì sao ch
 
 **Mốc đã kiểm chứng:** Giai đoạn 3 ngày 2026-12-11 chạy thành công một batch PostgreSQL tại
 `cob_dt=2026-11-30` qua Bronze → hai dim merchant/store → payment fact → `gold.rpt_store_daily` → Trino,
-đối chiếu count/sum và chạy lại không trùng. Xem [bằng chứng và runbook P3](runbooks/p3_batch_demo.md).
-P4 bổ sung đường chạy batch có giới hạn và gate đối chiếu ba nguồn; xem [runbook P4](runbooks/p4_batch.md).
+đối chiếu count/sum và chạy lại không trùng. Xem [bằng chứng và runbook P3](runbooks/single_day_batch.md).
+P4 bổ sung đường chạy batch có giới hạn và gate đối chiếu ba nguồn; xem [runbook P4](runbooks/batch_window.md).
 Nghiệm chứng ban đầu dùng cửa sổ nhỏ. Đợt chốt kỳ mở phạm vi giao dịch 01/10–30/11 và dùng cổng riêng cho dữ liệu phục vụ P5 tại 30/11. Phạm vi này có đủ dữ liệu Merchant 360 30 ngày và kỳ so sánh tháng 10.
 
 Pipeline batch kiểu **medallion** (Bronze → Silver → Gold) trên lakehouse: dữ liệu nằm ở object storage dưới dạng bảng
@@ -229,7 +229,7 @@ View P5 `serving.v_gold_freshness` chỉ đọc snapshot metadata 7 bảng Gold 
 không sửa schema/nghiệp vụ/data P4. Quyền truy cập: mục 7.
 Bảng Gold không có transaction chung; API phát hiện commit đổi trong lúc query và yêu cầu tải lại.
 Coverage P4 quyết định hiển thị growth/rank change, không thay NULL bằng 0. Chi tiết query/filter,
-compatibility/resource limits và vận hành: [runbook P5](runbooks/p5_dashboard.md).
+compatibility/resource limits và vận hành: [runbook P5](runbooks/dashboard.md).
 
 ## 10. Kiểm tra tự động
 

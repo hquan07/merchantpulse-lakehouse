@@ -91,7 +91,7 @@ Doanh thu trước hoàn tiền chỉ tính PAYMENT thành công. Tổng amount 
 - **Data Quality:** kiểm tra trùng khóa, coverage, tổng tiền, quy tắc hoàn tiền và đối soát POS. Các lỗi chặn xuất bản được phân biệt với cảnh báo.
 - **Lineage:** truy vết từ chỉ số Gold về Silver, Bronze và nguồn bằng ngày, khóa và snapshot tương ứng.
 
-[Xem kiểm tra chất lượng và truy vết](release/v0.6.0/P2-A.md) · [Runbook batch](docs/runbooks/p4_batch.md).
+[Xem kiểm tra chất lượng và truy vết](release/v0.6.0/DATA_QUALITY.md) · [Runbook batch](docs/runbooks/batch_window.md).
 
 ## 8. Dashboard
 
@@ -107,7 +107,7 @@ Doanh thu trước hoàn tiền chỉ tính PAYMENT thành công. Tổng amount 
 
 ![Ví dụ hồ sơ xử lý cảnh báo](release/v1.0.0/evidence/workflow.png)
 
-Bộ lọc, trạng thái nguồn và kỳ báo cáo giúp người dùng xác định phạm vi số liệu. Hồ sơ xử lý được lưu trong SQLite của API. [Hướng dẫn dashboard](frontend/README.md) · [Quy trình xử lý](frontend/D2.md).
+Bộ lọc, trạng thái nguồn và kỳ báo cáo giúp người dùng xác định phạm vi số liệu. Hồ sơ xử lý được lưu trong SQLite của API. [Hướng dẫn dashboard](frontend/README.md) · [Quy trình xử lý](frontend/ALERT_WORKFLOW.md).
 
 ## 9. ML và Insights
 
@@ -128,7 +128,7 @@ Trong bảy tình huống giả lập, Precision@20 trung bình của quy tắc 
 | Kiểm thử | 198 Python, 42 Vitest và 42 Playwright đạt trong lần nghiệm thu |
 | Hiệu năng | Benchmark vật lý 1–10 triệu dòng; Silver MERGE là bước tốn thời gian nhất trong phép thử |
 
-Nguồn sinh 334 ngày, trong đó 61 ngày cuối đã được đối soát ở mốc này. [Bằng chứng F1–F8](release/v1.0.0/final/README.md) · [Benchmark P2-C](release/v0.8.0/P2-C.md).
+Nguồn sinh 334 ngày, trong đó 61 ngày cuối đã được đối soát ở mốc này. [Bằng chứng F1–F8](release/v1.0.0/final/README.md) · [Benchmark P2-C](release/v0.8.0/BENCHMARK.md).
 
 ## 11. Chạy thử
 
@@ -142,10 +142,10 @@ Với máy đã có dữ liệu, container và dependencies, kiểm tra trạng 
 
 Mở [Tổng quan](http://127.0.0.1:8092/overview). Launcher mặc định yêu cầu đăng nhập, tự dùng SQLite tài khoản nếu đã có và build lại giao diện production khi mã nguồn hoặc cổng API thay đổi. Lệnh dashboard cần Trino và serving views đã sẵn sàng. Nếu phiên do launcher mở trước đó còn chạy sai cấu hình, dùng `./restart.sh dashboard`. Cổng 8090 là API và giao diện Flask cũ. Dùng Ctrl+C để dừng tiến trình dashboard vừa mở trong terminal.
 
-Máy mới cần Linux, Docker Compose v2, Python 3.11, Node 24.12 và npm 11.6.2. Theo [Quickstart](release/v0.3.0/QUICKSTART.md) để chọn luồng đọc dữ liệu có sẵn hoặc tạo môi trường mới. Cài mới và nạp dữ liệu có thể cần nhiều RAM và dung lượng.
+Máy mới cần Linux, Docker Compose v2, Python 3.11, Node 24.12 và npm 11.6.2. Theo [Quickstart](docs/runbooks/isolated_stack.md) để chọn luồng đọc dữ liệu có sẵn hoặc tạo môi trường mới. Cài mới và nạp dữ liệu có thể cần nhiều RAM và dung lượng.
 
 - [Các nhóm dịch vụ và stop/restart](tools/START.md)
-- [Cấu hình CDC cô lập](tools/cdc/P10.md)
+- [Cấu hình CDC cô lập](tools/cdc/REALTIME.md)
 - [Kafka UI chỉ đọc trên localhost](tools/cdc/KAFKA_UI.md)
 - [Kịch bản demo mentor](docs/slides/DEMO.md)
 
@@ -177,7 +177,7 @@ Kiểm thử bao gồm hợp đồng dữ liệu, truy vấn API, giao diện v�
 (cd frontend && npm run test:e2e)
 ```
 
-Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật cần SQLite thử riêng. [Hướng dẫn chạy test](tests/README.md) · [Hồ sơ kiểm thử](release/v1.0.0/final/evidence/tests.json) · [Monitoring](tools/monitoring/README.md) · [Dịch vụ và cổng](release/v0.3.0/SERVICES.md).
+Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật cần SQLite thử riêng. [Hướng dẫn chạy test](tests/README.md) · [Hồ sơ kiểm thử](release/v1.0.0/final/evidence/tests.json) · [Monitoring](tools/monitoring/README.md) · [Dịch vụ và cổng](docs/services.md).
 
 ## 14. Giới hạn và hướng phát triển
 
@@ -193,7 +193,7 @@ Bộ E2E cần cổng mặc định trống. Các bài thử workflow thật c�
 |---|---|
 | Hiểu nghiệp vụ | [Business overview](docs/business_overview.md) |
 | Hiểu kiến trúc | [Kiến trúc hiện tại](docs/architecture.md), [luồng dữ liệu v0.3.0](release/v0.3.0/ARCHITECTURE.md) |
-| Chạy và vận hành | [Quickstart](release/v0.3.0/QUICKSTART.md), [Runbook launcher](tools/START.md) |
+| Chạy và vận hành | [Quickstart](docs/runbooks/isolated_stack.md), [Runbook launcher](tools/START.md) |
 | Kiểm chứng kết quả | [Nghiệm thu F1–F8](release/v1.0.0/final/README.md), [V1 ban đầu](release/v1.0.0/README.md) |
 | Xem slide và kịch bản | [Bộ tài liệu trình chiếu](docs/slides/README.md), [Kịch bản demo](docs/slides/DEMO.md) |
 | Theo dõi thay đổi | [Changelog](CHANGELOG.md) |

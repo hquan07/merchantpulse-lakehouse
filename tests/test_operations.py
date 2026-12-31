@@ -467,7 +467,7 @@ class BatchTelemetryTests(unittest.TestCase):
 
 
 spec = importlib.util.spec_from_file_location(
-    "p6_runner", Path(__file__).resolve().parents[1] / "tools/acceptance/p6.py"
+    "p6_runner", Path(__file__).resolve().parents[1] / "tools/acceptance/isolated_stack.py"
 )
 
 p6 = importlib.util.module_from_spec(spec)

@@ -2,7 +2,7 @@
 
 import json
 
-from p6 import CLONE, ROOT, require_session
+from isolated_stack import CLONE, ROOT, require_session
 
 require_session()
 

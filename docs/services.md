@@ -1,6 +1,6 @@
 # Dịch vụ và cổng · Ứng viên v0.3.0
 
-[Quickstart](QUICKSTART.md) · [Compose chính](../../docker/docker-compose.yml) · [Cấu hình mẫu](../../docker/.env.example) · [Danh sách image](../../docker/images.lock.json)
+[Quickstart](runbooks/isolated_stack.md) · [Compose chính](../docker/docker-compose.yml) · [Cấu hình mẫu](../docker/.env.example) · [Danh sách image](../docker/images.lock.json)
 
 ## Chọn đúng tập dịch vụ
 
@@ -10,7 +10,7 @@
 | Nạp batch mới | Profile `lakehouse,batch` đầy đủ. Kiểm tra riêng job khởi tạo và scheduler trước khi nạp. |
 | Xem CDC đã công bố | Catalog, MinIO, REST và Trino của phiên P10. Để có snapshot mới cần thêm nguồn, Kafka, Connect, consumer và publisher. |
 | Chạy model offline | Python 3.11 và môi trường ML riêng |
-| Chạy DAG nghiệm thu Insights | Dịch vụ đọc batch, quyền publish đúng đích, image Airflow và tài nguyên cho job hữu hạn. Xem [giới hạn launcher](QUICKSTART.md#e-insights). |
+| Chạy DAG nghiệm thu Insights | Dịch vụ đọc batch, quyền publish đúng đích, image Airflow và tài nguyên cho job hữu hạn. Xem [giới hạn launcher](runbooks/isolated_stack.md#e-insights). |
 
 ## Compose chính
 
@@ -48,9 +48,9 @@ docker compose --env-file docker/.env.example -f docker/docker-compose.yml --pro
 
 ## P10 và ứng dụng trên host
 
-P9/P10 tạo project Compose riêng từ [cấu hình Kafka](../../tools/cdc/integration.yml) và [cấu hình catalog](../../tools/cdc/integration_rest.yml). Tên `pg`, `catalog-pg`, `connect`, `consumer` và các volume thuộc session. Không dùng Compose chính để quản lý chúng.
+P9/P10 tạo project Compose riêng từ [cấu hình Kafka](../tools/cdc/integration.yml) và [cấu hình catalog](../tools/cdc/integration_rest.yml). Tên `pg`, `catalog-pg`, `connect`, `consumer` và các volume thuộc session. Không dùng Compose chính để quản lý chúng.
 
-- Kiểm tra các image local trước phiên mới bằng lệnh dưới. Nếu thiếu, xem [thứ tự build và yêu cầu tách tag](../v0.2.0/OPERATIONS.md#build-and-independent-startup). Không ghi đè image của baseline. Nếu 28085 đã bận, dùng phiên sở hữu cổng đó để đọc hoặc hoãn phiên mới. Helper P10 kiểm tra cố định cổng này.
+- Kiểm tra các image local trước phiên mới bằng lệnh dưới. Nếu thiếu, xem [thứ tự build và yêu cầu tách tag](../release/v0.2.0/OPERATIONS.md#build-and-independent-startup). Không ghi đè image của baseline. Nếu 28085 đã bận, dùng phiên sở hữu cổng đó để đọc hoặc hoãn phiên mới. Helper P10 kiểm tra cố định cổng này.
 - Flask đọc batch qua `DASHBOARD_TRINO_URL` và CDC qua `DASHBOARD_REALTIME_TRINO_URL`. Khi thiếu URL thứ hai, Flask có thể dùng lại client batch. Chỉ bật CDC khi đã xác minh đích. View P10 nằm ở catalog riêng.
 - Next.js chuyển tiếp API bằng `API_INTERNAL_URL`. Trình duyệt chỉ cần cổng Next.js. Playwright mặc định cần cả 8090 và 8092 trống để chạy fixture riêng.
 
@@ -83,7 +83,7 @@ Mở [Tổng quan thử nghiệm](http://127.0.0.1:38092/overview). Thay cổng 
 
 | Dấu hiệu | Kiểm tra |
 |---|---|
-| MinIO không trả lời ở 9000 | Chạy `docker compose ... port minio 9000` với đúng project và env như [mục A](QUICKSTART.md#a-baseline). Cổng host có thể là 19000. |
+| MinIO không trả lời ở 9000 | Chạy `docker compose ... port minio 9000` với đúng project và env như [mục A](runbooks/isolated_stack.md#a-baseline). Cổng host có thể là 19000. |
 | Trino healthy nhưng metadata lỗi | Kiểm tra catalog, serving views và URL Flask. Trino P10 độc lập không có Gold batch. |
 | Flask trả đúng, Next.js trả lỗi | So upstream build và start, kiểm tra cổng proxy, tránh dùng build của phiên khác. |
 | P6 chưa ready | Xem log startup và readiness. Kiểm tra OOM, job nào thoát khác 0 hoặc service chưa healthy. Không seed lần nữa. |

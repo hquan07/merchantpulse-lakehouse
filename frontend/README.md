@@ -1,6 +1,6 @@
 # MerchantPulse Next.js dashboard
 
-[Quy trình điều tra và ngưỡng KPI D2](D2.md) · Trạng thái xử lý lưu riêng trong SQLite của Flask.
+[Quy trình điều tra và ngưỡng KPI D2](ALERT_WORKFLOW.md) · Trạng thái xử lý lưu riêng trong SQLite của Flask.
 Frontend App Router/React/TypeScript thay thế phần hiển thị dashboard Flask. Flask tiếp tục sở hữu SQL, validation, coverage, freshness và quyền SELECT Trino.
 
 ## Phạm vi giao diện
@@ -43,7 +43,7 @@ npm ci
 npm run dev
 ```
 
-Mở http://127.0.0.1:8092. Bản demo không cần đăng nhập; cách bật ở [runbook P5](../docs/runbooks/p5_dashboard.md#đăng-nhập). Browser chỉ gọi API cùng origin. `API_INTERNAL_URL` mặc định `http://127.0.0.1:8090`; nếu đổi, đặt biến đó cho cả build/config load và quá trình chạy. Không dùng `NEXT_PUBLIC_` cho upstream.
+Mở http://127.0.0.1:8092. Bản demo không cần đăng nhập; cách bật ở [runbook P5](../docs/runbooks/dashboard.md#đăng-nhập). Browser chỉ gọi API cùng origin. `API_INTERNAL_URL` mặc định `http://127.0.0.1:8090`; nếu đổi, đặt biến đó cho cả build/config load và quá trình chạy. Không dùng `NEXT_PUBLIC_` cho upstream.
 
 Bản production:
 
@@ -61,7 +61,7 @@ Build không gọi Flask/Trino, không nhúng dữ liệu báo cáo. `next build
 - **Bộ lọc đã lưu** lưu phạm vi đang áp dụng trong localStorage theo route và nguồn phân tích. Có thể lưu, đổi tên, áp dụng, xóa, đặt lại mặc định. Khi mở URL có bộ lọc, URL xác định phạm vi đang xem. Phát hiện kỳ Gold hoặc lựa chọn danh mục không còn hợp lệ trước khi áp dụng preset.
 - CDC đưa cửa sổ, sort và trang vào URL bằng các trường riêng `window_minutes`, `cdc_sort`, `cdc_page`. Insights đọc phạm vi và view từ URL. Bộ lọc đã lưu chỉ chứa tiêu chí phân tích, bỏ qua trang, sort và cài đặt tự làm mới.
 
-[Báo cáo kiểm tra D1](D1.md).
+[Báo cáo kiểm tra D1](FILTERS_AND_FRESHNESS.md).
 
 - Nhấn tiêu đề cột số để đổi tăng/giảm; mũi tên và `aria-sort` thể hiện hướng hiện tại. Backend sắp xếp toàn bộ kết quả trước khi phân trang; null luôn ở cuối, các hạng MCC vẫn là hạng Gold đã tính. Dropdown Sắp xếp cũng có đủ 2 chiều cho từng cột. Bảng dữ liệu biểu đồ sắp xếp trên vùng đang xem mà không đổi đường biểu đồ.
 - Filter theo ngữ cảnh, tìm tên, sort, page nằm trong URL; Back/Forward/reload khôi phục phạm vi. Đổi filter/sort trở lại trang 1. Chuyển route chỉ mang filter được route đích hỗ trợ.
@@ -101,7 +101,7 @@ Khi chưa cấu hình ngưỡng freshness, API trả unavailable mà không truy
 Panel cộng PAYMENT thành công và thất bại, loại REFUND. Cửa sổ theo thời điểm
 giao dịch gồm mốc đầu và loại mốc cuối. Publisher xác minh tiến độ của nguồn,
 Kafka, Bronze, Silver và checkpoint trước khi ghi snapshot tổng hợp trong môi trường
-P10 cô lập. Xem [hợp đồng P10](../tools/cdc/P10.md). Cấu hình Flask với
+P10 cô lập. Xem [hợp đồng P10](../tools/cdc/REALTIME.md). Cấu hình Flask với
 `DASHBOARD_REALTIME_TRINO_URL` trỏ đến Trino cô lập và
 `DASHBOARD_REALTIME_STALE_AFTER_SECONDS` từ 1 đến 86400 giây. Ngưỡng này
 không có giá trị mặc định. Panel chỉ đọc serving view.
@@ -110,7 +110,7 @@ Tự làm mới trên panel mặc định tắt. Người vận hành có thể 
 để demo rồi tạm dừng; nhịp này là giả thuyết thử nghiệm, không phải cấu hình dịch vụ hay
 SLA. Endpoint, UI states và decimal có unit/fixture checks; CDC end-to-end, API/ACL
 Trino thật và browser cùng origin được kiểm riêng trong session P10 cô lập. Bằng chứng
-và giới hạn nằm trong [P10 runbook](../tools/cdc/P10.md).
+và giới hạn nằm trong [P10 runbook](../tools/cdc/REALTIME.md).
 
 - `fresh`: cả watermark và projection vừa cập nhật theo ngưỡng cấu hình.
 - `stale`: projection có số liệu nhưng watermark hoặc `projection_updated_at` vượt ngưỡng.
@@ -119,7 +119,7 @@ và giới hạn nằm trong [P10 runbook](../tools/cdc/P10.md).
 Tự làm mới trên trình duyệt chỉ đọc snapshot mới nhất. Khi nguồn không có giao dịch
 mới và chưa có giao dịch rời cửa sổ, các chỉ số có thể giữ nguyên dù trạng thái là
 fresh. Để xem số liệu demo thay đổi theo giao dịch thật, dùng `p10_service` liên tục
-hoặc phiên `p10_demo live` hữu hạn trong [P10 runbook](../tools/cdc/P10.md); chế độ
+hoặc phiên `p10_demo live` hữu hạn trong [P10 runbook](../tools/cdc/REALTIME.md); chế độ
 `watch` chỉ đối soát/publish và không phát thêm payment. Phiên cô lập hiện dùng 5
 payment/lô, cách ít nhất 60 giây, tối đa 300 payment/giờ, có pause/resume/stop; chu kỳ
 đối soát thực có thể lâu hơn một phút. Các tỷ lệ và số đếm trong cửa sổ trượt vẫn có
@@ -140,7 +140,7 @@ Trên Tổng quan, Doanh thu và Merchant, chọn **Nguồn phân tích → CDC 
 chỉ tính PAYMENT thành công; net trừ hoàn thành công. Bộ lọc merchant/store và tùy chọn
 làm mới được giữ khi đổi tab CDC. Chuyển lại Batch Gold sẽ bỏ ID merchant/store demo.
 Tăng trưởng kỳ trước, hạng MCC Gold và Merchant360 vẫn thuộc batch. Xem chi tiết trong
-[P10 business analytics](../tools/cdc/P10.md). Ví dụ: `/overview?source=cdc&window_minutes=15`.
+[P10 business analytics](../tools/cdc/REALTIME.md). Ví dụ: `/overview?source=cdc&window_minutes=15`.
 
 ## Tổ chức mã nguồn
 
@@ -207,7 +207,7 @@ biểu đồ hiện tên và tooltip kèm ID. Link **Hồ sơ batch** chỉ có 
 đối chiếu, mở trang Gold tương ứng. Tên danh mục được chụp theo thời điểm ghi rõ
 trên UI; giao dịch CDC vẫn là dữ liệu demo độc lập, không cộng vào KPI batch.
 Các giao dịch P8/P10 cũ được giữ nguyên và tự rời cửa sổ; generator chỉ phát cho
-5 merchant/10 store gốc đã chọn. Xem [original catalog runbook](../tools/cdc/P10.md).
+5 merchant/10 store gốc đã chọn. Xem [original catalog runbook](../tools/cdc/REALTIME.md).
 
 ## Luồng sử dụng dashboard
 

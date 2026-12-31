@@ -168,4 +168,4 @@ Run in a separate Compose project with local fixtures; do not point the fixture
 profile at existing data services. `python3.11 -m tools.monitoring.fixture` and
 `python3.11 -m tools.monitoring.alert_acceptance` provide the deterministic source
 fault, stopped-watermark and incomplete-coverage scenario. See
-[the P1-A acceptance report](../../release/v0.4.0/P1-A.md) for commands and results.
+[the P1-A acceptance report](../../release/v0.4.0/MONITORING.md) for commands and results.

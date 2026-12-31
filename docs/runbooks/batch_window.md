@@ -9,7 +9,7 @@ Ngày 2026-12-11, working tree ban đầu sạch; HEAD `52b5be2` trên
 thiếu hạ tầng; khi tích hợp phải đưa các dependency vào develop theo thứ tự qua PR.
 Không merge main/develop trong đợt này.
 
-Các DagRun P3 trong [runbook P3](p3_batch_demo.md) đều success trong metadata DB.
+Các DagRun P3 trong [runbook P3](single_day_batch.md) đều success trong metadata DB.
 Kiểm tra trực tiếp nguồn và Trino: 14.950 giao dịch, 5.572.508.000 VND;
 Gold 4.861 dòng, revenue 5.346.833.000 VND, refund 65.809.000 VND.
 Nguồn có 3.976.919 giao dịch, không có DagRun running/queued. Chưa có schema serving.
@@ -57,7 +57,7 @@ docker compose -f docker/docker-compose.yml exec -T -w /opt/project airflow-sche
   python -m unittest discover -s /opt/project/tests -v
 docker compose -f docker/docker-compose.yml exec -T airflow-scheduler \
   /opt/spark/bin/spark-submit --master spark://spark-master:7077 --driver-memory 512m \
-  --conf spark.ui.enabled=false /opt/project/tests/p4_spark_regressions.py
+  --conf spark.ui.enabled=false /opt/project/tests/spark_iceberg_regressions.py
 ```
 
 Fixture được tạo mới dưới `lakehouse.p4_validation`, không sửa bảng nghiệp vụ.
@@ -269,7 +269,7 @@ Giữ các ngày chặng và ngày đóng kỳ cố định khi đối chiếu f
 theo bảng. Trino phục vụ ổn định sau khi refresh và gate cùng hoàn tất.
 
 Bài SCD2 tích hợp dùng PostgreSQL fixture trong container tạm với tmpfs và catalog Iceberg
-namespace riêng. `tests/p4_scd2_integration.py` đọc host `P4_FIXTURE_SOURCE` có tiền tố
+namespace riêng. `tests/spark_scd2_integration.py` đọc host `P4_FIXTURE_SOURCE` có tiền tố
 `mp-p4-fixture-` và chạy JDBC ingest thật trên hai snapshot liên tiếp, rồi retry snapshot thứ hai.
 `master` của nguồn nghiệp vụ hiện tại không tiến ngày trong bài kiểm tra.
 

@@ -26,7 +26,7 @@ schema/nguồn không đúng bị giữ raw trong Bronze rồi làm batch lỗi,
 P8 không refresh Gold, đổi KPI/serving/dashboard, triển khai ML/DL hoặc CI/CD.
 Consumer trên Silver baseline **chưa được bật**; toàn bộ phép ghi nghiệm thu dùng
 project/network/volume riêng. Có cấu hình để bật consumer trên stack hiện hữu sau
-khi kiểm tra reconciliation và quyền sở hữu writer theo [runbook](P8.md).
+khi kiểm tra reconciliation và quyền sở hữu writer theo [runbook](ICEBERG_SINK.md).
 
 ## Thay đổi
 
@@ -37,8 +37,8 @@ khi kiểm tra reconciliation và quyền sở hữu writer theo [runbook](P8.md
 | `docker/docker-compose.yml` | Service `payment-txn-stream` chỉ profile streaming, volume bền vững và budget |
 | `tools/cdc/p8_integration.py`, `p8_fixture.py`, hai file Compose test, `p8_rest.py` | PostgreSQL/Debezium/Kafka/Spark/Iceberg thật, failure injection và restart/replay, hai catalog lane cô lập |
 | `tools/cdc/p8_baseline.py`, `p8_reconcile.py`, `p8_batch_smoke.py` | Đối soát và smoke baseline read-only |
-| `tests/test_cdc.py`, `tests/p7_payment.json` | Unit/contract từ message P7 thật |
-| `README.md`, `tools/cdc/P8.md`, báo cáo này, evidence JSON | Vận hành, giới hạn và bằng chứng |
+| `tests/test_cdc.py`, `tests/cdc_payment_event.json` | Unit/contract từ message P7 thật |
+| `README.md`, `tools/cdc/ICEBERG_SINK.md`, báo cáo này, evidence JSON | Vận hành, giới hạn và bằng chứng |
 
 Không sửa image Spark batch, job Bronze overwrite, Silver YAML batch, Gold,
 dashboard, Airflow DAG hay `.gitignore`. `/docs/` vẫn ignored; không force-add docs.
@@ -53,7 +53,7 @@ và MinIO cùng image version baseline được chạy trên storage riêng.
 
 Version Spark/Scala/Java và tên JAR đã đọc lại từ image thực. Cả Hadoop Iceberg
 catalog trên volume riêng và REST/PostgreSQL/MinIO S3 đều ghi/đọc được. POM/docs
-chính thức và đường dẫn artifact nằm trong [P8.md](P8.md#versions-and-budget).
+chính thức và đường dẫn artifact nằm trong [P8.md](ICEBERG_SINK.md#versions-and-budget).
 
 ## Đối soát và acceptance runtime
 
@@ -149,7 +149,7 @@ hiệu OOM trong log/test; đây không phải cgroup peak audit. Dự án stock
 
 ## Vận hành, trạng thái cuối và P9
 
-Cách bật/tắt, reconciliation và recovery nằm trong [P8.md](P8.md#enable-stop-restart).
+Cách bật/tắt, reconciliation và recovery nằm trong [P8.md](ICEBERG_SINK.md#enable-stop-restart).
 Chỉ service `payment-txn-stream` thuộc profile streaming. Batch mặc định vẫn không
 có dependency Kafka/consumer. Checkpoint đặt ở volume `payment-txn-checkpoints`;
 restart giữ volume, manifest/topic UUID và bảng state chứa delete markers.
@@ -158,7 +158,7 @@ restart giữ volume, manifest/topic UUID và bảng state chứa delete markers
 volume nguồn, Kafka, catalog/object store thử nghiệm, checkpoint và replication
 slot. Không seed lại, không xóa volume/checkpoint/slot, không thêm probe vào nguồn
 baseline, không thay Gold. Raw evidence ở `artifacts/p8/` ignored; summary đã lọc
-ở [p8-acceptance-2026-12-13.json](evidence/p8-acceptance-2026-12-13.json).
+ở [p8-acceptance-2026-12-13.json](../../release/v0.2.0/evidence/cdc/iceberg-sink-2026-12-13.json).
 
 Giới hạn cần giữ rõ: consumer lock chỉ phối hợp các consumer dùng cùng volume;
 batch hiện hữu không tham gia lock, nên phải bảo đảm một writer Silver trong cửa

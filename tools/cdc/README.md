@@ -231,7 +231,7 @@ vào cùng test sink, rồi resume checkpoint chính. Nó so raw offsets và Sil
 không xóa checkpoint chính hay thay source slot/topic. Nếu replay fail, daemon còn dừng:
 giữ bằng chứng, sửa nguyên nhân, rồi resume. P8 đã thử old update/delete replay;
 P9 demo fixture insert kiểm tra operator flow. Trên lakehouse baseline chỉ dùng
-[P8 recovery](P8.md); không áp dụng reset/replay test vào baseline.
+[P8 recovery](ICEBERG_SINK.md); không áp dụng reset/replay test vào baseline.
 
 ## P9 quan sát, ngưỡng và xử lý
 

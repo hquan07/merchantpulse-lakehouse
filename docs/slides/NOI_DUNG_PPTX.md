@@ -55,7 +55,7 @@ Thêm họ tên, mã sinh viên, lớp, giảng viên hướng dẫn và ngày b
 
 **Lưu ý** — 880.503 chia cho 920.894 chỉ cho biết tỷ trọng thanh toán thành công trong toàn bộ bản ghi. Muốn tính tỷ lệ thành công của thanh toán, mẫu số phải là tổng số PAYMENT trong cùng phạm vi.
 
-[Nguồn đối soát](../../release/v1.0.0/final/evidence/fresh-daily.json) · [Câu lệnh tính chỉ số](../../tools/acceptance/v1.py)
+[Nguồn đối soát](../../release/v1.0.0/final/evidence/fresh-daily.json) · [Câu lệnh tính chỉ số](../../tools/acceptance/check_daily_totals.py)
 
 ### 03 · Dữ liệu đi từ điểm bán đến báo cáo ra sao?
 
@@ -152,7 +152,7 @@ flowchart LR
 
 **Kết quả tại mốc chốt** — 38 thành công, 7 thất bại, tổng giá trị của 45 bản ghi là 10.655.885,92 đồng. Tổng này bao gồm cả giao dịch thất bại.
 
-[Thiết kế streaming](../../release/v0.5.0/P1-B.md) · [Đối chiếu cửa sổ với nguồn](../../release/v1.0.0/final/evidence/cdc.json)
+[Thiết kế streaming](../../release/v0.5.0/STREAMING.md) · [Đối chiếu cửa sổ với nguồn](../../release/v1.0.0/final/evidence/cdc.json)
 
 ### 07 · Mất bao lâu để thấy giao dịch trên dashboard?
 
@@ -216,7 +216,7 @@ flowchart LR
 
 **Ví dụ ngưỡng** — Giả sử cửa hàng cần được kiểm tra nếu doanh thu ngày dưới 2 triệu đồng. Chọn merchant, kỳ hiệu lực và ngưỡng. Nhấn xem trước rồi đọc số ngày bị ảnh hưởng. Ngày thiếu dữ liệu được phân biệt với ngày có doanh thu bằng 0. Mức 2 triệu chỉ dùng để minh họa.
 
-[Quy tắc phiên bản và xử lý hồ sơ](../../frontend/D2.md) · [Kết quả thử hai phiên bản dữ liệu](../../release/v1.0.0/final/evidence/tests.json)
+[Quy tắc phiên bản và xử lý hồ sơ](../../frontend/ALERT_WORKFLOW.md) · [Kết quả thử hai phiên bản dữ liệu](../../release/v1.0.0/final/evidence/tests.json)
 
 ### 10 · Khi dữ liệu ngừng cập nhật
 
@@ -323,7 +323,7 @@ Mỗi mục dưới đây đủ nội dung cho một slide độc lập. Chọn 
 
 **Cách diễn giải** — Hai truy vấn mẫu chứng minh có thể đi theo dấu vết của các trường hợp đã chọn. Đối soát tổng theo ngày kiểm tra phạm vi rộng hơn. Hai cách bổ sung cho nhau. Phiên lưu sẵn cũ thiếu mã kiểm tra chất lượng, vì vậy nên dùng bằng chứng phiên mới khi trình bày bước này.
 
-[Trước công bố](../../release/v1.0.0/final/evidence/fresh-daily.json) · [Sau công bố](../../release/v1.0.0/final/evidence/after-ml.json) · [Mẫu truy vết](../../release/v1.0.0/final/evidence/fresh-trace.json) · [Quy tắc chất lượng](../../release/v0.6.0/P2-A.md)
+[Trước công bố](../../release/v1.0.0/final/evidence/fresh-daily.json) · [Sau công bố](../../release/v1.0.0/final/evidence/after-ml.json) · [Mẫu truy vết](../../release/v1.0.0/final/evidence/fresh-trace.json) · [Quy tắc chất lượng](../../release/v0.6.0/DATA_QUALITY.md)
 
 ### B6 · Điều gì xảy ra nếu xử lý lại một lô CDC?
 
@@ -333,7 +333,7 @@ Mỗi mục dưới đây đủ nội dung cho một slide độc lập. Chọn 
 
 **Lời giải thích** — Khi chạy lại, cần giữ cùng mốc chốt và đối chiếu đầu vào trước khi công bố lại kết quả. Phiên F5 ghi nhận sáu lô đã commit và dữ liệu thô có mã kiểm tra khớp. Chỉ một writer và một phân vùng được thử. Chưa có cơ sở khẳng định bảo đảm exactly-once cho mọi lỗi, mọi nguồn và mọi cấu hình.
 
-[Thiết kế và giới hạn P1-B](../../release/v0.5.0/P1-B.md) · [Kết quả F5](../../release/v1.0.0/final/evidence/cdc.json)
+[Thiết kế và giới hạn P1-B](../../release/v0.5.0/STREAMING.md) · [Kết quả F5](../../release/v1.0.0/final/evidence/cdc.json)
 
 ### B7 · Chuẩn bị dữ liệu cho mô hình
 
@@ -394,7 +394,7 @@ Mỗi mục dưới đây đủ nội dung cho một slide độc lập. Chọn 
 
 **Nếu muốn nói về dashboard** — Lượt đọc khi xuất CSV tăng từ 25 lên 500 dòng, còn giao diện vẫn phân trang 25 dòng. Trong bài đo riêng cho cache hit, trung vị giảm từ 2,886 xuống 1,517 mili giây. Mức giảm 47,4% chỉ áp dụng cho thao tác cache được đo.
 
-[Báo cáo benchmark, điều kiện máy và thời gian từng lần](../../release/v0.8.0/P2-C.md)
+[Báo cáo benchmark, điều kiện máy và thời gian từng lần](../../release/v0.8.0/BENCHMARK.md)
 
 ### B11 · Hệ thống được kiểm chứng như thế nào?
 

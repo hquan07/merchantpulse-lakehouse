@@ -169,7 +169,7 @@ Completed in the isolated project above:
   Frontend unit: 17 passed; ESLint, TypeScript, production build and Ruff on new Python
   files passed. Ruff was installed only under `/tmp` and did not change dependencies.
 
-Sanitized versionable evidence is in [evidence/p10-20261216](evidence/p10-20261216/).
+Sanitized versionable evidence is in [evidence/p10-20261216](../../release/v0.3.0/evidence/realtime-20261216/).
 Full session traces, Spark/Airflow logs and retained runtime resources are under the
 isolated clone's `artifacts/p9/p10/`. Browser PNGs are under
 `/tmp/merchantpulse-p10-evidence/`; they are not fixture screenshots. Source/session
@@ -212,7 +212,7 @@ demo. Once those cycles end, a stale warning after 180 seconds remains correct;
 client auto-refresh does not start a publisher or generate payments.
 
 To verify the combined page through actual Next/API/Trino, use
-`P10_REQUIRE_BATCH=1 P10_EXPECT_STATUS=fresh P10_EVIDENCE=/tmp/p10-combined node tests/p10-live.mjs`
+`P10_REQUIRE_BATCH=1 P10_EXPECT_STATUS=fresh P10_EVIDENCE=/tmp/p10-combined node tests/realtime-live.mjs`
 from frontend. This asserts retained batch revenue and renders batch metric cards
 alongside the labelled CDC panel without TABLE_NOT_FOUND.
 
@@ -238,7 +238,7 @@ or browser write API is enabled. Stop a previous `watch` between cycles before u
 `live`, so the single publisher lock is not contested.
 
 For real browser polling verification while the live session is running:
-`P10_EVIDENCE=/tmp/p10-live node tests/p10-auto-refresh-live.mjs` from frontend.
+`P10_EVIDENCE=/tmp/p10-live node tests/realtime-auto-refresh-live.mjs` from frontend.
 It observes three distinct API summaries and verifies the latest count is actually
 rendered, without manual reload or mocked responses. Batch Gold remains tied to its
 historical report period while these isolated synthetic CDC payments arrive.
@@ -371,7 +371,7 @@ Checks for this addition:
   same-origin requests and retained batch revenue.
 
 Runtime scripts: `p10_chart_acceptance` (read-only source parity while producer is
-stopped), `frontend/tests/p10-charts-live.mjs` (real browser charts). Sanitized
+stopped), `frontend/tests/realtime-charts-live.mjs` (real browser charts). Sanitized
 results are stored with the P10 evidence; PNGs/exports remain under
 `/tmp/merchantpulse-p10-charts/`. Freshness and API lag remain observation metrics,
 not a P95/SLA claim. No commit, push or merge was performed.
@@ -500,7 +500,7 @@ freshness and the browser refresh toggle. Missing operator state never implies a
 running source. Browser calls remain same-origin; serving ACLs are unchanged.
 
 Continuous-mode verification receipt:
-`tools/cdc/evidence/p10-20261216/continuous-refresh.json`.
+`release/v0.3.0/evidence/realtime-20261216/continuous-refresh.json`.
 The final check observed the detached worker alive, desired=running, no end_at,
 and fresh analytics responses through both Next 8092 and 28092. Real browser
 polling changed revenue from 5,391,088.15 to 6,145,803.59 VND, asserted the exact

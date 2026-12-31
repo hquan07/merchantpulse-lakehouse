@@ -1,4 +1,4 @@
-> Historical preflight. Runtime implementation and evidence now continue in [P10.md](P10.md).
+> Historical preflight. Runtime implementation and evidence now continue in [P10.md](REALTIME.md).
 
 # P10 preflight and safe API/UI slice — 2026-12-16
 

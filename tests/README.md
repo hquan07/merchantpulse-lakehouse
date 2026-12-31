@@ -41,11 +41,11 @@ Nếu thiếu NumPy, discovery bỏ qua nhóm mô hình. Hai test PostgreSQL c�
 
 ## Bài tích hợp riêng
 
-- p4_scd2_integration.py chạy JDBC, Bronze, SCD2 và Gold trên nguồn dùng một lần.
-- p4_spark_regressions.py chạy các fixture Iceberg trong namespace riêng.
+- spark_scd2_integration.py chạy JDBC, Bronze, SCD2 và Gold trên nguồn dùng một lần.
+- spark_iceberg_regressions.py chạy các fixture Iceberg trong namespace riêng.
 - dashboard_browser.cjs giữ bài kiểm tra trình duyệt P5.
-- p7_payment.json giữ mẫu CDC dùng cho hợp đồng và replay.
+- cdc_payment_event.json giữ mẫu CDC dùng cho hợp đồng và replay.
 
-Hai script Spark có thao tác ghi trong môi trường thử. Cách chuẩn bị và gọi chúng nằm trong [runbook batch](../docs/runbooks/p4_batch.md). Test giao diện Next.js tiếp tục nằm ở frontend/tests.
+Hai script Spark có thao tác ghi trong môi trường thử. Cách chuẩn bị và gọi chúng nằm trong [runbook batch](../docs/runbooks/batch_window.md). Test giao diện Next.js tiếp tục nằm ở frontend/tests.
 
 Việc gộp file giữ nguyên các trường hợp kiểm thử. Tên phase vẫn có thể xuất hiện trong fixture hoặc tên lớp khi chúng xác định hợp đồng lịch sử.

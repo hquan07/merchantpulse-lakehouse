@@ -1,6 +1,6 @@
 # P0.04 · Xác minh bổ sung trước khi chốt P0
 
-Ngày 20/12/2026, tiếp tục các điều kiện còn mở trong [P0.04](P0-04.md) trên nhánh `develop` tại `668464f`. Batch kiểm tra lại ba DAG Gold trên phiên `mp_p004_1220` đã dựng trong P0.04, có các cờ nguồn thành công và dữ liệu ingestion 28–30/11/2026. Code của các DAG Gold, plugin và DAG Insights giống bản ứng viên đã kiểm tra ở P0.04.
+Ngày 20/12/2026, tiếp tục các điều kiện còn mở trong [P0.04](INTEGRATION.md) trên nhánh `develop` tại `668464f`. Batch kiểm tra lại ba DAG Gold trên phiên `mp_p004_1220` đã dựng trong P0.04, có các cờ nguồn thành công và dữ liệu ingestion 28–30/11/2026. Code của các DAG Gold, plugin và DAG Insights giống bản ứng viên đã kiểm tra ở P0.04.
 
 [Bằng chứng tổng hợp](evidence/p0-04-followup.json)
 

@@ -6,7 +6,7 @@ Cài dependency Flask từ requirements và frontend bằng `npm ci`, build Next
 Dùng Flask 8096 và Next 28092 với Trino hiện có tại 8085 và 28085.
 Không bật lại nguồn CDC hoặc chạy scheduler của baseline.
 
-[Bằng chứng tổng hợp](evidence/p0-03.json) · [Quickstart](QUICKSTART.md) · [Kiến trúc](ARCHITECTURE.md)
+[Bằng chứng tổng hợp](evidence/p0-03.json) · [Quickstart](../../docs/runbooks/isolated_stack.md) · [Kiến trúc](ARCHITECTURE.md)
 
 ## Kết quả đo
 
@@ -31,7 +31,7 @@ Snapshot CDC được công bố lúc **00:34:45 ngày 19/12/2026** theo giờ V
 
 ## Chạy lại phần chỉ đọc
 
-Từ thư mục gốc, dùng dashboard của [quickstart](QUICKSTART.md) với Flask trên 8096, build và chạy Next với `API_INTERNAL_URL=http://127.0.0.1:8096` trên 28092. Chỉ định hai Trino như trên và ngưỡng CDC 180 giây. Script payment dùng đúng container `merchantpulse_lakehouse-postgres-core-1` và Trino 8085. Xác minh đích trước khi chạy. Các lệnh sau ghi kết quả vào thư mục local mới.
+Từ thư mục gốc, dùng dashboard của [quickstart](../../docs/runbooks/isolated_stack.md) với Flask trên 8096, build và chạy Next với `API_INTERNAL_URL=http://127.0.0.1:8096` trên 28092. Chỉ định hai Trino như trên và ngưỡng CDC 180 giây. Script payment dùng đúng container `merchantpulse_lakehouse-postgres-core-1` và Trino 8085. Xác minh đích trước khi chạy. Các lệnh sau ghi kết quả vào thư mục local mới.
 
 ```bash
 mkdir -p artifacts
@@ -56,7 +56,7 @@ node tests/p0-acceptance-live.mjs
 
 ## Điều kiện còn mở tại thời điểm kết thúc P0.03
 
-Xem [nghiệm thu P0.04](P0-04.md) để biết kết quả xử lý các mục dưới đây.
+Xem [nghiệm thu P0.04](INTEGRATION.md) để biết kết quả xử lý các mục dưới đây.
 
 | Trạng thái | Việc phải làm trước khi đề xuất release |
 |---|---|

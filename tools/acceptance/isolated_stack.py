@@ -233,7 +233,7 @@ def initialize(project, offset, subnets=None, trino_memory_mib=None):
 
 def require_session():
     if not SESSION:
-        raise RuntimeError("Set MP_P6_SESSION and run p6.py init first")
+        raise RuntimeError("Set MP_P6_SESSION and run isolated_stack.py init first")
     if Path(SESSION["clone"]).resolve() != CLONE:
         raise RuntimeError("Session belongs to a different checkout; do not reuse its configuration")
     if command(["git", "rev-parse", "HEAD"]).strip() != SESSION["candidate"]:
@@ -252,7 +252,9 @@ def sanitize(text):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ["-h", "--help"]:
-        print(__doc__ + "\nInit: p6.py init --project NAME [--port-offset 20000]\nRun: p6.py LOGFILE COMPOSE_ARGS...")
+        print(__doc__)
+        print("Init: isolated_stack.py init --project NAME [--port-offset 20000]")
+        print("Run: isolated_stack.py LOGFILE COMPOSE_ARGS...")
     elif sys.argv[1] == "init":
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--project", required=True)

@@ -68,27 +68,27 @@ Repository.
 
 ## Unreleased — D2
 
-- Added [shared local case history and versioned KPI previews](frontend/D2.md) without changing analytics tables.
+- Added [shared local case history and versioned KPI previews](frontend/ALERT_WORKFLOW.md) without changing analytics tables.
 
 ## Unreleased — P2-C
 
-- Reduced CSV pagination queries and redundant cache copies. Added [bounded Spark and dashboard benchmarks](release/v0.8.0/P2-C.md).
+- Reduced CSV pagination queries and redundant cache copies. Added [bounded Spark and dashboard benchmarks](release/v0.8.0/BENCHMARK.md).
 
 ## Unreleased — P2-A
 
-- Added the [Insights publication gate and lineage drill](release/v0.6.0/P2-A.md), versioned payment contract and KPI verification queries.
+- Added the [Insights publication gate and lineage drill](release/v0.6.0/DATA_QUALITY.md), versioned payment contract and KPI verification queries.
 
 ## Unreleased — sandbox experiments
 
-- Added [P1-B active-source verification](release/v0.5.0/P1-B.md) with rolling payment windows, checkpoint retries and local API/browser measurements.
+- Added [P1-B active-source verification](release/v0.5.0/STREAMING.md) with rolling payment windows, checkpoint retries and local API/browser measurements.
 
 ## Unreleased — v0.3.0 candidate
 
 - Integrated the Next.js dashboard with the Flask API, interactive reports, merchant comparison, regional drill-down, chart exports and snapshot-aware caching.
 - Added isolated P10 payment analytics for Overview, Sales and Merchants. The 5/15/60-minute projections remain separate from batch Gold.
 - Added merchant alerts, peer groups, seven-day forecasts and offline model evaluation. Investigation notes remain local to the browser.
-- Added [isolated acceptance checks](release/v0.3.0/P0-04.md) for payment duplicates, idle CDC windows, dataset scheduling and repeated Insights publication.
-- Added a [dashboard freshness center and route-local saved filters](frontend/D1.md), URL-bound CDC pagination and Insights scope, with read-only validation against retained data.
+- Added [isolated acceptance checks](release/v0.3.0/INTEGRATION.md) for payment duplicates, idle CDC windows, dataset scheduling and repeated Insights publication.
+- Added a [dashboard freshness center and route-local saved filters](frontend/FILTERS_AND_FRESHNESS.md), URL-bound CDC pagination and Insights scope, with read-only validation against retained data.
 - Added an [optional P1-A monitoring profile](tools/monitoring/README.md), provisioned Prometheus/Grafana dashboards, local alerts and read-only pipeline probes.
 
 See the [candidate scope and outstanding acceptance checks](release/v0.3.0/README.md). No release tag has been assigned to this candidate.

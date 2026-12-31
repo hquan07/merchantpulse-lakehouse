@@ -10,7 +10,7 @@ Chạy lệnh Bash từ thư mục gốc của đúng checkout. **Chọn một l
 | Phát năm payment thử nghiệm | [D. CDC cô lập](#d-cdc-cô-lập) | Ghi trong phiên P9/P10 mới |
 | Xem hoặc tạo kết quả ML | [E. Insights](#e-insights) | Xem qua API hoặc chạy job có ghi |
 
-[Danh sách dịch vụ và cổng](SERVICES.md) · [Kiến trúc](ARCHITECTURE.md) · [Phạm vi nghiệm thu](README.md)
+[Danh sách dịch vụ và cổng](../services.md) · [Kiến trúc](../../release/v0.3.0/ARCHITECTURE.md) · [Phạm vi nghiệm thu](../../release/v0.3.0/README.md)
 
 ## Trước khi chạy
 
@@ -30,7 +30,7 @@ node --version
 npm --version
 ```
 
-Batch đầy đủ có tổng giới hạn container thường trực khoảng 12,33 GiB theo [ngân sách P6](../v0.1.0/README.md), chưa gồm tải khởi tạo, hệ điều hành và trình duyệt. Trước mỗi đợt nạp, dừng nếu RAM khả dụng dưới 3 GiB hoặc đĩa trống dưới 30 GiB. Đây là ngưỡng dừng, chưa đủ để kết luận có thể khởi động cả stack. Không dừng project khác để lấy cổng hoặc RAM.
+Batch đầy đủ có tổng giới hạn container thường trực khoảng 12,33 GiB theo [ngân sách P6](../../release/v0.1.0/README.md), chưa gồm tải khởi tạo, hệ điều hành và trình duyệt. Trước mỗi đợt nạp, dừng nếu RAM khả dụng dưới 3 GiB hoặc đĩa trống dưới 30 GiB. Đây là ngưỡng dừng, chưa đủ để kết luận có thể khởi động cả stack. Không dừng project khác để lấy cổng hoặc RAM.
 
 ## A. Baseline
 
@@ -106,17 +106,17 @@ Mở [Tổng quan](http://127.0.0.1:8092/overview). Kiểm tra kỳ, coverage, d
 ```bash
 git status --porcelain
 export MP_P6_SESSION="$(mktemp -d /tmp/merchantpulse-p6.XXXXXX)"
-python3.11 tools/acceptance/p6.py init --project "mp_p6_$(date +%s)" --port-offset 30000
-python3.11 tools/acceptance/p6.py inventory.log config --services
+python3.11 tools/acceptance/isolated_stack.py init --project "mp_p6_$(date +%s)" --port-offset 30000
+python3.11 tools/acceptance/isolated_stack.py inventory.log config --services
 cat "$MP_P6_SESSION/evidence/isolation.json"
 ```
 
 `init` chỉ tạo cấu hình phiên. Lưu đường dẫn phiên để dùng lại. Xác nhận mạng, volume, tag image và cổng loopback riêng. Với offset 30000, Trino dùng 38085. Đổi offset khi cổng bị chiếm. Chỉ sau khi xác nhận cô lập mới build và khởi động. **Lệnh up kích hoạt source-seed** và có thể tải image lần đầu.
 
 ```bash
-python3.11 tools/acceptance/p6.py build_spark.log build --no-cache spark-master
-python3.11 tools/acceptance/p6.py build_batch.log build --no-cache airflow-scheduler minio mc sftp trino
-python3.11 tools/acceptance/p6.py startup.log up -d --no-build
+python3.11 tools/acceptance/isolated_stack.py build_spark.log build --no-cache spark-master
+python3.11 tools/acceptance/isolated_stack.py build_batch.log build --no-cache airflow-scheduler minio mc sftp trino
+python3.11 tools/acceptance/isolated_stack.py startup.log up -d --no-build
 python3.11 tools/acceptance/wait_ready.py
 python3.11 tools/acceptance/capture_source.py source_seed_baseline.json
 ```
@@ -129,15 +129,15 @@ python3.11 tools/acceptance/pipeline.py retry
 python3.11 tools/acceptance/verify_windows.py
 ```
 
-Đọc `evidence/windows_summary.json`. Seed có lịch sử nguồn dài hơn cửa sổ ETL. Để kiểm tra đủ 61 ngày, tiếp tục theo [các bước history và dashboard parity của P6](../v0.1.0/README.md#manual-reproduction-from-a-clean-clone) trong **chính phiên này**, bỏ qua phần init đã chạy. Parity cài metadata view trong catalog cô lập và cần venv Flask. Không kết luận parity đủ 61 ngày chỉ từ hai ngày bootstrap.
+Đọc `evidence/windows_summary.json`. Seed có lịch sử nguồn dài hơn cửa sổ ETL. Để kiểm tra đủ 61 ngày, tiếp tục theo [các bước history và dashboard parity của P6](../../release/v0.1.0/README.md#manual-reproduction-from-a-clean-clone) trong **chính phiên này**, bỏ qua phần init đã chạy. Parity cài metadata view trong catalog cô lập và cần venv Flask. Không kết luận parity đủ 61 ngày chỉ từ hai ngày bootstrap.
 
-Sau khi có serving views, đặt `export DASHBOARD_TRINO_URL=http://127.0.0.1:38085` cho B nếu đúng cổng trong phiên. Nếu cổng UI bận, dùng [cặp cổng riêng](SERVICES.md#đổi-cổng-dashboard). Chỉ khi mọi task đã kết thúc mới dừng project thử nghiệm bằng `python3.11 tools/acceptance/p6.py stop.log stop`. Giữ session và volume.
+Sau khi có serving views, đặt `export DASHBOARD_TRINO_URL=http://127.0.0.1:38085` cho B nếu đúng cổng trong phiên. Nếu cổng UI bận, dùng [cặp cổng riêng](../services.md#đổi-cổng-dashboard). Chỉ khi mọi task đã kết thúc mới dừng project thử nghiệm bằng `python3.11 tools/acceptance/isolated_stack.py stop.log stop`. Giữ session và volume.
 
 ## D. CDC cô lập
 
 Nếu đã có session P10, giữ nguyên clone và session của nó. Kiểm tra bằng `python3.11 -m tools.cdc.p9_demo status --session "$SESSION"` với đường dẫn session thật. Không chạy init hoặc provision lại. Nếu chỉ xem snapshot đã công bố, chuyển thẳng tới cấu hình Flask.
 
-**Phiên mới có ghi** cần checkout sạch riêng, Docker còn tài nguyên và cổng 28085 trống. Kiểm tra các image trong [inventory](SERVICES.md) và [thủ tục P9](../../tools/cdc/README.md#p9-demo-streaming-cô-lập). Không dùng lệnh probe P9 trước provision vì P10 yêu cầu nguồn rỗng.
+**Phiên mới có ghi** cần checkout sạch riêng, Docker còn tài nguyên và cổng 28085 trống. Kiểm tra các image trong [inventory](../services.md) và [thủ tục P9](../../tools/cdc/README.md#p9-demo-streaming-cô-lập). Không dùng lệnh probe P9 trước provision vì P10 yêu cầu nguồn rỗng.
 
 ```bash
 PROJECT="merchantpulse_p9_demo_p0_$(date +%s)"
@@ -157,7 +157,7 @@ Chờ `starting=false` trên Trino, sau đó chạy riêng bước cài view.
 python3.11 -m tools.cdc.p10_trino --session "$SESSION"
 ```
 
-Lệnh cuối cài view trên Trino cô lập và kiểm tra ba cửa sổ. Khi thử lại cùng lô, giữ nguyên run ID và count. Không tự tăng hạn mức. Đây là phiên một lô, xem [P10](../../tools/cdc/P10.md) nếu cần danh mục nhiều merchant hoặc phát theo chu kỳ.
+Lệnh cuối cài view trên Trino cô lập và kiểm tra ba cửa sổ. Khi thử lại cùng lô, giữ nguyên run ID và count. Không tự tăng hạn mức. Đây là phiên một lô, xem [P10](../../tools/cdc/REALTIME.md) nếu cần danh mục nhiều merchant hoặc phát theo chu kỳ.
 
 **Cấu hình Flask** trong terminal 1 của B, giữ URL Trino batch. Nếu Flask đã chạy, chỉ khởi động lại tiến trình mình quản lý hoặc dùng cặp cổng riêng.
 

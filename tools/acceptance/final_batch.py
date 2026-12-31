@@ -38,7 +38,7 @@ def run(folder):
             (evidence / target).write_text(json.dumps(report, indent=2) + "\n")
             return report
 
-    daily = module("tools.acceptance.v1", target="daily.json")
+    daily = module("tools.acceptance.check_daily_totals", target="daily.json")
     module("tools.acceptance.check_dashboard", "--output", evidence / "parity.json")
     if not json.loads((evidence / "parity.json").read_text())["passed"]:
         raise ValueError("Dashboard mismatch")
@@ -46,7 +46,8 @@ def run(folder):
     trace = module("tools.quality.trace", target="trace.json")
     if not trace["source_matches"] or not trace["quality_attempt"]:
         raise ValueError("Run is not linked to the validated input")
-    if daily["daily_control_sha256"] != module("tools.acceptance.v1", target="after-ml.json")["daily_control_sha256"]:
+    after = module("tools.acceptance.check_daily_totals", target="after-ml.json")
+    if daily["daily_control_sha256"] != after["daily_control_sha256"]:
         raise ValueError("Daily controls changed during publication")
     print("PASS isolated batch, dashboard, Insights and lineage", trace["run_id"])
 

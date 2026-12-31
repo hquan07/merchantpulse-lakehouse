@@ -11,8 +11,8 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tools.acceptance.p0_cdc import check
-from tools.acceptance.p0_scheduler import DAG, DATASETS, STAGES, publication, scheduler
+from tools.acceptance.check_cdc_publications import check
+from tools.acceptance.check_scheduler import DAG, DATASETS, STAGES, publication, scheduler
 from tools.insights.airflow_launcher import session_target
 
 

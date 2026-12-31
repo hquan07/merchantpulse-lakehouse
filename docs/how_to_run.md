@@ -6,14 +6,14 @@
 
 Dashboard read-only tại <http://127.0.0.1:8090>, 5 tab Tổng quan / Doanh thu / Merchant / Khu vực / POS.
 Nếu đã có dữ liệu P4, **không chạy lại seed/history/backfill bên dưới để mở dashboard**.
-Làm theo [runbook P5](runbooks/p5_dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
-và chạy server local. Dashboard mở thẳng, [đăng nhập](runbooks/p5_dashboard.md#đăng-nhập) là tùy chọn, và mặc định mở tháng mới nhất có trong Gold. Browser gọi dashboard/API,
+Làm theo [runbook P5](runbooks/dashboard.md) để cài venv Python 3.11, tạo view freshness metadata
+và chạy server local. Dashboard mở thẳng, [đăng nhập](runbooks/dashboard.md#đăng-nhập) là tùy chọn, và mặc định mở tháng mới nhất có trong Gold. Browser gọi dashboard/API,
 server đọc `lakehouse.serving` qua Trino. P6 clone sạch đã đạt cho 61 ngày; phạm vi và kiểm tra phát hành ở [baseline v0.1.0](../release/v0.1.0/README.md).
 Filter/từ khóa và trang đang xem được giữ trong URL; CSV chỉ xuất trang hiện tại tối đa 25 dòng.
-Liên kết `127.0.0.1` chỉ dùng trên máy local; xem quy trình và các giới hạn drill-down tại [runbook P5](runbooks/p5_dashboard.md#quy-trinh-nguoi-dung-nghiep-vu).
+Liên kết `127.0.0.1` chỉ dùng trên máy local; xem quy trình và các giới hạn drill-down tại [runbook P5](runbooks/dashboard.md#quy-trinh-nguoi-dung-nghiep-vu).
 
 
-> **Tiếp tục P4 với dữ liệu đang có:** dùng [runbook P4](runbooks/p4_batch.md) và `batch_window_dag`.
+> **Tiếp tục P4 với dữ liệu đang có:** dùng [runbook P4](runbooks/batch_window.md) và `batch_window_dag`.
 > Các bước seed/history/catchup bên dưới là đường dựng ban đầu và kỳ vọng thiết kế, chưa phải bằng chứng
 > toàn bộ lịch sử đã chạy. Không seed, xóa file nguồn, rebuild dim hoặc xóa volume khi tiếp tục dự án.
 > Port hiệu lực lấy từ `docker/.env`; stack hiện tại dùng ops 5543, Spark UI 18080, MinIO 19000/19001.
@@ -25,7 +25,7 @@ bằng câu SQL trong DBeaver.
 Khái niệm nền (cob_dt, cờ, sensor): [architecture.md](architecture.md).
 
 **Phạm vi đã nghiệm thu hiện tại:** Giai đoạn 3, một batch `cob_dt=2026-11-30` từ PostgreSQL tới
-`gold.rpt_store_daily` và Trino. Xem [kết quả nghiệm thu và cách chạy lại demo P3](runbooks/p3_batch_demo.md).
+`gold.rpt_store_daily` và Trino. Xem [kết quả nghiệm thu và cách chạy lại demo P3](runbooks/single_day_batch.md).
 Các bước lịch sử, Oracle/SFTP và toàn bộ 7 Gold bên dưới là hướng dẫn phạm vi batch đầy đủ, chưa được nghiệm thu trong P3.
 Port trong các bảng là mặc định; cấu hình local hiện tại có thể đổi qua `docker/.env` (xem `docker compose ps`).
 
@@ -133,7 +133,7 @@ Dữ liệu trong volume giữ nguyên. Làm một lần, khi không có DAG nà
 
 1. Chép các biến còn thiếu từ `docker/.env.example` sang `docker/.env` (nhóm `CORE_READER_*`, `AIRFLOW_DB_*`, `ICEBERG_DB_*`, `MINIO_ETL_*`, `MINIO_CATALOG_*`, `MINIO_TRINO_*`), mỗi tài khoản một mật khẩu riêng. Thiếu biến thì Compose dừng và nêu tên biến.
 2. `docker compose build spark-master`, `docker compose build`, rồi `docker compose up -d`. Dựng Spark riêng trước vì image Airflow lấy Spark từ đó; dựng chung một lệnh thì báo `pull access denied` cho `merchant-spark`. `postgres-accounts` và `mc-init` tạo tài khoản mới, chuyển quyền sở hữu database `airflow` và `iceberg`; chạy lại nhiều lần không sao.
-3. Cài lại thư viện dashboard. Chỉ cần tạo tài khoản nếu [bật đăng nhập](runbooks/p5_dashboard.md#đăng-nhập).
+3. Cài lại thư viện dashboard. Chỉ cần tạo tài khoản nếu [bật đăng nhập](runbooks/dashboard.md#đăng-nhập).
 4. DBeaver đổi username Trino sang `analyst`.
    Chạy lại [lệnh `10_ops.sql`](#cách-chính-daily_pipeline_dag) một lần: bảng cờ cũ chưa cho phép cờ `F`.
 5. Kéo code mới về mà image không đổi thì vẫn phải `docker compose restart airflow-scheduler airflow-dag-processor airflow-webserver`: các tiến trình này giữ plugin cũ trong bộ nhớ, và DAG báo `could not be found` cho tới khi khởi động lại.
@@ -494,7 +494,7 @@ Bật công tắc `daily_pipeline_dag`. DAG chạy 01:00 mỗi ngày và làm tr
 - **Bốn task Spark** (`spark_bronze`, `spark_silver`, `spark_gold`, `spark_switch`), mỗi task tính nhiều bảng. Xem từng bảng trong log của task hoặc bảng cờ `ops.flag_job_etl`. File switch lỗi chỉ chặn `spark_switch`, không chặn doanh thu.
 - **Lỗi:** mỗi task thử lại 2 lần, cách nhau 1 phút; thử lại thì tính lại cả nhóm. Hết lượt thì gửi cảnh báo và ghi cờ `F` cho các bảng chưa xong. Sửa xong thì Clear task lỗi, hoặc trigger lại DAG: ngày dở được làm lại.
 - **Cảnh báo:** đặt `MP_ALERT_WEBHOOK_URL` trong `docker/.env` (webhook nhận JSON `{"text": ...}`). Bỏ trống thì cảnh báo chỉ nằm trong log của task.
-- **Ngưỡng KPI:** ngưỡng merchant đã lưu trong dashboard được đánh giá sau bước `quality` và báo qua cùng webhook. Xem [runbook P5](runbooks/p5_dashboard.md#cảnh-báo-kpi-tự-động).
+- **Ngưỡng KPI:** ngưỡng merchant đã lưu trong dashboard được đánh giá sau bước `quality` và báo qua cùng webhook. Xem [runbook P5](runbooks/dashboard.md#cảnh-báo-kpi-tự-động).
 - **Độ mới:** `data_freshness_dag` chạy 08:00, độc lập với pipeline, báo lỗi khi Gold cũ hơn hôm qua. Môi trường demo dừng ở ngày cũ thì để DAG này tắt hoặc tăng `MP_FRESHNESS_MAX_LAG_DAYS`.
 
 Database `ops` tạo trước bản này chưa cho phép cờ `F`. Chạy một lần, không đổi dữ liệu:
