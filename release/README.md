@@ -19,7 +19,7 @@ Không có mốc v0.7.0. Mã mới hơn tag `v0.2.0` nằm trên nhánh `main`.
 
 ## Tên cũ và tên mới
 
-Tới tháng 12/2026, nhiều file đặt tên theo giai đoạn phát triển (P3 – P10, D1, D2). Hồ sơ của mốc cũ, tên file bằng chứng và slide vẫn có thể ghi tên cũ. Dùng bảng này để tra lại. Công cụ CDC có [bảng riêng](../tools/cdc/README.md#tên-công-cụ).
+Tới tháng 12/2026, nhiều file đặt tên theo giai đoạn phát triển (P3 – P10, D1, D2). Hồ sơ của mốc cũ và tên file bằng chứng vẫn có thể ghi tên cũ. Dùng bảng này để tra lại. Công cụ CDC có [bảng riêng](../tools/cdc/README.md#tên-công-cụ).
 
 **Tài liệu**
 
