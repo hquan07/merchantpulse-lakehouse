@@ -61,6 +61,8 @@ Thư viện Python chính: PyYAML (đọc cấu hình job), psycopg2 (bảng c�
 
 ## 3. Ba tầng dữ liệu
 
+ERD, khóa của từng bảng và lý do thiết kế: [data_model.md](data_model.md).
+
 | Tầng | Chứa gì | Cách ghi | Vì sao chạy lại không hỏng |
 |---|---|---|---|
 | **Bronze** | Nguyên trạng nguồn + `cob_dt`, `_ingested_at`, `_source`. Partition theo `cob_dt` | `overwrite(cob_dt = X)` | Chỉ thay đúng phần `cob_dt`, kể cả khi nguồn hôm nay rỗng |
