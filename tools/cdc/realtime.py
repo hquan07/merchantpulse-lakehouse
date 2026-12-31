@@ -9,6 +9,8 @@ from pathlib import Path
 
 from tools.cdc.sandbox import LABEL, ROOT, SOURCE_PASSWORD, SOURCE_USER, VOLUMES, Demo, digest, run, save
 
+AIRFLOW_IMAGE = "merchant-airflow:3.4.1-spark3.5.10-py311"  # as in docker/docker-compose.yml
+
 
 def verified(path):
     demo = Demo(path)
@@ -257,7 +259,9 @@ def airflow(d):
         "-e",
         "AIRFLOW__CORE__LOAD_EXAMPLES=False",
         "-e",
-        "AIRFLOW__CORE__EXECUTOR=SequentialExecutor",
+        "AIRFLOW__CORE__EXECUTOR=LocalExecutor",
+        "-e",
+        "AIRFLOW__CORE__PLUGINS_FOLDER=/opt/project/airflow/plugins",
         "-e",
         "CORE_HOST=pg",
         "-e",
@@ -270,7 +274,7 @@ def airflow(d):
         "P10_SESSION_TOKEN=" + d.s["token"],
         "--entrypoint",
         "bash",
-        "mp-v020-airflow:rc",
+        AIRFLOW_IMAGE,
         "/opt/project/tools/cdc/realtime_airflow.sh",
     ]
     with (d.out / ("airflow-" + dt.datetime.now(dt.UTC).strftime("%H%M%S") + ".log")).open("w") as handle:

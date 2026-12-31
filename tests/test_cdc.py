@@ -26,6 +26,7 @@ from data_generator.realtime import generate, sample, select_pairs
 from tools.cdc import connector
 from tools.cdc.catalog import EXPORT_SQL, master_sql, validate_snapshot
 from tools.cdc.merchants import fixture_ids, operator_mode, source_fixture_sql
+from tools.cdc.realtime import AIRFLOW_IMAGE
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -141,6 +142,10 @@ class P7Contracts(unittest.TestCase):
         self.assertEqual(environments[0]["AIRFLOW__SCHEDULER__CREATE_CRON_DATA_INTERVALS"], "true")
         self.assertGreaterEqual(len(environments[0]["AIRFLOW__API_AUTH__JWT_SECRET"]), 64)
         self.assertFalse([key for key in environments[0] if key.startswith("AIRFLOW__WEBSERVER__")])
+
+    def test_source_trial_uses_the_airflow_image_of_the_stack(self):
+        services = self.render(ROOT / "docker/docker-compose.yml")["services"]
+        self.assertEqual(AIRFLOW_IMAGE, services["airflow-scheduler"]["image"])
 
     def test_every_published_port_binds_loopback(self):
         config = self.render(ROOT / "docker/docker-compose.yml", profile="*")
