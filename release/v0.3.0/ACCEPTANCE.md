@@ -6,7 +6,7 @@ Cài dependency Flask từ requirements và frontend bằng `npm ci`, build Next
 Dùng Flask 8096 và Next 28092 với Trino hiện có tại 8085 và 28085.
 Không bật lại nguồn CDC hoặc chạy scheduler của baseline.
 
-[Bằng chứng tổng hợp](evidence/p0-03.json) · [Quickstart](QUICKSTART.md) · [Kiến trúc](ARCHITECTURE.md)
+[Bằng chứng tổng hợp](evidence/p0-03.json) · [Quickstart](../../docs/runbooks/isolated_stack.md) · [Kiến trúc](ARCHITECTURE.md)
 
 ## Kết quả đo
 
@@ -31,13 +31,13 @@ Snapshot CDC được công bố lúc **00:34:45 ngày 19/12/2026** theo giờ V
 
 ## Chạy lại phần chỉ đọc
 
-Từ thư mục gốc, dùng dashboard của [quickstart](QUICKSTART.md) với Flask trên 8096, build và chạy Next với `API_INTERNAL_URL=http://127.0.0.1:8096` trên 28092. Chỉ định hai Trino như trên và ngưỡng CDC 180 giây. Script payment dùng đúng container `merchantpulse_lakehouse-postgres-core-1` và Trino 8085. Xác minh đích trước khi chạy. Các lệnh sau ghi kết quả vào thư mục local mới.
+Từ thư mục gốc, dùng dashboard của [quickstart](../../docs/runbooks/isolated_stack.md) với Flask trên 8096, build và chạy Next với `API_INTERNAL_URL=http://127.0.0.1:8096` trên 28092. Chỉ định hai Trino như trên và ngưỡng CDC 180 giây. Script payment dùng đúng container `merchantpulse_lakehouse-postgres-core-1` và Trino 8085. Xác minh đích trước khi chạy. Các lệnh sau ghi kết quả vào thư mục local mới.
 
 ```bash
 mkdir -p artifacts
 export OUT="$(mktemp -d "$PWD/artifacts/p003.XXXXXX")"
 export DASHBOARD_TRINO_URL=http://127.0.0.1:8085
-.venv/bin/python -m tools.acceptance.p0_payments --output "$OUT/payments.json"
+.venv/bin/python -m tools.acceptance.check_payments --output "$OUT/payments.json"
 .venv/bin/python -m tools.acceptance.check_dashboard --output "$OUT/parity.json"
 .venv/bin/python -m tools.insights.readiness --output "$OUT/readiness.json"
 .venv/bin/python -m tools.insights.verify_runtime --output "$OUT/insights.json"
@@ -50,13 +50,13 @@ cd frontend
 export INSIGHTS_BASE_URL=http://127.0.0.1:28092
 export INSIGHTS_EVIDENCE="$OUT" P10_EVIDENCE="$OUT"
 node tests/insights-complete-live.mjs
-P10_REQUIRE_BATCH=1 node tests/p10-live.mjs
-node tests/p0-acceptance-live.mjs
+P10_REQUIRE_BATCH=1 node tests/realtime-live.mjs
+node tests/batch-cdc-live.mjs
 ```
 
 ## Điều kiện còn mở tại thời điểm kết thúc P0.03
 
-Xem [nghiệm thu P0.04](P0-04.md) để biết kết quả xử lý các mục dưới đây.
+Xem [nghiệm thu P0.04](INTEGRATION.md) để biết kết quả xử lý các mục dưới đây.
 
 | Trạng thái | Việc phải làm trước khi đề xuất release |
 |---|---|

@@ -2,7 +2,7 @@
 
 **Đang chuẩn bị, chưa phát hành.** Mốc tích hợp là `develop` tại `962653f` sau [PR #9](https://github.com/hquan07/merchantpulse-lakehouse/pull/9) và [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10). Commit này xác định đầu vào của P0. Mốc ứng dụng dùng cho P0.04 là `cf67e49`.
 
-[Quickstart](QUICKSTART.md) · [Dịch vụ và cổng](SERVICES.md) · [Trang dự án](../../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Giao diện và API](../../frontend/README.md) · [Changelog](../../CHANGELOG.md)
+[Quickstart](../../docs/runbooks/isolated_stack.md) · [Dịch vụ và cổng](../../docs/services.md) · [Trang dự án](../../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Giao diện và API](../../frontend/README.md) · [Changelog](../../CHANGELOG.md)
 
 ## Xem gì trong bản ứng viên
 
@@ -13,9 +13,9 @@
 
 ## Tiến độ nghiệm thu
 
-[Kiểm tra bổ sung P0.04](P0-04-FOLLOWUP.md) đã xác nhận ba DAG Gold thật phát Dataset và Insights chặn publish khi thiếu coverage, đồng thời bổ sung chẩn đoán lỗi truy vấn CDC.
+[Kiểm tra bổ sung P0.04](INTEGRATION_FOLLOWUP.md) đã xác nhận ba DAG Gold thật phát Dataset và Insights chặn publish khi thiếu coverage, đồng thời bổ sung chẩn đoán lỗi truy vấn CDC.
 
-[P0.04](P0-04.md) kiểm tra batch dựng mới, sự kiện CDC, scheduler theo Dataset và ML publish lặp. Xem [kết quả theo từng luồng](evidence/p0-04.json) và phạm vi ngày đủ dữ liệu.
+[P0.04](INTEGRATION.md) kiểm tra batch dựng mới, sự kiện CDC, scheduler theo Dataset và ML publish lặp. Xem [kết quả theo từng luồng](evidence/p0-04.json) và phạm vi ngày đủ dữ liệu.
 
 [P0.03 ngày 20/12/2026](ACCEPTANCE.md) đã kiểm tra 61 ngày trên dữ liệu giữ lại, chạy lại hai test PostgreSQL P10, chấm điểm ML offline và xác minh giao diện qua API thật. Xem [bằng chứng](evidence/p0-03.json) và các điều kiện được chuyển sang P0.04. Bảng dưới ghi lại điểm xuất phát trước P0.03.
 
@@ -25,7 +25,7 @@
 |---|---|---|
 | Tích hợp G0 | [PR #10](https://github.com/hquan07/merchantpulse-lakehouse/pull/10) ghi nhận 178 test đạt, gồm 36 Playwright dùng API giả lập. Hai test PostgreSQL P10 chưa chạy. | Dựng sạch với dependency cài mới, kiểm tra giao diện qua Flask và Trino thật. |
 | Batch | [Bằng chứng v0.1.0](../v0.1.0/README.md) và [v0.2.0](../v0.2.0/README.md) | Chạy độc lập khi tắt streaming và ML. Đối chiếu nguồn, ngày, trạng thái, tiền và coverage trên cùng khoảng. |
-| CDC | [Bằng chứng P10 ngày 16/12/2026](../../tools/cdc/evidence/p10-20261216/) | Chạy hai test PostgreSQL trong container cô lập, kiểm tra thay đổi giao dịch, nguồn idle, dashboard và fingerprint Gold trước/sau. |
+| CDC | [Bằng chứng P10 ngày 16/12/2026](evidence/realtime-20261216/) | Chạy hai test PostgreSQL trong container cô lập, kiểm tra thay đổi giao dịch, nguồn idle, dashboard và fingerprint Gold trước/sau. |
 | Insights | [Báo cáo ngày 17/12/2026](../../tools/insights/COMPLETION.md) | Kiểm tra chạy lặp, snapshot thay đổi, trạng thái stale và việc scheduler nhận đủ ba Dataset. Nghiệm thu trước dùng `dag.test()`. |
 
 ## Kiểm tra hướng dẫn P0.02

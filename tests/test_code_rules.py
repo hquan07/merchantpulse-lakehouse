@@ -3,11 +3,13 @@
 import ast
 import json
 import re
+import subprocess
 import unittest
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.parse import unquote
 
 import yaml
 
@@ -25,6 +27,27 @@ PACKAGES = ("airflow", "code_etl", "dashboard", "data_generator", "tools", "test
 SOURCES = {path: path.read_text() for package in PACKAGES for path in sorted((ROOT / package).rglob("*.py"))}
 TOOL_PATH = re.compile(r"tools/[a-z_/0-9]+\.(?:py|yml|sh|cjs)")
 TOOL_MODULE = re.compile(r"-m (tools(?:\.[a-z_0-9]+)+)")
+LINK = re.compile(r"\]\((?!https?:|mailto:)([^)\s]+)\)")
+# Tracked files only: private notes may sit next to them in docs/
+DOCUMENTS = {
+    ROOT / name: (ROOT / name).read_text()
+    for name in subprocess.check_output(["git", "ls-files", "-z", "*.md"], cwd=ROOT, text=True).split("\0")
+    if name and (ROOT / name).exists()
+}
+
+
+def frozen(path):
+    """Records of a tagged release, and the table of old names, name tools that no longer exist here."""
+    name = str(path.relative_to(ROOT))
+    return name in ("CHANGELOG.md", "release/README.md") or name.startswith(
+        ("release/v0.1.0/", "release/v0.2.0/ACCEPTANCE")
+    )
+
+
+def anchors(text):
+    """GitHub's anchor for every heading outside code blocks."""
+    headings = re.findall(r"^#+ +(.+)$", re.sub(r"^ *```.*?^ *```", "", text, flags=re.M | re.S), re.M)
+    return {re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-") for heading in headings}
 
 
 def module_file(name):
@@ -72,12 +95,7 @@ class References(unittest.TestCase):
         self.assertEqual(broken, [])
 
     def test_named_tools_exist(self):
-        # Reports of past phases keep the names that were true when they were written.
-        history = {"P8_REPORT.md", "P10_PREFLIGHT.md"}
-        documents = [ROOT / "README.md", ROOT / "release/v1.0.0/README.md", ROOT / "frontend/README.md",
-                     *(ROOT / "tools").rglob("*.md"), *(ROOT / "docs").rglob("*.md")]
-        texts = SOURCES | {path: path.read_text() for path in documents
-                           if path.name not in history and "evidence" not in path.parts}
+        texts = SOURCES | {path: text for path, text in DOCUMENTS.items() if not frozen(path)}
         broken = [
             f"{path.relative_to(ROOT)}: {name}"
             for path, text in texts.items()
@@ -86,6 +104,22 @@ class References(unittest.TestCase):
         ]
         self.assertEqual(broken, [])
         self.assertIsNotNone(module_file(WORKER_MODULE))
+
+    def test_document_links_exist(self):
+        broken = []
+        for path, text in DOCUMENTS.items():
+            for target in LINK.findall(text):
+                name, _, anchor = target.partition("#")
+                file = (path.parent / unquote(name)).resolve() if name else path
+                if not file.exists():
+                    broken.append(f"{path.relative_to(ROOT)}: {target}")
+                elif anchor and file in DOCUMENTS and unquote(anchor) not in anchors(DOCUMENTS[file]):
+                    broken.append(f"{path.relative_to(ROOT)}: {target} (heading)")
+        self.assertEqual(broken, [])
+
+    def test_no_personal_paths(self):
+        found = [str(path.relative_to(ROOT)) for path, text in DOCUMENTS.items() if re.search(r"/home/\w", text)]
+        self.assertEqual(found, [])
 
 
 class SharedFacts(unittest.TestCase):

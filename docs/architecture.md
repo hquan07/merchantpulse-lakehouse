@@ -3,15 +3,13 @@
 Tài liệu này mô tả hệ thống được dựng thế nào và vì sao chọn như vậy.
 
 - Bài toán nghiệp vụ, đầu vào, đầu ra: [business_overview.md](business_overview.md)
-- Cách chạy: [how_to_run.md](how_to_run.md)
+- Cách cài đặt: [how_to_run.md](how_to_run.md)
+- Vận hành hằng ngày: [operations.md](operations.md)
 
 ## 1. Tổng quan
 
-**Mốc đã kiểm chứng:** Giai đoạn 3 ngày 2026-12-11 chạy thành công một batch PostgreSQL tại
-`cob_dt=2026-11-30` qua Bronze → hai dim merchant/store → payment fact → `gold.rpt_store_daily` → Trino,
-đối chiếu count/sum và chạy lại không trùng. Xem [bằng chứng và runbook P3](runbooks/p3_batch_demo.md).
-P4 bổ sung đường chạy batch có giới hạn và gate đối chiếu ba nguồn; xem [runbook P4](runbooks/p4_batch.md).
-Nghiệm chứng ban đầu dùng cửa sổ nhỏ. Đợt chốt kỳ mở phạm vi giao dịch 01/10–30/11 và dùng cổng riêng cho dữ liệu phục vụ P5 tại 30/11. Phạm vi này có đủ dữ liệu Merchant 360 30 ngày và kỳ so sánh tháng 10.
+**Mốc đã kiểm chứng:** đủ 334 ngày 01/01 – 30/11/2026 ở cả ba tầng, từng ngày khớp nguồn ([kết quả và giới hạn](../release/v1.0.0/STATUS.md#334-ngày)).
+Trong đó 61 ngày cuối đã nạp lại từ clone sạch. Cách nạp có giới hạn và cổng đối chiếu ba nguồn: [runbook batch](runbooks/batch_window.md).
 
 Pipeline batch kiểu **medallion** (Bronze → Silver → Gold) trên lakehouse: dữ liệu nằm ở object storage dưới dạng bảng
 Iceberg, Spark biến đổi, Trino truy vấn, Airflow điều phối.
@@ -88,7 +86,7 @@ dẫn xuất từ nó. Trong Airflow, `cob_dt` lấy từ `data_interval_start` 
 | Bronze (3) | `bronze_core_dag`, `bronze_mdm_dag`, `bronze_switch_dag` | **1 DAG mỗi nguồn**, mỗi bảng một TaskGroup độc lập `start_flag → ingest → end_flag` |
 | Silver (11) | 8 `silver_dim_*_dag`, 3 `silver_fact_*_dag` | **1 DAG mỗi bảng**: `check_source → start_flag → spark_<bảng> → end_flag` |
 | Gold (7) | 6 `gold_rpt_*_dag`, `gold_mart_merchant_360_dag` | như Silver |
-| Backfill (6) | `backfill_{core,switch,silver,gold}_dag`, `history_load_dag`, `batch_window_dag` | P4 dùng window thủ công ≤7 ngày, có boundary, lock, JVM ngắn và gate nguồn; các đường dài cũ chưa nghiệm chứng toàn dải |
+| Backfill (6) | `backfill_{core,switch,silver,gold}_dag`, `history_load_dag`, `batch_window_dag` | Window thủ công ≤7 ngày, có boundary, lock, JVM ngắn và gate nguồn; các đường dài cũ chưa nghiệm chứng toàn dải |
 | Vận hành (4) | `ops_create_tables_dag`, `ops_iceberg_maintenance_dag`, `source_simulate_dag`, `data_freshness_dag` (08:00) | tạo bảng, dọn file Iceberg, giả lập nguồn, báo động khi Gold cũ hơn hôm qua |
 | Phân tích và CDC (3) | `merchant_insights_dag`, `realtime_source_dag`, `gold_refresh_changes_dag` | Insights chạy theo Dataset của ba bảng Gold; nguồn phát thử cho CDC; đưa giao dịch cũ bị CDC sửa vào Gold, 30 phút một lần, chỉ bật khi chạy CDC |
 
@@ -184,8 +182,8 @@ có tổng trần 13984 MiB (13,66 GiB) từ khi Airflow 3 thêm `airflow-dag-pr
 |---|---|
 | Airflow | http://localhost:8084 |
 | Trino | http://localhost:8085 |
-| Spark master | http://localhost:18080 |
-| MinIO console | http://localhost:19001 |
+| Spark master | http://localhost:8080 |
+| MinIO console | http://localhost:9001 |
 
 ### Quyền truy cập
 
@@ -194,7 +192,7 @@ Mọi cổng chỉ mở trên `127.0.0.1`. Hệ thống chưa có TLS nên khôn
 | Lớp | Cách làm | Nơi khai báo |
 |---|---|---|
 | Trino | Mặc định từ chối. Vai trò: `merchantpulse_dashboard` (view serving), `analyst` (chỉ đọc, không thấy tên chủ, SĐT, mã số thuế), `ml_readiness_observer`, `ml_publisher`, `p4-quality` (tạo view serving), `p10_projection_owner`. Không ai ghi được Bronze, Silver, Gold qua Trino | `docker/trino/etc/dashboard-access.json` |
-| Dashboard | Demo: không đăng nhập, chỉ nhận trình duyệt trên chính máy đó. `MP_DASHBOARD_LOGIN=1` bật phiên cookie với quyền `viewer` hoặc `operator`. Nhật ký hồ sơ ghi `actor` từ phiên (demo: `demo`), không từ nội dung gửi lên | `dashboard/auth.py` |
+| Dashboard | `./start.sh` yêu cầu đăng nhập, phiên cookie với quyền `viewer` hoặc `operator`. `MP_DASHBOARD_LOGIN=0`, hoặc chạy Flask trực tiếp, mở chế độ demo không đăng nhập và chỉ nhận trình duyệt trên chính máy đó. Nhật ký hồ sơ ghi `actor` từ phiên (demo: `demo`), không từ nội dung gửi lên | `dashboard/auth.py` |
 | MinIO | `mp-etl`, `mp-catalog`, `mp-trino`; tài khoản root chỉ còn ở MinIO và job tạo tài khoản. ETL không xóa được file landing | `docker/minio/setup.sh` |
 | Postgres | `airflow_app`, `iceberg_app` sở hữu database riêng, không phải superuser; `core_reader` chỉ đọc nguồn | `ddl/ops/20_service_accounts.sh` |
 | SFTP | Khóa máy chủ cố định trong volume; client so khóa trước khi gửi mật khẩu | `docker/sftp/10-host-keys.sh`, `shared/utils/sftp.py` |
@@ -210,7 +208,7 @@ dùng chung tài khoản sở hữu schema cho giả lập nguồn và ETL. Sche
 - **Master ở nguồn bị ghi đè mỗi ngày**, nên Bronze master chỉ nạp được ngày nguồn đang đứng; lịch sử thay đổi nằm ở Bronze và dim SCD2.
 - **Data quality trong repo**: guard khóa/null trước MERGE, kiểm shape/kiểu/header/trailer SFTP,
   kiểm SCD2 và gate nguồn/chi tiết/Gold/PII/serving với JSON checksum. Chưa tích hợp framework bên ngoài.
-- **Phạm vi dữ liệu**: kỳ P4 được chốt tại 30/11 với hai tháng lịch sử; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
+- **Phạm vi dữ liệu**: lịch sử bắt đầu từ 01/01/2026, danh mục chụp tại 30/11; `serving.v_batch_coverage` công bố kỳ thiếu dữ liệu. Snapshot dim trước
   cutoff không thể tái dựng từ nguồn hiện tại. Không có transaction chung cho các bảng khi refresh.
 - **Catalog chưa có đăng nhập**: Lakekeeper chỉ mở trên loopback và mạng Compose, như catalog trước. Ai vào được mạng đó thì sửa được danh mục.
 - **Một node**: Spark và Trino tranh nhau RAM; giữ Trino healthy cho batch_window/gate, dùng JVM ngắn và không tăng song song.
@@ -225,11 +223,11 @@ Luồng: browser → Next.js → Flask → Trino (`merchantpulse_dashboard`) →
 Không có đường browser → Iceberg/MinIO/Trino. Backend chỉ SELECT, filter được validate, bảng 25 dòng/trang,
 query timeout 45 giây, cache theo commit Gold. Không truyền ngày thì lấy tháng mới nhất có trong Gold. CSP giới hạn network cùng origin.
 
-View P5 `serving.v_gold_freshness` chỉ đọc snapshot metadata 7 bảng Gold để công bố committed_at;
-không sửa schema/nghiệp vụ/data P4. Quyền truy cập: mục 7.
+View `serving.v_gold_freshness` chỉ đọc snapshot metadata 7 bảng Gold để công bố committed_at;
+không sửa schema, nghiệp vụ hay dữ liệu. Quyền truy cập: mục 7.
 Bảng Gold không có transaction chung; API phát hiện commit đổi trong lúc query và yêu cầu tải lại.
-Coverage P4 quyết định hiển thị growth/rank change, không thay NULL bằng 0. Chi tiết query/filter,
-compatibility/resource limits và vận hành: [runbook P5](runbooks/p5_dashboard.md).
+Coverage quyết định hiển thị growth/rank change, không thay NULL bằng 0. Chi tiết query/filter,
+compatibility/resource limits và vận hành: [runbook dashboard](runbooks/dashboard.md).
 
 ## 10. Kiểm tra tự động
 

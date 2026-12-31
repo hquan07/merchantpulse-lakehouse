@@ -85,4 +85,4 @@ Giữ log và parity-local ngoài Git. Để đo đồng thời, chạy serving 
 
 Không ghi nhận lỗi trong các lượt hoàn tất. Bốn request Overview đồng thời sau khi bỏ cache dùng 10 truy vấn so với 10 cho một lần đầu. Tải hỗn hợp 120 request có p95 293.736 ms. Thời gian này bao gồm các lần hết TTL và đọc lại snapshot.
 
-Lần đo cuối cùng trên cùng bản cache, 5 mẫu mỗi cấu hình, CSV 25 → 500 dòng giảm từ 2.530 xuống 914 ms (−63,9%). Cả ba lần đo serving giữ nguyên checksum và 10 snapshot. Đối chiếu trước và sau bằng tools.cdc.p10_baseline cho kết quả khớp 4 bảng Core và 18 bảng snapshot. Chưa có bằng chứng hiệu năng trên cluster phân tán hoặc tải CDC liên tục.
+Lần đo cuối cùng trên cùng bản cache, 5 mẫu mỗi cấu hình, CSV 25 → 500 dòng giảm từ 2.530 xuống 914 ms (−63,9%). Cả ba lần đo serving giữ nguyên checksum và 10 snapshot. Đối chiếu trước và sau bằng tools.cdc.baseline_fingerprint cho kết quả khớp 4 bảng Core và 18 bảng snapshot. Chưa có bằng chứng hiệu năng trên cluster phân tán hoặc tải CDC liên tục.

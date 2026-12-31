@@ -52,11 +52,11 @@ npm run build
 npm run test:e2e
 ```
 
-Dùng cặp Flask/Next riêng với Trino thực để kiểm tra lại `tests/d1-live.mjs`, đặt `D1_BASE_URL` theo Next và `D1_EVIDENCE` theo thư mục bằng chứng local. Script kiểm phạm vi synthetic 61 ngày đã công bố, trạng thái ba nguồn, request lúc mở modal, focus, preset và độ rộng 360/768/1280/1440 px. Có thể chạy cùng `tests/p0-acceptance-live.mjs` và `tests/insights-complete-live.mjs` như P0.
+Dùng cặp Flask/Next riêng với Trino thực để kiểm tra lại `tests/filters-freshness-live.mjs`, đặt `D1_BASE_URL` theo Next và `D1_EVIDENCE` theo thư mục bằng chứng local. Script kiểm phạm vi synthetic 61 ngày đã công bố, trạng thái ba nguồn, request lúc mở modal, focus, preset và độ rộng 360/768/1280/1440 px. Có thể chạy cùng `tests/batch-cdc-live.mjs` và `tests/insights-complete-live.mjs` như P0.
 
 ## Kết quả nghiệm thu 20/12/2026
 
-[Bằng chứng tổng hợp](evidence/d1.json).
+[Bằng chứng tổng hợp](../release/v0.3.0/evidence/dashboard.json).
 
 | Phép kiểm tra                   | Kết quả                                                                                                |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |

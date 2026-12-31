@@ -149,7 +149,7 @@ def main():
         json.dumps({"passed": True, "cutover_sha256": digest(cutover), "scope": "isolated empty source and Silver"})
         + "\n"
     )
-    cfg = json.loads((ROOT / "docker/streaming/p8.json").read_text())
+    cfg = json.loads((ROOT / "docker/streaming/consumer.json").read_text())
     cfg.update(
         cutover="/evidence/it-cutover.json",
         reconciliation="/evidence/it-reconciliation.json",

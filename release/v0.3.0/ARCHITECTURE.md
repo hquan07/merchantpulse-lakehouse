@@ -96,7 +96,7 @@ Giả sử cửa sổ 15 phút từ 10:00 đến trước 10:15 theo giờ Việ
 | Doanh thu CDC | PAYMENT thành công | 100.000 VND |
 | Doanh thu ròng CDC | 100.000 − 20.000 | 80.000 VND |
 
-Panel dùng `/api/dashboard/realtime`. Các màn hình phân tích dùng `/api/dashboard/realtime/analytics` với [quy tắc P10](../../tools/cdc/P10.md#cdc-as-the-source-of-the-existing-analytical-screens). Giao dịch lúc 10:15 nằm ngoài cửa sổ minh họa. Tiền được truyền dưới dạng chuỗi thập phân để giữ độ chính xác.
+Panel dùng `/api/dashboard/realtime`. Các màn hình phân tích dùng `/api/dashboard/realtime/analytics` với [quy tắc P10](../../tools/cdc/REALTIME.md#cdc-as-the-source-of-the-existing-analytical-screens). Giao dịch lúc 10:15 nằm ngoài cửa sổ minh họa. Tiền được truyền dưới dạng chuỗi thập phân để giữ độ chính xác.
 
 ## Insights · từ đầu vào đến run được hiển thị
 

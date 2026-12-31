@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from p6 import BASE, CLONE, COMPOSE_ENV, ROOT, SESSION, require_session, sanitize
+from isolated_stack import BASE, CLONE, COMPOSE_ENV, ROOT, SESSION, require_session, sanitize
 
 require_session()
 
