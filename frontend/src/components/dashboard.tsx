@@ -1,4 +1,6 @@
 "use client";
+import SegmentedControl from "./arc/segmented-control/segmented-control";
+import Skeleton from "./arc/skeleton/skeleton";
 import { usePanelState } from "@/lib/panel-state";
 import { MerchantComparison } from "./merchant-comparison";
 import { ReportFreshness } from "./report-freshness";
@@ -296,7 +298,9 @@ function BatchDashboard({ tab }: { tab: Tab }) {
             {Array.from(
               { length: metricKeys[tab].length + Number(tab === "pos") },
               (_, i) => (
-                <div key={i} />
+                <div key={i} aria-hidden="true">
+                  <Skeleton label="Đang tải chỉ số" />
+                </div>
               ),
             )}
           </div>
@@ -355,6 +359,13 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               <MetricCard
                 key={k}
                 metric={k}
+                daily={
+                  tab === "overview" || tab === "sales"
+                    ? data.chart
+                    : tab === "pos"
+                      ? data.trend
+                      : undefined
+                }
                 value={summary[k]}
                 label={
                   tab === "pos" && k === "txn_count" ? "GD đối soát" : undefined
@@ -399,33 +410,27 @@ function BatchDashboard({ tab }: { tab: Tab }) {
               {tab === "merchant" && (
                 <div className="merchant-ranking-controls">
                   <span>Xếp hạng theo</span>{" "}
-                  <div className="ranking-modes" aria-label="Chế độ xếp hạng">
-                    {[
-                      ["revenue", "Doanh thu"],
-                      ["growth_pct", "Tăng trưởng"],
-                      ["decline", "Suy giảm"],
-                    ].map(([key, label]) => (
-                      <button
-                        key={key}
-                        aria-pressed={
-                          metric === key || (!metric && key === "revenue")
-                        }
-                        onClick={() => {
-                          apply({
-                            sort:
-                              key === "decline"
-                                ? "growth_pct_asc"
-                                : key === "growth_pct"
-                                  ? "growth_pct_desc"
-                                  : "revenue_desc",
-                            page: "1",
-                          });
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    className="ranking-modes arc-options"
+                    label="Chế độ xếp hạng"
+                    value={metric}
+                    options={[
+                      { value: "revenue", label: "Doanh thu" },
+                      { value: "growth_pct", label: "Tăng trưởng" },
+                      { value: "decline", label: "Suy giảm" },
+                    ]}
+                    onValueChange={(key) =>
+                      apply({
+                        sort:
+                          key === "decline"
+                            ? "growth_pct_asc"
+                            : key === "growth_pct"
+                              ? "growth_pct_desc"
+                              : "revenue_desc",
+                        page: "1",
+                      })
+                    }
+                  />
                 </div>
               )}
               {tab !== "pos" && tab !== "merchant" && (
@@ -486,17 +491,16 @@ function BatchDashboard({ tab }: { tab: Tab }) {
                     </nav>
                   )}
                   {["overview", "sales"].includes(tab) && (
-                    <label>
-                      Đối chiếu
-                      <select
-                        aria-label="Đối chiếu"
-                        value={chartMode}
-                        onChange={(e) => setChartMode(e.target.value)}
-                      >
-                        <option value="revenue">Trong kỳ</option>
-                        <option value="previous">So kỳ trước</option>
-                      </select>
-                    </label>
+                    <SegmentedControl
+                      className="arc-options"
+                      label="Đối chiếu"
+                      value={chartMode}
+                      onValueChange={setChartMode}
+                      options={[
+                        { value: "revenue", label: "Trong kỳ" },
+                        { value: "previous", label: "So kỳ trước" },
+                      ]}
+                    />
                   )}
                 </div>
               )}

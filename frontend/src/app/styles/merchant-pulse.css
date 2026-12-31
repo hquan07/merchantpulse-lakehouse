@@ -1,0 +1,193 @@
+/* Map UIArc controls to the existing dark report theme. */
+.arc-options,
+.skeleton-grid {
+  --radius-control: 11px;
+  --surface-muted: #091323;
+  --foreground: var(--text);
+  --text-muted: #b2c4da;
+  --link-accent: #80edff;
+  --text-sm: 12px;
+  --control-height-sm: 32px;
+  --control-height-md: 40px;
+  --duration-fast: 150ms;
+  --ease-standard: ease-out;
+  --ease-in-out: ease-in-out;
+  --border-strong: #597596;
+  --space-1: 4px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius-pill: 100%;
+}
+.arc-options {
+  --surface: #153a4b;
+  --border: #28475c;
+}
+.arc-options button:is(:hover, [aria-pressed="true"]) {
+  background: transparent;
+}
+.arc-options button:focus-visible {
+  outline-offset: -3px;
+}
+.arc-options > div {
+  width: 100%;
+}
+.skeleton-grid > div {
+  padding: 22px;
+  animation: none;
+  display: flex;
+  align-items: center;
+}
+.app-shell {
+  --radius: 14px;
+  --border: #26364c;
+  --surface: #101c2e;
+  --accent: #4cdef2;
+}
+.sidebar {
+  background: linear-gradient(180deg, #0e1b2e, #09111f 65%);
+}
+.brand > svg {
+  background: #51e2ed;
+  color: #062332;
+  border-radius: 10px;
+  padding: 5px;
+  width: 33px;
+  height: 33px;
+}
+.sidebar nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 var(--accent);
+  font-weight: 600;
+  background: linear-gradient(90deg, #12384a, #10283b);
+}
+.nav-caption,
+.filter-hint {
+  color: #9bafc9;
+}
+.topbar {
+  background: #0a1322;
+}
+.analytics-source {
+  padding: 6px 0 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  margin-bottom: 18px;
+}
+.analytics-source label {
+  font-size: 12px;
+  color: #aec2da;
+}
+.analytics-source select {
+  background: #0f293a;
+  color: #88efff;
+  padding: 6px 10px;
+  border-color: #24536a;
+}
+.page-heading {
+  margin-bottom: 20px;
+}
+.page-heading .eyebrow {
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.page-heading .source-meta {
+  font-variant-numeric: tabular-nums;
+}
+.panel {
+  box-shadow: 0 4px 14px #02091326;
+}
+.panel-heading,
+.filter-heading {
+  background: #132136;
+}
+.metric-grid .metric-card {
+  --tone: #59dfef;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--tone) 6%, var(--surface)),
+    var(--surface) 76%
+  );
+  border: 1px solid color-mix(in srgb, var(--tone) 14%, var(--border));
+}
+.metric-grid
+  .metric-card:is(
+    [data-metric*="success"],
+    [data-metric="txn_count"],
+    [data-metric="net_revenue"],
+    [data-metric="recon_match_rate"]
+  ) {
+  --tone: #62e2b6;
+}
+.metric-grid
+  .metric-card:is(
+    [data-metric*="qr"],
+    [data-metric*="ticket"],
+    [data-metric*="switch"]
+  ) {
+  --tone: #bfa9ff;
+}
+.metric-grid .metric-card:is(.attention, [data-metric*="refund"]) {
+  --tone: #ffc171;
+}
+.metric-card .metric-label {
+  gap: 8px;
+  color: #cfdaea;
+  font-weight: 500;
+}
+.metric-label .metric-symbol {
+  margin: 0;
+  color: var(--tone);
+  width: 29px;
+  height: 29px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+  border-radius: 8px;
+}
+.metric-label .metric-trend {
+  color: var(--tone);
+  width: clamp(44px, 22cqi, 84px);
+  height: 26px;
+}
+.metric-label .metric-trend + .metric-open {
+  margin-left: 2px;
+}
+.metric-card .metric-action {
+  color: #a5b8d2;
+}
+.metric-action small {
+  color: #d4e4f7;
+}
+.metric-grid .metric-card:is(:hover, :focus-visible) {
+  border-color: var(--tone);
+}
+.metric-card:is(:hover, :focus-visible) :is(.metric-action, .metric-open) {
+  color: var(--tone);
+}
+@container (max-width:280px) {
+  .metric-label .metric-trend {
+    display: none;
+  }
+  .metric-label .metric-trend + .metric-open {
+    margin-left: auto;
+  }
+}
+@container (max-width:210px) {
+  .metric-label .metric-symbol {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metric-card,
+  .sidebar nav a {
+    transition:
+      border-color 0.18s,
+      background-color 0.18s;
+  }
+  .metric-open {
+    transition: transform 0.18s;
+  }
+  .metric-card:hover .metric-open {
+    transform: translate(2px, -2px);
+  }
+}

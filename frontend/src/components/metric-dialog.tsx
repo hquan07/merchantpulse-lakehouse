@@ -1,9 +1,23 @@
 "use client";
 import { useId, useRef, type CSSProperties } from "react";
-import { ArrowUpRight, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  X,
+  Wallet,
+  CircleCheck,
+  CircleAlert,
+  CreditCard,
+  QrCode,
+  Receipt,
+  Percent,
+  Store,
+  MapPin,
+  ArrowLeftRight,
+  type LucideIcon,
+} from "lucide-react";
 import { decimal, format, isMoney } from "@/lib/format";
 import { labels, metricHelp } from "@/lib/screens";
-import type { Value } from "@/lib/types";
+import type { Row, Value } from "@/lib/types";
 export function MetricCard({
   metric,
   value,
@@ -13,9 +27,11 @@ export function MetricCard({
   action,
   description,
   comparison,
+  daily,
   showScope = false,
 }: {
   metric: string;
+  daily?: Row[];
   value: Value | undefined;
   scope: string;
   onSelect?: () => void;
@@ -27,6 +43,7 @@ export function MetricCard({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const Icon = icons[metric] ?? (isMoney(metric) ? Wallet : Receipt);
   const displayValue = format(metric, value);
   const ticket = metric === "avg_ticket" || metric === "avg_ticket_30d";
   const rawValue =
@@ -46,9 +63,11 @@ export function MetricCard({
         }}
       >
         <span className="metric-label">
+          <Icon className="metric-symbol" size={17} aria-hidden="true" />
           <span>{label || labels[metric] || metric}</span>
           {isMoney(metric) && <small>VND</small>}
-          <ArrowUpRight size={16} />
+          {daily && <DailyTrend rows={daily} metric={metric} />}
+          <ArrowUpRight className="metric-open" size={16} aria-hidden="true" />
         </span>
         <strong
           title={rawValue}
@@ -119,5 +138,73 @@ export function MetricCard({
         )}
       </dialog>
     </>
+  );
+}
+
+const icons: Record<string, LucideIcon> = {
+  failed_txn_count: CircleAlert,
+  exception_count: CircleAlert,
+  absolute_group_diff: CircleAlert,
+  success_rate: Percent,
+  refund_rate: Percent,
+  recon_match_rate: Percent,
+  growth_pct: Percent,
+  pos_txn_count: CreditCard,
+  qr_txn_count: QrCode,
+  txn_count: CircleCheck,
+  regions: MapPin,
+  merchants: Store,
+  active_store_count: Store,
+  refund_amount: ArrowLeftRight,
+  refund_count: ArrowLeftRight,
+  diff_amount: ArrowLeftRight,
+};
+
+// Use numbers only for SVG coordinates. Keep the API decimal strings for display.
+function DailyTrend({ rows, metric }: { rows: Row[]; metric: string }) {
+  if (rows.length < 2) return null;
+  const values: number[] = [];
+  let previous = 0;
+  for (const row of rows) {
+    const raw = row[metric];
+    const date = Date.parse(String(row.txn_date));
+    if (
+      (typeof raw !== "number" && typeof raw !== "string") ||
+      String(raw).trim() === "" ||
+      !Number.isFinite(Number(raw)) ||
+      !Number.isFinite(date) ||
+      (values.length && date - previous !== 86400000)
+    )
+      return null;
+    previous = date;
+    values.push(Number(raw));
+  }
+  const low = Math.min(...values),
+    range = Math.max(...values) - low;
+  const points = values
+    .map((v, i) =>
+      [
+        1 + (70 * i) / (values.length - 1),
+        range ? 21 - 18 * ((v - low) / range) : 12,
+      ].join(","),
+    )
+    .join(" ");
+  return (
+    <svg className="metric-trend" viewBox="0 0 72 24" aria-hidden="true">
+      <title>Xu hướng theo ngày trong kỳ</title>
+      <polygon
+        points={`1,24 ${points} 71,24`}
+        fill="currentColor"
+        opacity=".12"
+      />
+      <polyline
+        points={points}
+        stroke="currentColor"
+        fill="none"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
