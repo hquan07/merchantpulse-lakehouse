@@ -40,6 +40,8 @@ def main():
         if sum(r["n"] for r in rows) != int(key == "POS_EXCEPTION"):
             raise AssertionError(key)
         print("valid", key, level, len(rows))
+    if client.query(fixture(checks["FRESHNESS"][2], gold=GOLD.replace(DAY, "2026-10-02"))):
+        raise AssertionError("The newest day may wait for its late payments")
     refund = PAY.replace("'PAYMENT'", "'REFUND'").replace("cast(null as varchar)", "'T202610010000002'")
     for key, change in [
         ("PAYMENT", dict(pay=PAY.replace("100 amount", "-1 amount"))),
@@ -48,6 +50,7 @@ def main():
         ("PRE_HISTORY", dict(pay=refund.replace("T202610010000002", "T202609300000002"))),
         ("COVERAGE", dict(cover=COVER.replace("true", "false"))),
         ("FRESHNESS", dict(gold=GOLD.replace(DAY, "2026-09-30"))),
+        ("FRESHNESS", dict(gold=GOLD.replace(DAY, "2026-10-03"))),
         ("DUPLICATE", dict(pay=PAY + " UNION ALL " + PAY)),
         ("AS_WAS", dict(dim=DIM.replace(DAY, "2026-10-02"))),
         ("SCD2", dict(dim=DIM + " UNION ALL " + DIM)),

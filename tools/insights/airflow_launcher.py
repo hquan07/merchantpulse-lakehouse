@@ -5,6 +5,7 @@ The container joins the project's network because the catalog hands out storage 
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -84,7 +85,10 @@ def passwd_file(image):
     return path
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--end", help="last day of the run, YYYY-MM-DD; default: the newest complete day")
+    end = parser.parse_args(argv).end
     project, _ = session_target(os.getenv("INSIGHTS_P6_SESSION"))
     require_running(project)
     image, storage = worker(project)
@@ -126,6 +130,8 @@ def main():
         INSIGHTS_PYTHON="/opt/project/.insights-local/airflow-venv/bin/python",
         INSIGHTS_OUTPUT="/opt/project/.insights-local/pipeline/acceptance" + suffix,
     )
+    if end:
+        values["INSIGHTS_END"] = end
     args = [*base]
     for name, value in values.items():
         args += ["-e", f"{name}={value}"]

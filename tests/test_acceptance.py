@@ -292,7 +292,7 @@ class InsightsLauncher(unittest.TestCase):
                             "Config": {"Image": "stack-airflow:3", "Env": ["PATH=/bin", *self.account]}}])
 
     def test_uses_the_image_account_and_network_of_the_stack(self):
-        airflow_launcher.main()
+        airflow_launcher.main([])
         (install, _), (launch, options) = self.commands
         self.assertIn("venv --clear", " ".join(install))
         for command in (install, launch):
@@ -302,24 +302,28 @@ class InsightsLauncher(unittest.TestCase):
         self.assertNotIn("never-print-me", " ".join(launch))
         self.assertIn("DASHBOARD_TRINO_URL=http://trino:8080", launch)
 
+    def test_passes_the_requested_last_day(self):
+        airflow_launcher.main(["--end", "2026-11-30"])
+        self.assertIn("INSIGHTS_END=2026-11-30", self.commands[-1][0])
+
     def test_reuses_the_python_environment_until_the_lock_changes(self):
         installed = self.root / ".insights-local/airflow-venv/requirements.lock"
         installed.parent.mkdir(parents=True)
         installed.write_text("numpy==1\n")
-        airflow_launcher.main()
+        airflow_launcher.main([])
         self.assertEqual(len(self.commands), 1)
         installed.write_text("numpy==0\n")
-        airflow_launcher.main()
+        airflow_launcher.main([])
         self.assertEqual(len(self.commands), 3)
 
     def test_says_what_is_missing_before_starting_anything(self):
         self.account.pop(1)
         with self.assertRaisesRegex(RuntimeError, "storage account"):
-            airflow_launcher.main()
+            airflow_launcher.main([])
         for service, reason in (("airflow-scheduler", "batch group"), ("trino", "trino .* not running")):
             self.stopped = {f"merchantpulse_lakehouse-{service}-1"}
             with self.subTest(service), self.assertRaisesRegex(RuntimeError, reason):
-                airflow_launcher.main()
+                airflow_launcher.main([])
         self.assertEqual(self.commands, [])
 
 

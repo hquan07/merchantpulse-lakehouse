@@ -20,15 +20,25 @@ GOLD_ASSETS = [
 
 
 def stage_job(stage):
+    """Defaults fit the stack's own scheduler; tools/insights/airflow_launcher.py overrides them for its container."""
     project = os.getenv("MERCHANTPULSE_PROJECT", "/opt/project")
-    python = os.getenv("INSIGHTS_PYTHON", "/opt/insights-venv/bin/python")
-    root = os.getenv("INSIGHTS_OUTPUT", "/opt/project/.insights-local/pipeline/current")
+    python = os.getenv("INSIGHTS_PYTHON", project + "/.insights-local/airflow-venv/bin/python")
+    root = os.getenv("INSIGHTS_OUTPUT", project + "/artifacts/insights")
+    if not os.path.exists(python):
+        raise FileNotFoundError(f"{python} is missing; run tools/insights/run_airflow.sh once to install it")
     subprocess.run(
         [python, "-m", "tools.insights.pipeline", "--stage", stage, "--root", root],
         cwd=project,
         check=True,
         timeout=1200,
-        env=dict(os.environ, OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2"),
+        env={
+            "DASHBOARD_TRINO_URL": "http://trino:8080",
+            "INSIGHTS_PYTHON": python,
+            "INSIGHTS_LOCK_PATH": root + "/publish.lock",
+            **os.environ,
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+        },
     )
 
 

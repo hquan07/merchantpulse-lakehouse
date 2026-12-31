@@ -51,7 +51,7 @@ def assess(client, feature, run_id, directory):
         if not schema_ok(client.query(SCHEMA)):
             checks[current] = dict(level="BLOCK", counts={"schema": 1})
         else:
-            for current, (level, _, sql) in rules(start, end).items():
+            for current, (level, _, sql) in rules(start, end, bool(feature.get("requested_end"))).items():
                 rows = client.query(sql)
                 checks[current] = dict(level=level, counts={str(r["day_key"]): r["n"] for r in rows})
         current = "SNAPSHOT"
