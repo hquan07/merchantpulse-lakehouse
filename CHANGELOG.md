@@ -4,7 +4,8 @@
 
 - [docs/how_to_run.md](docs/how_to_run.md) is now the one installation guide, from `git clone` to an open dashboard. It uses the loading tools that passed acceptance. Daily operation moved to [docs/operations.md](docs/operations.md), and the DAG-by-DAG walkthrough to [docs/runbooks/dag_by_dag.md](docs/runbooks/dag_by_dag.md).
 - Files are named after what they do instead of the phase that added them. [release/README.md](release/README.md) maps old names to new ones and says which milestones are tagged. No table, container, volume or Compose project was renamed.
-- Tests check every relative link and heading in the documents, and that no document contains a personal path.
+- Security: isolated acceptance stacks generate their own Airflow JWT secret. They used the published sample value before.
+- Tests check every relative link and heading in the documents, every sample secret, and that no document contains a personal path.
 - Evidence files moved from `tools/cdc` and `frontend` to `release`. Seven superseded Insights records and four internal notes left the repository. The local path in one v0.1.0 evidence file was shortened and its checksum updated.
 
 ## Unreleased — full year of data

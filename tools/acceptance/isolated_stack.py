@@ -1,6 +1,6 @@
-"""Manual P6 command runner. Init only a new project; never remove containers or volumes.
+"""Run a second, isolated copy of the batch stack. Init only a new project; never remove containers or volumes.
 
-Set MP_P6_SESSION to an empty, private directory. See release/v0.1.0/README.md.
+Set MP_P6_SESSION to an empty, private directory. See docs/runbooks/isolated_stack.md.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ def base_command(session):
     ]
 
 
+SECRET_NAMES = ("PASSWORD", "SALT", "SECRET", "ENCRYPTION_KEY", "FERNET_KEY")
 BASE = base_command(SESSION) if SESSION else []
 COMPOSE_ENV = {
     k: v
@@ -138,7 +139,9 @@ def runtime_env(template, ports):
                 value = str(ports[key])
             elif key == "AIRFLOW__CORE__FERNET_KEY":
                 value = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
-            elif any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "ENCRYPTION_KEY"]):
+            elif key == "AIRFLOW__API_AUTH__JWT_SECRET":
+                value = secrets.token_hex(32)  # Airflow signs with HS512, which needs at least 64 characters
+            elif any(word in key for word in SECRET_NAMES):
                 value = "P6a" + secrets.token_hex(10) + "9"
             line = key + "=" + value
         lines.append(line)
@@ -245,7 +248,7 @@ def require_session():
 def sanitize(text):
     if SESSION:
         for key, value in settings(Path(SESSION["env_file"]).read_text().splitlines()):
-            if value and any(word in key for word in ["PASSWORD", "SALT", "SECRET_KEY", "FERNET_KEY"]):
+            if value and any(word in key for word in SECRET_NAMES):
                 text = text.replace(value, "[REDACTED]")
     return text
 
