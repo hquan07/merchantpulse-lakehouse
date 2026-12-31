@@ -17,7 +17,6 @@ import { FilterBar } from "./filters";
 import { MetricCard } from "./metric-dialog";
 import { Chart } from "./charts";
 import { DataTable } from "./data-table";
-import { RealtimePanel } from "./realtime-panel";
 import { AnalyticsSource } from "./analytics-source";
 import { CdcAnalytics } from "./cdc-analytics";
 export function Dashboard({ tab }: { tab: Tab }) {
@@ -277,12 +276,6 @@ function BatchDashboard({ tab }: { tab: Tab }) {
         <p className="feedback" role="status">
           {message}
         </p>
-      )}
-      {tab === "overview" && (
-        <details className="panel">
-          <summary>Trạng thái CDC</summary>
-          <RealtimePanel showCharts={search.get("cdc_detail") === "1"} />
-        </details>
       )}
       {error ? (
         <div className="feedback error" role="alert">
